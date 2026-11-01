@@ -1,1 +1,1 @@
-"""AI adapter namespace. R4-A contains only the deterministic fake adapter."""
+"""Explicitly constructed AI adapters; no automatic operational registration."""

@@ -1,8 +1,8 @@
 # AI & LLM Architecture
 
-**Status:** `10.R4-C CLOSED / PUSHED`
+**Status:** `10.R4-C CLOSED / PUSHED; R4-D.3 ADAPTER IMPLEMENTED / MOCK TESTED; LIVE COLD LOAD TIMEOUT`
 
-**Date:** 2026-10-28 — runtime status and governed evaluation plan reconciled
+**Date:** 2026-11-01 — bounded R4-D.3 adapter implementation and synthetic attempt recorded
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
@@ -10,9 +10,10 @@ runtime and implementation contract.
 
 ## 1. Verified current state
 
-Status and evaluation evidence below were reconciled on 2026-10-28. Execution
-order is owned only by `IMPLEMENTATION_ROADMAP.md`; this owner defines the AI
-boundary and tests, not a parallel roadmap. No provider was called in this task.
+Current adapter status was verified on 2026-11-01; earlier evaluation evidence
+remains dated. Execution order is owned only by `IMPLEMENTATION_ROADMAP.md`;
+this owner defines the AI boundary and tests, not a parallel roadmap. The
+R4-D.3 execution record below owns the one local synthetic call.
 
 No AI runtime is currently operating in the application.
 
@@ -20,11 +21,12 @@ No AI runtime is currently operating in the application.
 - no Insights generator/runtime;
 - no Copilot;
 - no OpenAI client/runtime;
-- no Ollama integration/runtime;
+- an isolated Ollama provider adapter exists; no operational Ollama dispatch;
 - no scheduler for AI work;
 - R4-A provider-neutral contracts and the internal R4-B authorization,
   read-only tool, and minimum-context boundaries now exist, but there is no
-  real provider adapter, router, or retry executor;
+  operational router or retry executor. The explicitly constructed R4-D.3 Ollama
+  adapter is available for isolated synthetic execution only;
 - R4-C immutable minimized audit/telemetry contracts, replaceable sink ports,
   deterministic volatile in-memory sinks, and audit fail-closed enforcement now
   exist, but there is no durable sink or external observability;
@@ -476,8 +478,9 @@ implicit database or migration.
 
 R4-A through R4-H were approved as planned increments, not as one automatic
 implementation authorization. R4-A, R4-B and R4-C are `CLOSED / PUSHED`.
-R4-D through R4-H runtime implementations remain `NOT IMPLEMENTED` and require
-their own gates; local laboratory execution is a separate evidence category.
+R4-D.3 now has an implemented, mock-tested local adapter; its live cold-load
+attempt timed out as recorded below. R4-E through R4-H remain `NOT IMPLEMENTED`
+and separately gated; isolated execution does not activate product dispatch.
 
 ## 18. R4-A implementation record
 
@@ -740,3 +743,143 @@ data remains prohibited on the free Gemini tier under the project policy.
 `LOCAL_ONLY` remains default; `HYBRID` is explicit opt-in. Operational remote or
 tool-enabled execution needs `DURABLE` audit and the validated pre-execution
 guard. Isolated lab tests must never be relabeled as that operational proof.
+
+
+## 23. R4-D.3 local adapter execution record — 2026-11-01
+
+**State:** `LOCAL OLLAMA ADAPTER IMPLEMENTED / MOCK TESTED`; `QWEN SYNTHETIC
+VALIDATION ATTEMPTED / COLD LOAD TIMEOUT`; `PROVIDER ADAPTER AVAILABLE /
+OPERATIONAL DISPATCH NOT ACTIVATED`. This is implementation evidence under
+TSK-R4-D.3, not another architecture contract or an R4-G benchmark. The baseline
+was clean `develop` at `a736ffb6d729d904795e615923da610849997545`.
+
+`backend/integrations/ai/ollama_provider.py` implements the existing `AIProvider`
+identity, discovery, health, generate, cancel and aclose methods using installed
+HTTPX 0.28.1. No dependency was installed. Transport accepts literal HTTP
+loopback addresses only, ignores environment proxies, refuses all redirects,
+remote model entries and non-LOCAL_ONLY requests, and implements no downloads,
+remote fallback, telemetry export, tools or database access. One async lock
+bounds generation concurrency to one per instance; the total configured timeout
+and request deadline include queue wait, discovery and generation. The client
+and response streams close on completion, timeout, task cancellation and aclose.
+The adapter accepts the verified v0.40.6-or-newer API, checks thinking-off support,
+uses stream=true, think=false, truncate=false, shift=false and explicit
+num_ctx/num_predict, and maps transport failures to existing safe AIErrorCodes.
+No server prompt or error body is included in typed errors.
+
+The native JSON-schema wire envelope maps output and model-emitted source IDs
+into `AIProviderResult`; there is no new public runtime contract. Duplicate keys,
+non-canonical output numbers, empty/incomplete/length-truncated streams,
+unauthorized tools, mismatched identities, invalid schemas, unknown sources and
+observed over-budget tokens are rejected. Bytes are bounded before line
+buffering. `CanonicalOutputValidator` remains authoritative for structure and
+source membership. Digest evidence comes from local discovery before/after
+generation; a changed tag is rejected. It is not cryptographic attestation of
+inference. Local usage cost stays unknown, never invented as zero.
+
+`cancel()` explicitly returns `NOT_SUPPORTED`: HTTP abort alone cannot establish
+server-side/GPU cancellation. Caller cancellation and deadlines still abort HTTP
+I/O. Input-token counts are checked when the provider reports them; no exact
+pre-tokenizer is available. The adapter conservatively reserves the declared
+input-plus-output envelope within its context and total budget. Unknown usage
+fails closed. Production audit/consent/authorization and retry orchestration
+remain R4-F responsibilities; the adapter is not registered in any application
+endpoint, dispatcher, dashboard or scheduler.
+
+### Reproducible synthetic demonstration
+
+After separately confirming that the existing Ollama server was restarted with
+cloud disabled and binds only loopback, run from the repository root:
+
+```powershell
+$env:OLLAMA_NO_CLOUD = '1'
+.\.venv\Scripts\python.exe -m backend.integrations.ai.ollama_synthetic_demo --server-cloud-disabled
+```
+
+The flag attests operator verification of server startup logs (`Ollama cloud
+disabled: true`); client environment alone does not establish server policy.
+The demo additionally checks `.ollama/server.json` for disable_ollama_cloud=true.
+It starts no server, downloads nothing, pins the installed Qwen digest, defaults
+to one generation, permits at most three sequential calls through --runs, and
+stops on the first failure without retries or resource/budget escalation.
+
+The source is `synthetic.planning.fixture-v1`, owner `synthetic.fixture`, version
+1, dated 2026-11-01. It contains only fictitious values: initial wealth
+`50000.00`, monthly contribution `1000.00`, horizon 120 months, supplied final
+wealth `170000.00`, with no returns. A Decimal-only test certifies arithmetic
+consistency of this disposable fixture; this is not operational Planning-engine
+certification. The LLM performs no financial calculation. The demo prints model,
+digest, inputs, validated output or safe error, emitted references, latency,
+tokens and optional host resource snapshots. It imports no application bootstrap,
+SQLite reader, financial tool or operational configuration.
+
+A fixture-local factual gate separately binds every exact value to its meaning,
+requires the one synthetic reference and all seven approved Portuguese
+sentences exactly once, and rejects any added/altered claim, rate, projection,
+recommendation or missing abstention. This deliberately constrained composition
+can verify this fixture; it does not establish unconstrained prose quality or
+a general factual verifier. The canonical factual status remains
+`NOT_PERFORMED`, per the unchanged R4 contract. The separate fixture verdict is
+reported only after canonical validation succeeds.
+
+### Directly observed local outcome
+
+Ollama client/server `0.40.6`; model `qwen3.5:4b-q4_K_M`, 4.2B, Q4_K_M,
+Apache-2.0; full digest
+`d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04`.
+`ollama --version`, list and show, /api/version, /api/tags and /api/show were
+verified. The service was initially stopped. A controlled instance of the same
+installed Ollama was started (no installation/update/model download), with
+127.0.0.1:11434, OLLAMA_NO_CLOUD=1, context 4096, parallelism 1 and one loaded
+model. Server logs directly confirmed cloud disabled and loopback; the model
+runner command included --offline. The sandbox initially prevented manifest
+access; execution outside that sandbox restored access to the existing models.
+No physical network-disconnection test was performed.
+
+Exactly **one of at most three authorized generation calls** was attempted at
+17:30:39–17:31:40 America/Bahia. Limits were 3000 input / 900 output / 3900 total
+tokens, context 4096, thinking false, concurrency one, 60 seconds total, no retry.
+The runner reached CUDA load on the RTX 5060, 33/33 layers offloaded, but did not
+finish load/warmup before the deadline. The adapter returned `TIMEOUT`; the
+server recorded HTTP 499 and "client connection closed before llama-server
+finished loading, aborting load." No further call or limit increase occurred.
+
+There was **no generated explanation or final JSON**: JSON/schema/source and
+factual validation of a real model response are **NOT PERFORMED**, not PASS.
+First-token latency, prompt/output tokens and tokens/s are unavailable. The
+effective runner context 4096 and parallelism one were confirmed in load logs;
+/api/ps was empty during loading, so no completed loaded-model snapshot exists.
+Warm performance and local financial explanation quality remain unmeasured.
+
+Host snapshot: Xeon E5-2667 v4, 31.8 GiB RAM, RTX 5060 8151 MiB device capacity,
+NVIDIA driver 621.01 / CUDA 13.5. Ollama-process working set before/after was
+44,032,000 / 50,995,200 bytes; its CPU time was 0.828125 / 1.125 seconds.
+These snapshots exclude the transient llama-server process and are not total
+runtime/peak RAM or CPU utilization. Device-wide VRAM snapshots were 3626 MiB
+before and 3631 MiB after; during loading manual samples reached 6534–6579 MiB,
+with GPU utilization samples 41% and 1%. Other GPU clients were present: those
+figures are not Ollama-only usage or a rigorous peak measurement. CUDA logs
+reported model buffer 2515.44 MiB, host model buffer 497.31 MiB, KV 128 MiB,
+recurrent state 50.25 MiB and compute buffer 78.02 MiB. Later demo resource
+snapshots include both ollama and llama-server when observable.
+
+Automated validation: focused adapter tests plus the R4-A/B/C contract, tool and
+audit suites pass; exact counts and commands are recorded in CURRENT_STATE.md.
+Coverage includes discovery/health, absent/cloud model, connection/timeout,
+cancellation/closure, redirect/external URL refusal, empty/truncated/invalid JSON,
+schema/source/numeric/unsupported-claim rejection, token ceilings, tag changes,
+bounded streams and no remote fallback. Python compilation and diff checks pass.
+No type checker is installed/configured for this boundary; no dependency was
+installed to add one. The demo timeout is a truthful local-runtime limitation,
+not an implementation-test failure or a production-readiness claim.
+
+Protocol references: [Ollama v0.40.6 API types](https://github.com/ollama/ollama/blob/v0.40.6/api/types.go),
+[official chat API](https://docs.ollama.com/api/chat),
+[official cloud-disable policy](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features).
+
+Next work must advance the R4-F pre-dispatch guard and durable minimized audit
+integration under its explicit authorization and persistence/HMAC/retention
+gates. R4-E remains a separately authorized dependency in the roadmap; it is not
+implemented here. Do not repeat the completed adapter implementation or claim
+R4-F complete. Pierre/governance and financial records were not accessed or
+modified; operational counts/certification in the request remain user-reported.

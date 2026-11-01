@@ -2,11 +2,39 @@
 
 **Status:** `VERIFIED CURRENT TRUTH`
 
-**Updated:** 2026-10-31 — account identity compatibility fixed; operational certification pending
+**Updated:** 2026-11-01 — R4-D.3 local adapter implemented; synthetic cold-load attempt timed out
 
 This document describes what exists now. Future product architecture belongs to
 `MASTER_PLAN.md` and `ARCHITECTURE.md`; execution order belongs to
 `IMPLEMENTATION_ROADMAP.md`.
+
+TSK-R4-D.3 adds the isolated `OllamaAIProvider`, its executable synthetic demo
+and HTTP-mocked tests over unchanged R4 contracts. `LOCAL OLLAMA ADAPTER =
+IMPLEMENTED / TESTED`; `AI RUNTIME = PROVIDER ADAPTER AVAILABLE / OPERATIONAL
+DISPATCH NOT ACTIVATED`. Exactly one of up to three authorized local generation
+calls was attempted with Qwen 3.5 4B Q4_K_M `d8b0f5e9760c`, Ollama 0.40.6,
+loopback/cloud-disabled, context 4096, concurrency one, thinking off and a
+60-second deadline. Cold load/warmup exceeded that deadline: safe `TIMEOUT`,
+server-side load abortion observed, no generated JSON or explanation. Real-model
+factual/source validation and tokens/s are unavailable, not PASS. No retry,
+model download, resource escalation or production integration occurred.
+The full evidence, command, fixture limitations and resource snapshots belong
+to [AI_AND_LLM.md, R4-D.3 execution record](AI_AND_LLM.md#23-r4-d3-local-adapter-execution-record--2026-11-01).
+Automated validation: **56 adapter/demo tests + 77 R4-A/B/C regressions = 133
+passed**. From the repository root, using the existing virtual environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_ollama_provider.py tests/unit/test_ai_runtime_contracts.py tests/unit/test_ai_runtime_tools.py tests/unit/test_ai_runtime_audit_telemetry.py -q -p no:cacheprovider
+.\.venv\Scripts\python.exe -m py_compile backend/integrations/ai/ollama_provider.py backend/integrations/ai/ollama_synthetic_demo.py tests/unit/test_ollama_provider.py
+git diff --check
+```
+
+Compilation and diff checks pass; no type checker is installed/configured for
+this boundary. No full financial suite was run. Operational SQLite, private
+sidecars, accounts, transactions and governance were not accessed or changed;
+the operational state/counts/certification supplied in the request remain
+user-reported evidence. R4-F guard/durable-audit integration is the next bounded
+operational concern, subject to its existing gates and separate authorization.
 
 TSK-SEC-LEDGER-A-ACCOUNT-IDENTITY-COLLISIONS now has state
 `SEC-LEDGER-OWNERSHIP-A = COLLISION FIX COMMITTED LOCALLY / OPERATIONAL CERTIFICATION PENDING`.
@@ -294,7 +322,7 @@ boundary are owned by `SECURITY_AND_GOVERNANCE.md`; SEC-DEP is not closed.
 | 10.R4-A Provider-Neutral Contracts | `CLOSED / PUSHED` |
 | 10.R4-B Authorization, Tools & Minimal Context | `CLOSED / PUSHED` |
 | 10.R4-C Audit & Telemetry Boundary | `CLOSED / PUSHED` |
-| 10.R4-D Ollama Local Adapter | `R4-D.2 USER-OBSERVED VALIDATION RECORDED / TECHNICAL CANDIDATE ONLY` |
+| 10.R4-D Ollama Local Adapter | `R4-D.3 ADAPTER IMPLEMENTED / MOCK TESTED / LIVE COLD LOAD TIMEOUT / NO OPERATIONAL DISPATCH` |
 | 10.R5 technical implementation/checkpoint | `IMPLEMENTED / AUTOMATED GATES PASSED / COMMITTED / PUSHED` |
 | 10.R5 visual acceptance / closure | `USER VISUAL ACCEPTANCE APPROVED FOR CURRENT BASELINE / CLOSED` |
 | 10.R6 general gate | `SATISFIED / READY FOR EXPLICITLY CONTRACTED INCREMENTS` |
@@ -644,7 +672,7 @@ There is **no production AI runtime**.
 - no Insights generator/runtime;
 - no Copilot;
 - no OpenAI client/runtime;
-- no Ollama integration/runtime;
+- isolated Ollama provider adapter and synthetic demo; no operational dispatch;
 - no AI scheduler;
 - R4-A provider-neutral contracts, immutable registries, strict validator,
   internal proof service, and deterministic fake provider exist;
@@ -655,8 +683,8 @@ There is **no production AI runtime**.
   allowlisted metadata construction, typed optional telemetry, replaceable sink
   ports, deterministic volatile in-memory sinks, and fail-closed audit-guarantee
   enforcement;
-- no real provider adapter, router, retry executor, fallback executor, or
-  durable audit/telemetry persistence;
+- the R4-D.3 local Ollama adapter exists; no operational router, retry executor,
+  fallback executor or durable audit/telemetry persistence;
 - the three `backend/integrations/gemini/*.py` files are empty;
 - AI-related database tables and environment settings are scaffolding only;
 - `google-generativeai` being installed does not constitute a runtime.
