@@ -1613,6 +1613,21 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
+**TSK-R4-F1 — 2026-11-02:** the existing isolated runtime now delegates guarded
+execution to the shared provider-neutral service. Its supported composition
+requires a dedicated private configuration outside the repository, separate
+chain/scope key rings with active/historical/revoked status and no JWT/environment
+fallback. Changed configuration blocks existing instances until explicit reopen.
+The canonical file contract, rotation and recovery limits are in
+[AI_AND_LLM.md](AI_AND_LLM.md#tsk-r4-f1-controlled-integration--2026-11-02).
+Verification and immutable metadata inspection are SQLite read-only operations.
+Retention is configurable without any automatic deletion or operational retention
+approval. POSIX private permissions are checked; Windows ACL/key custody and
+operational backup/recovery still need approval and verification. Only synthetic
+private configuration was created/read in this task; no real secrets were used.
+There is no operational AI activation, financial database access, Pierre
+certificate change, real provider call, public endpoint or frontend integration.
+
 **TSK-R4-CF — 2026-11-02:** a fake-only pre-dispatch guard and dedicated
 disposable SQLite audit sink now implement the isolated mechanism. Its
 durability, metadata, HMAC key-ring/rotation, access, corruption, confirmation

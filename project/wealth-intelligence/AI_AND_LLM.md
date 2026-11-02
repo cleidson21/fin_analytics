@@ -1,14 +1,95 @@
 # AI & LLM Architecture
 
-**Status:** `10.R4-C CLOSED / PUSHED; R4-C/F ISOLATED GUARD AND DURABLE AUDIT IMPLEMENTED; R4-D.3 QWEN PERFORMANCE BLOCKED`
+**Status:** `R4-F1 GUARDED EXECUTION INTEGRATED / TESTED; AUDIT DURABLE IN ISOLATED ENVIRONMENT; R4-D.3 QWEN PERFORMANCE BLOCKED`
 
-**Date:** 2026-11-02 — TSK-R4-CF isolated implementation; application dispatch remains disabled
+**Date:** 2026-11-02 — TSK-R4-F1 controlled integration; application dispatch remains disabled
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R4-F1 controlled integration — 2026-11-02
+
+F1 extends the existing `IsolatedAIRuntime`; there is no second runtime. It
+authorizes the principal and request purpose before exact provider-ID selection,
+applies the existing guard, confirms the durable intention, then calls
+`ProviderNeutralAIService.generate` for dispatch and the shared R4-A schema/source
+validator. The runtime records the final result before returning. Its registered
+providers are immutable and fake-only. Unavailable models/providers produce
+typed errors without retry or fallback. No app dependency injection, public
+endpoint, frontend, real model or financial reader is activated. The real guard
+path is `backend/application/services/ai_execution_guard.py`.
+
+`IsolatedAIRuntime.from_private_configuration` is the F1 composition entry point.
+It loads only an explicit dedicated private JSON file outside the checkout using
+`audit_configuration.py`. It never discovers `.env`, JWT or financial secrets.
+The file is version 1, rejects unknown/duplicate fields, invalid/short base64
+keys, reused key material, links and oversized input, and contains:
+
+- `active_chain_key_id`, `chain_keys`, `active_scope_key_id`, `scope_keys`;
+- each ring entry has exactly `status` and `secret_b64`; `ACTIVE` is unique per
+  purpose, `VERIFY_ONLY` retains a historical key, and `REVOKED` requires null
+  secret material and cannot verify or sign records;
+- `retention_days` is null (operational decision pending) or a positive integer
+  for isolated policy configuration. It triggers no expiration or deletion.
+  A test value is not an owner-approved retention period.
+
+Chain and pseudonymization key IDs/material are distinct. New events and head
+seals use the active chain key; the genesis retains its creation key and old
+events retain their signing IDs. Both historical key rings must remain available
+and unrevoked to inspect the complete store. Scope pseudonyms remain authenticated
+metadata; verifying them does not reconstruct the original principal. The old
+CF bare head-MAC encoding is still readable; no schema migration is performed.
+Any private-file change, including revocation, blocks existing instances at their
+next storage operation/confirmation. Rotation requires explicit reopening with
+the revised configuration; it never silently changes policy mid-execution.
+Missing/wrong/revoked historical keys refuse access. Whole-store rollback and
+hardware durability limitations from the CF contract below still apply.
+
+`SQLiteDemoAuditSink.verify()` and `inspect()` open SQLite with `mode=ro` and
+`query_only=ON`, without DDL, repair, recovery writes or purge. Inspection returns
+an immutable verified snapshot of the existing allowlisted metadata and unmatched
+intentions. An interrupted request cannot be replayed automatically or manually
+redispatched with the same request ID. A hot journal requiring writes is refused
+by read-only inspection; any operator recovery procedure remains separately gated.
+The low-level injected-key constructor remains only for disposable CF test
+fixtures; the supported F1 composition has no inline/environment key fallback.
+
+Run `.\.venv\Scripts\python.exe -m backend.integrations.ai.audit_demo` from the
+repository root. The demo creates a private synthetic configuration and dedicated
+disposable SQLite, uses a fictitious `1250.00` Decimal-string fact and authorized
+source, executes the integrated flow, reopens and prints audit metadata, then
+injects a commit failure and proves zero additional dispatches. It removes only
+its exact synthetic files. It starts no external service. Synthetic FINANCIAL
+privacy is explicitly allowlisted for that fake-only fixture; defaults remain
+PUBLIC/INTERNAL and LOCAL_ONLY. Source membership/schema validation is verified;
+general factual fidelity remains `NOT_PERFORMED`.
+
+Validation: **24 F1 integration tests + 72 CF tests + 77 R4-A/B/C regressions =
+173 passed**. The complete selection is:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_ai_runtime_f1_integration.py tests/unit/test_ai_runtime_durable_guard.py tests/unit/test_ai_runtime_contracts.py tests/unit/test_ai_runtime_tools.py tests/unit/test_ai_runtime_audit_telemetry.py -q
+```
+
+The demo's success and deliberate write-failure scenarios pass. SQLite access is
+confined by the existing disposable-root guard; no operational financial data or
+Pierre certificate is opened or changed. Cancellation, timeouts, invented source
+references and invalid schema fail explicitly; final audit failure never returns
+confirmed success. Retention/deletion authorization, Windows ACL/key custody,
+secure backup/restore, operational recovery, real-adapter input-token/cost bounds,
+model factual quality and product-use approval remain pending. This closes only
+F1's isolated integration, not full R4-F or operational AI. No Qwen rerun occurs.
+
+```text
+R4-F1 = GUARDED EXECUTION INTEGRATED / TESTED
+AUDIT = DURABLE IN ISOLATED ENVIRONMENT
+REMOTE CALLS = ZERO
+OPERATIONAL AI = NOT ACTIVATED
+FINANCIAL DATABASE = UNCHANGED
+```
 
 ### TSK-R4-CF isolated durability contract — 2026-11-02
 
@@ -85,10 +166,11 @@ Run from repository root, using the existing venv:
 .\.venv\Scripts\python.exe -m pytest tests/unit/test_ai_runtime_durable_guard.py tests/unit/test_ai_runtime_contracts.py tests/unit/test_ai_runtime_tools.py tests/unit/test_ai_runtime_audit_telemetry.py -q
 ```
 
-The demo generates independent ephemeral keys, creates only a disposable audit
-file, verifies INTENT + RESULT after reopening, demonstrates zero dispatch with
-a refused volatile sink, and removes its exact synthetic file. It opens no
-service and performs no inference. Tests also simulate write/commit/confirmation
+At the CF checkpoint, the demo generated independent ephemeral keys, created only
+a disposable audit file, verified INTENT + RESULT after reopening, demonstrated
+zero dispatch with a refused volatile sink, and removed its exact synthetic file.
+It opened no service and performed no inference. F1 extends that demo above.
+Tests also simulate write/commit/confirmation
 and final-audit failures, hard process exit, cancellation, corruption, key
 rotation, concurrent ordering and safe recovery without replay. A cancellation
 whose final audit fails raises the mandatory safe audit error and leaves an

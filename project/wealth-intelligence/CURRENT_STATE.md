@@ -717,7 +717,13 @@ behavior before execution; a `VOLATILE` sink never substitutes for `DURABLE`.
 TSK-R4-CF (2026-11-02) subsequently implements and tests that guard with a
 fake-only orchestrator, confirmed INTENT/RESULT commits, chained HMAC and
 reopen/recovery verification in dedicated disposable storage. The implementation
-contract and reproduction commands are in `AI_AND_LLM.md`. This does not complete
+contract and reproduction commands are in `AI_AND_LLM.md`. TSK-R4-F1 now integrates
+that same orchestrator with the shared provider-neutral service/validator, exact
+fake-provider selection, private-file key rings/rotation/revocation, configurable
+non-purging retention and read-only verified metadata inspection. Its fictional
+financial E2E demo passes both success and deliberate audit-write failure;
+24 integration tests and 149 CF/R4-A/B/C regressions pass (`173 passed`). No
+financial reader, real provider, app endpoint or frontend is activated. This does not complete
 R4-F or authorize operational dispatch. `INF-R4C-01` now has isolated key-ID and
 rotation mechanics, while operational key custody, access, retention and recovery
 approval remain pending. There is still no production AI runtime. Operational

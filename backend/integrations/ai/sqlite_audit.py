@@ -7,11 +7,12 @@ import hmac
 import json
 import re
 import sqlite3
-from dataclasses import fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
+from typing import Mapping
 from uuid import uuid4
 
 from backend.application.ai_runtime.audit import (
@@ -19,7 +20,8 @@ from backend.application.ai_runtime.audit import (
     PseudonymousScopeIdentity,
 )
 from backend.application.ai_runtime.contracts import (
-    CostUsage, LatencyUsage, PolicyVersion, TokenUsage, ValidationSummary, require_identifier,
+    CanonicalValue, CostUsage, LatencyUsage, PolicyVersion, TokenUsage, ValidationSummary,
+    freeze_canonical_value, require_identifier,
 )
 from backend.application.ports.ai_audit_telemetry import (
     AIAuditSink, AuditGuarantee, DurableAuditReceipt,
@@ -28,6 +30,7 @@ from backend.application.services.ai_audit_telemetry import (
     AuditEmissionErrorCode, RequiredAuditError,
 )
 from backend.database.disposable import require_disposable_sqlite_path
+from backend.integrations.ai.audit_configuration import PrivateAuditConfiguration
 
 
 def _safe_error() -> RequiredAuditError:
@@ -59,6 +62,20 @@ def _json(value) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
+@dataclass(frozen=True)
+class VerifiedAuditRecord:
+    sequence: int
+    key_id: str
+    chain_mac: str
+    metadata: Mapping[str, CanonicalValue]
+
+
+@dataclass(frozen=True)
+class AuditInspection:
+    records: tuple[VerifiedAuditRecord, ...]
+    unresolved_request_ids: tuple[str, ...]
+
+
 class SQLiteDemoAuditSink(AIAuditSink):
     """Explicit disposable prototype with per-record key IDs and no purge/replay.
 
@@ -68,11 +85,19 @@ class SQLiteDemoAuditSink(AIAuditSink):
     missing store: creation requires exclusive create=True.
     """
 
-    def __init__(self, path: Path, *, keys: dict[str, bytes], active_key_id: str,
-                 create: bool = False) -> None:
+    def __init__(self, path: Path, *, keys: dict[str, bytes] | None = None,
+                 active_key_id: str | None = None, create: bool = False,
+                 configuration: PrivateAuditConfiguration | None = None) -> None:
         self._path = Path(path)
-        self._active = active_key_id
+        self._configuration = configuration
         try:
+            if configuration is not None:
+                if type(configuration) is not PrivateAuditConfiguration or keys is not None or active_key_id is not None:
+                    raise ValueError
+                configuration.assert_current()
+                keys = configuration.chain_keys
+                active_key_id = configuration.active_chain_key_id
+            self._active = active_key_id
             self._keys = dict(keys)
             require_identifier(active_key_id, "active_key_id")
             if not keys or active_key_id not in keys:
@@ -97,16 +122,28 @@ class SQLiteDemoAuditSink(AIAuditSink):
     def guarantee(self) -> AuditGuarantee:
         return AuditGuarantee.DURABLE
 
+    @property
+    def retention_days(self) -> int | None:
+        """Configured isolated policy only; no expiration or deletion is executed."""
+        return self._configuration.retention_days if self._configuration is not None else None
+
     def _validate_path(self) -> None:
         require_disposable_sqlite_path(self._path, allow_memory=False)
 
-    def _connect(self):
+    def _connect(self, *, read_only: bool = False):
+        if self._configuration is not None:
+            self._configuration.assert_current()
         self._validate_path()
         # mode=rw forbids silent recreation after deletion.
-        connection = sqlite3.connect(self._path.as_uri() + "?mode=rw", uri=True,
+        connection = sqlite3.connect(self._path.as_uri() + ("?mode=ro" if read_only else "?mode=rw"), uri=True,
                                      timeout=1, isolation_level=None)
         try:
-            connection.execute("PRAGMA synchronous=FULL")
+            if read_only:
+                connection.execute("PRAGMA query_only=ON")
+            else:
+                connection.execute("PRAGMA synchronous=FULL")
+                if connection.execute("PRAGMA synchronous").fetchone()[0] != 2:
+                    raise ValueError
             if connection.execute("PRAGMA journal_mode").fetchone()[0] != "delete":
                 raise ValueError
             return connection
@@ -118,6 +155,11 @@ class SQLiteDemoAuditSink(AIAuditSink):
         return hmac.new(self._keys[key_id],
                         ("finanalytics.demo-audit.v1/" + domain + "\x00" + _json(material)).encode(),
                         hashlib.sha256).hexdigest()
+
+    def _seal_head(self, store_id, sequence, chain_mac) -> str:
+        return _json({"key_id": self._active, "mac": self._mac(
+            self._active, "head", [store_id, sequence, chain_mac, self._active],
+        )})
 
     def _initialize(self) -> None:
         connection = self._connect()
@@ -132,7 +174,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
                                "UNIQUE(request_id, stage))")
             store_id = uuid4().hex
             genesis = self._mac(self._active, "genesis", [store_id])
-            seal = self._mac(self._active, "head", [store_id, 0, genesis])
+            seal = self._seal_head(store_id, 0, genesis)
             connection.execute("INSERT INTO header VALUES (1,?,?,?,?,?,?)",
                                (store_id, self._active, genesis, 0, genesis, seal))
             self._commit(connection)
@@ -140,6 +182,8 @@ class SQLiteDemoAuditSink(AIAuditSink):
             connection.close()
 
     def _commit(self, connection) -> None:
+        if self._configuration is not None:
+            self._configuration.assert_current()
         connection.commit()
 
     def _verified_rows(self, connection):
@@ -151,8 +195,19 @@ class SQLiteDemoAuditSink(AIAuditSink):
         store_id, key_id, genesis, head_seq, head_mac, seal = headers[0]
         if not hmac.compare_digest(genesis, self._mac(key_id, "genesis", [store_id])):
             raise ValueError
-        # Head uses the creation key so active-key rotation preserves genesis.
-        if not hmac.compare_digest(seal, self._mac(key_id, "head", [store_id, head_seq, head_mac])):
+        # Genesis retains its creation key. New heads use only the active key;
+        # historical VERIFY_ONLY keys must never sign new data after rotation.
+        # CF's original bare-MAC seal remains readable without a schema migration.
+        if re.fullmatch(r"[a-f0-9]{64}", seal):
+            signature = seal
+            expected_seal = self._mac(key_id, "head", [store_id, head_seq, head_mac])
+        else:
+            head = json.loads(seal)
+            if type(head) is not dict or set(head) != {"key_id", "mac"}:
+                raise ValueError
+            signature = head["mac"]
+            expected_seal = self._mac(head["key_id"], "head", [store_id, head_seq, head_mac, head["key_id"]])
+        if not hmac.compare_digest(signature, expected_seal):
             raise ValueError
         rows = connection.execute("SELECT seq,event_id,request_id,stage,key_id,previous,payload,mac FROM events ORDER BY seq").fetchall()
         previous = genesis
@@ -170,6 +225,8 @@ class SQLiteDemoAuditSink(AIAuditSink):
             if not hmac.compare_digest(mac, self._mac(record_key, "event", [store_id, *row[:-1]])):
                 raise ValueError
             data = json.loads(payload)
+            if self._configuration is not None and data["scope"]["key_id"] not in self._configuration.scope_keys:
+                raise ValueError
             if (data["event_id"], data["request_id"], data["stage"]) != (event_id, request_id, stage):
                 raise ValueError
             identity = tuple(data[name] for name in (
@@ -189,10 +246,27 @@ class SQLiteDemoAuditSink(AIAuditSink):
     def verify(self) -> tuple[str, ...]:
         """Verify entire store and return unresolved request IDs; never replay."""
         try:
-            connection = self._connect()
+            connection = self._connect(read_only=True)
             try:
                 connection.execute("BEGIN")
                 return self._verified_rows(connection)[2]
+            finally:
+                connection.close()
+        except Exception:
+            raise _safe_error() from None
+
+    def inspect(self) -> AuditInspection:
+        """Verify and expose immutable allowlisted metadata in one read-only snapshot."""
+        try:
+            connection = self._connect(read_only=True)
+            try:
+                connection.execute("BEGIN")
+                _, rows, unresolved = self._verified_rows(connection)
+                return AuditInspection(tuple(
+                    VerifiedAuditRecord(row[0], row[4], row[7],
+                                        freeze_canonical_value(json.loads(row[6]), "audit_metadata"))
+                    for row in rows
+                ), unresolved)
             finally:
                 connection.close()
         except Exception:
@@ -212,14 +286,14 @@ class SQLiteDemoAuditSink(AIAuditSink):
             try:
                 connection.execute("BEGIN IMMEDIATE")
                 header, _, _ = self._verified_rows(connection)
-                store_id, creation_key, _, head_seq, previous, _ = header
+                store_id, _, _, head_seq, previous, _ = header
                 seq = head_seq + 1
                 values = (seq, event.event_id, event.request_id, event.stage.value,
                           self._active, previous, payload)
                 mac = self._mac(self._active, "event", [store_id, *values])
                 connection.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?)", (*values, mac))
                 connection.execute("UPDATE header SET head_seq=?,head_mac=?,seal=? WHERE id=1",
-                                   (seq, mac, self._mac(creation_key, "head", [store_id, seq, mac])))
+                                   (seq, mac, self._seal_head(store_id, seq, mac)))
                 self._verified_rows(connection)  # Enforce lifecycle before committing.
                 self._commit(connection)
             finally:
@@ -230,7 +304,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
             raise _safe_error() from None
 
     def _confirm(self, event, sequence, mac, payload) -> None:
-        connection = self._connect()
+        connection = self._connect(read_only=True)
         try:
             connection.execute("BEGIN")
             _, rows, _ = self._verified_rows(connection)

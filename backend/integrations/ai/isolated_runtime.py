@@ -1,35 +1,78 @@
 """Explicit fake-only R4-C/F orchestration; absent from application wiring."""
 
 import asyncio
+from pathlib import Path
+from types import MappingProxyType
 from uuid import uuid4
 
 from backend.application.ai_runtime.audit import AIAuditEventFactory
 from backend.application.ai_runtime.contracts import (
-    AIRequest, AIResponse, CostUsage, FinishReason,
+    AIRequest, AIResponse, CostUsage, FinishReason, require_identifier,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.ports.ai_audit_telemetry import AIAuditSink
 from backend.application.ports.ai_provider import AIProvider
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode, AIErrorMetadata
-from backend.application.ai_runtime.validation import CanonicalOutputValidator
 from backend.application.services.ai_execution_guard import AIExecutionGuard
+from backend.integrations.ai.audit_configuration import load_private_audit_configuration
 from backend.integrations.ai.fake_provider import DeterministicFakeAIProvider
+from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
 
 
 class IsolatedAIRuntime:
     """One simulated dispatch; no tools, retries, fallback, real providers or replay."""
 
     def __init__(self, *, guard: AIExecutionGuard, audit_sink: AIAuditSink,
-                 event_factory: AIAuditEventFactory) -> None:
+                 event_factory: AIAuditEventFactory,
+                 providers: tuple[DeterministicFakeAIProvider, ...] = ()) -> None:
         self.guard = guard
         self.sink = audit_sink
         self.factory = event_factory
+        snapshot = {}
+        for provider in providers:
+            if not isinstance(provider, DeterministicFakeAIProvider):
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            if provider.identity.provider_id in snapshot:
+                raise AIContractError(AIErrorCode.INVALID_REQUEST)
+            snapshot[provider.identity.provider_id] = provider
+        self._providers = MappingProxyType(snapshot)
 
-    async def execute(self, request: AIRequest, *, principal: UserResponseDTO,
-                      provider: AIProvider, model_id: str, cost_bound: CostUsage) -> AIResponse:
-        # A real adapter cannot enter even if misconfigured as a synthetic model.
+    @classmethod
+    def from_private_configuration(cls, *, guard: AIExecutionGuard,
+                                   configuration_path: Path, audit_path: Path,
+                                   providers: tuple[DeterministicFakeAIProvider, ...],
+                                   create: bool = False) -> "IsolatedAIRuntime":
+        """F1 composition: dedicated private configuration, existing sink and runtime."""
+        if not providers:
+            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        configuration = load_private_audit_configuration(configuration_path)
+        sink = SQLiteDemoAuditSink(audit_path, configuration=configuration, create=create)
+        return cls(guard=guard, audit_sink=sink, event_factory=configuration.event_factory(),
+                   providers=providers)
+
+    def _select_provider(self, provider: AIProvider | None, provider_id: str | None) -> AIProvider:
+        if provider_id is not None:
+            try:
+                require_identifier(provider_id, "provider_id")
+            except (TypeError, ValueError):
+                raise AIContractError(AIErrorCode.INVALID_REQUEST) from None
+            selected = self._providers.get(provider_id)
+            if selected is None:
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            if provider is not None and provider is not selected:
+                raise AIContractError(AIErrorCode.INVALID_REQUEST)
+            provider = selected
         if not isinstance(provider, DeterministicFakeAIProvider):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        if self._providers and self._providers.get(provider.identity.provider_id) is not provider:
+            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        return provider
+
+    async def execute(self, request: AIRequest, *, principal: UserResponseDTO,
+                      model_id: str, cost_bound: CostUsage, provider: AIProvider | None = None,
+                      provider_id: str | None = None) -> AIResponse:
+        self.guard.authorize(request, principal=principal)
+        provider = self._select_provider(provider, provider_id)  # Exact selection, never fallback.
         self.guard.validate(
             request, principal=principal, provider=provider, model_id=model_id,
             cost_bound=cost_bound,
@@ -51,12 +94,8 @@ class IsolatedAIRuntime:
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
             async with asyncio.timeout(seconds):
-                result = await provider.generate(request, model_id=model_id)
+                response = await self.guard.service.generate(request, provider=provider, model_id=model_id)
             self.guard.remaining_seconds(request)
-            response = CanonicalOutputValidator().validate(
-                request, result, expected_provider_id=provider.identity.provider_id,
-                expected_model_id=model_id,
-            )
             if response.fallback.used or response.retry.total_attempts != 1:
                 raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
             if not response.cost.is_known or not response.token_usage.is_known:

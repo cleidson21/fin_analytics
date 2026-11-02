@@ -58,9 +58,10 @@ class ProviderNeutralAIService:
         model_id: str,
     ) -> AIResponse:
         self.validate_request(request, provider=provider, model_id=model_id)
+        provider_id = provider.identity.provider_id
         result = await provider.generate(request, model_id=model_id)
         return self._validator.validate(
-            request, result, expected_provider_id=provider.identity.provider_id,
+            request, result, expected_provider_id=provider_id,
             expected_model_id=model_id,
         )
 

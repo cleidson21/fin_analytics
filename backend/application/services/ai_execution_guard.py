@@ -45,7 +45,8 @@ class IsolatedExecutionPolicy:
                 or type(self.maximum_duration) is not timedelta
                 or self.maximum_duration <= timedelta(0)
                 or type(self.allowed_privacy) is not frozenset
-                or not self.allowed_privacy.issubset({PrivacyClassification.PUBLIC, PrivacyClassification.INTERNAL})
+                or not self.allowed_privacy.issubset({PrivacyClassification.PUBLIC, PrivacyClassification.INTERNAL,
+                                                      PrivacyClassification.FINANCIAL})
                 or any(not isinstance(item, PolicyVersion) for item in self.policy_versions)):
             raise ValueError("Invalid isolated execution policy.")
         for task_kind in self.allowed_task_kinds:
@@ -73,8 +74,8 @@ class AIExecutionGuard:
             raise AIContractError(AIErrorCode.TIMEOUT)
         return remaining.total_seconds()  # Scheduling only, never financial arithmetic.
 
-    def validate(self, request: AIRequest, *, principal: UserResponseDTO, provider: AIProvider, model_id: str,
-                 cost_bound: CostUsage) -> None:
+    def authorize(self, request: AIRequest, *, principal: UserResponseDTO) -> None:
+        """Require trusted identity and purpose before looking up a provider."""
         if type(request) is not AIRequest:
             raise AIContractError(AIErrorCode.INVALID_REQUEST)
         TrustedServerUserScopeResolver().require_matches(
@@ -84,6 +85,10 @@ class AIExecutionGuard:
                 or request.policy_versions != self.policy.policy_versions
                 or request.user_scope.resolved_at > self.clock()):
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+
+    def validate(self, request: AIRequest, *, principal: UserResponseDTO, provider: AIProvider, model_id: str,
+                 cost_bound: CostUsage) -> None:
+        self.authorize(request, principal=principal)
         if request.execution_mode is not ExecutionMode.LOCAL_ONLY:
             raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
         if request.privacy_classification not in self.policy.allowed_privacy:
