@@ -120,6 +120,8 @@ class IsolatedAIRuntime:
             code = (error.code if isinstance(error, AIContractError) else
                     AIErrorCode.TIMEOUT if isinstance(error, TimeoutError) else AIErrorCode.INTERNAL_FAILURE)
             self._record_error(request, code, intent, started)
+            if isinstance(error, AIContractError):
+                raise
             raise AIContractError(code) from None
         event = self.factory.from_response(
             request=request, response=response, event_id=uuid4().hex,

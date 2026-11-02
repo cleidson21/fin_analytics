@@ -1613,7 +1613,22 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
-**TSK-R4-E — 2026-11-02:** the root `.env` Gemini key was explicitly authorized
+**TSK-R4-E-LIVE-U1 — 2026-11-02:** the owner confirmed by local visual comparison
+that the effective root `.env` GEMINI_API_KEY belongs to `Default Gemini Project`,
+already owner-confirmed Free Tier. Attribution is **USER-REPORTED MANUAL MATCH —
+NOT DIRECTLY OBSERVED BY AGENT**. No GOOGLE_API_KEY or duplicate definition was
+configured in the inspected process/root file; the SDK receives the key explicitly.
+An expiring in-memory permit, bound to that credential and the three fixed models,
+enabled only the three authorized synthetic attempts through the existing guard
+and durable INTENT/RESULT sequence. Two passed strict unchanged fixture gates;
+3.8 returned HTTP 503 without retry. No secret/fingerprint persistence, IAM,
+billing, privacy-default, operational database, Pierre or endpoint changes occur.
+Free Tier is owner-confirmed; invoice amounts and remaining account quota were
+not independently verified. This is not operational audit, real-data transmission
+approval or general financial-model certification. Full evidence and metrics are
+owned by `AI_AND_LLM.md`; prior blocked attempts remain historical evidence.
+
+**TSK-R4-E checkpoint before LIVE-U1 — 2026-11-02:** the root `.env` Gemini key was explicitly authorized
 for catalog discovery; only presence and allowlisted model metadata are retained.
 The single official async SDK adapter uses explicit API origin, no environment
 proxy/redirect, and one total SDK attempt. LIVE generation is refused because no

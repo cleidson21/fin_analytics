@@ -1,8 +1,8 @@
 # AI & LLM Architecture
 
-**Status:** `R4-E GEMINI ADAPTER IMPLEMENTED; REAL CATALOG DISCOVERED; LIVE GENERATION BLOCKED BY NO-CHARGE GATE; OPERATIONAL AI DISABLED`
+**Status:** `R4-E LIVE-U1: 3 BOUNDED FREE-TIER ATTEMPTS / 2 WORKING / 1 HTTP 503; OPERATIONAL AI DISABLED`
 
-**Date:** 2026-11-02 — TSK-R4-E; synthetic SDK validation and real catalog discovery
+**Date:** 2026-11-02 — TSK-R4-E-LIVE-U1 owner-confirmed key/project and bounded synthetic execution
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
@@ -10,7 +10,108 @@ runtime and implementation contract.
 
 ## 1. Verified current state
 
-### TSK-R4-E Gemini adapter — 2026-11-02
+### TSK-R4-E-LIVE-U1 effective-key verification — 2026-11-02
+
+The effective laboratory loader uses **GEMINI_API_KEY from the root `.env`**:
+there is exactly one definition, no process-environment GEMINI_API_KEY, and no
+GOOGLE_API_KEY in the process or root `.env`. The loader gives process
+GEMINI_API_KEY precedence over root `.env` only when populated and passes the
+chosen key explicitly into `genai.Client(api_key=...)`. GOOGLE_API_KEY is not a
+fallback in this code path. No duplicate/divergent configured key was detected;
+no credential value, fragment or fingerprint was output or retained.
+
+The browser access host is unavailable and native Chrome read approval timed
+out. The owner then explicitly confirmed, after local comparison, that **this
+same root `.env` key belongs to Default Gemini Project**. Provenance is
+**USER-REPORTED MANUAL MATCH — NOT DIRECTLY OBSERVED BY AGENT**. Together with the
+owner's previously supplied Free Tier/quota confirmation, this authorized only
+the bounded synthetic experiment. It is not an independent invoice/IAM audit.
+No OAuth lookup, gcloud installation, IAM/billing change or repeated price
+research was performed. No secret or key fingerprint was shared or persisted.
+
+One integration adjustment was necessary: the adapter's previous unconditional
+LIVE refusal now accepts an explicit in-memory `GeminiFreeTierLabPermit`, bound
+to the effective credential, exact project/owner confirmation, expiry (at most
+30 minutes) and the three fixed model IDs. One shared permit consumes one attempt
+per model across provider instances and cannot authorize a fourth model or retry.
+No environment enable flag, operational configuration, runtime, guard, audit,
+fixture or financial validator was replaced or relaxed. The original SDK-free
+and missing-permit fail-closed paths remain. Safe validation-field metadata is
+preserved so values, sources and grounding failures remain distinguishable.
+
+**Exactly three real generation attempts** ran in the authorized order, with
+REMOTE_ONLY laboratory policy, no tools/grounding, one SDK attempt and no fallback.
+The existing compact fixture and strict numeric/source/Portuguese sentence gate
+were identical for all models. The 3.8 HTTP 503 was recorded without retry; the
+next model was a separately authorized independent test, not fallback.
+
+| Modelo exato | HTTP | Latência total | Tokens entrada / saída / raciocínio; total | JSON / schema | Valores | Fontes / grounding | Status |
+|---|---:|---:|---|---|---|---|---|
+| `models/gemini-3.5-flash-lite` | 200 | 1736 ms | 218 / 171 / não informado; 389 | PASS / PASS | PASS | PASS / PASS | WORKING |
+| `models/gemini-3.8-flash` | 503 | 2586 ms | não informados | NOT_TESTED | NOT_TESTED | NOT_TESTED | UNAVAILABLE |
+| `models/gemini-2.5-flash` | 200 | 2853 ms | 218 / 171 / 309; 698 | PASS / PASS | PASS | PASS / PASS | WORKING |
+
+Versions returned for successful generations were `gemini-3.5-flash-lite` and
+`gemini-2.5-flash`. Latency covers guard, audit, SDK, validation and final audit;
+provider-only latencies were 1687, 2535 and 2702 ms respectively. No reasoning
+token count was returned for 3.5; it is not reported as zero. No usage was returned
+for the 503. Remaining account quota is not observable here; only one generation
+attempt per model and the returned token counts are recorded.
+
+The initial technical candidate is **3.5 Flash-Lite**: it passed the same strict
+financial gate as 2.5, has owner priority, and used fewer reported total tokens
+(389 vs 698), with lower observed latency in this single sample. This is not a
+statistical quality/availability ranking or production model approval. Both
+WORKING labels apply only to this finite synthetic fixture.
+
+Free Tier condition is **confirmed by owner**, with no paid use authorized and
+no billing setup/change. Expected token charge under that confirmed condition
+is zero; Gemini responses do not expose an independently verified invoice.
+All three operations have confirmed durable INTENT and final RESULT records;
+post-execution read-only reopening verified integrity and no unresolved intents.
+Private audit configuration/stores remain in the dedicated disposable location
+identified only by basename in the minimized evidence. No API key was copied.
+
+**40 pertinent tests passed** for the permit, guard/audit failures, strict values/
+sources, SDK errors/no retries, cancellation and closure. The 209-test suite was
+not repeated. The prior blocked-attempt evidence is preserved, and actual metrics
+are in [R4_E_LIVE_U1_2026-11-02.json](evidence/R4_E_LIVE_U1_2026-11-02.json).
+Real financial transmission, operational SQLite access, Pierre changes and
+operational AI activation remain zero. No further generation is authorized by
+this completed round.
+
+```text
+GEMINI KEY PROJECT = VERIFIED BY OWNER LOCAL VISUAL COMPARISON
+R4-E LIVE = 3 BOUNDED FREE-TIER ATTEMPTS / COMPLETED
+FINANCIAL FIDELITY = MEASURED ON UNCHANGED SYNTHETIC FIXTURE
+REAL FINANCIAL DATA = ZERO
+OPERATIONAL AI = NOT ACTIVATED
+```
+
+### TSK-R4-E-LIVE initial verification attempt — 2026-11-02 (historical, superseded by U1)
+
+The owner's AI Studio Free Tier confirmation for `Default Gemini Project` and
+the nonzero project quota table for the three selected models are accepted as
+**USER-REPORTED / NOT DIRECTLY OBSERVED BY AGENT**. No repeat pricing research or
+repeat request for that confirmation was made. This does not independently bind
+the root `.env` key to that project or establish remaining quota for the key.
+
+One read-only official `keys.lookupKey` request returned **HTTP 401**; no Google
+Cloud ADC/OAuth or gcloud configuration is available. The native Chrome read
+approval timed out, so AI Studio project/key metadata could not be observed.
+The [official lookup contract](https://docs.cloud.google.com/api-keys/docs/reference/rest/v2/keys/lookupKey)
+requires OAuth and `apikeys.keys.lookup` permission. The HTTP 401 belongs to
+metadata lookup, not to any Gemini generation or financial-validation result.
+
+LIVE alone is blocked before generation: **0 generation calls**, all three
+models BLOCKED, no latency/token/fidelity measurements or technical winner.
+No code, guard, billing, dependency, financial database, Pierre certificate,
+privacy default or operational endpoint changed; the 209 tests were not repeated.
+Evidence is [R4_E_LIVE_2026-11-02.json](evidence/R4_E_LIVE_2026-11-02.json).
+The missing prerequisite is read-only metadata access that can match the key to
+the already owner-confirmed free project. No new Free Tier confirmation is needed.
+
+### TSK-R4-E Gemini adapter — 2026-11-02 (implementation checkpoint before LIVE-U1)
 
 One `GeminiAIProvider` now implements the existing asynchronous `AIProvider`
 port using official `google-genai==2.34.0` (Python >=3.11, Python 3.14 supported).

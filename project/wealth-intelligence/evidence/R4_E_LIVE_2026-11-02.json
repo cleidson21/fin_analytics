@@ -1,0 +1,81 @@
+{
+  "task": "TSK-R4-E-LIVE",
+  "date": "2026-11-02",
+  "baseline_head": "29384860069133433adef31149916835ac34bfd7",
+  "status": "BLOCKED_BEFORE_GENERATION",
+  "key_present": true,
+  "owner_evidence": {
+    "source": "USER_REPORTED_AI_STUDIO_FREE_TIER_AND_QUOTA_TABLE",
+    "directly_observed_by_agent": false,
+    "project_display_name": "Default Gemini Project",
+    "tier": "FREE",
+    "confirmation_accepted_without_re_request": true
+  },
+  "key_project_verification": {
+    "status": "NOT_VERIFIED",
+    "method": "Google API Keys v2 keys.lookupKey",
+    "metadata_requests": 1,
+    "metadata_http_status": 401,
+    "oauth_application_default_credentials_present": false,
+    "gcloud_configuration_present": false,
+    "reason": "OAUTH_OR_IAM_METADATA_ACCESS_UNAVAILABLE",
+    "browser_read_attempt": "APPROVAL_TIMED_OUT",
+    "reference": "https://docs.cloud.google.com/api-keys/docs/reference/rest/v2/keys/lookupKey"
+  },
+  "billing": {
+    "free_tier_project": "USER_REPORTED_CONFIRMED",
+    "key_bound_to_reported_free_project": "NOT_VERIFIED",
+    "paid_billing_for_this_key": "NOT_VERIFIED",
+    "remaining_quota_for_this_key": "NOT_VERIFIED",
+    "billing_modified": false,
+    "paid_calls_authorized": false
+  },
+  "generation_calls": 0,
+  "models": [
+    {
+      "model_id": "models/gemini-3.5-flash-lite",
+      "owner_reported_project_limits": { "rpm": 15, "tpm": 250000, "rpd": 500 },
+      "status": "BLOCKED",
+      "generation_attempts": 0,
+      "generation_http_status": null,
+      "latency_ms": null,
+      "token_usage": null,
+      "json_validation": "NOT_TESTED",
+      "value_validation": "NOT_TESTED",
+      "source_validation": "NOT_TESTED"
+    },
+    {
+      "model_id": "models/gemini-3.8-flash",
+      "owner_reported_project_limits": { "rpm": 5, "tpm": 250000, "rpd": 20 },
+      "status": "BLOCKED",
+      "generation_attempts": 0,
+      "generation_http_status": null,
+      "latency_ms": null,
+      "token_usage": null,
+      "json_validation": "NOT_TESTED",
+      "value_validation": "NOT_TESTED",
+      "source_validation": "NOT_TESTED"
+    },
+    {
+      "model_id": "models/gemini-2.5-flash",
+      "owner_reported_project_limits": { "rpm": 5, "tpm": 250000, "rpd": 20 },
+      "status": "BLOCKED",
+      "generation_attempts": 0,
+      "generation_http_status": null,
+      "latency_ms": null,
+      "token_usage": null,
+      "json_validation": "NOT_TESTED",
+      "value_validation": "NOT_TESTED",
+      "source_validation": "NOT_TESTED"
+    }
+  ],
+  "best_technical_candidate": null,
+  "financial_fidelity": "NOT_MEASURED",
+  "real_financial_data_transmitted": false,
+  "financial_database_accessed": false,
+  "operational_ai_activated": false,
+  "code_changed": false,
+  "previous_209_tests_repeated": false,
+  "generation_gate_modified": false,
+  "next_requirement": "Read-only project/key metadata access to match the existing key to the owner-confirmed free project; no new free-tier confirmation requested."
+}

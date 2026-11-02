@@ -3,6 +3,7 @@
 import asyncio
 import json
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import Mock
 
@@ -13,7 +14,7 @@ from backend.application.ai_runtime.contracts import CostUsage, CancellationResu
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
 from backend.application.services.ai_audit_telemetry import RequiredAuditError
 from backend.integrations.ai.audit_demo import write_synthetic_private_configuration
-from backend.integrations.ai.gemini_provider import GeminiAIProvider
+from backend.integrations.ai.gemini_provider import GeminiAIProvider, GeminiFreeTierLabPermit, LIVE_LAB_MODELS
 from backend.integrations.ai.gemini_synthetic_demo import laboratory_runtime
 from backend.integrations.ai.ollama_synthetic_demo import FACTS, COMPACT_SENTENCES, SOURCE_ID
 
@@ -315,5 +316,60 @@ async def test_sdk_environment_cannot_redirect_credential_to_other_origin(server
     try:
         await p.discover_models()
         assert server.calls[0].url.host == "generativelanguage.googleapis.com"
+    finally:
+        await p.aclose()
+
+
+def live_permit(**changes):
+    values = dict(effective_key="synthetic-not-a-credential", confirmed_project="Default Gemini Project",
+        owner_confirmed_key_match=True, owner_confirmed_free_tier=True,
+        effective_source="ROOT_DOTENV_GEMINI_API_KEY",
+        confirmation_reference="TSK-R4-E-LIVE-U1/OWNER_VISUAL_MATCH",
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=10))
+    values.update(changes)
+    return GeminiFreeTierLabPermit(**values)
+
+
+@pytest.mark.parametrize("changes", [
+    {"owner_confirmed_key_match": False}, {"owner_confirmed_free_tier": False},
+    {"confirmed_project": "Other Project"}, {"effective_source": "GOOGLE_API_KEY"},
+    {"expires_at": datetime(2020, 1, 1, tzinfo=timezone.utc)},
+])
+def test_live_permit_requires_specific_owner_confirmation(changes):
+    with pytest.raises(AIContractError):
+        live_permit(**changes)
+
+
+def test_live_permit_key_binding_fixed_models_and_shared_budget():
+    permit = live_permit()
+    with pytest.raises(AIContractError): permit.validate("other-key", LIVE_LAB_MODELS[0])
+    with pytest.raises(AIContractError): permit.validate("synthetic-not-a-credential", MODEL)
+    for model_id in LIVE_LAB_MODELS:
+        permit.claim("synthetic-not-a-credential", model_id)
+        with pytest.raises(AIContractError): permit.claim("synthetic-not-a-credential", model_id)
+    assert len(permit._attempted) == 3
+    assert "synthetic-not-a-credential" not in repr(permit)
+
+
+@pytest.mark.asyncio
+async def test_live_permit_still_requires_durable_receipt(server, tmp_path):
+    permit = live_permit()
+    # Mock network remains in place; exercise the real-mode permit branch only.
+    model = LIVE_LAB_MODELS[0]
+    p = provider(server, live_permit=permit)
+    p._simulation = False
+    try:
+        runtime, request, principal = await setup(p, tmp_path)
+        with pytest.raises(AIContractError):
+            await p.generate(request, model_id=model)
+        assert not server.generations and not permit._attempted
+        from backend.application.ai_runtime.registry import ModelCapabilityRegistry
+        old = p._models[0]
+        p._models = (replace(old, model_id=model),)
+        runtime.guard.service._models = ModelCapabilityRegistry(p._models)
+        runtime.guard.policy = replace(runtime.guard.policy, allowed_model_ids=frozenset({model}))
+        await execute(runtime, request, principal, model_id=model)
+        assert permit._attempted == {model}
+        assert len(server.generations) == 1
     finally:
         await p.aclose()

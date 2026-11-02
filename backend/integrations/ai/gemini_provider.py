@@ -1,15 +1,11 @@
-"""Official async Gemini adapter. Catalog is live-capable; generation fails closed.
-
-No project-scoped no-charge evidence is available in R4-E. Consequently live
-generation is disabled; SDK generation is exercised only through MockTransport.
-This is an explicit laboratory boundary, never an operational privacy approval.
-"""
+"""Official async Gemini adapter with explicit, short-lived Free Tier lab permits."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import re
+import hmac
 from datetime import datetime, timezone
 from decimal import Decimal
 from time import perf_counter
@@ -27,6 +23,48 @@ from backend.application.ai_runtime.contracts import (
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
 from backend.application.ports.ai_provider import AIProvider
 from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
+
+
+LIVE_LAB_MODELS = (
+    "models/gemini-3.5-flash-lite", "models/gemini-3.8-flash", "models/gemini-2.5-flash",
+)
+
+
+class GeminiFreeTierLabPermit:
+    """In-memory owner attestation, never an operational or billing certificate.
+
+    No env switch, secret persistence or automatic renewal. A single shared permit
+    binds the effective credential and consumes at most one attempt per fixed
+    model across adapter instances. The caller must hold the actual owner report.
+    """
+    __slots__ = ("_key", "expires_at", "confirmation_reference", "_attempted")
+
+    def __init__(self, *, effective_key: str, confirmed_project: str,
+                 owner_confirmed_key_match: bool, owner_confirmed_free_tier: bool,
+                 effective_source: str, confirmation_reference: str, expires_at: datetime):
+        if (type(effective_key) is not str or not effective_key
+                or confirmed_project != "Default Gemini Project"
+                or owner_confirmed_key_match is not True or owner_confirmed_free_tier is not True
+                or effective_source != "ROOT_DOTENV_GEMINI_API_KEY"
+                or confirmation_reference != "TSK-R4-E-LIVE-U1/OWNER_VISUAL_MATCH"
+                or type(expires_at) is not datetime or expires_at.tzinfo is None
+                or not 0 < (expires_at - datetime.now(timezone.utc)).total_seconds() <= 1800):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        self._key = effective_key
+        self.expires_at = expires_at
+        self.confirmation_reference = confirmation_reference
+        self._attempted = set()
+
+    def validate(self, key, model_id):
+        if (not hmac.compare_digest(key, self._key) or model_id not in LIVE_LAB_MODELS
+                or datetime.now(timezone.utc) >= self.expires_at):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+
+    def claim(self, key, model_id):
+        self.validate(key, model_id)
+        if model_id in self._attempted or len(self._attempted) >= 3:
+            raise AIContractError(AIErrorCode.QUOTA_EXHAUSTED)
+        self._attempted.add(model_id)
 
 
 def _plain(value):
@@ -77,7 +115,8 @@ def validate_synthetic_request(request: AIRequest) -> None:
 
 class GeminiAIProvider(AIProvider):
     def __init__(self, *, api_key: str, structured_model_ids: frozenset[str] = frozenset(),
-                 transport: httpx.MockTransport | None = None, timeout_seconds: float = 20):
+                 transport: httpx.MockTransport | None = None, timeout_seconds: float = 20,
+                 live_permit: GeminiFreeTierLabPermit | None = None):
         if type(api_key) is not str or not api_key.strip():
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         if transport is not None and not isinstance(transport, httpx.MockTransport):
@@ -87,8 +126,14 @@ class GeminiAIProvider(AIProvider):
         # Lazy import: R4-A/B/C and fake-only F1 do not import any provider SDK.
         from google import genai
         from google.genai import types
+        if live_permit is not None and type(live_permit) is not GeminiFreeTierLabPermit:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        self._live_permit = live_permit
+        self._effective_key = api_key
+        self.last_metrics = {}
         self._http = httpx.AsyncClient(transport=transport, trust_env=False,
-                                       follow_redirects=False, timeout=timeout_seconds)
+                                       follow_redirects=False, timeout=timeout_seconds,
+                                       event_hooks={"response": [self._observe_response]})
         self._sync_http = httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout_seconds)
         self._client = genai.Client(api_key=api_key, vertexai=False, enterprise=False,
             http_options=types.HttpOptions(base_url="https://generativelanguage.googleapis.com",
@@ -105,6 +150,10 @@ class GeminiAIProvider(AIProvider):
         self._active = {}
         self._attempted_models = set()
         self._completed = set()
+
+    async def _observe_response(self, response):
+        if response.request.method == "POST" and response.request.url.path.endswith(":generateContent"):
+            self.last_metrics["http_status"] = response.status_code
 
     @property
     def identity(self):
@@ -192,9 +241,9 @@ class GeminiAIProvider(AIProvider):
     def prepare_guarded_dispatch(self, request, *, model_id, sink, receipt):
         validate_synthetic_request(request)
         if not self._simulation:
-            # Catalog/API-key presence cannot establish project tier, billing
-            # attachment or remaining free quota. No bool flag bypass is offered.
-            raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+            if self._live_permit is None:
+                raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+            self._live_permit.validate(self._effective_key, model_id)
         if type(sink) is not SQLiteDemoAuditSink:
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         snapshot = sink.inspect()
@@ -215,7 +264,9 @@ class GeminiAIProvider(AIProvider):
         if self._closed or self._armed.pop(request.request_id, None) != (request, model_id):
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         if not self._simulation:
-            raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+            if self._live_permit is None:
+                raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+            self._live_permit.validate(self._effective_key, model_id)
         if model_id in self._attempted_models or len(self._attempted_models) >= 3:
             raise AIContractError(AIErrorCode.QUOTA_EXHAUSTED)
         model = next((m for m in self._models if m.model_id == model_id), None)
@@ -234,9 +285,14 @@ class GeminiAIProvider(AIProvider):
         remaining = (request.deadline_at - datetime.now(timezone.utc)).total_seconds()
         if remaining <= 0:
             raise AIContractError(AIErrorCode.TIMEOUT)
+        if self._live_permit is not None:
+            self._live_permit.claim(self._effective_key, model_id)
         self._attempted_models.add(model_id)
         self._active[request.request_id] = asyncio.current_task()
         started = perf_counter()
+        self.last_metrics = {"model_id": model_id, "http_status": None, "input_tokens": None,
+                             "output_tokens": None, "thinking_tokens": None, "total_tokens": None,
+                             "json_validation": "NOT_TESTED"}
         try:
             async with asyncio.timeout(min(remaining, self._timeout)):
                 response = await self._client.aio.models.generate_content(model=model_id, contents=contents,
@@ -244,6 +300,13 @@ class GeminiAIProvider(AIProvider):
                         response_mime_type="application/json", response_json_schema=envelope,
                         max_output_tokens=request.token_budget.max_output_tokens, candidate_count=1,
                         tools=[], automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
+            usage = response.usage_metadata
+            self.last_metrics.update(model_version=response.model_version,
+                finish_reason=str(response.candidates[0].finish_reason) if response.candidates else None)
+            if usage is not None:
+                self.last_metrics.update(input_tokens=usage.prompt_token_count,
+                    output_tokens=usage.candidates_token_count, thinking_tokens=usage.thoughts_token_count,
+                    total_tokens=usage.total_token_count)
             candidates = response.candidates or []
             if len(candidates) != 1 or candidates[0].finish_reason != "STOP":
                 raise AIContractError(AIErrorCode.OUTPUT_SCHEMA_INVALID)
@@ -256,6 +319,7 @@ class GeminiAIProvider(AIProvider):
             try:
                 parsed = json.loads(text, object_pairs_hook=_unique,
                                     parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+                self.last_metrics["json_validation"] = "PASS"
                 if type(parsed) is not dict or set(parsed) != {"output", "source_reference_ids"}:
                     raise ValueError
                 if type(parsed["source_reference_ids"]) is not list or any(type(s) is not str for s in parsed["source_reference_ids"]):
@@ -278,8 +342,15 @@ class GeminiAIProvider(AIProvider):
         except asyncio.CancelledError:
             raise
         except Exception as error:
+            details = getattr(error, "details", None)
+            if details is not None:
+                text = json.dumps(details, default=lambda _: None).lower()
+                code = getattr(error, "code", None)
+                self.last_metrics["billing_risk"] = code == 402 or (code in (400, 403) and any(
+                    term in text for term in ("billing", "paid tier", "payment")))
             raise self._error(error) from None
         finally:
+            self.last_metrics["provider_latency_ms"] = int((perf_counter() - started) * 1000)
             self._active.pop(request.request_id, None)
 
     async def cancel(self, request_id):

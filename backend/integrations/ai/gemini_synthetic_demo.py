@@ -45,8 +45,8 @@ def laboratory_request(principal, *, request_id="synthetic.gemini.lab"):
         deadline_at=now + timedelta(seconds=30), policy_versions=(PolicyVersion("synthetic-gemini-lab", "1"),))
 
 
-async def laboratory_runtime(provider, *, model_id, private_configuration, audit_path):
-    models = await provider.discover_models()
+async def laboratory_runtime(provider, *, model_id, private_configuration, audit_path, models=None):
+    models = await provider.discover_models() if models is None else models
     principal = synthetic_scenario().principal
     request = laboratory_request(principal)
     capabilities = frozenset({AICapability.TEXT_GENERATION, AICapability.STRUCTURED_OUTPUT})
