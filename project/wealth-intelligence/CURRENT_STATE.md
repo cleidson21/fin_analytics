@@ -686,8 +686,10 @@ There is **no production AI runtime**.
   allowlisted metadata construction, typed optional telemetry, replaceable sink
   ports, deterministic volatile in-memory sinks, and fail-closed audit-guarantee
   enforcement;
-- the R4-D.3 local Ollama adapter exists; no operational router, retry executor,
-  fallback executor or durable audit/telemetry persistence;
+- the R4-D.3 local Ollama adapter exists; TSK-R4-CF adds a fake-only internal
+  pre-dispatch guard and dedicated disposable SQLite durable audit prototype;
+  no operational router, retry/fallback executor or operational audit/telemetry
+  persistence;
 - the three `backend/integrations/gemini/*.py` files are empty;
 - AI-related database tables and environment settings are scaffolding only;
 - `google-generativeai` being installed does not constitute a runtime.
@@ -712,10 +714,14 @@ MATERIAL` active findings. Historical `MAT-R4C-01` is adjudicated
 `INFORMATIONAL / FUTURE ACTIVATION BLOCKER`: no pre-execution guard is
 integrated into R4-A/R4-B, so the emitter alone does not guarantee fail-closed
 behavior before execution; a `VOLATILE` sink never substitutes for `DURABLE`.
-R4-F must integrate and validate the guard before operational provider or tool
-dispatch. `INF-R4C-01` remains for future HMAC-key configuration/rotation/key-ID
-governance. There is still no production AI runtime. Audit persistence and
-definitive retention are `NOT AUTHORIZED`; historical `ai_runs` remains
+TSK-R4-CF (2026-11-02) subsequently implements and tests that guard with a
+fake-only orchestrator, confirmed INTENT/RESULT commits, chained HMAC and
+reopen/recovery verification in dedicated disposable storage. The implementation
+contract and reproduction commands are in `AI_AND_LLM.md`. This does not complete
+R4-F or authorize operational dispatch. `INF-R4C-01` now has isolated key-ID and
+rotation mechanics, while operational key custody, access, retention and recovery
+approval remain pending. There is still no production AI runtime. Operational
+audit persistence and definitive retention are `NOT AUTHORIZED`; historical `ai_runs` remains
 untouched. Ollama `0.40.5` is installed through the exact user-scoped WinGet
 package. User-observed evidence records user-scoped `LOCAL_ONLY` operation,
 Qwen 3.5 4B `Q4_K_M` with Ollama model ID `d8b0f5e9760c`, context `4096`, and

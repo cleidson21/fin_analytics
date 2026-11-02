@@ -1613,6 +1613,20 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
+**TSK-R4-CF — 2026-11-02:** a fake-only pre-dispatch guard and dedicated
+disposable SQLite audit sink now implement the isolated mechanism. Its
+durability, metadata, HMAC key-ring/rotation, access, corruption, confirmation
+and recovery contract is owned by
+[AI_AND_LLM.md](AI_AND_LLM.md#tsk-r4-cf-isolated-durability-contract--2026-11-02).
+Explicit independent audit/pseudonymization keys are injected; JWT_SECRET and
+financial secrets are never read. Tools and real/remote providers remain
+disabled in this prototype. There is no operational retention/purge approval,
+key custody/ACL/backup certification or operator recovery approval. No financial
+database, historical `ai_runs` row, Pierre boundary or application route changes.
+This is isolated synthetic verification, not production readiness or full R4-F
+completion. Corruption refuses further use; unresolved intents never authorize
+automatic replay or imply success.
+
 If R4 implements an AI runtime, every call must be attributable to the user,
 provider/model, approved tool set, context version/sources, timestamp, outcome,
 latency, and validation result without logging secrets or unnecessary raw

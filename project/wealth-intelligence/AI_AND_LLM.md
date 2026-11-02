@@ -1,14 +1,117 @@
 # AI & LLM Architecture
 
-**Status:** `10.R4-C CLOSED / PUSHED; R4-D.3 ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`
+**Status:** `10.R4-C CLOSED / PUSHED; R4-C/F ISOLATED GUARD AND DURABLE AUDIT IMPLEMENTED; R4-D.3 QWEN PERFORMANCE BLOCKED`
 
-**Date:** 2026-11-01 — R4-D.3-R2 bounded execution closed; compact response failed exact-value validation
+**Date:** 2026-11-02 — TSK-R4-CF isolated implementation; application dispatch remains disabled
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R4-CF isolated durability contract — 2026-11-02
+
+This task authorizes a synthetic prototype only, not application activation,
+real models, operational financial reads, or completion of R4-F. Existing R4-A
+validation and R4-B authenticated-scope resolution remain the authorities.
+
+- Storage: a dedicated SQLite file in a verified disposable-root capability;
+  existing files are opened only as this prototype's schema. No financial
+  database, `ai_runs`, application wiring, migration or environment secret is used.
+  SQLite is chosen for small atomic transactions and restart verification using
+  the standard library. `journal_mode=DELETE`, `synchronous=FULL`, serialized
+  `BEGIN IMMEDIATE` appends, and a fresh read connection after commit are required.
+- Allowlist: only existing `AIAuditEvent` metadata, plus explicit INTENT/RESULT
+  stage, sequence, previous MAC, key ID and MAC. Context, prompts, outputs,
+  arguments, credentials and raw principal IDs are never serialized to storage.
+  Technical IDs/versions must originate at the trusted boundary, never in model
+  text; syntactic identifier validation is not personal-data detection.
+- Identity: existing domain-separated HMAC pseudonymization; audit-chain and
+  pseudonymization keys are explicit independent test keys, at least 32 bytes,
+  independent of JWT_SECRET and all financial secrets. No environment fallback.
+- Integrity: HMAC-SHA256 over canonical metadata, stage, sequence, previous MAC
+  and key ID; authenticated database identity/genesis and head. Every append and
+  reopening verifies the whole chain. Missing/wrong keys and corruption fail
+  closed. A retained key ring verifies historical records after explicit active
+  key rotation. Losing an old key prevents further use; no silent repair.
+- Confirmation: a receipt is returned only after commit and fresh-connection
+  chain verification of the exact event. A DURABLE label alone is insufficient.
+  Guarantees assume SQLite/OS/filesystem correctly honor sync; power-loss hardware
+  validation is outside this prototype. A lost receipt never permits dispatch.
+- Access: explicit internal construction only, no HTTP/UI/export surface;
+  disposable directory under the current OS user, inherited local ACLs. Hostile
+  same-user processes, ACL hardening and key custody are not certified.
+- Retention/expunge: no operational retention period or purge API is authorized.
+  Only synthetic disposable artifacts may be removed as test/demo cleanup.
+  Owner approval of retention, deletion, legal/access requirements and backup
+  lifecycle is a prerequisite for any operational storage.
+- Recovery: atomic rollback or committed INTENT/RESULT; reopen verifies integrity
+  and lists unmatched intentions as unresolved, never as success or permission to
+  replay. Final-audit failure returns a safe error and leaves an unresolved intent
+  (or a committed result with an unacknowledged receipt). Cancellation is recorded
+  when possible and propagated. Process termination may leave unresolved intent;
+  it cannot prove whether dispatch occurred. No exactly-once execution claim.
+- Limits: an authenticated head detects local tail deletion, not replacement by
+  a complete older database snapshot or deletion of the entire store. Independent
+  external checkpoints/backups, hardware crash tests and an operator recovery
+  procedure need separate approval and validation. Corruption is quarantined by
+  refusal, not automatically repaired or replayed.
+- Guard: LOCAL_ONLY, exact selected synthetic provider/model, active principal
+  scope, explicit task/privacy/policy allowlists, bounded requested token caps,
+  known synthetic cost ceiling and total deadline. Tools are denied entirely in
+  this prototype. No fallback, retry or automatic remote promotion. Actual prompt
+  tokenization and remote pricing are not certified by requested budget checks.
+
+Operational enablement remains disabled pending owner-approved retention/key/
+recovery policies, access and backup verification, real adapter input-token/cost
+bounds, cancellation behavior and separately authorized product integration.
+Qwen performance and financial fidelity remain backlog; R4-D.3 is not reopened.
+
+Implementation: `backend/application/services/ai_execution_guard.py`,
+`backend/integrations/ai/sqlite_audit.py` and `isolated_runtime.py`. The existing
+`AIAuditSink` gains an opt-in `record_confirmed` method whose default refuses
+durability; existing volatile implementations remain compatible. Audit events
+advance to version 1.1 with an INTENT/RESULT stage, default RESULT for existing R4-C callers;
+INTENT cannot assert tokens, cost, validation or an execution outcome. R4-A's
+preflight is reused without dispatch. No application dependency injection or
+route imports this prototype. Only `DeterministicFakeAIProvider` is admitted
+by the isolated orchestrator; all tools are denied before execution.
+
+Run from repository root, using the existing venv:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.integrations.ai.audit_demo
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_ai_runtime_durable_guard.py tests/unit/test_ai_runtime_contracts.py tests/unit/test_ai_runtime_tools.py tests/unit/test_ai_runtime_audit_telemetry.py -q
+```
+
+The demo generates independent ephemeral keys, creates only a disposable audit
+file, verifies INTENT + RESULT after reopening, demonstrates zero dispatch with
+a refused volatile sink, and removes its exact synthetic file. It opens no
+service and performs no inference. Tests also simulate write/commit/confirmation
+and final-audit failures, hard process exit, cancellation, corruption, key
+rotation, concurrent ordering and safe recovery without replay. A cancellation
+whose final audit fails raises the mandatory safe audit error and leaves an
+unresolved intention; a successful cancellation record propagates cancellation.
+No success is returned when the final receipt is missing, even if its transaction
+was committed. Optional telemetry remains separate and is not persisted here.
+
+Verified on 2026-11-02: **72 focused tests + 77 R4-A/B/C regressions = 149 passed**;
+the demo passed both cases and `git diff --check` passed. These are synthetic
+mechanism checks, including `os._exit` after a committed intention, not hardware
+power-loss or operational acceptance. Synchronous SQLite work can finish after
+the deadline; the guard checks again before dispatch and before returning, and
+does not return complete success on an expired deadline. Factual response
+validation remains explicitly `NOT_PERFORMED` under R4-A.
+
+```text
+R4-C/F GUARD = IMPLEMENTED / TESTED
+R4-C/F DURABLE AUDIT = ISOLATED IMPLEMENTATION / VERIFIED
+AI PROVIDER DISPATCH = NOT ACTIVATED
+QWEN PERFORMANCE AND FIDELITY = BACKLOG
+PIERRE AND GOVERNANCE = UNCHANGED
+OPERATIONAL SQLITE = UNTOUCHED
+```
 
 Current adapter status was verified on 2026-11-01; earlier evaluation evidence
 remains dated. Execution order is owned only by `IMPLEMENTATION_ROADMAP.md`;
@@ -29,7 +132,8 @@ No AI runtime is currently operating in the application.
   adapter is available for isolated synthetic execution only;
 - R4-C immutable minimized audit/telemetry contracts, replaceable sink ports,
   deterministic volatile in-memory sinks, and audit fail-closed enforcement now
-  exist, but there is no durable sink or external observability;
+  exist; TSK-R4-CF adds the disposable durable prototype described above,
+  without operational persistence or external observability;
 - `backend/integrations/gemini/classifier.py`, `models.py`, and `prompts.py` are
   empty files;
 - AI-related tables, environment settings, and installed SDKs are scaffolding,
@@ -479,8 +583,10 @@ implicit database or migration.
 R4-A through R4-H were approved as planned increments, not as one automatic
 implementation authorization. R4-A, R4-B and R4-C are `CLOSED / PUSHED`.
 R4-D.3 now has an implemented, mock-tested local adapter; the R2 compact call
-completed but failed exact-value validation, as recorded below. R4-E through R4-H remain `NOT IMPLEMENTED`
-and separately gated; isolated execution does not activate product dispatch.
+completed but failed exact-value validation, as recorded below. R4-E/G/H remain
+`NOT IMPLEMENTED`; R4-F has only the separately authorized isolated guard/audit
+mechanism above. Remaining operational work is gated; isolated execution does
+not activate product dispatch.
 
 ## 18. R4-A implementation record
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
 
@@ -31,7 +31,7 @@ from backend.application.ai_runtime.errors import (
 )
 
 
-AUDIT_EVENT_CONTRACT_VERSION = "1.0"
+AUDIT_EVENT_CONTRACT_VERSION = "1.1"
 _PSEUDONYM_DOMAIN = b"finanalytics.ai-audit-scope.v1\x00"
 
 
@@ -41,6 +41,11 @@ class AuditOutcome(str, Enum):
     CANCELLED = "CANCELLED"
     DEGRADED = "DEGRADED"
     UNKNOWN = "UNKNOWN"
+
+
+class AuditStage(str, Enum):
+    INTENT = "INTENT"
+    RESULT = "RESULT"
 
 
 class DegradationState(str, Enum):
@@ -174,8 +179,11 @@ class AIAuditEvent:
     fallback: AuditFallback | None = None
     validation: ValidationSummary | None = None
     contract_version: str = AUDIT_EVENT_CONTRACT_VERSION
+    stage: AuditStage = AuditStage.RESULT
 
     def __post_init__(self) -> None:
+        if not isinstance(self.stage, AuditStage):
+            raise TypeError("stage must be AuditStage.")
         if self.contract_version != AUDIT_EVENT_CONTRACT_VERSION:
             raise ValueError("unsupported audit event contract version.")
         for field_name in ("event_id", "request_id", "correlation_id", "task_kind"):
@@ -253,6 +261,14 @@ class AIAuditEvent:
             ValidationSummary,
         ):
             raise TypeError("validation must be ValidationSummary or None.")
+        if self.stage is AuditStage.INTENT and (
+            self.outcome is not AuditOutcome.UNKNOWN or self.total_attempts != 0
+            or self.completed_at != self.started_at or self.tool_executions
+            or any(value is not None for value in (self.token_usage, self.cost, self.error,
+                                                    self.fallback, self.validation))
+            or self.provider_id is None or self.model_id is None
+        ):
+            raise ValueError("intent cannot assert an execution result.")
 
     @staticmethod
     def _validate_identifier_tuple(values: object, field_name: str) -> None:
@@ -287,6 +303,18 @@ class AIAuditEventFactory:
         require_identifier(key_id, "key_id")
         self._pseudonymization_key = pseudonymization_key
         self._key_id = key_id
+
+    def intent(
+        self, *, request: AIRequest, event_id: str, correlation_id: str,
+        started_at: datetime, provider_id: str, model_id: str,
+    ) -> AIAuditEvent:
+        return replace(self._base_event(
+            request=request, event_id=event_id, correlation_id=correlation_id,
+            started_at=started_at, completed_at=started_at, tool_executions=(),
+            latency=LatencyUsage(), total_attempts=0, outcome=AuditOutcome.UNKNOWN,
+            degradation=DegradationState.UNKNOWN, provider_id=provider_id,
+            model_id=model_id,
+        ), stage=AuditStage.INTENT)
 
     def from_response(
         self,

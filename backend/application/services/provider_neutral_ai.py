@@ -11,6 +11,8 @@ from backend.application.ai_runtime.contracts import (
     ExecutionMode,
     LifecycleStatus,
     ProviderLocality,
+    ProviderCapabilities,
+    ModelCapabilities,
     require_identifier,
 )
 from backend.application.ai_runtime.errors import (
@@ -55,6 +57,21 @@ class ProviderNeutralAIService:
         provider: AIProvider,
         model_id: str,
     ) -> AIResponse:
+        self.validate_request(request, provider=provider, model_id=model_id)
+        result = await provider.generate(request, model_id=model_id)
+        return self._validator.validate(
+            request, result, expected_provider_id=provider.identity.provider_id,
+            expected_model_id=model_id,
+        )
+
+    def validate_request(
+        self,
+        request: AIRequest,
+        *,
+        provider: AIProvider,
+        model_id: str,
+    ) -> tuple[ProviderCapabilities, ModelCapabilities]:
+        """Validate without dispatch and return the exact registry contracts."""
         if not isinstance(request, AIRequest):
             raise TypeError("request must be AIRequest.")
         if not isinstance(provider, AIProvider):
@@ -116,11 +133,4 @@ class ProviderNeutralAIService:
             raise TypeError("clock must return a timezone-aware datetime.")
         if now.astimezone(timezone.utc) >= request.deadline_at:
             raise AIContractError(AIErrorCode.TIMEOUT, metadata=metadata)
-
-        result = await provider.generate(request, model_id=model_id)
-        return self._validator.validate(
-            request,
-            result,
-            expected_provider_id=provider_id,
-            expected_model_id=model_id,
-        )
+        return provider_contract, model_contract

@@ -21,7 +21,7 @@ time; an unmet gate stops that task rather than silently selecting another phase
 | 1 | R6.5-A — contract definition | D1–D3 approved; exact equal-total A/B nominal budget contract in `GOAL_BUDGET_PREVIEW_CONTRACT.md` | `CONTRACT APPROVED`; documentary gate complete; backend subsequently implemented and published |
 | 2 | R6.5-B — backend | One transient orchestration of owned Goals, explicit equal-total allocations, budget accounting, and certified per-Goal scenario effects | `IMPLEMENTED / FOCUSED TESTS PASSED / COMMITTED / PUSHED` at `b59e2af63fbc6a093bafa4a50a375571a1877ab6`; 192 new / 946 relevant regression tests were passed before publication; no deploy |
 | 3 | R6.5-C — product integration | Select Goals → distribute budget → compare effects → review transient result in Objetivo → Meta cadastrada | `IMPLEMENTED / AUTOMATED GATES PASSED / USER ACCEPTED / COMMITTED / PUSHED` at `0ac08c11ba4a05342641c0c9365977c9d2c727e6`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`; 69 focused and 292 complete frontend tests, TypeScript/ESLint/build passed previously |
-| 4 | R4-C/F activation prerequisites + R4-G pilot specification | Resolve durable audit/retention/HMAC and pre-dispatch guard contract; fix the equivalent synthetic local/online fixture set, budgets, stop rules, and provider permissions | `CONTRACT REQUIRED`; no new persistence, provider call, or benchmark until separately authorized |
+| 4 | R4-C/F activation prerequisites + R4-G pilot specification | Resolve durable audit/retention/HMAC and pre-dispatch guard contract; fix the equivalent synthetic local/online fixture set, budgets, stop rules, and provider permissions | TSK-R4-CF: `GUARD IMPLEMENTED / TESTED; DURABLE AUDIT ISOLATED IMPLEMENTATION / VERIFIED`; see AI_AND_LLM.md. Operational retention/key custody/recovery and R4-G specification remain pending; no application activation or real provider call |
 | 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched warmup, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; R2 compact call completed but failed exact-value validation; full call skipped, round closed, no automatic retry |
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
@@ -670,7 +670,9 @@ pre-execution audit guard before any operational provider or tool dispatch; a
 preserves the future HMAC key-configuration/rotation/key-ID governance gate.
 R4-D.3 now has an implemented, mock-tested local adapter. The final R2 compact
 call completed but failed exact-value validation; performance/fidelity are
-backlog with no automatic next Qwen round. R4-E through R4-H are not implemented.
+backlog with no automatic next Qwen round. TSK-R4-CF subsequently implements and
+tests only the isolated fake-provider guard/durable mechanism, as specified in
+`AI_AND_LLM.md`. R4-E/G/H and the operational R4-F router remain unimplemented.
 
 | Task | Planned outcome | Current status | Hard dependency or gate |
 |---|---|---|---|
@@ -679,7 +681,7 @@ backlog with no automatic next Qwen round. R4-E through R4-H are not implemented
 | R4-C | Audit & Telemetry Boundary | `CLOSED / PUSHED` | checkpoint `14cb65db1cddd5466523eefdca54c78affb3eca7`; `77 passed`; `0 BLOCKING`/`0 MATERIAL` active; `MAT-R4C-01` historical designation adjudicated `INFORMATIONAL / FUTURE ACTIVATION BLOCKER`; persistence, definitive retention, `ai_runs`, and migration not authorized |
 | R4-D | Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED` | R2: Ollama 0.40.13 LOCAL_ONLY after external restart, unchanged Qwen digest; compact call JSON/schema/source PASS, exact-value FAIL; no operational dispatch or model certification |
 | R4-E | Gemini Resilient Adapter | `PLANNED / NOT AUTHORIZED` | R4-A/R4-C; current official SDK verification; adapter integration approval is separate from real-financial-data transmission approval |
-| R4-F | Evidence-Based Hybrid Router | `PLANNED / NOT AUTHORIZED` | R4-D/R4-E capability and health evidence; mandatory pre-execution audit-guard integration/validation before operational provider or tool dispatch; `LOCAL_ONLY` default; explicit fallback policy |
+| R4-F | Evidence-Based Hybrid Router | `ISOLATED GUARD/AUDIT IMPLEMENTED / TESTED; OPERATIONAL ROUTER NOT AUTHORIZED` | TSK-R4-CF supplies fake-only durable confirmations; R4-D/R4-E evidence, operational retention/key/recovery approval and guarded product integration remain pending; `LOCAL_ONLY` default |
 | R4-G | Benchmark Harness | `PLANNED / EXECUTION NOT AUTHORIZED` | eligible model catalog; synthetic reference set; separate quota, schedule, download, provider-call, and budget approval |
 | R4-H | Personalization & Memory Contract | `PLANNED / NOT AUTHORIZED` | authorized preferences and certified retrieval first; any persistence or training requires a separate gate |
 
