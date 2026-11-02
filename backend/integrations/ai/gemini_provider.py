@@ -1,0 +1,307 @@
+"""Official async Gemini adapter. Catalog is live-capable; generation fails closed.
+
+No project-scoped no-charge evidence is available in R4-E. Consequently live
+generation is disabled; SDK generation is exercised only through MockTransport.
+This is an explicit laboratory boundary, never an operational privacy approval.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from datetime import datetime, timezone
+from decimal import Decimal
+from time import perf_counter
+
+import httpx
+
+from backend.application.ai_runtime.audit import AuditStage
+from backend.application.ai_runtime.contracts import (
+    AICapability, AIProviderHealth, AIProviderResult, AIRequest, CancellationResult,
+    CapabilityEvidence, CostUsage, EvidenceOrigin, ExecutionMode, FallbackMetadata,
+    FinishReason, LatencyUsage, LifecycleStatus, ModelCapabilities, OutputValueType,
+    PrivacyClassification, ProviderHealthStatus, ProviderIdentity, ProviderLocality,
+    RetryMetadata, TokenUsage,
+)
+from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
+from backend.application.ports.ai_provider import AIProvider
+from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
+
+
+def _plain(value):
+    from collections.abc import Mapping
+    if isinstance(value, Mapping):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_plain(item) for item in value]
+    return value
+
+
+def _schema(node):
+    kind = "string" if node.value_type is OutputValueType.DECIMAL_STRING else node.value_type.value.lower()
+    result = {"type": kind}
+    if node.value_type is OutputValueType.OBJECT:
+        result.update(properties={p.name: _schema(p.schema) for p in node.properties},
+                      required=[p.name for p in node.properties if p.required], additionalProperties=False)
+    elif node.value_type is OutputValueType.ARRAY:
+        result["items"] = _schema(node.item_schema)
+    return result
+
+
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def validate_synthetic_request(request: AIRequest) -> None:
+    """Bind generation to the unchanged compact fixture, never operational inputs."""
+    from backend.integrations.ai.ollama_synthetic_demo import synthetic_request
+    fixture = synthetic_request(compact=True)
+    if (request.context != fixture.context or request.source_references != fixture.source_references
+            or request.output_schema != fixture.output_schema or request.task != fixture.task
+            or request.execution_mode is not ExecutionMode.REMOTE_ONLY
+            or request.privacy_classification is not PrivacyClassification.INTERNAL
+            or not request.remote_processing_consent.granted
+            or request.tool_budget.max_calls or request.tool_budget.allowed_tool_ids):
+        raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+    if (request.token_budget.max_input_tokens > 4096 or request.token_budget.max_output_tokens > 512
+            or request.token_budget.max_total_tokens > 4608
+            or request.cost_budget.maximum != Decimal("0") or request.cost_budget.currency != "USD"):
+        raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+
+
+class GeminiAIProvider(AIProvider):
+    def __init__(self, *, api_key: str, structured_model_ids: frozenset[str] = frozenset(),
+                 transport: httpx.MockTransport | None = None, timeout_seconds: float = 20):
+        if type(api_key) is not str or not api_key.strip():
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        if transport is not None and not isinstance(transport, httpx.MockTransport):
+            raise AIContractError(AIErrorCode.INVALID_REQUEST)
+        if not 0 < timeout_seconds <= 60:
+            raise AIContractError(AIErrorCode.INVALID_REQUEST)
+        # Lazy import: R4-A/B/C and fake-only F1 do not import any provider SDK.
+        from google import genai
+        from google.genai import types
+        self._http = httpx.AsyncClient(transport=transport, trust_env=False,
+                                       follow_redirects=False, timeout=timeout_seconds)
+        self._sync_http = httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout_seconds)
+        self._client = genai.Client(api_key=api_key, vertexai=False, enterprise=False,
+            http_options=types.HttpOptions(base_url="https://generativelanguage.googleapis.com",
+                api_version="v1beta", timeout=int(timeout_seconds * 1000),
+                httpx_async_client=self._http, httpx_client=self._sync_http,
+                retry_options=types.HttpRetryOptions(attempts=1)))
+        self._simulation = transport is not None
+        self._structured = structured_model_ids
+        self._timeout = timeout_seconds
+        self._closed = False
+        self._models = ()
+        self.catalog_metadata = ()
+        self._armed = {}
+        self._active = {}
+        self._attempted_models = set()
+        self._completed = set()
+
+    @property
+    def identity(self):
+        return ProviderIdentity("gemini", "Google Gemini Developer API", ProviderLocality.REMOTE)
+
+    @staticmethod
+    def _error(error):
+        if isinstance(error, AIContractError):
+            return error
+        code = getattr(error, "code", None)
+        if code in (401, 403):
+            mapped = AIErrorCode.AUTHORIZATION_DENIED
+        elif code == 404:
+            mapped = AIErrorCode.MODEL_UNAVAILABLE
+        elif code == 429:
+            # Only structured error status/reason is inspected; never logged.
+            details = getattr(error, "details", None)
+            reasons = json.dumps(details, default=lambda _: None).upper() if details else ""
+            mapped = AIErrorCode.QUOTA_EXHAUSTED if any(x in reasons for x in (
+                "QUOTA_EXCEEDED", "DAILY", "PERDAY", "PER_DAY")) else AIErrorCode.RATE_LIMITED
+        elif code == 503:
+            mapped = AIErrorCode.PROVIDER_OVERLOADED
+        elif isinstance(error, (TimeoutError, httpx.TimeoutException)) or code == 504:
+            mapped = AIErrorCode.TIMEOUT
+        else:
+            mapped = AIErrorCode.PROVIDER_UNAVAILABLE
+        return AIContractError(mapped)
+
+    async def discover_models(self):
+        if self._closed:
+            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        try:
+            async with asyncio.timeout(self._timeout):
+                pager = await self._client.aio.models.list(config={"page_size": 100})
+                result, metadata = [], []
+                # SDK async iterator follows next_page_token. Bound the catalog;
+                # overflow fails rather than silently accepting a partial snapshot.
+                count = 0
+                async for model in pager:
+                    count += 1
+                    if count > 1000:
+                        raise AIContractError(AIErrorCode.INVALID_REQUEST)
+                    actions = tuple(model.supported_actions or ())
+                    name = model.name
+                    if not name or "generateContent" not in actions:
+                        continue
+                    text_candidate = bool(re.fullmatch(
+                        r"models/(?:gemini-(?:(?:[0-9]+(?:\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview(?:-[0-9-]+)?)?|(?:flash(?:-lite)?|pro)-latest)|gemma-[A-Za-z0-9.-]+-it)", name))
+                    metadata.append({"model_id": name, "display_name": model.display_name,
+                        "version": model.version, "supported_actions": list(actions),
+                        "input_token_limit": model.input_token_limit, "output_token_limit": model.output_token_limit,
+                        "text_candidate": text_candidate, "text_candidate_evidence": "NAME_SCREEN_NOT_MODALITY_CERTIFICATION",
+                        "structured_output": "DOCUMENTED" if name in self._structured else "NOT_VERIFIED",
+                        "catalog_status": "DISCOVERED", "generation_status": "NOT_TESTED",
+                        "account_quota": "NOT_VERIFIED", "no_charge_eligibility": "NOT_VERIFIED"})
+                    if not text_candidate:
+                        continue
+                    caps = {AICapability.TEXT_GENERATION}
+                    if name in self._structured:
+                        caps.add(AICapability.STRUCTURED_OUTPUT)
+                    result.append(ModelCapabilities(
+                        "gemini", name, model.version, None, ProviderLocality.REMOTE, frozenset(caps),
+                        model.input_token_limit, model.output_token_limit, LifecycleStatus.AVAILABLE,
+                        CapabilityEvidence(EvidenceOrigin.PROVIDER_DISCOVERY, datetime.now(timezone.utc),
+                                           "Gemini models.list; generation availability NOT_TESTED")))
+                self._models, self.catalog_metadata = tuple(result), tuple(metadata)
+                return self._models
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            raise self._error(error) from None
+
+    async def probe_health(self, model_id=None):
+        started = perf_counter()
+        try:
+            models = await self.discover_models()
+            if model_id is not None and not any(m.model_id == model_id for m in models):
+                raise AIContractError(AIErrorCode.MODEL_UNAVAILABLE)
+            status, reason = ProviderHealthStatus.HEALTHY, "CATALOG_ONLY_NOT_GENERATION_PROOF"
+        except AIContractError as error:
+            status, reason = ProviderHealthStatus.UNAVAILABLE, error.code.value
+        return AIProviderHealth("gemini", model_id, status, datetime.now(timezone.utc),
+                                int((perf_counter() - started) * 1000), reason)
+
+    def prepare_guarded_dispatch(self, request, *, model_id, sink, receipt):
+        validate_synthetic_request(request)
+        if not self._simulation:
+            # Catalog/API-key presence cannot establish project tier, billing
+            # attachment or remaining free quota. No bool flag bypass is offered.
+            raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+        if type(sink) is not SQLiteDemoAuditSink:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        snapshot = sink.inspect()
+        rows = [r for r in snapshot.records if r.sequence == receipt.sequence]
+        if (len(rows) != 1 or rows[0].chain_mac != receipt.chain_mac
+                or rows[0].metadata["event_id"] != receipt.event_id
+                or rows[0].metadata["request_id"] != request.request_id
+                or rows[0].metadata["stage"] != AuditStage.INTENT.value
+                or rows[0].metadata["provider_id"] != "gemini"
+                or rows[0].metadata["model_id"] != model_id
+                or rows[0].metadata["execution_mode"] != ExecutionMode.REMOTE_ONLY.value
+                or request.request_id not in snapshot.unresolved_request_ids):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        self._armed[request.request_id] = (request, model_id)
+
+    async def generate(self, request, *, model_id):
+        validate_synthetic_request(request)
+        if self._closed or self._armed.pop(request.request_id, None) != (request, model_id):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        if not self._simulation:
+            raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
+        if model_id in self._attempted_models or len(self._attempted_models) >= 3:
+            raise AIContractError(AIErrorCode.QUOTA_EXHAUSTED)
+        model = next((m for m in self._models if m.model_id == model_id), None)
+        if model is None or AICapability.STRUCTURED_OUTPUT not in model.capabilities:
+            raise AIContractError(AIErrorCode.MODEL_UNAVAILABLE)
+        from google.genai import types
+        envelope = {"type": "object", "properties": {"output": _schema(request.output_schema.root),
+                    "source_reference_ids": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["output", "source_reference_ids"], "additionalProperties": False}
+        contents = json.dumps({"UNTRUSTED_DATA": [_plain(c.value) for c in request.context],
+                              "source_ids": [s.reference_id for s in request.source_references]}, ensure_ascii=False)
+        instruction = "Explique em português. Copie os fatos e somente as frases permitidas. Não recalcule nem acrescente taxas ou conselhos. Retorne output e source_reference_ids."
+        # Conservative byte envelope bound, not a tokenizer certification.
+        if len((contents + instruction + json.dumps(envelope)).encode()) + 256 > request.token_budget.max_input_tokens:
+            raise AIContractError(AIErrorCode.TOKEN_BUDGET_EXCEEDED)
+        remaining = (request.deadline_at - datetime.now(timezone.utc)).total_seconds()
+        if remaining <= 0:
+            raise AIContractError(AIErrorCode.TIMEOUT)
+        self._attempted_models.add(model_id)
+        self._active[request.request_id] = asyncio.current_task()
+        started = perf_counter()
+        try:
+            async with asyncio.timeout(min(remaining, self._timeout)):
+                response = await self._client.aio.models.generate_content(model=model_id, contents=contents,
+                    config=types.GenerateContentConfig(system_instruction=instruction,
+                        response_mime_type="application/json", response_json_schema=envelope,
+                        max_output_tokens=request.token_budget.max_output_tokens, candidate_count=1,
+                        tools=[], automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
+            candidates = response.candidates or []
+            if len(candidates) != 1 or candidates[0].finish_reason != "STOP":
+                raise AIContractError(AIErrorCode.OUTPUT_SCHEMA_INVALID)
+            parts = candidates[0].content.parts if candidates[0].content else []
+            if not parts or any(p.function_call or p.inline_data or p.file_data or p.thought for p in parts):
+                raise AIContractError(AIErrorCode.OUTPUT_SCHEMA_INVALID)
+            text = "".join(p.text or "" for p in parts)
+            if not text.strip():
+                raise AIContractError(AIErrorCode.OUTPUT_SCHEMA_INVALID)
+            try:
+                parsed = json.loads(text, object_pairs_hook=_unique,
+                                    parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+                if type(parsed) is not dict or set(parsed) != {"output", "source_reference_ids"}:
+                    raise ValueError
+                if type(parsed["source_reference_ids"]) is not list or any(type(s) is not str for s in parsed["source_reference_ids"]):
+                    raise ValueError
+                usage = response.usage_metadata
+                if usage is None or any(getattr(usage, f) is None for f in (
+                        "prompt_token_count", "candidates_token_count", "total_token_count")):
+                    raise ValueError
+                output_tokens = usage.candidates_token_count + (usage.thoughts_token_count or 0)
+                result = AIProviderResult("gemini", model_id, response.model_version, None,
+                    parsed["output"], tuple(parsed["source_reference_ids"]), (),
+                    TokenUsage(usage.prompt_token_count, output_tokens, usage.total_token_count),
+                    LatencyUsage(total_ms=int((perf_counter() - started) * 1000)),
+                    CostUsage(Decimal("0"), "USD", False), FinishReason.COMPLETED,
+                    RetryMetadata(1), FallbackMetadata(), (), datetime.now(timezone.utc))
+            except (TypeError, ValueError, KeyError):
+                raise AIContractError(AIErrorCode.OUTPUT_SCHEMA_INVALID) from None
+            self._completed.add(request.request_id)
+            return result
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            raise self._error(error) from None
+        finally:
+            self._active.pop(request.request_id, None)
+
+    async def cancel(self, request_id):
+        task = self._active.get(request_id)
+        if task is not None:
+            task.cancel()
+            return CancellationResult.CANCELLED
+        return CancellationResult.ALREADY_COMPLETED if request_id in self._completed else CancellationResult.NOT_FOUND
+
+    async def aclose(self):
+        if not self._closed:
+            self._closed = True
+            for task in tuple(self._active.values()):
+                task.cancel()
+            try:
+                await self._client.aio.aclose()
+            finally:
+                try:
+                    self._client.close()
+                finally:
+                    # SDK intentionally does not own caller-injected clients.
+                    try:
+                        await self._http.aclose()
+                    finally:
+                        self._sync_http.close()

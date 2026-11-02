@@ -1,4 +1,4 @@
-"""Explicit fake-only R4-C/F orchestration; absent from application wiring."""
+"""Explicit isolated execution; absent from application wiring."""
 
 import asyncio
 from pathlib import Path
@@ -16,21 +16,22 @@ from backend.application.ai_runtime.errors import AIContractError, AIErrorCode, 
 from backend.application.services.ai_execution_guard import AIExecutionGuard
 from backend.integrations.ai.audit_configuration import load_private_audit_configuration
 from backend.integrations.ai.fake_provider import DeterministicFakeAIProvider
+from backend.integrations.ai.gemini_provider import GeminiAIProvider
 from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
 
 
 class IsolatedAIRuntime:
-    """One simulated dispatch; no tools, retries, fallback, real providers or replay."""
+    """One guarded dispatch, local fake or explicit remote lab; no fallback or replay."""
 
     def __init__(self, *, guard: AIExecutionGuard, audit_sink: AIAuditSink,
                  event_factory: AIAuditEventFactory,
-                 providers: tuple[DeterministicFakeAIProvider, ...] = ()) -> None:
+                 providers: tuple[AIProvider, ...] = ()) -> None:
         self.guard = guard
         self.sink = audit_sink
         self.factory = event_factory
         snapshot = {}
         for provider in providers:
-            if not isinstance(provider, DeterministicFakeAIProvider):
+            if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
             if provider.identity.provider_id in snapshot:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
@@ -40,7 +41,7 @@ class IsolatedAIRuntime:
     @classmethod
     def from_private_configuration(cls, *, guard: AIExecutionGuard,
                                    configuration_path: Path, audit_path: Path,
-                                   providers: tuple[DeterministicFakeAIProvider, ...],
+                                   providers: tuple[AIProvider, ...],
                                    create: bool = False) -> "IsolatedAIRuntime":
         """F1 composition: dedicated private configuration, existing sink and runtime."""
         if not providers:
@@ -62,7 +63,7 @@ class IsolatedAIRuntime:
             if provider is not None and provider is not selected:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
             provider = selected
-        if not isinstance(provider, DeterministicFakeAIProvider):
+        if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         if self._providers and self._providers.get(provider.identity.provider_id) is not provider:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
@@ -86,13 +87,15 @@ class IsolatedAIRuntime:
             request=request, event_id=uuid4().hex, correlation_id=correlation_id,
             started_at=started, provider_id=provider.identity.provider_id, model_id=model_id,
         )
-        self.guard.confirm(self.sink, intent)
+        receipt = self.guard.confirm(self.sink, intent)
         # Everything after confirmed intent must either record a result or leave
         # a recoverable unresolved intention. Nothing may bypass this block.
         try:
             seconds = self.guard.remaining_seconds(request)
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
+            if isinstance(provider, GeminiAIProvider):
+                provider.prepare_guarded_dispatch(request, model_id=model_id, sink=self.sink, receipt=receipt)
             async with asyncio.timeout(seconds):
                 response = await self.guard.service.generate(request, provider=provider, model_id=model_id)
             self.guard.remaining_seconds(request)
@@ -105,6 +108,11 @@ class IsolatedAIRuntime:
                 raise AIContractError(code)
             if response.completed_at < started or response.completed_at >= request.deadline_at:
                 raise AIContractError(AIErrorCode.TIMEOUT)
+            if isinstance(provider, GeminiAIProvider):
+                # Fixed existing finite-fixture gate; no configurable callback
+                # can weaken factual validation for this remote laboratory.
+                from backend.integrations.ai.ollama_synthetic_demo import validate_fixture
+                validate_fixture(response, compact=True)
         except asyncio.CancelledError:
             self._record_error(request, AIErrorCode.CANCELLED, intent, started)
             raise

@@ -1,6 +1,6 @@
 """Internal fail-closed pre-dispatch policy over existing R4 contracts."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Callable
@@ -35,6 +35,9 @@ class IsolatedExecutionPolicy:
     allowed_privacy: frozenset[PrivacyClassification] = frozenset({
         PrivacyClassification.PUBLIC, PrivacyClassification.INTERNAL,
     })
+    execution_mode: ExecutionMode = ExecutionMode.LOCAL_ONLY
+    allowed_model_ids: frozenset[str] = frozenset()
+    remote_request_validator: Callable[[AIRequest], None] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         require_non_negative_decimal(self.maximum_cost, "maximum_cost")
@@ -51,6 +54,15 @@ class IsolatedExecutionPolicy:
             raise ValueError("Invalid isolated execution policy.")
         for task_kind in self.allowed_task_kinds:
             require_identifier(task_kind, "allowed_task_kind")
+        if self.execution_mode not in (ExecutionMode.LOCAL_ONLY, ExecutionMode.REMOTE_ONLY):
+            raise ValueError("Hybrid laboratory execution is disabled.")
+        if self.execution_mode is ExecutionMode.REMOTE_ONLY and (
+            type(self.allowed_model_ids) is not frozenset or not self.allowed_model_ids
+            or not callable(self.remote_request_validator)
+            or self.maximum_cost != Decimal("0") or self.currency != "USD"
+            or self.allowed_privacy != frozenset({PrivacyClassification.INTERNAL})
+        ):
+            raise ValueError("Remote laboratory requires explicit synthetic validation and zero-cost policy.")
 
 
 class AIExecutionGuard:
@@ -89,16 +101,22 @@ class AIExecutionGuard:
     def validate(self, request: AIRequest, *, principal: UserResponseDTO, provider: AIProvider, model_id: str,
                  cost_bound: CostUsage) -> None:
         self.authorize(request, principal=principal)
-        if request.execution_mode is not ExecutionMode.LOCAL_ONLY:
+        if request.execution_mode is not self.policy.execution_mode:
             raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+        remote_lab = self.policy.execution_mode is ExecutionMode.REMOTE_ONLY
+        if remote_lab:
+            if provider.identity.provider_id != "gemini" or model_id not in self.policy.allowed_model_ids:
+                raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+            self.policy.remote_request_validator(request)
         if request.privacy_classification not in self.policy.allowed_privacy:
             raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
         # Reuse R4-A registry/capability/lifecycle/privacy/locality validation.
         provider_capabilities, model = self.service.validate_request(
             request, provider=provider, model_id=model_id,
         )
-        if (model.evidence.origin is not EvidenceOrigin.SYNTHETIC_TEST
-                or provider_capabilities.evidence.origin is not EvidenceOrigin.SYNTHETIC_TEST
+        origins = {EvidenceOrigin.SYNTHETIC_TEST, EvidenceOrigin.PROVIDER_DISCOVERY} if remote_lab else {EvidenceOrigin.SYNTHETIC_TEST}
+        if (model.evidence.origin not in origins
+                or provider_capabilities.evidence.origin not in origins
                 or AICapability.STRUCTURED_OUTPUT not in request.required_capabilities):
             raise AIContractError(AIErrorCode.CAPABILITY_UNSUPPORTED)
         if request.tool_budget.allowed_tool_ids or request.tool_budget.max_calls:

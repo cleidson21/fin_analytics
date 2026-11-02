@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 import socket
+import subprocess
 import sys
 from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
@@ -702,6 +703,11 @@ def test_r4_a_runtime_has_no_provider_sdk_or_database_write_imports() -> None:
         source = path.read_text(encoding="utf-8").lower()
         for fragment in forbidden_fragments:
             assert fragment not in source, f"{fragment!r} found in {path}"
-    assert "google.genai" not in sys.modules
-    assert "google.generativeai" not in sys.modules
-    assert "ollama" not in sys.modules
+    # Concrete adapter suites legitimately import their SDK in this pytest
+    # process. Verify the SDK-free foundation in its own fresh import context.
+    result = subprocess.run([sys.executable, "-c",
+        "import sys; import backend.application.ai_runtime; "
+        "import backend.application.services.provider_neutral_ai; "
+        "assert all(name not in sys.modules for name in ('google.genai','google.generativeai','ollama'))"],
+        capture_output=True, text=True, timeout=15)
+    assert result.returncode == 0, result.stderr

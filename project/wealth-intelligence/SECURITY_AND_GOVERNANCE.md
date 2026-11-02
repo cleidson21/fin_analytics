@@ -1613,6 +1613,21 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
+**TSK-R4-E — 2026-11-02:** the root `.env` Gemini key was explicitly authorized
+for catalog discovery; only presence and allowlisted model metadata are retained.
+The single official async SDK adapter uses explicit API origin, no environment
+proxy/redirect, and one total SDK attempt. LIVE generation is refused because no
+account-scoped project/tier/billing/quota evidence establishes no-charge use.
+No billing configuration was created or linked. Generation is tested only using
+SDK MockTransport, fixed synthetic context, strict existing factual/source gates
+and an independently verified durable INTENT. LOCAL_ONLY remains the default;
+REMOTE_ONLY is laboratory-only and explicit; no fallback/HYBRID/tool activation
+or financial transmission is allowed. Main venv, operational SQLite and Pierre
+certificate remain unchanged. SDK and catalog evidence, estimates and comparison
+are owned by [AI_AND_LLM.md](AI_AND_LLM.md#tsk-r4-e-gemini-adapter--2026-11-02).
+An isolated audit PASS is not operational audit, retention, key-custody or recovery
+approval. No paid use or free-tier certification is inferred from model listing.
+
 **TSK-R4-F1 — 2026-11-02:** the existing isolated runtime now delegates guarded
 execution to the shared provider-neutral service. Its supported composition
 requires a dedicated private configuration outside the repository, separate

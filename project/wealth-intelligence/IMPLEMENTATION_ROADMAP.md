@@ -92,7 +92,7 @@ blanket authorization. Repository paths are relative to the repository root.
 | Smart Context: reuse known facts | Later realignment; not an original numbered 10.x capability | R2 → R6/R4 | B5/B7 purpose-limited composition and consumer methods | `backend/application/services/smart_financial_context_service.py`, `smart_context_consumer_foundation.py`; related unit tests | Consumer foundations do not create effective solver inputs | ADR-028; consumer-specific contract | R2 `CLOSED` | B / source-aware context, no generic context API |
 | External Context: sourced economic references | 10.7 foundation | R3 → R6/Market | BCB/SGS ingestion/store and point-in-time reference service | `backend/domains/external_context/`; `backend/application/services/external_reference_context.py`; `tests/unit/test_external_reference_context.py` | No activated Market consumer; Focus deferred; yfinance remediation gated | ADR-029 purpose matrix; R3-G before yfinance admission | Foundation independently approved; later scope gated | E / approved Market consumer, never auto-return input |
 | IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; compact synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; R2 execution record in `AI_AND_LLM.md` | Slow loaded-model prefill and compact exact-value failure; operational guard/audit absent | ADR-030; R4-F guard and durable audit | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`, no operational dispatch | C / isolated R4-C/F prerequisites; Qwen backlog, no automatic rerun |
-| IA online: governed remote option | 10.8 | R4-E/F/G | Approved Gemini direction; empty historical scaffold | `backend/integrations/gemini/classifier.py`, `models.py`, `prompts.py`; R4-A policy tests | No Gemini runtime or equivalent online pilot evidence | Remote authorization, paid-policy gate for real data, durable audit | `NOT STARTED` adapter | C / R4-E then guarded R4-G |
+| IA online: governed remote option | 10.8 | R4-E/F/G | Single google-genai adapter, existing guard/audit and real catalog discovery | `backend/integrations/ai/gemini_provider.py`; 209 affected tests passed | Zero live generations; no account-scoped no-charge/quota proof | Remote authorization, paid-policy gate for real data, operational audit/key/recovery approval | `ADAPTER IMPLEMENTED / TESTED; LIVE GENERATION BLOCKED` | C / verify account evidence before a separately authorized guarded R4-G pilot |
 | Portfolio Intelligence: understand composition/concentration | 10.5-A/B | R7 prerequisite, then 10.5-B | Operational Investments, certified aggregate investment wealth | `PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md`; `backend/application/services/planning_portfolio_source_resolver.py` | Position valuation completeness/reconciliation; no certified portfolio-analysis service | R7 closure; preserved `total_atual` decision | 10.5-A resolved; 10.5-B `PAUSED` | D / 10.5-B, not another audit |
 | Watchlist: track chosen assets | 10.6 | Post-R7/10.5, no new Rn assigned | Asset detail/market infrastructure only | `frontend/src/app/wealth/`; current-state absence record | No governed watchlist lifecycle/CRUD | 10.5 completion; ownership/persistence contract | `NOT STARTED` | E / 10.6 contract |
 | Mercado e notícias: sourced events and context | 10.7 | R3 foundation; later Market product | Existing yfinance and BCB/reference foundations, not news runtime | `backend/domains/external_context/`; ADR-006/012/029 | News acquisition, rights, sanitization, relevance and consumer contract | 10.5 completion for historical 10.7 product; R3-G only if yfinance admitted | Foundation exists; product `CONTRACT REQUIRED` | E / 10.7 |
@@ -203,7 +203,8 @@ evidence, not tests rerun by this realignment.
   calls require explicit budget/quota permission and applicable audit gates.
 - **Manual / acceptance / AI / state / next:** verify consent and provider identity,
   no key in UI/logs; compatible strict response with safe failure; AI-specific;
-  `NOT STARTED`; approve adapter scope, then guarded online pilot.
+  `IMPLEMENTED / SDK MOCK-TESTED / REAL CATALOG DISCOVERED`; LIVE generation is
+  blocked by missing account-scoped no-charge/quota proof; no operational activation.
 
 #### R4-F — Journey C / guarded dispatch and optional hybrid routing
 
@@ -672,7 +673,9 @@ R4-D.3 now has an implemented, mock-tested local adapter. The final R2 compact
 call completed but failed exact-value validation; performance/fidelity are
 backlog with no automatic next Qwen round. TSK-R4-CF subsequently implements and
 tests only the isolated fake-provider guard/durable mechanism, as specified in
-`AI_AND_LLM.md`. R4-E/G/H and the operational R4-F router remain unimplemented.
+`AI_AND_LLM.md`. R4-E now has the official async adapter, SDK mock validation and
+real model discovery; LIVE generation remains blocked on account-scoped no-charge
+evidence. R4-G/H and the operational R4-F router remain unimplemented.
 
 | Task | Planned outcome | Current status | Hard dependency or gate |
 |---|---|---|---|
@@ -680,7 +683,7 @@ tests only the isolated fake-provider guard/durable mechanism, as specified in
 | R4-B | Authorization, Tools & Minimal Context | `CLOSED / PUSHED` | checkpoint `8149e3d27a75c76ed6cc7f46fab60aabebd96396`; exact five-tool read-only registry over R2; `84 passed`; 0 new blocking/material/minor findings |
 | R4-C | Audit & Telemetry Boundary | `CLOSED / PUSHED` | checkpoint `14cb65db1cddd5466523eefdca54c78affb3eca7`; `77 passed`; `0 BLOCKING`/`0 MATERIAL` active; `MAT-R4C-01` historical designation adjudicated `INFORMATIONAL / FUTURE ACTIVATION BLOCKER`; persistence, definitive retention, `ai_runs`, and migration not authorized |
 | R4-D | Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED` | R2: Ollama 0.40.13 LOCAL_ONLY after external restart, unchanged Qwen digest; compact call JSON/schema/source PASS, exact-value FAIL; no operational dispatch or model certification |
-| R4-E | Gemini Resilient Adapter | `PLANNED / NOT AUTHORIZED` | R4-A/R4-C; current official SDK verification; adapter integration approval is separate from real-financial-data transmission approval |
+| R4-E | Gemini Resilient Adapter | `IMPLEMENTED / TESTED; REAL CATALOG DISCOVERED; LIVE GENERATION BLOCKED` | Official google-genai 2.34.0; existing guard/durable audit; project/tier/free-quota proof absent, no paid authorization or financial transmission; see AI_AND_LLM.md |
 | R4-F | Evidence-Based Hybrid Router | `R4-F1 GUARDED EXECUTION INTEGRATED / TESTED; OPERATIONAL ROUTER NOT AUTHORIZED` | F1 reuses CF durable confirmations with the shared provider-neutral service, private key rings and read-only recovery inspection; R4-D/R4-E evidence, operational retention/key/recovery approval and guarded product integration remain pending; `LOCAL_ONLY` default |
 | R4-G | Benchmark Harness | `PLANNED / EXECUTION NOT AUTHORIZED` | eligible model catalog; synthetic reference set; separate quota, schedule, download, provider-call, and budget approval |
 | R4-H | Personalization & Memory Contract | `PLANNED / NOT AUTHORIZED` | authorized preferences and certified retrieval first; any persistence or training requires a separate gate |

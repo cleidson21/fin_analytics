@@ -691,6 +691,14 @@ There is **no production AI runtime**.
   no operational router, retry/fallback executor or operational audit/telemetry
   persistence;
 - the three `backend/integrations/gemini/*.py` files are empty;
+- TSK-R4-E adds the single official `google-genai==2.34.0` asynchronous adapter
+  under `backend/integrations/ai/gemini_provider.py`, integrated into the existing
+  guarded isolated runtime. Real catalog discovery observed 46 generateContent
+  entries, with 17 text-name candidates. Zero live generations were performed:
+  project billing/tier/free quota could not be verified, so live generation is
+  hard-blocked. Mock SDK generation validates the unchanged synthetic fixture,
+  sources and durable audit before success. Full evidence/comparison is owned by
+  `AI_AND_LLM.md`; operational AI and financial data access remain disabled;
 - AI-related database tables and environment settings are scaffolding only;
 - `google-generativeai` being installed does not constitute a runtime.
 

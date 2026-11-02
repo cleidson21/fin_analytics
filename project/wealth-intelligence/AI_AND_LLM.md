@@ -1,14 +1,131 @@
 # AI & LLM Architecture
 
-**Status:** `R4-F1 GUARDED EXECUTION INTEGRATED / TESTED; AUDIT DURABLE IN ISOLATED ENVIRONMENT; R4-D.3 QWEN PERFORMANCE BLOCKED`
+**Status:** `R4-E GEMINI ADAPTER IMPLEMENTED; REAL CATALOG DISCOVERED; LIVE GENERATION BLOCKED BY NO-CHARGE GATE; OPERATIONAL AI DISABLED`
 
-**Date:** 2026-11-02 — TSK-R4-F1 controlled integration; application dispatch remains disabled
+**Date:** 2026-11-02 — TSK-R4-E; synthetic SDK validation and real catalog discovery
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R4-E Gemini adapter — 2026-11-02
+
+One `GeminiAIProvider` now implements the existing asynchronous `AIProvider`
+port using official `google-genai==2.34.0` (Python >=3.11, Python 3.14 supported).
+`requirements.txt` replaces the unused legacy `google-generativeai` declaration;
+the historical empty Gemini scaffolds remain unused. No competing integration
+is added. The main `.venv` remains unchanged, including its passive legacy
+package; validation used an isolated SDK overlay with the existing pinned
+httpx/pydantic/requests versions. Resolved package evidence is
+[`R4_E_SDK_VALIDATION_2026-11-02.json`](evidence/R4_E_SDK_VALIDATION_2026-11-02.json).
+This is SDK/affected-runtime validation, not a full application environment rollout.
+
+The real `models.list` query succeeded with the key explicitly authorized in the
+root `.env`; only presence was reported. The key never enters output, evidence,
+audit, context or prompts. The snapshot contains **46 generateContent entries**;
+**17 names pass the text-model name screen**, which alone is not modality,
+structured-output, generation-availability, account-quota or free-tier proof.
+Full exact names, display names, versions, actions and reported limits are in
+[`R4_E_GEMINI_CATALOG_2026-11-02.json`](evidence/R4_E_GEMINI_CATALOG_2026-11-02.json).
+SDK pagination is tested; the catalog iterator follows pages and refuses overflow
+rather than certifying a partial snapshot. Images/audio/video/Live and ambiguous
+names are excluded from generation candidates. Catalog visibility is DISCOVERED;
+it never confers WORKING.
+
+**LIVE generation is blocked, not waived:** no account-scoped project identity,
+billing attachment/tier and remaining free quota could be verified from this
+credential/catalog. [Billing status](https://ai.google.dev/gemini-api/docs/billing)
+and [active limits](https://ai.google.dev/gemini-api/docs/rate-limits) require
+project/account evidence; listing a model and public free-tier pricing are not
+such evidence. No billing account, credit, account link or paid configuration was
+created. No Gemini generation was sent: **0 LIVE_TESTED, 0 WORKING, 0 models
+ELIGIBLE for no-charge LIVE under the verified evidence**. No actual generation
+latency, token usage, quality ranking or billing amount is available.
+
+The adapter deliberately has no live-generation enable flag in this task. A
+real-network instance refuses generation with `COST_BUDGET_EXCEEDED` even after
+an intention exists. Only `httpx.MockTransport` may exercise generation until a
+separate account-proof/authorization task implements a verified permit. This
+does not claim an operational audit or free-tier certification.
+
+The existing `IsolatedAIRuntime` is extended, not duplicated. LOCAL_ONLY remains
+the default. A remote laboratory policy must explicitly select REMOTE_ONLY,
+Gemini, an exact allowlisted model, INTERNAL synthetic context, zero USD budget,
+typed principal, source/schema and both request/response validators. The adapter
+requires a matching real SQLite durable INTENT receipt before SDK dispatch.
+Direct calls without that authorization fail. There is no HYBRID activation,
+fallback, tool, grounding, search, automatic function call or operational route.
+SDK retry attempts are exactly one, including the first attempt; at most three
+models/one attempt per model per laboratory adapter instance are allowed. A
+recreated instance is not a global quota controller; no live budget claim follows.
+
+Mocks use the **unchanged compact Planning fixture** from R4-D, not Qwen
+inference: exact fields/values, both permitted Portuguese sentences and source
+membership must pass `CanonicalOutputValidator` and existing `validate_fixture`
+before final audit success. Finite-fixture factual validation is not a general
+financial verifier; canonical factual status stays NOT_PERFORMED. Input is bounded
+by a conservative serialized-byte envelope, output by 512 tokens, total by 4608
+and deadline by 30 seconds. Usage includes reported thinking tokens. Empty,
+truncated, invalid JSON/schema, changed values, invented sources/advice and
+unknown usage fail safely. SDK/network/auth/429/5xx/timeouts are typed and audited
+without raw errors. Cancellation aborts the local task and records cancellation;
+no server-side cancellation/billing guarantee is asserted. SDK and injected HTTP
+resources are explicitly closed. Final-audit failure never returns success.
+
+#### Comparison — observed catalog, zero live generations
+
+| Modelo | Descoberto | Testado LIVE | Latência | JSON | Valores | Fontes | Resultado |
+|---|---|---|---|---|---|---|---|
+| `models/gemini-3.5-flash-lite` | SIM | NÃO | — | NOT_TESTED | NOT_TESTED | NOT_TESTED | DISCOVERED / LIVE BLOCKED |
+| `models/gemini-3.8-flash` | SIM | NÃO | — | NOT_TESTED | NOT_TESTED | NOT_TESTED | DISCOVERED / LIVE BLOCKED |
+| `models/gemini-2.5-flash-lite` | SIM | NÃO | — | NOT_TESTED | NOT_TESTED | NOT_TESTED | DISCOVERED / LIVE BLOCKED |
+| `models/gemini-2.5-flash` | SIM | NÃO | — | NOT_TESTED | NOT_TESTED | NOT_TESTED | DISCOVERED / LIVE BLOCKED |
+| `models/gemini-2.5-pro` | SIM | NÃO | — | NOT_TESTED | NOT_TESTED | NOT_TESTED | DISCOVERED / NOT ELIGIBLE FOR LIVE |
+
+The four Flash model cards document text output, structured output and limits:
+[3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite),
+[3.8 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash),
+[2.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-lite),
+[2.5 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash).
+This documents capabilities, not a LIVE test. 2.5 access is additionally
+restricted for new projects per the current cards; catalog presence cannot
+resolve that restriction for generation. Pro was not evaluated for generation.
+
+For a **future separately authorized paid experiment**, public Standard pricing
+on 2026-11-02 implies the following token-only estimates at the lab caps of
+4096 input/512 output tokens: 2.5 Flash-Lite **USD 0.0006144**, 2.5 Flash or
+3.5 Flash-Lite **USD 0.0025088**, 3.8 Flash **USD 0.004992**. These are Decimal
+arithmetic estimates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing),
+not account prices, observed charges, billing-cap guarantees or permission to
+incur costs. Optional paid tools are disabled. Actual billing remains unverified.
+
+Reproduce catalog only (loads the explicitly authorized root `.env`, never
+generates): `.\.venv\Scripts\python.exe -m backend.integrations.ai.gemini_synthetic_demo`.
+Use a fresh environment from `requirements.txt`, or the isolated overlay used in
+this task via `$env:PYTHONPATH=(Join-Path (Get-Location) '.pytest_tmp\r4e-sdk-2.34.0')`.
+That ignored directory contains only SDK packages, no credentials. For tests,
+run `python -m pytest tests/unit/test_gemini_provider.py` plus the F1/CF/R4-A/B/C
+regressions. No financial SQLite, Pierre certificate, migration, app endpoint,
+frontend, Ollama call or Qwen performance retest is involved.
+
+Verified: **36 Gemini SDK/guard tests + 173 F1/CF/R4-A/B/C regressions = 209
+passed**. The original fake-only demo also passes without the SDK overlay,
+confirming lazy SDK loading preserves the existing local boundary. The foundation
+import test now uses a fresh subprocess so genuine adapter SDK imports elsewhere
+in the same pytest process cannot produce an order-dependent false failure;
+its forbidden-import/SDK-free requirements remain intact. `git diff --check`
+passes. No general audit, Qwen generation or operational acceptance was performed.
+
+```text
+R4-E = GEMINI ADAPTER IMPLEMENTED / TESTED
+MODEL DISCOVERY = COMPLETED
+SYNTHETIC MODEL TESTS = BOUNDED / MOCK SDK PASS / LIVE BLOCKED
+REAL FINANCIAL DATA TRANSMISSION = ZERO
+OPERATIONAL FINANCIAL AI = NOT ACTIVATED
+PIERRE / GOVERNANCE / SQLITE = UNCHANGED
+```
 
 ### TSK-R4-F1 controlled integration — 2026-11-02
 
@@ -665,8 +782,9 @@ implicit database or migration.
 R4-A through R4-H were approved as planned increments, not as one automatic
 implementation authorization. R4-A, R4-B and R4-C are `CLOSED / PUSHED`.
 R4-D.3 now has an implemented, mock-tested local adapter; the R2 compact call
-completed but failed exact-value validation, as recorded below. R4-E/G/H remain
-`NOT IMPLEMENTED`; R4-F has only the separately authorized isolated guard/audit
+completed but failed exact-value validation, as recorded below. R4-G/H remain
+`NOT IMPLEMENTED`; R4-E is implemented with mocked generation and real catalog
+discovery, with LIVE generation blocked as recorded above. R4-F has the isolated guard/audit
 mechanism above. Remaining operational work is gated; isolated execution does
 not activate product dispatch.
 

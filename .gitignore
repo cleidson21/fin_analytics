@@ -13,6 +13,7 @@ __pycache__/
 # Testes e cobertura
 # ============================================================
 .pytest_cache/
+.pytest_tmp/r4e-sdk-2.34.0/
 .coverage
 htmlcov/
 coverage.xml
