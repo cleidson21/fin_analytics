@@ -13,7 +13,10 @@ import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from time import perf_counter
 from typing import Any
+
+import httpx
 
 from backend.application.ai_runtime.contracts import (
     AICapability, AIContextEntry, AIRequest, AIResponse, AITask, CanonicalOutputSchema,
@@ -23,7 +26,7 @@ from backend.application.ai_runtime.contracts import (
 )
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode, AIErrorMetadata
 from backend.application.ai_runtime.validation import CanonicalOutputValidator
-from backend.integrations.ai.ollama_provider import OllamaAIProvider, _plain
+from backend.integrations.ai.ollama_provider import OllamaAIProvider, _chat_payload, _plain
 
 
 MODEL = "qwen3.5:4b-q4_K_M"
@@ -42,9 +45,15 @@ SENTENCES = (
     "Não há evidências fornecidas sobre taxas, inflação, impostos ou rentabilidade futura.",
     "Os valores foram fornecidos pela fixture; o modelo não recalculou o planejamento.",
 )
+COMPACT_SENTENCES = (
+    "Exemplo fictício: R$ 50.000,00 iniciais e R$ 1.000,00 por mês por 120 meses; "
+    "a fixture fornece R$ 170.000,00 finais, sem rendimentos ou recálculo pelo modelo.",
+    "Faltam evidências sobre taxas, inflação, impostos e rentabilidade futura.",
+)
 
 
-def synthetic_request(*, timeout_seconds: float = 60, request_id: str = "synthetic.ollama.demo") -> AIRequest:
+def synthetic_request(*, timeout_seconds: float = 60, request_id: str = "synthetic.ollama.demo",
+                      compact: bool = False) -> AIRequest:
     now = datetime.now(timezone.utc)
     source = CertifiedSourceReference(SOURCE_ID, "SYNTHETIC_TEST", "synthetic.fixture",
                                       "1", datetime(2026, 11, 1, tzinfo=timezone.utc))
@@ -58,8 +67,10 @@ def synthetic_request(*, timeout_seconds: float = 60, request_id: str = "synthet
         privacy_classification=PrivacyClassification.FINANCIAL,
         remote_processing_consent=RemoteProcessingConsent(False, "local-only-v1", "synthetic.no-consent", now),
         required_capabilities=frozenset({AICapability.TEXT_GENERATION, AICapability.STRUCTURED_OUTPUT}),
-        context=(AIContextEntry("synthetic_planning", FACTS, (SOURCE_ID,)),
-                 AIContextEntry("frases_permitidas", SENTENCES, (SOURCE_ID,))),
+        context=(AIContextEntry("synthetic_planning", {
+                    **FACTS, "frases_permitidas": COMPACT_SENTENCES}, (SOURCE_ID,)),) if compact else (
+                    AIContextEntry("synthetic_planning", FACTS, (SOURCE_ID,)),
+                    AIContextEntry("frases_permitidas", SENTENCES, (SOURCE_ID,))),
         source_references=(source,),
         output_schema=CanonicalOutputSchema("synthetic.planning.explanation", "1",
             OutputSchemaNode(OutputValueType.OBJECT, properties=properties), True),
@@ -68,7 +79,7 @@ def synthetic_request(*, timeout_seconds: float = 60, request_id: str = "synthet
         policy_versions=(PolicyVersion("synthetic-local-only", "1"),))
 
 
-def validate_fixture(response: AIResponse) -> None:
+def validate_fixture(response: AIResponse, *, compact: bool = False) -> None:
     """Finite-language grounding gate, not a universal factual verifier.
 
     Exact field binding prevents swapping permitted amounts between meanings.
@@ -76,6 +87,7 @@ def validate_fixture(response: AIResponse) -> None:
     no numeric-only regex or untrusted LLM self-evaluation can confer a PASS.
     Canonical factual status remains NOT_PERFORMED, per the unchanged R4 contract.
     """
+    expected_sentences = COMPACT_SENTENCES if compact else SENTENCES
     output = response.structured_output
     if {ref.reference_id for ref in response.source_references} != {SOURCE_ID}:
         raise AIContractError(AIErrorCode.OUTPUT_SOURCE_INVALID)
@@ -83,8 +95,8 @@ def validate_fixture(response: AIResponse) -> None:
         raise AIContractError(AIErrorCode.OUTPUT_SOURCE_INVALID,
                               metadata=AIErrorMetadata(field="synthetic_values"))
     sentences = output.get("explanation")
-    if (not isinstance(sentences, tuple) or len(sentences) != len(SENTENCES)
-            or any(type(s) is not str for s in sentences) or set(sentences) != set(SENTENCES)):
+    if (not isinstance(sentences, tuple) or len(sentences) != len(expected_sentences)
+            or any(type(s) is not str for s in sentences) or set(sentences) != set(expected_sentences)):
         raise AIContractError(AIErrorCode.OUTPUT_SOURCE_INVALID,
                               metadata=AIErrorMetadata(field="synthetic_grounding"))
 
@@ -127,7 +139,8 @@ async def _resources() -> dict[str, Any]:
     return result
 
 
-async def run_demo(*, model_id: str, runs: int, server_cloud_disabled: bool) -> int:
+async def run_demo(*, model_id: str, runs: int, server_cloud_disabled: bool,
+                   compact: bool = False) -> int:
     if not server_cloud_disabled or not cloud_policy_confirmed():
         print(json.dumps({"error": AIErrorCode.PRIVACY_POLICY_DENIED.value,
                           "reason": "Verify server cloud-disabled startup logs and local settings first."}))
@@ -143,15 +156,18 @@ async def run_demo(*, model_id: str, runs: int, server_cloud_disabled: bool) -> 
                           "concurrency": 1, "thinking": False, "synthetic_input": FACTS}, ensure_ascii=False), flush=True)
         for index in range(runs):
             before = await _resources()
-            request = synthetic_request(request_id=f"synthetic.ollama.demo-{index + 1}")
-            report: dict[str, Any] = {"generation": index + 1, "resources_before": before}
+            request = synthetic_request(request_id=f"synthetic.ollama.demo-{index + 1}", compact=compact)
+            report: dict[str, Any] = {"generation": index + 1, "compact": compact, "resources_before": before}
             try:
                 result = await provider.generate(request, model_id=model_id)
                 response = CanonicalOutputValidator().validate(request, result,
                     expected_provider_id=provider.identity.provider_id, expected_model_id=model_id)
                 report["json_schema_sources"] = "VALID"
                 report["canonical_factual_status"] = response.validation.factual.value
-                validate_fixture(response)
+                # Synthetic fixture only: preserve the candidate for diagnosing
+                # a rejected exact-value/grounding gate; never label it accepted.
+                report["candidate_output"] = _plain(response.structured_output)
+                validate_fixture(response, compact=compact)
                 report.update(fixture_factual_validation="PASS", output=_plain(response.structured_output),
                               source_reference_ids=[s.reference_id for s in response.source_references])
             except AIContractError as error:
@@ -169,13 +185,66 @@ async def run_demo(*, model_id: str, runs: int, server_cloud_disabled: bool) -> 
         await provider.aclose()
 
 
+async def run_compact_then_full(*, model_id: str, server_cloud_disabled: bool) -> int:
+    """One matched empty-message load, then at most two finite generations.
+
+    Warmup differs only in messages/stream. The documented `shift` field is
+    shared verbatim; no `context_shift` API field or runner CLI flag is invented.
+    The already running local service is preserved. Nothing starts a service.
+    """
+    if not server_cloud_disabled or not cloud_policy_confirmed():
+        print(json.dumps({"error": AIErrorCode.PRIVACY_POLICY_DENIED.value}))
+        return 1
+    provider = OllamaAIProvider(cloud_disabled=True)
+    try:
+        selected = next((m for m in await provider.discover_models() if m.model_id == model_id), None)
+        if selected is None or selected.model_digest != EXPECTED_DIGEST:
+            raise AIContractError(AIErrorCode.MODEL_UNAVAILABLE)
+        payload = _chat_payload(synthetic_request(compact=True), model_id)
+        warmup = {**payload, "messages": [], "stream": False}
+        async with httpx.AsyncClient(base_url="http://127.0.0.1:11434", trust_env=False,
+                                     follow_redirects=False, timeout=120) as client:
+            started = perf_counter()
+            response = await asyncio.wait_for(client.post("/api/chat", json=warmup), 120)
+            if response.status_code != 200:
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            loaded = response.json()
+            if loaded.get("done") is not True or loaded.get("done_reason") != "load":
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            ps = (await client.get("/api/ps")).json()
+            running = next((m for m in ps.get("models", []) if m.get("name") == model_id), None)
+            if (running is None or running.get("digest") != EXPECTED_DIGEST
+                    or running.get("context_length") != 4096):
+                raise AIContractError(AIErrorCode.MODEL_UNAVAILABLE)
+            print(json.dumps({"warmup_seconds": perf_counter() - started, "warmup_response": loaded,
+                              "loaded_model": running}, ensure_ascii=False), flush=True)
+    except (asyncio.TimeoutError, httpx.TimeoutException):
+        print(json.dumps({"error": AIErrorCode.TIMEOUT.value, "phase": "warmup"}), flush=True)
+        return 1
+    except (AIContractError, httpx.HTTPError, ValueError) as error:
+        print(json.dumps({"error": error.code.value if isinstance(error, AIContractError)
+                          else AIErrorCode.PROVIDER_UNAVAILABLE.value, "phase": "warmup"}), flush=True)
+        return 1
+    finally:
+        await provider.aclose()
+    first = await run_demo(model_id=model_id, runs=1, server_cloud_disabled=True, compact=True)
+    if first:
+        return first
+    return await run_demo(model_id=model_id, runs=1, server_cloud_disabled=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--runs", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--compact-then-full", action="store_true",
+                        help="One matched warmup (120s), compact generation (60s), then full only on PASS")
     parser.add_argument("--server-cloud-disabled", action="store_true",
                         help="Operator verified server startup logs: Ollama cloud disabled: true")
     args = parser.parse_args()
+    if args.compact_then_full:
+        return asyncio.run(run_compact_then_full(model_id=args.model,
+                                                 server_cloud_disabled=args.server_cloud_disabled))
     return asyncio.run(run_demo(model_id=args.model, runs=args.runs,
                                server_cloud_disabled=args.server_cloud_disabled))
 

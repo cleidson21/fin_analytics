@@ -1,8 +1,8 @@
 # AI & LLM Architecture
 
-**Status:** `10.R4-C CLOSED / PUSHED; R4-D.3 ADAPTER IMPLEMENTED / MOCK TESTED; LIVE COLD LOAD TIMEOUT`
+**Status:** `10.R4-C CLOSED / PUSHED; R4-D.3 ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`
 
-**Date:** 2026-11-01 — bounded R4-D.3 adapter implementation and synthetic attempt recorded
+**Date:** 2026-11-01 — R4-D.3-R2 bounded execution closed; compact response failed exact-value validation
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
@@ -13,7 +13,7 @@ runtime and implementation contract.
 Current adapter status was verified on 2026-11-01; earlier evaluation evidence
 remains dated. Execution order is owned only by `IMPLEMENTATION_ROADMAP.md`;
 this owner defines the AI boundary and tests, not a parallel roadmap. The
-R4-D.3 execution record below owns the one local synthetic call.
+R4-D.3 execution records below distinguish the original call from the bounded R2 outcome.
 
 No AI runtime is currently operating in the application.
 
@@ -478,8 +478,8 @@ implicit database or migration.
 
 R4-A through R4-H were approved as planned increments, not as one automatic
 implementation authorization. R4-A, R4-B and R4-C are `CLOSED / PUSHED`.
-R4-D.3 now has an implemented, mock-tested local adapter; its live cold-load
-attempt timed out as recorded below. R4-E through R4-H remain `NOT IMPLEMENTED`
+R4-D.3 now has an implemented, mock-tested local adapter; the R2 compact call
+completed but failed exact-value validation, as recorded below. R4-E through R4-H remain `NOT IMPLEMENTED`
 and separately gated; isolated execution does not activate product dispatch.
 
 ## 18. R4-A implementation record
@@ -883,3 +883,84 @@ gates. R4-E remains a separately authorized dependency in the roadmap; it is not
 implemented here. Do not repeat the completed adapter implementation or claim
 R4-F complete. Pierre/governance and financial records were not accessed or
 modified; operational counts/certification in the request remain user-reported.
+
+### R4-D.3-R2 final bounded outcome — 2026-11-01
+
+**Final state:** `R4-D.3 = ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`.
+One empty-message load and **one** compact generation were executed. The full
+fixture generation was skipped because the compact result failed the factual
+gate. No retry, token/context/deadline increase, model download or subsequent
+Qwen test round was performed or scheduled. Operational dispatch remains inactive.
+
+The concrete R1 mismatch is removed by one shared `_chat_payload` factory:
+warmup and generation use the same model/digest, JSON-schema format, think=false,
+shift=false, truncate=false, keep_alive=1m, num_ctx=4096, num_predict=900,
+temperature=0 and seed=0; server parallelism is one. Warmup uses the official
+/api/chat empty messages array and stream=false, bounded separately to 120s.
+Generation keeps its original 60s timeout and 3000/900/3900 token envelope.
+`shift` is a documented API field; no `context_shift` field or runner CLI setting
+is sent. The fixture schema, all four exact values, synthetic reference and
+provenance, numeric/source checks, no-calculation/no-recommendation policy and
+finite-language grounding remain enforced. The compact fixture condenses the
+same meaning into two approved Portuguese sentences, including fictional status,
+the four facts, no returns/recalculation and absent rate/inflation/tax/return
+evidence. Full-fixture validation still requires its original seven sentences.
+
+Executable bounded command (existing cloud-disabled loopback server required):
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.integrations.ai.ollama_synthetic_demo --server-cloud-disabled --compact-then-full
+```
+
+The service originally observed at PID 18476/version 0.40.6 stopped externally
+during preparation; an attempted agent launch refused to start because the port
+had already become occupied again. The active service was then independently
+verified as **Ollama 0.40.13**, PID 9948, with app PID 27152. The agent performed
+no installation/update and started no Ollama service. The current API types were
+checked against [v0.40.13](https://github.com/ollama/ollama/blob/v0.40.13/api/types.go).
+This external runtime change prevents attributing differences solely to prompt
+or option changes. Startup logs confirmed 127.0.0.1:11434, cloud disabled,
+context 4096, parallelism one and one loaded model. The Qwen digest remained
+`d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04`.
+
+Direct R2 observations, 23:01–23:03 America/Bahia:
+
+- Empty-message load completed in **46.0731s**; /api/ps confirmed digest, context
+  4096 and size_vram=3,140,495,604 bytes. There was one runner start, 33/33 GPU
+  layers, and **no runner reload** between warmup and generation.
+- Compact input: **320 tokens**, 29.8% fewer than the previous 456-token prompt.
+  Prompt evaluation took **45.55993s**, approximately **7.02 input tokens/s**.
+  This remains slow even with the model loaded. No pure causal comparison with
+  0.40.6 is claimed.
+- Output: **178 tokens**, eval_duration **5.347156s**, approximately **33.29
+  generated tokens/s**. Generation speed is distinct from input prefill speed.
+  First-token latency was **45.738s**; adapter wall latency **51.085s**.
+- Raw Ollama timing: load_duration=6,146,700ns; prompt_eval_count=320;
+  prompt_eval_duration=45,559,930,000ns; eval_count=178;
+  eval_duration=5,347,156,000ns; total_duration=50,917,747,400ns;
+  done_reason=stop. Final statistics are now preserved individually in adapter
+  diagnostics rather than reduced to aggregate latency/token rate alone.
+- JSON, canonical schema and authorized references: **PASS**. Exact fixture
+  values: **FAIL**, typed OUTPUT_SOURCE_INVALID, field synthetic_values.
+  The response is rejected, with no partial factual acceptance and no full call.
+  The original rejected candidate was not retained, so which value/representation
+  diverged is unavailable; invented rates or a specific altered amount cannot be
+  asserted. The synthetic demo now retains a clearly labeled candidate_output
+  for future diagnosis, verified with mocks only; this change triggered no retry.
+  Canonical factual status stays NOT_PERFORMED; the fixture gate is separate.
+
+The model loaded solely for this test was unloaded; the preexisting Ollama
+service/app PIDs 9948/27152 were directly confirmed still active. No application
+bootstrap, SQLite, real financial data, remote provider, financial tool,
+production endpoint or dispatch was used. All **144** focused/R4-A/B/C tests
+passed after the final diagnostic change (67 adapter/demo + 77 regressions),
+with Python compilation and diff checks. No full financial suite was run.
+The 29 resource samples observed combined process RSS up to 1,369,743,360 bytes
+(app + supervisor + runner) and device-wide VRAM up to 5049 MiB. Those sampled
+working sets are not total model memory; device figures include other clients.
+
+**Backlog, no automatic next Qwen round:** loaded-model prefill latency and
+strict fixture-value fidelity remain unresolved. Proceed only with separately
+authorized isolated R4-C/F guard/durable minimized-audit development and its
+existing retention/HMAC/persistence gates; activate no real dispatch. Do not
+reimplement the adapter or silently relax the financial validators.

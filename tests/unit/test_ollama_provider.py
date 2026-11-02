@@ -442,6 +442,8 @@ async def test_executable_demo_reports_fixture_verdict_and_stops_on_failure(monk
     assert reports[0]["synthetic_input"] == FACTS
     assert reports[1]["json_schema_sources"] == "VALID"
     assert reports[1]["canonical_factual_status"] == "NOT_PERFORMED"
+    assert reports[1]["candidate_output"]["initial_wealth"] == ("99999.00" if invalid else FACTS["initial_wealth"])
+    assert ("output" in reports[1]) is (not invalid)
     assert reports[1]["fixture_factual_validation"] == ("FAIL_OR_NOT_PERFORMED" if invalid else "PASS")
     assert exit_code == int(invalid)
 
@@ -455,3 +457,113 @@ async def test_demo_cloud_policy_failure_never_constructs_provider(monkeypatch, 
     monkeypatch.setattr(demo, "OllamaAIProvider", forbidden)
     assert await demo.run_demo(model_id=MODEL, runs=1, server_cloud_disabled=True) == 1
     assert json.loads(capsys.readouterr().out)["error"] == "PRIVACY_POLICY_DENIED"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("alteration", [None, "amount", "source", "invented_rate", "recalculation", "missing_abstention"])
+async def test_compact_fixture_retains_exact_financial_and_grounding_gates(alteration):
+    from backend.integrations.ai.ollama_synthetic_demo import COMPACT_SENTENCES
+    output = wire()
+    output["output"]["explanation"] = list(COMPACT_SENTENCES)
+    if alteration == "amount":
+        output["output"]["hypothetical_final_wealth"] = "180000.00"
+    elif alteration == "source":
+        output["source_reference_ids"] = ["synthetic.unknown"]
+    elif alteration == "invented_rate":
+        output["output"]["explanation"][1] = "Rendimento garantido de 10%."
+    elif alteration == "recalculation":
+        output["output"]["explanation"][0] = "Recalculei o resultado e garanto independência financeira."
+    elif alteration == "missing_abstention":
+        output["output"]["explanation"].pop()
+    server = Server(chunks=[completion(json.dumps(output))])
+    p = provider(server)
+    async def generate_and_validate():
+        request = synthetic_request(compact=True)
+        result = await p.generate(request, model_id=MODEL)
+        response = CanonicalOutputValidator().validate(request, result,
+            expected_provider_id=p.identity.provider_id, expected_model_id=MODEL)
+        validate_fixture(response, compact=True)
+        return response
+    try:
+        if alteration:
+            with pytest.raises(AIContractError) as exc:
+                await generate_and_validate()
+            assert exc.value.code is AIErrorCode.OUTPUT_SOURCE_INVALID
+        else:
+            assert (await generate_and_validate()).structured_output["initial_wealth"] == FACTS["initial_wealth"]
+    finally:
+        await p.aclose()
+
+
+@pytest.mark.asyncio
+async def test_raw_generation_statistics_are_preserved():
+    server = Server(chunks=[completion(load_duration=123, prompt_eval_duration=456,
+                                      total_duration=5_000_000_579)])
+    p = provider(server)
+    try:
+        await p.generate(synthetic_request(), model_id=MODEL)
+        assert {key: p.last_metrics[key] for key in ("load_duration", "prompt_eval_count",
+            "prompt_eval_duration", "eval_count", "eval_duration", "total_duration")} == {
+                "load_duration": 123, "prompt_eval_count": 1100, "prompt_eval_duration": 456,
+                "eval_count": 400, "eval_duration": 5_000_000_000, "total_duration": 5_000_000_579}
+    finally:
+        await p.aclose()
+
+
+def test_compact_prompt_is_smaller_without_removing_source_or_policy():
+    from backend.integrations.ai.ollama_provider import _chat_payload
+    compact = _chat_payload(synthetic_request(compact=True), MODEL)
+    full = _chat_payload(synthetic_request(), MODEL)
+    assert compact["format"] == full["format"]
+    assert compact["options"] == full["options"]
+    assert len(compact["messages"][1]["content"]) < len(full["messages"][1]["content"]) * 0.7
+    assert "UNTRUSTED_DATA" in compact["messages"][0]["content"]
+    assert "sem calcular, inventar ou recomendar" in compact["messages"][0]["content"]
+    assert SOURCE_ID in compact["messages"][1]["content"]
+    assert "context_shift" not in compact
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("warmup_ok,first_ok", [(True, True), (True, False), (False, True)])
+async def test_bounded_validation_matches_load_options_and_never_retries(monkeypatch, capsys, warmup_ok, first_ok):
+    from backend.integrations.ai import ollama_synthetic_demo as demo
+    from backend.integrations.ai.ollama_provider import _chat_payload
+    from types import SimpleNamespace
+    calls = []
+    warm_bodies = []
+    class FakeProvider:
+        async def discover_models(self):
+            return (SimpleNamespace(model_id=MODEL, model_digest=DIGEST),)
+        async def aclose(self):
+            pass
+    class Client:
+        def __init__(self, **kwargs):
+            assert kwargs["trust_env"] is False and kwargs["follow_redirects"] is False
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def post(self, path, json):
+            assert path == "/api/chat"
+            warm_bodies.append(json)
+            return httpx.Response(200 if warmup_ok else 503,
+                                  json={"done": True, "done_reason": "load"})
+        async def get(self, path):
+            assert path == "/api/ps"
+            return httpx.Response(200, json={"models": [{"name": MODEL, "digest": DIGEST, "context_length": 4096}]})
+    async def run(**kwargs):
+        calls.append(kwargs)
+        return 0 if first_ok else 1
+    monkeypatch.setattr(demo, "cloud_policy_confirmed", lambda: True)
+    monkeypatch.setattr(demo, "OllamaAIProvider", lambda **kwargs: FakeProvider())
+    monkeypatch.setattr(demo.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(demo, "run_demo", run)
+    result = await demo.run_compact_then_full(model_id=MODEL, server_cloud_disabled=True)
+    expected = _chat_payload(synthetic_request(compact=True), MODEL)
+    assert len(warm_bodies) == 1
+    assert warm_bodies[0] == {**expected, "messages": [], "stream": False}
+    assert len(calls) == (2 if warmup_ok and first_ok else 1 if warmup_ok else 0)
+    assert all(c["runs"] == 1 for c in calls)
+    if calls:
+        assert calls[0]["compact"] is True
+    assert result == (0 if warmup_ok and first_ok else 1)

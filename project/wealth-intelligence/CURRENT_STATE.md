@@ -2,7 +2,7 @@
 
 **Status:** `VERIFIED CURRENT TRUTH`
 
-**Updated:** 2026-11-01 — R4-D.3 local adapter implemented; synthetic cold-load attempt timed out
+**Updated:** 2026-11-01 — R4-D.3-R2 closed; compact generation completed but exact-value validation failed
 
 This document describes what exists now. Future product architecture belongs to
 `MASTER_PLAN.md` and `ARCHITECTURE.md`; execution order belongs to
@@ -11,16 +11,19 @@ This document describes what exists now. Future product architecture belongs to
 TSK-R4-D.3 adds the isolated `OllamaAIProvider`, its executable synthetic demo
 and HTTP-mocked tests over unchanged R4 contracts. `LOCAL OLLAMA ADAPTER =
 IMPLEMENTED / TESTED`; `AI RUNTIME = PROVIDER ADAPTER AVAILABLE / OPERATIONAL
-DISPATCH NOT ACTIVATED`. Exactly one of up to three authorized local generation
-calls was attempted with Qwen 3.5 4B Q4_K_M `d8b0f5e9760c`, Ollama 0.40.6,
-loopback/cloud-disabled, context 4096, concurrency one, thinking off and a
-60-second deadline. Cold load/warmup exceeded that deadline: safe `TIMEOUT`,
-server-side load abortion observed, no generated JSON or explanation. Real-model
-factual/source validation and tokens/s are unavailable, not PASS. No retry,
-model download, resource escalation or production integration occurred.
+DISPATCH NOT ACTIVATED`. The later R4-D.3-R2 round is now closed with
+`R4-D.3 = ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`. Shared load/generation
+options eliminated the R1 runner reload. One compact call completed in 51.085s:
+320 input tokens, 45.55993s prefill; 178 output tokens, 5.347156s generation.
+JSON/schema/authorized sources passed, but exact fixture values failed
+OUTPUT_SOURCE_INVALID / synthetic_values. The result was rejected and the full
+call skipped. There was no retry or limit increase. During preparation the
+service restarted externally as Ollama 0.40.13; the agent performed no update.
+The loaded model was unloaded and the preexisting server/app preserved. No
+automatic further Qwen round is planned; latency and strict fidelity are backlog.
 The full evidence, command, fixture limitations and resource snapshots belong
 to [AI_AND_LLM.md, R4-D.3 execution record](AI_AND_LLM.md#23-r4-d3-local-adapter-execution-record--2026-11-01).
-Automated validation: **56 adapter/demo tests + 77 R4-A/B/C regressions = 133
+Automated validation: **67 adapter/demo tests + 77 R4-A/B/C regressions = 144
 passed**. From the repository root, using the existing virtual environment:
 
 ```powershell
@@ -322,7 +325,7 @@ boundary are owned by `SECURITY_AND_GOVERNANCE.md`; SEC-DEP is not closed.
 | 10.R4-A Provider-Neutral Contracts | `CLOSED / PUSHED` |
 | 10.R4-B Authorization, Tools & Minimal Context | `CLOSED / PUSHED` |
 | 10.R4-C Audit & Telemetry Boundary | `CLOSED / PUSHED` |
-| 10.R4-D Ollama Local Adapter | `R4-D.3 ADAPTER IMPLEMENTED / MOCK TESTED / LIVE COLD LOAD TIMEOUT / NO OPERATIONAL DISPATCH` |
+| 10.R4-D Ollama Local Adapter | `R4-D.3 ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED / COMPACT EXACT-VALUE FAIL / NO OPERATIONAL DISPATCH` |
 | 10.R5 technical implementation/checkpoint | `IMPLEMENTED / AUTOMATED GATES PASSED / COMMITTED / PUSHED` |
 | 10.R5 visual acceptance / closure | `USER VISUAL ACCEPTANCE APPROVED FOR CURRENT BASELINE / CLOSED` |
 | 10.R6 general gate | `SATISFIED / READY FOR EXPLICITLY CONTRACTED INCREMENTS` |

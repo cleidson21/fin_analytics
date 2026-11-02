@@ -22,7 +22,7 @@ time; an unmet gate stops that task rather than silently selecting another phase
 | 2 | R6.5-B — backend | One transient orchestration of owned Goals, explicit equal-total allocations, budget accounting, and certified per-Goal scenario effects | `IMPLEMENTED / FOCUSED TESTS PASSED / COMMITTED / PUSHED` at `b59e2af63fbc6a093bafa4a50a375571a1877ab6`; 192 new / 946 relevant regression tests were passed before publication; no deploy |
 | 3 | R6.5-C — product integration | Select Goals → distribute budget → compare effects → review transient result in Objetivo → Meta cadastrada | `IMPLEMENTED / AUTOMATED GATES PASSED / USER ACCEPTED / COMMITTED / PUSHED` at `0ac08c11ba4a05342641c0c9365977c9d2c727e6`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`; 69 focused and 292 complete frontend tests, TypeScript/ESLint/build passed previously |
 | 4 | R4-C/F activation prerequisites + R4-G pilot specification | Resolve durable audit/retention/HMAC and pre-dispatch guard contract; fix the equivalent synthetic local/online fixture set, budgets, stop rules, and provider permissions | `CONTRACT REQUIRED`; no new persistence, provider call, or benchmark until separately authorized |
-| 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; synthetic fixture, exact digest/config and failures recorded | `ADAPTER IMPLEMENTED / MOCK TESTED`; one authorized Qwen call ended in cold-load `TIMEOUT`; no accepted explanation or product activation |
+| 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched warmup, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; R2 compact call completed but failed exact-value validation; full call skipped, round closed, no automatic retry |
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
 and malformed-identity HTTP 500; the bounded correction is `IMPLEMENTED /
@@ -91,7 +91,7 @@ blanket authorization. Repository paths are relative to the repository root.
 | FIRE: understand independence conditions | 10.4 | R5 + R6 | Summary, projected date, required contribution; transient Home result | `backend/api/routers/fire.py`; `frontend/src/app/wealth-intelligence/fire/page.tsx`; `FIRE_CONTRACT.md` | No approved Goal wealth linkage or Health-inferred retirement spending | ADR-025; explicit separate amendment before financial linkage | Core `VALIDATED/CLOSED` | B / contextual navigation and explicit assumptions only |
 | Smart Context: reuse known facts | Later realignment; not an original numbered 10.x capability | R2 → R6/R4 | B5/B7 purpose-limited composition and consumer methods | `backend/application/services/smart_financial_context_service.py`, `smart_context_consumer_foundation.py`; related unit tests | Consumer foundations do not create effective solver inputs | ADR-028; consumer-specific contract | R2 `CLOSED` | B / source-aware context, no generic context API |
 | External Context: sourced economic references | 10.7 foundation | R3 → R6/Market | BCB/SGS ingestion/store and point-in-time reference service | `backend/domains/external_context/`; `backend/application/services/external_reference_context.py`; `tests/unit/test_external_reference_context.py` | No activated Market consumer; Focus deferred; yfinance remediation gated | ADR-029 purpose matrix; R3-G before yfinance admission | Foundation independently approved; later scope gated | E / approved Market consumer, never auto-return input |
-| IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; execution record in `AI_AND_LLM.md` | Cold-load timeout; no accepted local explanation; operational guard/audit absent | ADR-030; R4-F guard and durable audit | `ADAPTER IMPLEMENTED / MOCK TESTED`, no operational dispatch | C / R4-F prerequisites |
+| IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; compact synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; R2 execution record in `AI_AND_LLM.md` | Slow loaded-model prefill and compact exact-value failure; operational guard/audit absent | ADR-030; R4-F guard and durable audit | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`, no operational dispatch | C / isolated R4-C/F prerequisites; Qwen backlog, no automatic rerun |
 | IA online: governed remote option | 10.8 | R4-E/F/G | Approved Gemini direction; empty historical scaffold | `backend/integrations/gemini/classifier.py`, `models.py`, `prompts.py`; R4-A policy tests | No Gemini runtime or equivalent online pilot evidence | Remote authorization, paid-policy gate for real data, durable audit | `NOT STARTED` adapter | C / R4-E then guarded R4-G |
 | Portfolio Intelligence: understand composition/concentration | 10.5-A/B | R7 prerequisite, then 10.5-B | Operational Investments, certified aggregate investment wealth | `PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md`; `backend/application/services/planning_portfolio_source_resolver.py` | Position valuation completeness/reconciliation; no certified portfolio-analysis service | R7 closure; preserved `total_atual` decision | 10.5-A resolved; 10.5-B `PAUSED` | D / 10.5-B, not another audit |
 | Watchlist: track chosen assets | 10.6 | Post-R7/10.5, no new Rn assigned | Asset detail/market infrastructure only | `frontend/src/app/wealth/`; current-state absence record | No governed watchlist lifecycle/CRUD | 10.5 completion; ownership/persistence contract | `NOT STARTED` | E / 10.6 contract |
@@ -177,12 +177,19 @@ evidence, not tests rerun by this realignment.
   operation offline; acceptance is a tested adapter and explicit limitations,
   not real-data approval. R4-F still gates operational dispatch. Under the
   2026-11-01 TSK-R4-D.3 authorization the adapter and synthetic demo are now
-  `IMPLEMENTED / MOCK TESTED`; one of up to three allowed local calls hit the
-  60-second cold-load deadline, producing safe `TIMEOUT`. No generated JSON or
-  financial explanation was accepted; no retry or limit increase occurred.
+  `IMPLEMENTED / MOCK TESTED`. R2 matched warmup/generation options and removed
+  reload: the compact call completed (320 input tokens / 45.55993s prefill;
+  178 output tokens / 5.347156s generation) but failed strict fixture-value
+  validation. JSON/schema/sources passed; no financial explanation was accepted.
+  The full call was skipped, with no retry or limit increase. Ollama restarted
+  externally as 0.40.13 during preparation; no agent update/install occurred.
   Evidence and limitations are owned by `AI_AND_LLM.md`, R4-D.3 execution record.
   Advance R4-F guard/durable-audit prerequisites under a separate scope; do not
   repeat this adapter implementation or claim live model quality as passed.
+  **Performance backlog / round closed:** loaded-model prefill and exact-value
+  fidelity remain unresolved. No automatic next Qwen test round. Recommend the
+  isolated R4-C/F guard and durable minimized-audit work under its own gates,
+  preserving the prohibition on real dispatch.
 
 #### R4-E — Journey C / online adapter
 
@@ -661,15 +668,16 @@ MATERIAL` active findings. Historical `MAT-R4C-01` is adjudicated
 pre-execution audit guard before any operational provider or tool dispatch; a
 `VOLATILE` sink never meets the required `DURABLE` guarantee. `INF-R4C-01`
 preserves the future HMAC key-configuration/rotation/key-ID governance gate.
-R4-D.3 now has an implemented, mock-tested local adapter with a recorded live
-cold-load timeout; R4-E through R4-H are not implemented.
+R4-D.3 now has an implemented, mock-tested local adapter. The final R2 compact
+call completed but failed exact-value validation; performance/fidelity are
+backlog with no automatic next Qwen round. R4-E through R4-H are not implemented.
 
 | Task | Planned outcome | Current status | Hard dependency or gate |
 |---|---|---|---|
 | R4-A | Provider-Neutral Contracts | `CLOSED / PUSHED` | checkpoint `bea92edb18872bd3e3603dc10ebc62bed8de8100`; internal application service and deterministic fake only |
 | R4-B | Authorization, Tools & Minimal Context | `CLOSED / PUSHED` | checkpoint `8149e3d27a75c76ed6cc7f46fab60aabebd96396`; exact five-tool read-only registry over R2; `84 passed`; 0 new blocking/material/minor findings |
 | R4-C | Audit & Telemetry Boundary | `CLOSED / PUSHED` | checkpoint `14cb65db1cddd5466523eefdca54c78affb3eca7`; `77 passed`; `0 BLOCKING`/`0 MATERIAL` active; `MAT-R4C-01` historical designation adjudicated `INFORMATIONAL / FUTURE ACTIVATION BLOCKER`; persistence, definitive retention, `ai_runs`, and migration not authorized |
-| R4-D | Ollama Local Adapter | `R4-D.3 IMPLEMENTED / MOCK TESTED / LIVE COLD LOAD TIMEOUT` | R4-A/R4-C; directly observed Ollama 0.40.6 LOCAL_ONLY; Qwen 3.5 4B Q4_K_M `d8b0f5e9760c`; no operational dispatch or model certification |
+| R4-D | Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED` | R2: Ollama 0.40.13 LOCAL_ONLY after external restart, unchanged Qwen digest; compact call JSON/schema/source PASS, exact-value FAIL; no operational dispatch or model certification |
 | R4-E | Gemini Resilient Adapter | `PLANNED / NOT AUTHORIZED` | R4-A/R4-C; current official SDK verification; adapter integration approval is separate from real-financial-data transmission approval |
 | R4-F | Evidence-Based Hybrid Router | `PLANNED / NOT AUTHORIZED` | R4-D/R4-E capability and health evidence; mandatory pre-execution audit-guard integration/validation before operational provider or tool dispatch; `LOCAL_ONLY` default; explicit fallback policy |
 | R4-G | Benchmark Harness | `PLANNED / EXECUTION NOT AUTHORIZED` | eligible model catalog; synthetic reference set; separate quota, schedule, download, provider-call, and budget approval |
@@ -682,7 +690,7 @@ R4-D contains an assisted internal checklist rather than new normative phases:
 | R4-D.0 — Hardware & Environment Preflight | Read-only OS, CPU, RAM, GPU, VRAM, driver, disk, and candidate-fit evidence | `COMPLETE / HARDWARE READY` |
 | R4-D.1 — Assisted Ollama Installation | Current official instructions, service/PATH/version, cloud disabled, loopback and exposure checks | `0.40.5 INSTALLED / USER-OBSERVED LOCAL_ONLY` |
 | R4-D.2 — Local Model Setup | Hardware-based selection, separately authorized download, digest/license/quantization and offline structured-output validation | `USER-OBSERVED VALIDATION RECORDED / TECHNICAL CANDIDATE / NOT PRODUCTION CERTIFIED` |
-| R4-D.3 — Performance & Adapter Validation | Bounded HTTP-mocked adapter checks and authorized synthetic execution | `ADAPTER IMPLEMENTED / MOCK TESTED`; one live call timed out loading at 60s; warm performance, tokens/s and model explanation quality unavailable; R4-G not run |
+| R4-D.3 — Performance & Adapter Validation | Matched load options, compact synthetic fixture and separate prefill/generation timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; 144 tests pass; one R2 compact call completed in 51.085s but exact-value validation failed; full call skipped; no automatic next Qwen round; R4-G not run |
 
 The project must provide exact commands, expected evidence, side effects, and
 objective success/stop criteria at each assisted R4-D gate. R4.0 authorizes no
