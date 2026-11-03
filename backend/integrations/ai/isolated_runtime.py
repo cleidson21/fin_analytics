@@ -1,13 +1,16 @@
 """Explicit isolated execution; absent from application wiring."""
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
+from typing import Callable
 from types import MappingProxyType
 from uuid import uuid4
 
 from backend.application.ai_runtime.audit import AIAuditEventFactory
 from backend.application.ai_runtime.contracts import (
-    AIRequest, AIResponse, CostUsage, FinishReason, require_identifier,
+    AIRequest, AIResponse, AIWarningCode, CostUsage, FactualValidationStatus,
+    FinishReason, require_identifier,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.ports.ai_audit_telemetry import AIAuditSink
@@ -71,7 +74,8 @@ class IsolatedAIRuntime:
 
     async def execute(self, request: AIRequest, *, principal: UserResponseDTO,
                       model_id: str, cost_bound: CostUsage, provider: AIProvider | None = None,
-                      provider_id: str | None = None) -> AIResponse:
+                      provider_id: str | None = None,
+                      factual_validator: Callable[[AIResponse], None] | None = None) -> AIResponse:
         self.guard.authorize(request, principal=principal)
         provider = self._select_provider(provider, provider_id)  # Exact selection, never fallback.
         self.guard.validate(
@@ -113,6 +117,17 @@ class IsolatedAIRuntime:
                 # can weaken factual validation for this remote laboratory.
                 from backend.integrations.ai.ollama_synthetic_demo import validate_fixture
                 validate_fixture(response, compact=True)
+            if factual_validator is not None:
+                # Additive application evidence gate: canonical validation and
+                # all runtime checks above remain mandatory. Failure is audited
+                # inside this block, before any success event or response.
+                if factual_validator(response) is not None:
+                    raise AIContractError(AIErrorCode.INVALID_REQUEST)
+                response = replace(response,
+                    validation=replace(response.validation, factual=FactualValidationStatus.VALIDATED),
+                    warnings=tuple(w for w in response.warnings
+                                   if w is not AIWarningCode.FACTUAL_VALIDATION_NOT_PERFORMED))
+                self.guard.remaining_seconds(request)
         except asyncio.CancelledError:
             self._record_error(request, AIErrorCode.CANCELLED, intent, started)
             raise

@@ -1613,6 +1613,20 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
+**TSK-R6-AI-PLANNING-01 — 2026-11-02:** the internal Planning explanation accepts
+only issuer-registered, user-bound synthetic projection receipts, not frontend
+claims of certification. Source text/identifiers are minimized away; every output
+field and all prose must match a deterministic approved representation before
+the final audit. Financial-looking synthetic inputs are classified FINANCIAL.
+LOCAL_ONLY is default, fake is the only admitted provider, HYBRID/fallback are
+refused, and no credentials or remote adapters are invoked. Remote consent
+distinguishes absent, denied and a grant bound to scope, purpose, classification,
+policy and expiry, using the existing R4 decision. Even a valid grant cannot
+enable remote Planning in this task. Operational data-source ownership, consent
+UX and audit ACL/key/retention/recovery approval remain pending. Both historical
+Gemini rounds are preserved; neither approves remote real-data processing.
+Canonical implementation, demo and evidence reconciliation: `AI_AND_LLM.md`.
+
 **TSK-R4-E-LIVE-U1 — 2026-11-02:** the owner confirmed by local visual comparison
 that the effective root `.env` GEMINI_API_KEY belongs to `Default Gemini Project`,
 already owner-confirmed Free Tier. Attribution is **USER-REPORTED MANUAL MATCH —

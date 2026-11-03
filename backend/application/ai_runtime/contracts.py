@@ -167,6 +167,7 @@ class StructureValidationStatus(str, Enum):
 
 class FactualValidationStatus(str, Enum):
     NOT_PERFORMED = "NOT_PERFORMED"
+    VALIDATED = "VALIDATED"  # Scoped deterministic evidence gate, never model self-attestation.
 
 
 class ToolCallStatus(str, Enum):

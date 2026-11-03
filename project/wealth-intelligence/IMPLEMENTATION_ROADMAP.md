@@ -191,6 +191,24 @@ evidence, not tests rerun by this realignment.
   isolated R4-C/F guard and durable minimized-audit work under its own gates,
   preserving the prohibition on real dispatch.
 
+#### TSK-R6-AI-PLANNING-01 — bounded certified Planning explanation
+
+- **Delivered:** internal read-only `ExplainCertifiedPlanningScenario`, typed
+  synthetic ADR-020 projection receipt, exact Portuguese representation and
+  evidence validator integrated before R4 final audit; no second runtime.
+- **Validation:** valid and adulterated demo passed; 36 focused + 149 affected
+  R4 + 116 Planning regressions = 301 tests passed. Remote generations zero.
+- **Boundary:** fake-only LOCAL_ONLY; explicit absent/denied/bound grant consent
+  semantics, with all remote Planning still disabled; no operational DB, UI,
+  endpoint, Engine changes, automatic insights or R4-F closure.
+- **Next separately authorized delivery:** Planning explanation UI/API contract
+  with a trusted server transfer of the selected calculation result, visible
+  assumptions/limitations/validation and explicit consent/error states. Real-data
+  source ownership and operational audit policy remain prerequisites.
+- **Owner:** `AI_AND_LLM.md`; Planning source authority in
+  `DATA_AND_SOURCE_OF_TRUTH.md`. Gemini originals represent two distinct rounds,
+  with 503 then 504 for 3.8; neither authorizes real financial transmission.
+
 #### R4-E — Journey C / online adapter
 
 - **User objective / delivery:** an explicit Gemini option, never automatic

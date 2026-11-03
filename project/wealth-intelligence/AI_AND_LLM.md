@@ -1,14 +1,121 @@
 # AI & LLM Architecture
 
-**Status:** `R4-E LIVE-U1 REPEAT: 3 BOUNDED FREE-TIER ATTEMPTS / 2 WORKING / 1 HTTP 504; OPERATIONAL AI DISABLED`
+**Status:** `PLANNING EXPLANATION IMPLEMENTED / FAKE-ONLY / DETERMINISTIC FACTUAL GATE; OPERATIONAL AI DISABLED`
 
-**Date:** 2026-11-02 — TSK-R4-E-LIVE-U1 owner-confirmed key/project and bounded synthetic execution
+**Date:** 2026-11-02 — TSK-R6-AI-PLANNING-01 internal certified Planning explanation
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R6-AI-PLANNING-01 — certified Planning explanation
+
+`ExplainCertifiedPlanningScenario` is a read-only internal application use case,
+not an HTTP endpoint or frontend feature. It receives an opaque in-process
+`CertifiedPlanningScenario` receipt from `PlanningScenarioCertification`.
+The source bridge invokes the existing `ForwardProjectionEngine` once with typed
+synthetic Planning facts/assumptions and immediately issues a principal-bound,
+immutable minimized snapshot. The explanation never recalculates anything.
+There is no `certify(frontend_json)` or public `certify(result)` path: a manually
+constructed/copied receipt, dictionary, other issuer or different user is refused.
+Receipt registration is weakly held in memory and does not survive restart.
+This is a trust boundary within trusted backend code, not a cryptographic
+financial certificate or a substitute for authenticating future HTTP callers.
+
+Accepted sources are `synthetic.planning.inputs` (explicit synthetic assumptions),
+`planning.forward-projection` (DERIVED output under ADR-020), and
+`synthetic.planning.availability` (an explicitly incomplete result). Only synthetic
+USER_PROVIDED_SCENARIO wealth is admitted now. No Goal, portfolio, ledger, Pierre,
+account or operational read session is accessed or admitted by this bridge.
+Existing ownership-certified readers remain the authorities for future real-data
+integration; attaching a user ID/source label is insufficient to activate them.
+`forward-projection-explanation-v1` versions this snapshot/rendering contract;
+`ADR-020` identifies calculation rules without inventing an Engine release number.
+
+The minimized context carries scenario ID, calculation/rule versions, reference
+date, actual last period, horizon, explicitly synthetic BRL basis, exact Decimal
+strings for initial/final wealth, contributions and projected growth, assumption
+echo, completeness and authorized source references. No monthly series, raw
+description, source-table name, account/person identifiers or arbitrary free text
+crosses into the provider context. Context is labeled `UNTRUSTED_DATA`.
+Premises remain hypotheses, including return and any supplied inflation; no
+return, inflation, contribution or exchange conversion is invented.
+
+The first explanation deliberately uses a **closed Portuguese representation**:
+summary, financial meaning, important assumptions, limitations, exact scenario
+facts and references. Every occurrence of a value/date/period, including prose,
+must exactly equal that representation. Additional numbers, calculations, rates,
+sources, assumptions, recommendations or arbitrary wording are rejected in full.
+Money is formatted directly from finite Decimal without float, rounding or new
+arithmetic. An incomplete result publishes only an insufficiency explanation,
+empty values/assumptions and the availability reference; it supplies no guessed
+amount or horizon. This constrained rendering is intentional, not open-ended
+financial reasoning or broad model certification.
+
+The existing R4 runtime now accepts an additive, synchronous application factual
+gate after canonical validation and before final audit. A failure records FAILED
+and publishes nothing. A passed gate sets the existing validation summary to the
+new additive `FactualValidationStatus.VALIDATED` value and removes the contradictory
+NOT_PERFORMED warning. With no gate, R4-A keeps its existing NOT_PERFORMED behavior.
+VALIDATED means matching this finite evidence contract, not universal factual
+validation. Missing durable INTENT confirmation prevents any dispatch. Failed
+final audit withholds even a valid explanation and leaves an unresolved intent
+for read-only recovery; restart never replays it automatically. Cancellation
+before intent causes zero dispatch; cancellation after dispatch records CANCELLED.
+
+Execution is **fake-only, LOCAL_ONLY**, with no tools, fallback or HYBRID. The
+service refuses a remote provider rather than promoting local execution to cloud.
+`PlanningRemoteConsent` binds the existing R4 decision to authenticated scope,
+purpose, FINANCIAL classification, policy version and expiry. Missing consent is
+ABSENT, an explicit negative decision is DENIED, and a grant is valid only after
+all binding checks. Even valid remote consent returns `remote_planning_disabled`
+in this increment. An API key is irrelevant to consent and is never loaded.
+All synthetic financial-looking context is conservatively classified FINANCIAL.
+
+Run from repository root, with the existing Python environment (no SDK required):
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.integrations.ai.planning_explanation_demo
+```
+
+Scenario A computes fictitious initial wealth `50000.00`, monthly contribution
+`1000.00`, assumed annual return `0.00` and 12 months using Planning. It publishes
+the Engine's exact `62000.00` final wealth in Portuguese with assumptions,
+limitations and sources. Scenario B changes the prose amount to `63000.00` while
+leaving structured facts intact; it is rejected with OUTPUT_SOURCE_INVALID.
+Both traverse the same guard, canonical/factual validation and disposable SQLite
+INTENT/RESULT audit. No operational financial database or network is used.
+
+Validation: **36 focused explanation tests + 149 affected R4 regressions + 116
+Planning projection/assumption/read-foundation regressions = 301 passed**.
+The two-scenario executable demo also passed. Remaining activation work includes
+the specific Planning UI/API contract, trusted transfer of an already computed
+result, real-data ownership/minimization/freshness, consent UX, validated local
+provider capability, and approved operational audit key/ACL/retention/recovery
+policy. This delivers no Copilot, operational Advisor, automated insights,
+real-data Gemini authorization or R4-F closure. Qwen remains in backlog.
+
+### Gemini evidence reconciliation — two distinct bounded rounds
+
+The verified local ancestry is `2938486 -> b61a0bb4 -> 4f80dea8`; both later
+commits are preserved. The original evidence files remain unchanged. U1 was
+added in `b61a0bb4`, completed at `2026-11-02T06:33:11.024521+00:00`, and refers
+to disposable store `finanalytics-disposable-k8_q5sxp`. The explicitly authorized
+REPEAT was added in its descendant `4f80dea8`, names `b61a0bb4` as its baseline,
+completed at `2026-11-03T01:25:38.603808+00:00` (2026-11-02 in America/Bahia),
+and refers to distinct store `finanalytics-disposable-vfsbx5lo`. Separate round
+markers, baselines, execution timestamps, audit locations and differing metrics
+support **two rounds of three attempts**, not revisions or duplicated counts.
+No new generation was used for this reconciliation.
+
+In each original report 3.5 Flash-Lite and 2.5 Flash are WORKING on the finite
+synthetic fixture. 3.8 Flash is UNAVAILABLE: HTTP 503/PROVIDER_OVERLOADED in U1,
+HTTP 504/TIMEOUT in REPEAT. These are distinct attempt outcomes, not a conflict
+to resolve by replacing either observation. Neither report authorizes processing
+real financial data remotely; the owner's project/Free Tier match retains its
+user-reported attribution. Full individual results follow below.
 
 ### TSK-R4-E-LIVE-U1 explicitly authorized repeat — 2026-11-02
 

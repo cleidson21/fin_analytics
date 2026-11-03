@@ -190,6 +190,24 @@ sampling remain separately gated.
   precision, and ownership.
 
 ### AI INTERPRETATION (never authoritative, always labeled)
+
+TSK-R6-AI-PLANNING-01 adds a fake-only internal explanation of an existing
+Planning projection, via `PlanningScenarioCertification` and
+`ExplainCertifiedPlanningScenario`. The bridge calls the unchanged ADR-020
+Engine on typed synthetic inputs once and issues an opaque, principal-bound
+receipt; frontend JSON is never certification evidence. Its minimized snapshot
+preserves exact Decimal strings, dates/periods, rules, completeness and source
+references. Synthetic inputs remain assumptions and the projection remains
+DERIVED conditional output. No existing Goal/portfolio/ledger reader is invoked
+or implicitly certified by this synthetic-only boundary.
+
+Closed Portuguese output is compared in full against that receipt, including
+numbers in prose, assumptions and sources, before the durable final audit.
+Incomplete context produces an insufficiency message without invented values.
+The explanation adds no financial truth, result, rate or conversion. Consent,
+demo, scope of VALIDATED and future operational gates are owned by
+[AI_AND_LLM.md](AI_AND_LLM.md#tsk-r6-ai-planning-01--certified-planning-explanation).
+
 - "Your spending pattern suggests..."
 - "The portfolio movement may be explained by..."
 - "Current market conditions relevant to your holdings include..."

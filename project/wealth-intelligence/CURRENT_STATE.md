@@ -648,6 +648,20 @@ is limited:
 
 ## AI current state
 
+TSK-R6-AI-PLANNING-01 now implements an internal read-only certified Planning
+explanation, with an opaque backend projection receipt, exact deterministic
+Portuguese factual gate, fake-only LOCAL_ONLY runtime and disposable durable
+INTENT/RESULT audit. The valid/adulterated demo passed; 36 new tests, 149 affected
+R4 regressions and 116 Planning regressions passed (301 total). No new remote
+generation, financial database access, Engine/Pierre/certificate change or public
+endpoint/frontend activation occurred. Details and accepted source boundaries
+are in `AI_AND_LLM.md`; operational AI and R4-F closure remain gated.
+
+The local chain `2938486 -> b61a0bb4 -> 4f80dea8` and separate timestamps,
+round markers and disposable audit locations establish two distinct Gemini
+rounds, three attempts each. Originals are unchanged: 3.5 and 2.5 WORKING in
+both; 3.8 unavailable with 503 then 504. This is synthetic evidence only.
+
 **Evidence reconciliation (2026-10-28):** the historical local laboratory is
 present under ignored `experiments/llm-benchmarks/` and the four historical
 `benchmark/finanalytics_benchmark*` directories (not a blanket benchmark ignore).
