@@ -648,6 +648,20 @@ is limited:
 
 ## AI current state
 
+TSK-R6-AI-PLANNING-02 adds the authenticated projection explanation endpoint and
+contextual action in the existing Planning UI. It is disabled by default and
+requires both development environment and the explicit demo flag. Manual-only
+projections receive a user-bound, digest-checked, five-minute process-local
+reference; the explanation accepts no financial result JSON. Fake-only LOCAL_ONLY
+execution traverses existing R4 audit/validation. The reference and explanation
+are invalidated/cleared on input or session changes. Direct browser observation
+confirmed the valid result, edit invalidation and safe audit failure on disposable
+auth/audit stores; no operational database, Engine, Pierre or certificate change.
+HTTP contract, reproducible isolated launcher and scoped evidence are owned by
+`AI_AND_LLM.md`. Final checks passed: 237 backend + 181 frontend tests (418 total),
+TypeScript, affected ESLint and 38-route build. Demo processes were stopped.
+Real providers and operational financial AI remain disabled.
+
 TSK-R6-AI-PLANNING-01 now implements an internal read-only certified Planning
 explanation, with an opaque backend projection receipt, exact deterministic
 Portuguese factual gate, fake-only LOCAL_ONLY runtime and disposable durable

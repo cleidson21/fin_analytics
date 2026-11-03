@@ -1,0 +1,230 @@
+{
+  "projection": {
+    "initial_wealth_fact": {
+      "source": "USER_PROVIDED_SCENARIO",
+      "amount": "50000.00",
+      "scope": "USER_PROVIDED_SCENARIO",
+      "as_of": {
+        "reference_month": null,
+        "observed_at": "2026-11-03T02:25:42.918840Z"
+      },
+      "provenance": {
+        "source_type": "USER_PROVIDED_SCENARIO",
+        "goal_id": null,
+        "account_id": null,
+        "reference_month": null,
+        "run_id": null,
+        "created_at": null,
+        "updated_at": null
+      }
+    },
+    "assumptions": {
+      "as_of_date": "2026-11-02",
+      "scenario_monthly_contribution": "1000.00",
+      "expected_return_rate": "0.00",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "inflation_rate": null,
+      "horizon_months": 12,
+      "target_date": null,
+      "rate_basis": "EFFECTIVE_ANNUAL",
+      "contribution_timing": "END_OF_MONTH"
+    },
+    "effective_projection_annual_rate": "0.00",
+    "monthly_equivalent_rate": "0",
+    "periods": [
+      {
+        "period": 1,
+        "period_end": "2026-12-31",
+        "opening_wealth": "50000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "51000.00",
+        "cumulative_contributions": "1000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 2,
+        "period_end": "2027-01-31",
+        "opening_wealth": "51000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "52000.00",
+        "cumulative_contributions": "2000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 3,
+        "period_end": "2027-02-28",
+        "opening_wealth": "52000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "53000.00",
+        "cumulative_contributions": "3000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 4,
+        "period_end": "2027-03-31",
+        "opening_wealth": "53000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "54000.00",
+        "cumulative_contributions": "4000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 5,
+        "period_end": "2027-04-30",
+        "opening_wealth": "54000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "55000.00",
+        "cumulative_contributions": "5000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 6,
+        "period_end": "2027-05-31",
+        "opening_wealth": "55000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "56000.00",
+        "cumulative_contributions": "6000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 7,
+        "period_end": "2027-06-30",
+        "opening_wealth": "56000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "57000.00",
+        "cumulative_contributions": "7000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 8,
+        "period_end": "2027-07-31",
+        "opening_wealth": "57000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "58000.00",
+        "cumulative_contributions": "8000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 9,
+        "period_end": "2027-08-31",
+        "opening_wealth": "58000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "59000.00",
+        "cumulative_contributions": "9000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 10,
+        "period_end": "2027-09-30",
+        "opening_wealth": "59000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "60000.00",
+        "cumulative_contributions": "10000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 11,
+        "period_end": "2027-10-31",
+        "opening_wealth": "60000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "61000.00",
+        "cumulative_contributions": "11000.00",
+        "cumulative_projected_growth": "0.00"
+      },
+      {
+        "period": 12,
+        "period_end": "2027-11-30",
+        "opening_wealth": "61000.00",
+        "contribution": "1000.00",
+        "projected_return": "0.00",
+        "ending_wealth": "62000.00",
+        "cumulative_contributions": "12000.00",
+        "cumulative_projected_growth": "0.00"
+      }
+    ],
+    "initial_wealth": "50000.00",
+    "final_wealth": "62000.00",
+    "total_contributions": "12000.00",
+    "total_projected_growth": "0.00",
+    "as_of_date": "2026-11-02",
+    "horizon_months": 12,
+    "explanation_reference": {
+      "reference": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "issued_at": "2026-11-03T02:25:42.919443Z",
+      "expires_at": "2026-11-03T02:30:42.919443Z"
+    }
+  },
+  "explanation": {
+    "status": "APPROVED",
+    "demonstration": true,
+    "provider_id": "planning.fake",
+    "model_id": "planning-explanation-fake-v1",
+    "content": {
+      "scenario": {
+        "scenario_id": "efd41a926f724beb860493c0a44c6aab",
+        "calculation_type": "FORWARD_PROJECTION",
+        "calculation_version": "forward-projection-explanation-v1",
+        "rule_version": "ADR-020",
+        "as_of_date": "2026-11-02",
+        "horizon_months": 12,
+        "period_end": "2027-11-30",
+        "currency": "BRL",
+        "completeness": "COMPLETE",
+        "nature": "MANUAL_CONDITIONAL_SCENARIO",
+        "input_provenance": {
+          "source": "USER_PROVIDED_SCENARIO",
+          "observed_at": "2026-11-03T02:25:42.918840+00:00"
+        },
+        "values": {
+          "initial_wealth": "50000.00",
+          "final_wealth": "62000.00",
+          "total_contributions": "12000.00",
+          "total_projected_growth": "0.00"
+        },
+        "assumptions": {
+          "scenario_monthly_contribution": "1000.00",
+          "expected_return_rate": "0.00",
+          "inflation_rate": null,
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "rate_basis": "EFFECTIVE_ANNUAL",
+          "contribution_timing": "END_OF_MONTH",
+          "target_date": null
+        }
+      },
+      "summary": "No cenário hipotético, o patrimônio inicial de 50000.00 BRL corresponde à projeção final de 62000.00 BRL no horizonte de 12 meses.",
+      "financial_meaning": "O resultado condicional inclui aportes de 12000.00 BRL e crescimento projetado de 0.00 BRL, com referência em 2026-11-02 e último período em 2027-11-30.",
+      "important_assumptions": [
+        "Aporte mensal assumido: 1000.00 BRL.",
+        "Retorno esperado assumido como fração anual: 0.00.",
+        "O aporte e o retorno são premissas do cenário; não são observações ou garantias.",
+        "Os valores projetados são nominais.",
+        "Aportes considerados ao final de cada mês; taxa na base efetiva anual."
+      ],
+      "limitations": [
+        "Projeção condicionada às premissas; não garante resultado futuro.",
+        "Não inclui recomendação de compra ou venda nem conversão monetária."
+      ],
+      "source_reference_ids": [
+        "planning.manual.inputs",
+        "planning.forward-projection"
+      ]
+    },
+    "validation": {
+      "structure": "VALID",
+      "factual": "VALIDATED"
+    }
+  }
+}

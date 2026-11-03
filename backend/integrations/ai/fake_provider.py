@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
-from typing import Mapping
+from typing import Callable, Mapping
 
 from backend.application.ai_runtime.contracts import (
     AIProviderHealth,
@@ -57,6 +57,7 @@ class DeterministicFakeAIProvider(AIProvider):
         tool_calls: tuple[ToolCallMetadata, ...] = (),
         completed_at: datetime | None = None,
         supports_cancellation: bool = True,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         if not isinstance(identity, ProviderIdentity):
             raise TypeError("identity must be ProviderIdentity.")
@@ -79,6 +80,7 @@ class DeterministicFakeAIProvider(AIProvider):
         self._cost = cost or CostUsage()
         self._tool_calls = tool_calls
         self._completed_at = completed_at or datetime(2030, 1, 1, tzinfo=timezone.utc)
+        self._clock = clock
         self._supports_cancellation = supports_cancellation
         self._cancelled_request_ids: set[str] = set()
         self._completed_request_ids: set[str] = set()
@@ -182,7 +184,7 @@ class DeterministicFakeAIProvider(AIProvider):
             retry=RetryMetadata(total_attempts=1),
             fallback=FallbackMetadata(),
             warnings=(),
-            completed_at=self._completed_at,
+            completed_at=self._clock() if self._clock else self._completed_at,
         )
 
     async def cancel(self, request_id: str) -> CancellationResult:

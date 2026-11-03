@@ -13,6 +13,7 @@ from pydantic import (
     Field,
     PlainSerializer,
     StrictInt,
+    StrictBool,
     WithJsonSchema,
     field_validator,
     model_validator,
@@ -393,6 +394,33 @@ class ProjectionPeriodResponseDTO(BaseModel):
     cumulative_projected_growth: str
 
 
+class PlanningExplanationReferenceDTO(BaseModel):
+    reference: str
+    issued_at: datetime
+    expires_at: datetime
+
+
+class PlanningExplanationRequestDTO(_PlanningRequestDTO):
+    reference: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]{43}$")
+    explanation_requested: StrictBool
+
+    @field_validator("explanation_requested")
+    @classmethod
+    def require_explicit_request(cls, value):
+        if value is not True:
+            raise ValueError("an explicit explanation request is required")
+        return value
+
+
+class PlanningExplanationResponseDTO(BaseModel):
+    status: Literal["APPROVED"]
+    demonstration: Literal[True]
+    provider_id: str
+    model_id: str
+    content: dict[str, Any]
+    validation: dict[str, str]
+
+
 class ForwardProjectionResponseDTO(BaseModel):
     """Public representation of the certified ForwardProjectionResult."""
 
@@ -407,6 +435,7 @@ class ForwardProjectionResponseDTO(BaseModel):
     total_projected_growth: str
     as_of_date: date
     horizon_months: int
+    explanation_reference: Optional[PlanningExplanationReferenceDTO] = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class TargetAchievementResultResponseDTO(BaseModel):

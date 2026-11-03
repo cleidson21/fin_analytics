@@ -15,6 +15,7 @@ export class APIRequestError extends Error {
   constructor(
     public readonly status: number,
     public readonly endpoint: string,
+    public readonly code?: string,
   ) {
     super(`API request failed with status ${status}`);
     this.name = "APIRequestError";
@@ -68,7 +69,14 @@ export async function requestFromAPI<T>(
   }
 
   if (!response.ok) {
-    throw new APIRequestError(response.status, endpoint);
+    // Only public technical codes; never retain arbitrary server error payloads.
+    let code: string | undefined;
+    try {
+      const payload = await response.json();
+      const candidate: unknown = payload?.detail?.code;
+      if (typeof candidate === "string" && ["DEMO_DISABLED", "AUDIT_UNAVAILABLE", "REFERENCE_NOT_FOUND", "REFERENCE_INVALID", "REFERENCE_EXPIRED", "REFERENCE_OWNER_MISMATCH", "AUTHORIZATION_DENIED", "EXPLANATION_REJECTED", "EXPLANATION_UNAVAILABLE"].includes(candidate)) code = candidate;
+    } catch { /* Status-only errors remain supported. */ }
+    throw new APIRequestError(response.status, endpoint, code);
   }
 
   if (response.status === 204) {

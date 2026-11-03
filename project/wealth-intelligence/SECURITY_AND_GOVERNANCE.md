@@ -1613,6 +1613,24 @@ filesystem, or record-write authority through retrieved content.
 
 ## 6. AI governance
 
+**TSK-R6-AI-PLANNING-02 — 2026-11-03:** the authenticated HTTP/UI demonstration
+requires ENVIRONMENT=development plus PLANNING_EXPLANATION_DEMO_ENABLED=true
+(default false), and is manual-only, LOCAL_ONLY and Fake Provider only. The
+opaque 256-bit reference is additionally scoped to authenticated owner, five-minute
+expiry, calculation version and immutable result/provenance digest. Its hash and
+receipt live only in a bounded process-local store; no JWT signing key is reused.
+Restart, eviction, tampering, expiration and foreign ownership fail closed.
+No frontend JSON can certify a result; no real model selector, remote fallback
+or tools are exposed. References/explanations remain transient component state;
+late or different-session responses are discarded. Audit failures withhold content,
+including after a simulated dispatch. Production returns DEMO_DISABLED even with
+an old reference. The isolated launcher creates only disposable auth/audit stores
+and a fictional account, with a new process-local JWT secret; it edits no .env,
+operational database, financial certificate or provider credential. Scoped browser
+validation is recorded separately from owner acceptance in `AI_AND_LLM.md`.
+Operational key/ACL/retention/recovery, real-data consent and provider approval
+remain pending. Existing Gemini experiments authorize no real-data processing.
+
 **TSK-R6-AI-PLANNING-01 — 2026-11-02:** the internal Planning explanation accepts
 only issuer-registered, user-bound synthetic projection receipts, not frontend
 claims of certification. Source text/identifiers are minimized away; every output

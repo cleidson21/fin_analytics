@@ -129,6 +129,7 @@ export interface ProjectionPeriod {
 }
 
 export interface ForwardProjectionResponse {
+  explanation_reference?: PlanningExplanationReference;
   initial_wealth_fact: InitialWealthFact;
   assumptions: ProjectionAssumptions;
   effective_projection_annual_rate: DecimalString;
@@ -333,8 +334,44 @@ function postPlanning<T>(path: string, payload: unknown): Promise<T | null> {
   return fetchFromAPI<T>(path, { method: "POST", body: JSON.stringify(payload) });
 }
 
-export function projectPlanning(request: ProjectionRequest) {
+export function projectPlanning(request: ProjectionRequest, signal?: AbortSignal) {
+  if (signal) return requestFromAPI<ForwardProjectionResponse>("/planning/projection", { method: "POST", body: JSON.stringify(request), signal });
   return postPlanning<ForwardProjectionResponse>("/planning/projection", request);
+}
+
+export interface PlanningExplanationReference {
+  reference: string;
+  issued_at: string;
+  expires_at: string;
+}
+
+export interface PlanningExplanationResponse {
+  status: "APPROVED";
+  demonstration: true;
+  provider_id: "planning.fake";
+  model_id: string;
+  validation: { structure: "VALID"; factual: "VALIDATED" };
+  content: {
+    summary: string;
+    financial_meaning: string;
+    important_assumptions: string[];
+    limitations: string[];
+    source_reference_ids: string[];
+    scenario: {
+      as_of_date: string;
+      period_end: string;
+      horizon_months: number;
+      currency: "BRL";
+      values: { initial_wealth: string; final_wealth: string; total_contributions: string; total_projected_growth: string };
+      assumptions: { scenario_monthly_contribution: string; expected_return_rate: string; inflation_rate: string | null; output_mode: OutputMode };
+    };
+  };
+}
+
+export function explainPlanningProjection(reference: string, signal?: AbortSignal) {
+  return requestFromAPI<PlanningExplanationResponse>("/planning/projection/explanation", {
+    method: "POST", body: JSON.stringify({ reference, explanation_requested: true }), signal,
+  });
 }
 
 export function solveTargetAchievement(request: TargetAchievementRequest) {

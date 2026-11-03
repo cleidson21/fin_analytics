@@ -1,15 +1,17 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Calculator, LoaderCircle } from "lucide-react";
 
 import type { Goal } from "@/app/goals/types";
+import { useAuth } from "@/contexts/AuthContext";
 import { ShowOnWealthHomeButton } from "@/app/wealth-intelligence/components/ShowOnWealthHomeButton";
 import { projectPlanning, type ForwardProjectionResponse, type ProjectionRequest } from "@/lib/planning";
 
 import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultState } from "./CapabilityPanel";
 import { PlanningInputs } from "./PlanningInputs";
 import { ProjectionResult } from "./PlanningResults";
+import { ProjectionExplanation } from "./ProjectionExplanation";
 import {
   createPlanningInput,
   PlanningInputError,
@@ -21,6 +23,12 @@ import {
 } from "./planningForm";
 
 export function ProjectionCapability({ goals }: { goals: Goal[] }) {
+  const { user, token, isLoading } = useAuth();
+  if (isLoading || !user || !token) return <CapabilityEmpty>Entre na sua conta para simular.</CapabilityEmpty>;
+  return <ProjectionSession key={`${user.id}:${token}`} goals={goals} />;
+}
+
+function ProjectionSession({ goals }: { goals: Goal[] }) {
   const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
   const [result, setResult] = useState<ForwardProjectionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -28,6 +36,13 @@ export function ProjectionCapability({ goals }: { goals: Goal[] }) {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<PlanningInputField, string>>>({});
   const [submittedSnapshot, setSubmittedSnapshot] = useState<string | null>(null);
   const currentSnapshot = JSON.stringify(input);
+  const sequence = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => { sequence.current += 1; controller.current?.abort(); }, []);
+
+  function updateInput(next: PlanningInputState) {
+    sequence.current += 1; controller.current?.abort(); setLoading(false); setInput(next);
+  }
 
   function clearFieldError(field: PlanningInputField) {
     setFieldErrors((current) => {
@@ -57,22 +72,27 @@ export function ProjectionCapability({ goals }: { goals: Goal[] }) {
     }
 
     setLoading(true);
+    const submittedSequence = ++sequence.current;
+    controller.current?.abort();
+    const abort = new AbortController(); controller.current = abort;
     try {
-      const response = await projectPlanning(request);
+      const response = await projectPlanning(request, abort.signal);
+      if (abort.signal.aborted || submittedSequence !== sequence.current) return;
       if (!response) throw new Error("Planning response is unavailable");
       setResult(response);
       setSubmittedSnapshot(currentSnapshot);
     } catch {
+      if (abort.signal.aborted || submittedSequence !== sequence.current) return;
       setError(portfolioSourceUnavailableMessage(input) ?? "Não foi possível executar a projeção. Revise os dados informados e tente novamente.");
     } finally {
-      setLoading(false);
+      if (!abort.signal.aborted && submittedSequence === sequence.current) setLoading(false);
     }
   }
 
   return (
     <CapabilityPanel title="Projeção">
       <form className="space-y-5" onSubmit={handleSubmit}>
-        <PlanningInputs value={input} onChange={setInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError} />
+        <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError} />
         <div className="flex justify-end border-t border-border pt-4">
         <button type="submit" disabled={loading} className="inline-flex min-h-10 min-w-40 items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-200 disabled:cursor-not-allowed disabled:opacity-60">
           {loading ? <LoaderCircle aria-hidden="true" className="animate-spin" size={16} /> : <Calculator aria-hidden="true" size={16} />}
@@ -81,9 +101,14 @@ export function ProjectionCapability({ goals }: { goals: Goal[] }) {
         </div>
       </form>
       {error ? <CapabilityError message={error} onDismiss={() => setError(null)} /> : null}
-      <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Calculando projeção" empty={<CapabilityEmpty>Informe as premissas para visualizar a trajetória.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "PROJECTION", result }} /> : null}>
+      <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Calculando projeção" empty={<CapabilityEmpty>Informe as premissas para visualizar a trajetória.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "PROJECTION", result: { ...result, explanation_reference: undefined } }} /> : null}>
         {result ? <ProjectionResult result={result} /> : null}
       </CapabilityResultState>
+      {result && submittedSnapshot !== currentSnapshot ? <p role="status" className="text-sm text-muted-foreground">Resultado alterado. Calcule novamente antes de solicitar uma explicação.</p> : null}
+      {result && !loading && !error && submittedSnapshot === currentSnapshot && result.initial_wealth_fact.source === "USER_PROVIDED_SCENARIO" ? (
+        result.explanation_reference ? <ProjectionExplanation key={result.explanation_reference.reference} reference={result.explanation_reference} />
+          : <p className="text-xs text-muted-foreground">A explicação demonstrativa está desabilitada para este resultado.</p>
+      ) : null}
     </CapabilityPanel>
   );
 }

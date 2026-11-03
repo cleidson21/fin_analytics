@@ -1,14 +1,131 @@
 # AI & LLM Architecture
 
-**Status:** `PLANNING EXPLANATION IMPLEMENTED / FAKE-ONLY / DETERMINISTIC FACTUAL GATE; OPERATIONAL AI DISABLED`
+**Status:** `PLANNING EXPLANATION HTTP/UI IMPLEMENTED / DEVELOPMENT DEMO ONLY / FAKE PROVIDER; OPERATIONAL AI DISABLED`
 
-**Date:** 2026-11-02 — TSK-R6-AI-PLANNING-01 internal certified Planning explanation
+**Date:** 2026-11-03 — TSK-R6-AI-PLANNING-02 guarded demonstration in the existing Planning UI
 
 **Canonical responsibility:** current AI-runtime truth, AI authority/privacy
 boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R6-AI-PLANNING-02 — guarded Planning demonstration UI
+
+The existing `/planning/projection` and Planning Simular capability now support
+an explicitly enabled development demonstration. The strict server gate is
+`ENVIRONMENT=development` AND `PLANNING_EXPLANATION_DEMO_ENABLED=true`; the flag
+defaults false. Only USER_PROVIDED_SCENARIO projections receive a reference.
+Goal and portfolio sources are ineligible for the demonstration. Neither a flag
+in the browser nor an API key can enable execution. Production requests return
+503/DEMO_DISABLED, including references issued before a configuration change.
+
+**Trusted transfer:** the backend source bridge invokes the unchanged injected
+ForwardProjectionEngine once, receives that exact immutable result, and captures
+the minimized receipt before serializing the normal response. No result JSON is
+accepted back for certification, and explanation does not recalculate. Manual
+inputs are ASSUMPTION (`planning.manual.inputs`), not observed or automatically
+classified synthetic; output is DERIVED (`planning.forward-projection`). Only
+fictitious manual values may be used for this development demonstration.
+Original assumptions, source type/observation timestamp, date/period, calculation
+and rule versions are retained in the principal-bound snapshot. Raw source-table
+names and personal/account identifiers are omitted from provider context.
+
+The additional optional `explanation_reference` contains `reference`, `issued_at`
+and `expires_at`. It is omitted when unavailable, preserving the legacy projection
+JSON and calculation values. The 256-bit random reference is stored only as a
+hash in a process-local store of at most 128 immutable receipt entries, bound to
+authenticated owner, five-minute expiry and a SHA-256 digest of the certified
+snapshot/provenance. No JWT_SECRET/signing key is reused. Losing state, restarting,
+changing the token or eviction yields a refusal, never recertification or replay.
+Context tampering fails digest verification; client-supplied altered financial
+JSON is rejected outright. A reference always identifies the original server
+result; it cannot certify edits to a browser-side result object. Multi-worker
+affinity/shared storage, persistence and operational use are not provided.
+
+**HTTP contract:** authenticated `POST /api/v1/planning/projection/explanation`
+accepts only `{"reference":"<43-character opaque reference>","explanation_requested":true}`.
+Unknown fields and missing/negative/nonboolean action are refused. Identity comes
+from the existing authentication dependency. The endpoint resolves ownership,
+expiry and integrity, then calls the existing ExplainCertifiedPlanningScenario,
+LOCAL_ONLY guard, confirmed durable INTENT, exact Fake Provider, canonical/factual
+gates and final audit. Only then does it return status APPROVED, demonstration
+true, provider/model IDs, VALID/VALIDATED summary and approved structured content.
+No financial read-session dependency is used by the explanation endpoint.
+
+Safe failures contain only `detail.code`: 404 REFERENCE_NOT_FOUND (including
+restart/eviction), 410 REFERENCE_EXPIRED while the entry remains present,
+403 REFERENCE_OWNER_MISMATCH or AUTHORIZATION_DENIED, 409 REFERENCE_INVALID,
+422 EXPLANATION_REJECTED or strict request validation, 503 AUDIT_UNAVAILABLE,
+DEMO_DISABLED or EXPLANATION_UNAVAILABLE. A failed final audit withholds success
+and leaves a recoverable unresolved intent. There is no retry/fallback or remote
+provider/model selector. The shared HTTP client retains only these allowlisted
+codes, never arbitrary error content.
+
+**Interface:** the existing result area offers “Explicar este resultado” only for
+an eligible server-issued reference. It shows “Demonstração — explicação simulada
+e validada”, approved Portuguese summary, money formatted by planningLocale,
+horizon/date, contribution, return/inflation if supplied, nominal/real basis,
+sources and limitations. It explicitly says no real AI model executes. Reference,
+results and explanation remain component memory only; no new browser storage.
+The reference is omitted from the existing “Mostrar na Visão Geral” transfer.
+Editing parameters removes the explanation/action and marks the old result;
+reverting edits does not resurrect the old explanation. Abort/sequence checks
+discard late responses, and identity/token changes remount a fresh session.
+Loading, validated, changed, expired/missing, foreign owner, denied, audit failure,
+rejected and disabled states have accessible status/alert messages. Rejected
+content is never rendered. The backend remains the factual authority; frontend
+formatting introduces no calculation or extra factual validator.
+
+**Reproduce without the operational SQLite:** from repository root, start the
+existing FastAPI application on loopback with a newly generated private JWT secret,
+disposable auth SQLite (one fictional user and empty Goal table), independent
+disposable audit keys/store, no ledger certificate and no real provider:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.integrations.ai.planning_explanation_ui_demo
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+$env:NEXT_PUBLIC_API_URL='http://127.0.0.1:8082/api/v1'
+npm.cmd run build
+npm.cmd run start -- --hostname 127.0.0.1 --port 3002
+```
+
+At `http://127.0.0.1:3002/login`, use the exclusively fictional disposable account
+`planning-demo@example.test` / `PlanningDemoOnly-2026!`, then visit Planning.
+Enter 50000.00 BRL initial wealth, 1000.00 BRL monthly contribution, assumed
+annual return zero, and 12 months. The Engine result is 62000.00 BRL. Request the
+explanation, then edit the horizon and verify invalidation. To reproduce audit
+failure, stop this dedicated backend and restart the same command with
+`--audit-failure`; authenticate again because every process has a fresh JWT key
+and no old result reference survives. The flag affects only this isolated CLI,
+not application configuration or a public fault-injection endpoint. Stop only
+these dedicated processes afterward. No migration or existing table is changed.
+
+Direct browser observation on 2026-11-03 verified login, manual calculation,
+validated explanation, BRL formatting, assumptions/sources/limitations, removal
+after editing to 24 months, and the controlled audit-failure alert with no
+published explanation. The observed viewport was 749 x 611; this is scoped visual
+validation, not an exhaustive responsive/accessibility matrix or owner acceptance.
+Screenshots were inspected in the browser tool. Technical evidence is in
+`evidence/R6_AI_PLANNING_02_2026-11-03.json`.
+
+Final verification: **237 backend tests + 181 relevant frontend tests = 418
+passed**; TypeScript, affected ESLint and the 38-route Next.js build passed.
+Three preexisting Pydantic deprecation warnings remain in Pierre models; no
+Pierre code was changed. The dedicated browser tab and loopback demo processes
+were closed. A final build used the original frontend configuration after the
+temporary isolated API URL override; no .env or default deployment setting changed.
+
+Remaining gates for real AI include authorized provider/model quality and privacy,
+real-data ownership/minimization/freshness, purpose-bound consent UX, approved
+operational audit ACL/key/retention/recovery and result-reference deployment
+lifecycle. This task does not activate Gemini/Ollama, Copilot, Advisor, automatic
+insights or close R4-F. Existing Gemini evidence is unchanged; no new generation.
 
 ### TSK-R6-AI-PLANNING-01 — certified Planning explanation
 

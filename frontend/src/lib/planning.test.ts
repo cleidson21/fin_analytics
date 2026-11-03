@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   requestFromAPI: requestFromAPIMock,
 }));
 
-import { getPlanningGoalContext, projectGoal } from "./planning";
+import { explainPlanningProjection, getPlanningGoalContext, projectGoal } from "./planning";
 
 beforeEach(() => {
   fetchFromAPIMock.mockReset();
@@ -16,6 +16,14 @@ beforeEach(() => {
 });
 
 describe("Planning authenticated client", () => {
+  it("sends only the server reference and explicit action using the cancellable authenticated client", async () => {
+    const controller = new AbortController();
+    await explainPlanningProjection("x".repeat(43), controller.signal);
+    expect(requestFromAPIMock).toHaveBeenCalledWith("/planning/projection/explanation", {
+      method: "POST", body: JSON.stringify({ reference: "x".repeat(43), explanation_requested: true }), signal: controller.signal,
+    });
+    expect(fetchFromAPIMock).not.toHaveBeenCalled();
+  });
   it("loads Goal context through the shared authenticated GET client", async () => {
     const response = {
       goal_id: "abcdefab-1234-5678-90ab-abcdefabcdef",

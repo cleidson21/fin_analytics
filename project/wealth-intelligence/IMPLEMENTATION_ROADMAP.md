@@ -191,6 +191,21 @@ evidence, not tests rerun by this realignment.
   isolated R4-C/F guard and durable minimized-audit work under its own gates,
   preserving the prohibition on real dispatch.
 
+#### TSK-R6-AI-PLANNING-02 — development Planning explanation HTTP/UI
+
+- **Delivered:** existing projection/Planning UI integration, authenticated
+  explanation POST, backend-only calculation-to-reference handoff, bounded
+  owner/digest/expiry store, existing R4 factual/audit gates and fake provider.
+- **Gate:** disabled by default; development AND explicit flag, manual-only
+  USER_PROVIDED_SCENARIO, LOCAL_ONLY, no real data/provider activation or migration.
+- **Visual evidence:** direct browser observation of valid explanation, BRL
+  formatting, premises/sources/limitations, edit invalidation and controlled audit
+  failure, using disposable auth/audit. Scope/commands/results: `AI_AND_LLM.md`.
+- **Next separately authorized delivery:** review this demonstration's UX and
+  result-transfer lifecycle, then contract a validated provider and purpose-bound
+  consent/ownership boundary. Operational audit policy and multi-process reference
+  lifecycle remain prerequisites; no implicit Gemini/Qwen/Advisor activation.
+
 #### TSK-R6-AI-PLANNING-01 — bounded certified Planning explanation
 
 - **Delivered:** internal read-only `ExplainCertifiedPlanningScenario`, typed

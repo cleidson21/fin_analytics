@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     MYPROFIT_USERNAME: Optional[str] = None
     MYPROFIT_PASSWORD: Optional[str] = None
     YFINANCE_ENABLED: bool = True
+    # Explicit development-only fake explanation; never enables a real model.
+    PLANNING_EXPLANATION_DEMO_ENABLED: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

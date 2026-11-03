@@ -48,6 +48,8 @@ from backend.application.dtos.planning_dto import (
     TargetAchievementRequestDTO,
     TargetAchievementResponseDTO,
     UserProvidedInitialWealthRequestDTO,
+    PlanningExplanationRequestDTO,
+    PlanningExplanationResponseDTO,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.services.planning_portfolio_source_resolver import (
@@ -82,6 +84,29 @@ from backend.domains.planning.target_solver import TargetAchievementSolver
 
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
+
+
+@router.post("/projection/explanation", response_model=PlanningExplanationResponseDTO)
+async def explain_projection(request: PlanningExplanationRequestDTO, current_user: CurrentPlanningUser):
+    from backend.api.dependencies.planning_explanation import get_planning_explanation_demo
+    from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
+    from backend.application.services.ai_audit_telemetry import RequiredAuditError
+    from backend.integrations.ai.planning_explanation_http_demo import ExplanationReferenceError
+    demo = get_planning_explanation_demo()
+    try:
+        return await demo.explain(request.reference, current_user)
+    except ExplanationReferenceError as error:
+        raise HTTPException(error.status, detail={"code": error.code}) from None
+    except RequiredAuditError:
+        raise HTTPException(503, detail={"code": "AUDIT_UNAVAILABLE"}) from None
+    except AIContractError as error:
+        if error.code in (AIErrorCode.OUTPUT_SCHEMA_INVALID, AIErrorCode.OUTPUT_SOURCE_INVALID):
+            raise HTTPException(422, detail={"code": "EXPLANATION_REJECTED"}) from None
+        if error.code in (AIErrorCode.AUTHORIZATION_DENIED, AIErrorCode.PRIVACY_POLICY_DENIED):
+            raise HTTPException(403, detail={"code": "AUTHORIZATION_DENIED"}) from None
+        raise HTTPException(503, detail={"code": "EXPLANATION_UNAVAILABLE"}) from None
+    except Exception:
+        raise HTTPException(503, detail={"code": "EXPLANATION_UNAVAILABLE"}) from None
 
 
 def get_forward_projection_engine() -> ForwardProjectionEngine:
@@ -533,9 +558,14 @@ async def project(
             portfolio_resolver,
             assumptions.as_of_date,
         )
-        return map_forward_projection_result(
-            engine.project(initial_wealth_fact, assumptions)
-        )
+        from backend.api.dependencies.planning_explanation import explanation_demo_enabled, get_planning_explanation_demo
+        if explanation_demo_enabled() and isinstance(request.initial_wealth, UserProvidedInitialWealthRequestDTO):
+            result, reference = get_planning_explanation_demo().project(
+                engine=engine, principal=current_user, initial_wealth=initial_wealth_fact, assumptions=assumptions)
+            response = map_forward_projection_result(result)
+            response.explanation_reference = reference
+            return response
+        return map_forward_projection_result(engine.project(initial_wealth_fact, assumptions))
     except HTTPException:
         raise
     except Exception as error:

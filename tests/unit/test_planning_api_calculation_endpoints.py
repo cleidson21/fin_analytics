@@ -614,6 +614,7 @@ def test_openapi_exposes_calculation_posts_and_the_approved_goal_post_only():
         "/api/v1/planning/goals/{goal_id}/progress": ["get"],
         "/api/v1/planning/goals/{goal_id}/projection": ["post"],
         "/api/v1/planning/projection": ["post"],
+        "/api/v1/planning/projection/explanation": ["post"],
         "/api/v1/planning/required-contribution": ["post"],
         "/api/v1/planning/scenarios/compare": ["post"],
         "/api/v1/planning/target-achievement": ["post"],

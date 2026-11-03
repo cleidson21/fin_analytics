@@ -45,8 +45,9 @@ def decimal_text(value: Decimal) -> str:
 class PlanningScenarioCertification:
     """Owns calculation-to-receipt handoff, distinct from caller-declared JSON.
 
-    This increment admits only explicitly synthetic backend inputs. A future
-    owned read-model integration needs a separately authorized source adapter;
+    The standalone increment admits synthetic backend inputs; the explicitly
+    gated development HTTP composition also admits manual scenario assumptions.
+    An owned real-data read-model integration needs a separately authorized adapter;
     a source label or active principal alone cannot certify real-data ownership.
     Receipts live only as long as their owner holds them and cannot be replayed
     after process restart. There is no public `certify(result)` escape hatch.
@@ -69,12 +70,39 @@ class PlanningScenarioCertification:
             raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
         # Invoke the existing authority once. Explanation/validation never call it.
         result = ForwardProjectionEngine().project(initial_wealth, assumptions)
+        return self._capture_projection(scope, scenario_id, result, currency=currency, synthetic=True)
+
+    def project_manual_demo(self, *, engine, principal, scenario_id, initial_wealth, assumptions):
+        """Backend-only handoff: calculate once, then retain this exact result.
+
+        Only the gated HTTP development composition calls this method. Manual
+        premises are ASSUMPTION, never certified observed wealth or synthetic by
+        assertion. No public method accepts a client-provided calculated result.
+        """
+        scope = TrustedServerUserScopeResolver(self.clock).resolve(principal)
+        require_identifier(scenario_id, "scenario_id")
+        if (type(initial_wealth) is not InitialWealthFact
+                or initial_wealth.source is not InitialWealthSource.USER_PROVIDED_SCENARIO
+                or initial_wealth.provenance.source_type != InitialWealthSource.USER_PROVIDED_SCENARIO.value
+                or any((initial_wealth.provenance.goal_id, initial_wealth.provenance.account_id,
+                        initial_wealth.provenance.run_id))):
+            raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+        result = engine.project(initial_wealth, assumptions)
+        receipt = self._capture_projection(scope, scenario_id, result, currency="BRL", synthetic=False)
+        return result, receipt
+
+    def _capture_projection(self, scope, scenario_id, result, *, currency, synthetic):
+        assumptions = result.assumptions
         snapshot = {
             "scenario_id": scenario_id, "calculation_type": "FORWARD_PROJECTION",
             "calculation_version": CALCULATION_VERSION, "rule_version": RULE_VERSION,
             "as_of_date": result.as_of_date.isoformat(), "horizon_months": result.horizon_months,
             "period_end": result.periods[-1].period_end.isoformat(),
-            "currency": currency, "completeness": "COMPLETE", "nature": "SYNTHETIC_CONDITIONAL_SCENARIO",
+            "currency": currency, "completeness": "COMPLETE",
+            "nature": "SYNTHETIC_CONDITIONAL_SCENARIO" if synthetic else "MANUAL_CONDITIONAL_SCENARIO",
+            "input_provenance": {"source": result.initial_wealth_fact.source.value,
+                "observed_at": (result.initial_wealth_fact.as_of.observed_at.isoformat()
+                                if result.initial_wealth_fact.as_of.observed_at else None)},
             "values": {name: decimal_text(getattr(result, name)) for name in (
                 "initial_wealth", "final_wealth", "total_contributions", "total_projected_growth")},
             "assumptions": {
@@ -89,7 +117,8 @@ class PlanningScenarioCertification:
         }
         # No source_table, label, description, account ID, user ID or period series
         # crosses this boundary. Synthetic premises stay assumptions, not facts.
-        return self._issue(scope, snapshot, ("synthetic.planning.inputs", "planning.forward-projection"))
+        return self._issue(scope, snapshot, (
+            "synthetic.planning.inputs" if synthetic else "planning.manual.inputs", "planning.forward-projection"))
 
     def unavailable_synthetic(self, *, principal: UserResponseDTO,
                               scenario_id: str, as_of_date: date) -> CertifiedPlanningScenario:
@@ -107,7 +136,8 @@ class PlanningScenarioCertification:
     def _issue(self, scope, snapshot, source_ids):
         receipt = CertifiedPlanningScenario()
         sources = tuple(CertifiedSourceReference(
-            source_id, "SYNTHETIC_ASSUMPTION" if source_id.startswith("synthetic.") else "DERIVED",
+            source_id, ("SYNTHETIC_ASSUMPTION" if source_id.startswith("synthetic.") else
+                        "ASSUMPTION" if source_id == "planning.manual.inputs" else "DERIVED"),
             "planning", RULE_VERSION, self.clock(),
         ) for source_id in source_ids)
         self._issued[receipt] = CertifiedPlanningContext(

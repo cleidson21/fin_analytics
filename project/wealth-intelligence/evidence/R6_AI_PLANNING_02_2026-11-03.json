@@ -1,0 +1,88 @@
+{
+  "task": "TSK-R6-AI-PLANNING-02",
+  "date": "2026-11-03",
+  "baseline_head": "7287d3e01fe00e0d823824a7da5b8325bafcb7a8",
+  "endpoint": "POST /api/v1/planning/projection/explanation",
+  "default_enabled": false,
+  "required_environment": "development",
+  "required_flag": "PLANNING_EXPLANATION_DEMO_ENABLED",
+  "source": "USER_PROVIDED_SCENARIO manual assumptions -> existing ForwardProjectionEngine -> server receipt",
+  "trusted_transfer": {
+    "opaque_random_bits": 256,
+    "ttl_seconds": 300,
+    "capacity": 128,
+    "owner_bound": true,
+    "result_and_provenance_digest": "SHA-256",
+    "storage": "BOUNDED_PROCESS_MEMORY",
+    "client_financial_result_json": "REJECTED",
+    "jwt_secret_reused": false,
+    "restart_behavior": "REFERENCE_NOT_FOUND_NO_REPLAY"
+  },
+  "execution_mode": "LOCAL_ONLY",
+  "provider": "planning.fake",
+  "real_provider_calls": 0,
+  "remote_generations": 0,
+  "operational_financial_database_accessed": false,
+  "engines_modified": false,
+  "pierre_or_ledger_certificate_modified": false,
+  "migrations": 0,
+  "backend_tests": {
+    "passed": 237,
+    "warnings": 3,
+    "warning_scope": "PREEXISTING_PYDANTIC_DEPRECATIONS_IN_PIERRE_MODELS"
+  },
+  "frontend_tests": {
+    "passed": 181,
+    "files": 14,
+    "new_component_tests": 18,
+    "new_shared_http_tests": 8,
+    "new_reference_payload_test": 1
+  },
+  "typescript": "PASS",
+  "affected_eslint": "PASS",
+  "visual_validation": {
+    "status": "DIRECT_AGENT_BROWSER_OBSERVATION_PASS",
+    "date": "2026-11-03",
+    "viewport": [
+      749,
+      611
+    ],
+    "backend": "LOOPBACK_8082_DISPOSABLE_AUTH_AND_AUDIT",
+    "frontend": "LOOPBACK_3002_EXISTING_COMPILED_PLANNING_PAGE",
+    "cases": [
+      "FICTIONAL_LOGIN_WITH_EXISTING_AUTH",
+      "MANUAL_50000_INITIAL_1000_MONTHLY_ZERO_RETURN_12_MONTHS",
+      "62000_RESULT_AND_EXPLANATION_VALIDATED",
+      "BRL_FORMATTING_PREMISES_SOURCES_LIMITATIONS",
+      "EDIT_TO_24_MONTHS_REMOVES_PREVIOUS_EXPLANATION_AND_ACTION",
+      "CONTROLLED_AUDIT_FAILURE_ALERT_NO_PUBLISHED_EXPLANATION"
+    ],
+    "screenshots": "INSPECTED_IN_BROWSER_TOOL_OUTPUT",
+    "exhaustive_responsive_or_accessibility_matrix": false,
+    "owner_acceptance_claimed": false
+  },
+  "reproducible_launcher": "backend.integrations.ai.planning_explanation_ui_demo",
+  "launcher_http_smoke": {
+    "existing_auth_login": 200,
+    "manual_projection": 200,
+    "deliberate_audit_failure": 503,
+    "rejected_content_published": false
+  },
+  "operational_ai_activated": false,
+  "push": false,
+  "deploy": false,
+  "remaining_gates": [
+    "REAL_PROVIDER_AUTHORIZATION_AND_QUALITY",
+    "REAL_DATA_OWNERSHIP_AND_MINIMIZATION",
+    "PURPOSE_BOUND_CONSENT_UX",
+    "OPERATIONAL_AUDIT_KEYS_ACL_RETENTION_RECOVERY",
+    "MULTI_PROCESS_REFERENCE_LIFECYCLE"
+  ],
+  "total_tests_passed": 418,
+  "build": "PASS",
+  "build_routes": 38,
+  "diff_check": "PASS",
+  "demo_processes_stopped": true,
+  "temporary_browser_tab_closed": true,
+  "original_frontend_build_configuration_restored": true
+}

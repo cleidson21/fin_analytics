@@ -191,6 +191,17 @@ sampling remain separately gated.
 
 ### AI INTERPRETATION (never authoritative, always labeled)
 
+TSK-R6-AI-PLANNING-02 extends this boundary only for the gated development UI:
+typed manual USER_PROVIDED_SCENARIO premises remain ASSUMPTION under
+`planning.manual.inputs`; the unchanged Engine's projection is DERIVED under
+`planning.forward-projection`. The backend captures that result once and issues
+an expiring user-bound opaque reference, preserving original premises and minimal
+provenance in memory. Browser edits cannot become certified input to explanation:
+the endpoint accepts only the reference and an explicit action. It never accepts
+returned projection JSON or reads Goal/portfolio/ledger facts for this demo.
+The existing deterministic factual gate and durable final audit precede publication.
+HTTP/UI details and future real-data gates remain owned by `AI_AND_LLM.md`.
+
 TSK-R6-AI-PLANNING-01 adds a fake-only internal explanation of an existing
 Planning projection, via `PlanningScenarioCertification` and
 `ExplainCertifiedPlanningScenario`. The bridge calls the unchanged ADR-020
