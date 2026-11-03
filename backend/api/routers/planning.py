@@ -85,6 +85,18 @@ from backend.domains.planning.target_solver import TargetAchievementSolver
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
 
+
+@router.get('/ai-lab/gemini-explanation/latest')
+async def latest_gemini_explanation(current_user: CurrentPlanningUser):
+    from backend.core.config import settings
+    from backend.application.services.approved_lab_responses import approved_lab_responses, RetrievalError
+    if settings.ENVIRONMENT != 'development' or not settings.PLANNING_GEMINI_LAB_ENABLED:
+        raise HTTPException(503, detail={'code': 'LAB_DISABLED'})
+    try:
+        return approved_lab_responses.latest(str(current_user.id))
+    except RetrievalError as error:
+        raise HTTPException(error.status, detail={'code': error.code}) from None
+
 # This closed laboratory body never accepts a Planning result or prompt.
 from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
 from typing import Literal

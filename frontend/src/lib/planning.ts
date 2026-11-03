@@ -1,7 +1,7 @@
 import { fetchFromAPI, requestFromAPI } from "@/lib/api";
 
 export interface GeminiLabResult {
-  simulation?: boolean;
+  simulation?: boolean; expires_at?: string; approved_at?: string; operation_id?: string; audit_reference?: string;
   status: "APPROVED"; validation: "VALIDATED"; model_id: string; provider_id: string;
   output: { initial_wealth: string; monthly_contribution: string; hypothetical_final_wealth: string; horizon_months: number; explanation: string[] };
   sources: string[];
@@ -417,4 +417,8 @@ export function previewGoalBudget(request: GoalBudgetPreviewRequest, signal?: Ab
     body: JSON.stringify(request),
     signal,
   });
+}
+
+export function getLatestGeminiLab(signal?: AbortSignal) {
+  return requestFromAPI<GeminiLabResult>("/planning/ai-lab/gemini-explanation/latest", { signal });
 }

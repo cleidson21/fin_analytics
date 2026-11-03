@@ -29,6 +29,8 @@ BODY = {"explanation_requested": True, "consent": True, "consent_version": CONSE
 
 @pytest.fixture
 def api(monkeypatch):
+    import backend.application.services.approved_lab_responses as cache
+    monkeypatch.setattr(cache, 'approved_lab_responses', cache.ApprovedLabResponses())
     root = create_disposable_root().path
     private = root / "audit-private.json"
     write_synthetic_private_configuration(private)
@@ -73,6 +75,10 @@ def test_success_and_restart_cannot_replay(api):
     from backend.integrations.ai.planning_gemini_lab import LabError
     with pytest.raises(LabError): asyncio.run(reopened.execute(user, consent=CONSENT))
     assert state["posts"] == 1
+    first = client.get(PATH+'/latest')
+    assert first.status_code == 200
+    assert client.get(PATH+'/latest').json() == first.json()
+    assert state['posts'] == 1
 
 
 @pytest.mark.parametrize("field,value", [("consent", False), ("consent", None), ("model_id", MODEL), ("prompt", "anything"), ("initial_wealth", "99999.00"), ("reference", "arbitrary"), ("consent_version", "other"), ("explanation_requested", False)])
@@ -104,6 +110,7 @@ def test_rejects_entire_response(api, kind):
     result = client.post(PATH, json=BODY)
     assert result.status_code == 422, result.text
     assert "output" not in result.json()
+    assert client.get(PATH+"/latest").status_code == 404
     assert state["posts"] == 1
 
 
@@ -134,6 +141,7 @@ def test_audit_failure(api, monkeypatch, final):
     result = client.post(PATH, json=BODY)
     assert result.status_code == 503 and "output" not in result.json()
     assert state["posts"] == (1 if final else 0)
+    assert client.get(PATH+"/latest").status_code == 404
 
 
 def test_guard_denial(api, monkeypatch):

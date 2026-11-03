@@ -1,10 +1,8 @@
 "use client";
-
 import { useEffect, useRef, useState } from "react";
 import { APIRequestError } from "@/lib/api";
-import { getGeminiLab, generateGeminiLab, type GeminiLabResult } from "@/lib/planning";
+import { getGeminiLab, generateGeminiLab, getLatestGeminiLab, type GeminiLabResult } from "@/lib/planning";
 import { formatBRLDecimalString as formatBRL } from "@/lib/planningLocale";
-
 const errors: Record<string, string> = {
   LAB_DISABLED: "O laboratório está desabilitado.", LAB_UNAVAILABLE: "O laboratório está indisponível.",
   LAB_ALREADY_USED: "A autorização de uso único já foi consumida. Não haverá nova geração.",
@@ -15,26 +13,50 @@ const errors: Record<string, string> = {
   QUOTA_EXHAUSTED: "A cota do provedor foi excedida.", MODEL_UNAVAILABLE: "O modelo está indisponível.",
   PROVIDER_OVERLOADED: "O modelo está temporariamente indisponível.", PROVIDER_UNAVAILABLE: "O provedor está indisponível.",
 };
-
 export function GeminiPlanningLab() {
   const [enabled, setEnabled] = useState(false);
+  const [generationEnabled, setGenerationEnabled] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [used, setUsed] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<GeminiLabResult | null>(null);
+  const [retrieved, setRetrieved] = useState(false);
+  const [reading, setReading] = useState(false);
+  const sequence = useRef(0);
   const active = useRef(true);
   const pending = useRef(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     active.current = true;
     const status = new AbortController();
-    void getGeminiLab(status.signal).then(info => { if (active.current) { setEnabled(info.enabled && info.model_id === "models/gemini-3.5-flash-lite"); setUsed(info.used === true); } }).catch(() => {});
+    void getGeminiLab(status.signal).then(info => { if (active.current) { setEnabled(info.enabled && info.model_id === "models/gemini-3.5-flash-lite"); setGenerationEnabled(info.enabled); setUsed(info.used === true); } }).catch(() => {});
+    void retrieve(true);
     return () => { active.current = false; status.abort(); controller.current?.abort(); };
   }, []);
+  async function retrieve(initial = false) {
+    const version = ++sequence.current;
+    controller.current?.abort();
+    controller.current = new AbortController();
+    setReading(true);
+    try {
+      const response = await getLatestGeminiLab(controller.current.signal);
+      if (response.status !== "APPROVED" || response.validation !== "VALIDATED" || response.provider_id !== "gemini" || response.model_id !== "models/gemini-3.5-flash-lite") throw new Error();
+      if (active.current && version === sequence.current) {
+        setResult(response); setRetrieved(true); setEnabled(true); setUsed(true); setError("");
+      }
+    } catch (caught) {
+      if (active.current && version === sequence.current && (!initial || (caught instanceof APIRequestError && [404, 410].includes(caught.status)))) {
+        if (caught instanceof APIRequestError && [404, 410].includes(caught.status)) setEnabled(true);
+        setResult(null);
+        setError(caught instanceof APIRequestError && caught.status === 410 ? "A explicação expirou. Nenhuma geração foi realizada." : "A explicação está indisponível. Nenhuma geração foi realizada.");
+      }
+    } finally { if (active.current && version === sequence.current) setReading(false); }
+  }
   if (!enabled) return null;
   async function generate() {
     if (!consent || pending.current || used) return;
+    ++sequence.current; setReading(false); setRetrieved(false);
     pending.current = true; setUsed(true); setBusy(true); setError(""); setResult(null);
     controller.current = new AbortController();
     try {
@@ -52,12 +74,16 @@ export function GeminiPlanningLab() {
     <p>Exemplo financeiro fictício de laboratório, independente da projeção selecionada. Não é uma projeção certificada pelo Engine.</p>
     <p>Dados enviados: R$ 50.000,00 iniciais, R$ 1.000,00 por mês, 120 meses e resultado hipotético fornecido de R$ 170.000,00, sem rendimentos.</p>
     <label className="flex gap-2"><input type="checkbox" checked={consent} disabled={used} onChange={event => setConsent(event.target.checked)} />Autorizo o envio deste exemplo fictício à API Gemini.</label>
-    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={!consent || busy || used} onClick={() => void generate()}>Gerar explicação com Gemini</button>
+    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={!generationEnabled || !consent || busy || used} onClick={() => void generate()}>Gerar explicação com Gemini</button>
+    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={busy || reading} onClick={() => void retrieve()}>Consultar última explicação</button>
+    {reading && <p role="status">Consultando explicação…</p>}
     {busy && <><p role="status">Gerando explicação…</p><button className="underline" onClick={() => controller.current?.abort()}>Parar de aguardar</button><p>A geração já iniciada pode continuar no servidor. A autorização permanece consumida.</p></>}
     {error && <p role="alert">{error}</p>}
     {used && !busy && <p>A tentativa desta sessão foi consumida. Sem repetição automática.</p>}
     {result && <div className="space-y-3" role="status">
       <p className="font-semibold">{result.simulation ? "Simulação do transporte Gemini — nenhuma geração real — validação aprovada." : "Explicação gerada por Gemini — dados fictícios — validação aprovada."}</p>
+      {retrieved && <p>Explicação Gemini recuperada — dados fictícios — nenhuma nova geração realizada.</p>}
+      {result.expires_at && <p>Disponível até {new Date(result.expires_at).toLocaleString("pt-BR")}</p>}
       {result.output.explanation.map(text => <p key={text}>{text}</p>)}
       <p>Inicial: {formatBRL(result.output.initial_wealth)} · Aporte: {formatBRL(result.output.monthly_contribution)} · Final fictício: {formatBRL(result.output.hypothetical_final_wealth)}</p>
       <p>Fontes: {result.sources.join(", ")}</p><p>Modelo: {result.model_id}</p>

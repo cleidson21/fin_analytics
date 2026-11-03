@@ -1,5 +1,45 @@
 # AI & LLM Architecture
 
+## R6-AI-PLANNING-04 — read-only temporary retrieval
+
+Authenticated GET `/api/v1/planning/ai-lab/gemini-explanation/latest` returns only
+the caller's most recent backend-approved synthetic response. Exact development
+environment and the laboratory flag are required; no inference permit is loaded
+or renewed. The handler has no SDK, provider, Engine, financial session or audit
+sink dependency. Reads never reconstruct output from audit metadata or dispatch.
+
+After the existing runtime confirms final audit and factual validation, the
+generation composition inserts a defensive serialized copy in a separate
+process-memory store: at most 128 identities, one response each, fixed ten-minute
+TTL, lazy expiry removal and oldest-insertion eviction. Owner-bound ephemeral HMAC
+detects inconsistent content/references; retrieval returns a fresh copy. Technical
+operation ID, opaque final audit event reference, fixture/model, validated content,
+sources and approval/expiry timestamps are preserved without exposing user IDs or
+audit secrets. This cache does not change operational audit retention.
+
+200 returns approved content; 401 requires authentication; 404 means absent,
+evicted or process state lost; 410 is returned when an existing expired entry is
+first encountered, then removed; 503 covers disabled/production or integrity
+failure. Missing responses cannot identify other users. The same-process limit
+means workers do not share content; restart loses it permanently. There is no
+restore, replay or regeneration. The historical LIVE response was not retained
+by the old backend and is not imported from its evidence; only future approved
+responses enter this cache.
+
+Planning automatically attempts retrieval on mount and offers “Consultar última
+explicação”. Recovered output is labeled as recovered without new generation and
+shows expiry. Reads remain available without generation authorization; generation
+controls require their independent status/permit. Identity/session remount clears
+displayed content, requests use abort/session guards and stale responses are
+discarded. No response is written to browser storage or URL. Personal projection
+explanation remains Fake-only and separate.
+
+Verification: 59 pertinent backend and 38 frontend tests; scoped Playwright checks
+covered retrieval/reload, two fictional identities, expiry and simulated memory
+loss, unavailable errors, independent Fake output and responsive layout observation.
+One mock generation prepared the fixture; its count stayed one after all reads.
+Zero LIVE calls. Evidence: `evidence/R6_AI_PLANNING_04_2026-11-03.json`.
+
 ## R6-AI-PLANNING-03-LIVE — bounded acceptance, 2026-11-03
 
 The existing pilot at application SHA `3ff3ee426019e524bdc13a413b27d5cb45ad4d0d`

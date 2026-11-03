@@ -1,0 +1,51 @@
+{
+  "task": "TSK-R6-AI-PLANNING-04",
+  "baseline_sha": "64e62ca06141c69b7316c37e742c261ba65a6bef",
+  "date": "2026-11-03",
+  "status": "IMPLEMENTED_TESTED",
+  "endpoint": "GET /api/v1/planning/ai-lab/gemini-explanation/latest",
+  "ttl_seconds": 600,
+  "capacity": 128,
+  "one_per_authenticated_user": true,
+  "integrity": "Owner-bound ephemeral HMAC over immutable serialized payload; defensive copies",
+  "insertion": "After unchanged factual validation and confirmed final audit",
+  "backend_tests": 59,
+  "frontend_tests": 38,
+  "playwright": {
+    "scoped_checks": 12,
+    "result": "PASS",
+    "checks": [
+      "Planning laboratory opened",
+      "Approved mock displayed",
+      "Repeated retrieval",
+      "Reload recovery",
+      "Provider counter remains one mock invocation",
+      "Expiry via private test clock",
+      "Simulated memory loss returns unavailable",
+      "Second authenticated identity cannot retrieve first result",
+      "Explicit unavailable and expired errors",
+      "Fake explanation remains independent",
+      "Responsive layout inspected at sampled browser viewport",
+      "Only fictional inputs/accounts displayed"
+    ],
+    "limitations": "Memory-loss UI check followed expiry; fresh-store loss also independently unit tested. Layout is sampled, not exhaustive."
+  },
+  "retrieval_dispatches": 0,
+  "mock_generations_for_setup": 1,
+  "live_generations": 0,
+  "historical_response_restored": false,
+  "typescript": "PASS",
+  "eslint": "PASS",
+  "build": "PASS",
+  "financial_sqlite_accessed": false,
+  "engines_or_pierre_modified": false,
+  "browser_response_storage": false,
+  "production_ai_enabled": false,
+  "push": false,
+  "deploy": false,
+  "remaining_limits": [
+    "Process-local only; no cross-worker sharing or restart recovery",
+    "Expired entry returns 410 once when still present, then 404",
+    "Existing operational audit/key/retention governance unchanged"
+  ]
+}

@@ -94,11 +94,17 @@ class GeminiPlanningLab:
             result = await runtime.execute(request, principal=principal, provider_id="gemini", model_id=MODEL,
                 cost_bound=CostUsage(Decimal("0"), "USD", False),
                 factual_validator=lambda response: validate_fixture(response, compact=True))
-            return {"status": "APPROVED", "fixture_version": "synthetic.planning.fixture-v1",
+            payload = {"status": "APPROVED", "fixture_version": "synthetic.planning.fixture-v1",
                 "simulation": provider._simulation,
                 "model_id": result.model_id, "provider_id": "gemini", "validation": "VALIDATED",
                 "output": dict(result.structured_output), "sources": [SOURCE_ID],
                 "metrics": dict(provider.last_metrics), "cost_condition": "OWNER_ATTESTED_FREE_TIER_NOT_INVOICE_VERIFIED"}
+            from backend.application.services.approved_lab_responses import approved_lab_responses
+            final = runtime.sink.inspect().records[-1]
+            if final.metadata['request_id'] != request.request_id or final.metadata['stage'] != 'RESULT':
+                raise LabError('AUDIT_UNAVAILABLE', 503)
+            return approved_lab_responses.put(str(principal.id), payload,
+                operation_id=request.request_id, audit_reference=final.metadata['event_id'])
         finally:
             await provider.aclose()
 

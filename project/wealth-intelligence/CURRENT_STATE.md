@@ -1,5 +1,15 @@
 # Current Repository State
 
+## 2026-11-03 — R6-AI-PLANNING-04
+
+The synthetic Gemini laboratory now retrieves its latest approved response per
+authenticated identity from bounded process memory for ten minutes. Reads require
+development/flag/authentication, not an inference permit, and perform zero dispatch
+or ledger writes. Restart/eviction/expiry returns explicit unavailability. The old
+LIVE output was not reconstructed. Future responses are cached only after final
+audit success. Personal Fake explanation and production/default-off policy remain.
+See AI_AND_LLM.md and `evidence/R6_AI_PLANNING_04_2026-11-03.json` for checks and limits.
+
 ## 2026-11-03 — Planning Gemini laboratory LIVE accepted once
 
 The unchanged `3ff3ee4` application passed 17 simulated Playwright E2E checks and
