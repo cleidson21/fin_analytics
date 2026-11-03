@@ -1,5 +1,18 @@
 # Current Repository State
 
+## 2026-11-03 — Planning Gemini laboratory LIVE accepted once
+
+The unchanged `3ff3ee4` application passed 17 simulated Playwright E2E checks and
+one owner-authorized real synthetic generation through the existing Planning UI.
+Gemini 3.5 Flash-Lite: HTTP 200, 1737 ms provider latency, 218 input/205 output
+tokens, exact financial fixture validation PASS. Final durable audit and read-only
+HMAC reopen PASS; permit consumed, second execution blocked. Current Free Tier and
+key/project matching are owner-reported visual evidence, not agent-observed account
+or invoice verification. The initial blocked checkpoint below is historical.
+See AI_AND_LLM.md and `evidence/R6_AI_PLANNING_03_LIVE_2026-11-03.json`.
+No application code changed, no operational financial data was transmitted and the
+normal default-off/LOCAL_ONLY configuration remains. Production AI is disabled.
+
 ## 2026-11-03 — R6-AI-PLANNING-03
 
 The existing Planning page now includes a separately gated synthetic Gemini

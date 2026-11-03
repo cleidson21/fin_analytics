@@ -1,5 +1,46 @@
 # AI & LLM Architecture
 
+## R6-AI-PLANNING-03-LIVE — bounded acceptance, 2026-11-03
+
+The existing pilot at application SHA `3ff3ee426019e524bdc13a413b27d5cb45ad4d0d`
+passed 17 browser Playwright E2E checks across approved, adulterated and audit-failure
+MockTransport scenarios. External sockets were blocked in those simulations.
+The audit failure produced zero generation requests; duplicate execution and
+consumed-permit reload were blocked. The personal Fake explanation remained independent.
+No application code or validator changed; the historical 244 tests were not rerun.
+
+The owner supplied a current visual declaration of effective-key/project match,
+Free Tier, no known paid-billing change and available Flash-Lite quota, and explicitly
+authorized one free synthetic generation. Attribution: **CURRENT OWNER-REPORTED
+MANUAL PASS — NOT DIRECTLY OBSERVED BY AGENT**. A new private 25-minute permit,
+principal allowlist, independent audit keys and persistent one-use journal were
+explicitly provisioned outside the repository after that reply. No expired permit
+was renewed or reused. The existing configured_lab/permit/runtime remained authoritative.
+
+Exactly one LIVE generation was triggered by consent and the actual Planning button,
+through the existing authenticated endpoint and R4 flow. Model/version:
+`models/gemini-3.5-flash-lite` / `gemini-3.5-flash-lite`; provider HTTP 200,
+provider latency 1737 ms, 218 input + 205 output = 423 tokens; thinking usage not
+reported. JSON, schema, exact facts/horizon, sources and finite-language grounding
+passed unchanged. The real approved response, model, sources, BRL amounts,
+limitations and metrics were directly verified in the interface without another
+dispatch. The second-generation button remained blocked. No retry/fallback/tools.
+
+The HMAC audit recorded INTENT then RESULT with no unresolved operation; an
+independent read-only reopen after shutdown verified integrity and journal consumption.
+The dedicated auth/audit SQLite and SDK overlay were disposable; operational SQLite,
+Engines, Pierre and certificates were untouched. The normal frontend build was restored
+and dedicated processes stopped. Free Tier is owner-confirmed; no invoice or independently
+measured zero charge is claimed. This verifies this closed synthetic fixture only.
+
+This supersedes the LIVE-blocked status of the initial Planning-03 checkpoint below;
+original evidence is preserved. Evidence and complete E2E coverage:
+`evidence/R6_AI_PLANNING_03_LIVE_2026-11-03.json`. Any new generation needs fresh
+explicit authorization and a new valid permit. Personal Planning remains Fake-only,
+LOCAL_ONLY remains default, production AI is disabled, and real financial data is
+not authorized for Gemini. This is scoped agent visual validation, not broad human
+acceptance, Copilot/Advisor completion or R4-F closure.
+
 ## TSK-R6-AI-PLANNING-03 — independent synthetic Gemini pilot (2026-11-03)
 
 Implemented an independent Planning panel and authenticated GET/POST

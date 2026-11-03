@@ -1,5 +1,16 @@
 # Implementation Roadmap — Wealth OS
 
+## Bounded checkpoint — R6-AI-PLANNING-03-LIVE, 2026-11-03
+
+The existing Gemini synthetic laboratory passed 17 Playwright E2E checks and one
+real generation through its authenticated UI/endpoint, with exact fixture validation,
+durable final audit, HMAC reopen and persistent single-use consumption. No application
+code changed. This closes the initial checkpoint's missing LIVE evidence only;
+no operational activation or phase advancement follows. Fresh authorization/permit
+is required for another generation. Personal Planning remains Fake-only and real
+financial data remains unauthorized. Canonical details: AI_AND_LLM.md and
+`evidence/R6_AI_PLANNING_03_LIVE_2026-11-03.json`.
+
 ## Authorized increment — R6-AI-PLANNING-03 (2026-11-03)
 
 Independent Gemini synthetic Planning laboratory implemented and tested with

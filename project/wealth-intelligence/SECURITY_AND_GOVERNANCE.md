@@ -1,5 +1,19 @@
 # Security, Privacy & AI Governance
 
+## R6-AI-PLANNING-03-LIVE — current bounded evidence
+
+On 2026-11-03 the owner currently confirmed visual project/key matching, Free Tier,
+no known paid-billing change and quota, then authorized one free synthetic call.
+This is owner-reported evidence; neither account UI nor invoice was independently
+observed by the agent. A fresh private 25-minute permit was explicitly provisioned
+after authorization and consumed once through the real authenticated Planning endpoint.
+Unchanged R4 guard, exact fixture validators and both durable audit gates passed.
+HMAC integrity and consumed state passed an independent read-only reopen after shutdown.
+No real financial data or production activation is approved by this result. Existing
+audit ACL/key/retention/recovery and operational provider-policy gates remain pending.
+The prior Planning-03 blocked state below is preserved as historical checkpoint evidence.
+See AI_AND_LLM.md and `evidence/R6_AI_PLANNING_03_LIVE_2026-11-03.json`.
+
 ## R6-AI-PLANNING-03 — synthetic online pilot boundary
 
 The independent authenticated Planning Gemini laboratory is development-only,

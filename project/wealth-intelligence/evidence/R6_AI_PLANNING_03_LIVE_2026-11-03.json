@@ -1,0 +1,158 @@
+{
+  "task": "R6-AI-PLANNING-03-LIVE",
+  "date": "2026-11-03",
+  "application_code_sha": "3ff3ee426019e524bdc13a413b27d5cb45ad4d0d",
+  "application_code_modified": false,
+  "result": "VALIDATED",
+  "free_tier": {
+    "status": "CURRENT_OWNER_REPORTED_MANUAL_PASS_NOT_DIRECTLY_OBSERVED_BY_AGENT",
+    "project": "Default Gemini Project",
+    "effective_key_project_match_confirmed": true,
+    "free_tier_current_confirmed": true,
+    "no_known_paid_billing_change_confirmed": true,
+    "model_quota_available_confirmed": true,
+    "owner_authorized_single_generation": true,
+    "invoice_independently_verified": false,
+    "expected_usd_under_confirmed_free_tier": "0",
+    "pricing_reference": "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite"
+  },
+  "credential": {
+    "origin": "ROOT_DOTENV_GEMINI_API_KEY_EXPLICIT_SDK",
+    "explicit_sdk_argument": true,
+    "google_api_key_present": false,
+    "google_api_key_precedence": false,
+    "key_or_fragment_or_fingerprint_retained": false
+  },
+  "permit": {
+    "newly_provisioned_after_current_owner_authorization": true,
+    "validity_minutes": 25,
+    "expires_at": "2026-11-03T19:59:49.154432+00:00",
+    "consumed": true,
+    "automatic_renewal": false,
+    "model": "models/gemini-3.5-flash-lite",
+    "fixture": "synthetic.planning.fixture-v1",
+    "persistent_one_use_journal": true,
+    "post_shutdown_readonly_verification": "PASS"
+  },
+  "playwright": {
+    "method": "Codex browser Playwright API against existing HTTP app; official SDK MockTransport",
+    "checks_passed": 17,
+    "checks": [
+      "Authenticated Planning access",
+      "Development-only panel displayed",
+      "Fixed fictitious privacy disclosure",
+      "Consent initially unchecked",
+      "Button disabled without consent",
+      "Explicit consent enables mock request",
+      "Accessible loading",
+      "Approved structured JSON rendered",
+      "Exact monetary values and horizon",
+      "Fixture sources",
+      "Exact model identity",
+      "Adulterated response rejected without publication",
+      "Audit failure withholds dispatch/output",
+      "Duplicate generation disabled",
+      "Consumed permit remains blocked after reload",
+      "No Fake fallback or rejected text published",
+      "Personal Fake explanation independent"
+    ],
+    "remote_sockets_blocked_during_simulation": true,
+    "mock_sdk_generation_requests": {
+      "approved": 1,
+      "rejected": 1,
+      "audit": 0
+    },
+    "mock_audit_stages": {
+      "approved": [
+        "INTENT",
+        "RESULT"
+      ],
+      "rejected": [
+        "INTENT",
+        "RESULT"
+      ],
+      "audit": null
+    },
+    "mock_factual_rejection": "OUTPUT_SOURCE_INVALID",
+    "mock_audit_failure": "REQUIRED_AUDIT_EMISSION_FAILED",
+    "test_harness_note": "Generic alert initially observed too early; waited for the exact lab message and asserted the same response. No extra dispatch.",
+    "application_defects_found": 0,
+    "historical_244_tests_repeated": false
+  },
+  "live": {
+    "status": "WORKING",
+    "generation_requests": 1,
+    "catalog_requests": 1,
+    "endpoint": "POST /api/v1/planning/ai-lab/gemini-explanation",
+    "trigger": "Actual Planning consent checkbox and generation button via Playwright",
+    "model": "models/gemini-3.5-flash-lite",
+    "model_version": "gemini-3.5-flash-lite",
+    "fixture_version": "synthetic.planning.fixture-v1",
+    "execution_mode": "REMOTE_ONLY",
+    "privacy": "INTERNAL_FIXED_SYNTHETIC_FIXTURE",
+    "provider_http_status": 200,
+    "provider_latency_ms": 1737,
+    "endpoint_total_latency_ms": null,
+    "input_tokens": 218,
+    "output_tokens": 205,
+    "thinking_tokens": null,
+    "total_tokens": 423,
+    "json": "PASS",
+    "schema": "PASS",
+    "exact_values": "PASS",
+    "horizon": "PASS",
+    "sources": "PASS",
+    "closed_language_no_invented_numbers": "PASS",
+    "limitations": "PASS",
+    "final_validation": "VALIDATED",
+    "audit_stages": [
+      "INTENT",
+      "RESULT"
+    ],
+    "audit_hmac_integrity": "PASS",
+    "unresolved_intents": 0,
+    "completed_at_utc": "2026-11-03T19:35:26.558310+00:00",
+    "audit_storage_reference": "finanalytics-disposable-n1w257nm",
+    "automatic_retries": 0,
+    "fallbacks": 0,
+    "tools": 0,
+    "grounding": false
+  },
+  "visual": {
+    "direct_agent_observation": true,
+    "live_response_presented": true,
+    "model_values_sources_validation_metrics_and_demonstration_notice": "PASS",
+    "second_generation_button_blocked": true,
+    "same_approved_response_reused_without_dispatch": true,
+    "screenshots": "Inspected only on synthetic Planning screen; no credentials captured",
+    "exhaustive_responsive_or_human_acceptance": false
+  },
+  "environment": {
+    "sdk": "google-genai==2.34.0",
+    "pydantic": "2.13.4",
+    "dependency_overlay_only": true,
+    "main_venv_modified": false,
+    "typescript_build": "PASS",
+    "build_routes": 38,
+    "original_frontend_build_restored": true,
+    "demo_processes_stopped": true,
+    "temporary_browser_tab_closed": true
+  },
+  "preservation": {
+    "real_financial_data_transmitted": 0,
+    "financial_sqlite_accessed": false,
+    "engines_modified": false,
+    "pierre_modified": false,
+    "financial_certificates_modified": false,
+    "production_ai_activated": false,
+    "default_LOCAL_ONLY_preserved": true,
+    "migrations": false,
+    "push": false,
+    "deploy": false
+  },
+  "remaining_gates": [
+    "Fresh explicit permit for any future generation; this attempt cannot be replayed",
+    "Production audit ACL/key/retention/recovery and permit lifecycle remain unapproved",
+    "No authorization for Gemini on personal/operational financial data"
+  ]
+}
