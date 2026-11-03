@@ -28,6 +28,21 @@ export function GeminiPlanningLab() {
   const pending = useRef(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
+    if (!result?.expires_at) return;
+    const expires = Date.parse(result.expires_at);
+    const expire = () => {
+      if (!Number.isFinite(expires) || Date.now() >= expires) {
+        setResult(null);
+        setRetrieved(false);
+        setError("O prazo indicado para esta explicação terminou. Consulte novamente para verificar a disponibilidade. Nenhuma geração foi realizada.");
+      }
+    };
+    const timer = window.setTimeout(expire, Math.max(0, Math.min(expires - Date.now(), 600000)));
+    const onVisibility = () => { if (document.visibilityState === "visible") expire(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", onVisibility); };
+  }, [result]);
+  useEffect(() => {
     active.current = true;
     const status = new AbortController();
     void getGeminiLab(status.signal).then(info => { if (active.current) { setEnabled(info.enabled && info.model_id === "models/gemini-3.5-flash-lite"); setGenerationEnabled(info.enabled); setUsed(info.used === true); } }).catch(() => {});

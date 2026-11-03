@@ -1,5 +1,15 @@
 # Implementation Roadmap — Wealth OS
 
+## Bounded functional maintenance — Planning recovery deadline
+
+The existing Planning-04 contract received a visible expiry correction: remove
+the displayed response at its indicated deadline and offer manual retrieval,
+without automatic inference. This independent maintenance does not authorize
+R4-G. The next proposed R4-G slice requires an explicit implementation grant:
+one certified synthetic R6.4/R6.5 fixture, simulated adapter results and a
+read-only comparison view with explicit simulation/validation outcomes, no model
+ranking or LIVE calls. This is a proposal, not an approved queue item or a new phase.
+
 ## Planning recovery continuity — 2026-11-03
 
 Planning-04's existing process-memory implementation is governed initially by

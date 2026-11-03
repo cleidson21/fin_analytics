@@ -1,5 +1,29 @@
 # AI & LLM Architecture
 
+## Planning-04 expiry presentation correction — 2026-11-03
+
+The existing recovery UI now removes displayed content when its backend-provided
+expiry timestamp is reached. It also checks on return to a visible browser tab,
+and cleans the timer/listener when the result changes or the component unmounts.
+The message describes the indicated deadline and offers manual read-only lookup;
+it does not assert a new server decision based on the browser clock. The server
+remains authoritative for 200/410/404 and CACHE_LOCAL_BEST_EFFORT is unchanged.
+No automatic lookup, dispatch, permit mutation or financial computation is added.
+
+This is maintenance of the existing ephemeral recovery contract, not execution
+or closure of R4-G. R4-G remains explicitly execution-not-authorized. The previous
+UI could keep the approved content visible beyond its indicated availability
+until another lookup; the correction makes that state explicit without retaining
+or inventing a replacement response.
+
+18 component tests, TypeScript, affected ESLint and build passed. Playwright used
+the real authenticated endpoint with a deliberately short-lived backend cache
+fixture (explicitly simulation, not a new audited Gemini generation), blocked
+provider methods and disposable auth/storage. Current desktop 798x676 and mobile
+390x844 verified recovery, automatic removal, manual lookup/loading, 410 and 404;
+mobile had no horizontal overflow. No backend functional change or LIVE call.
+Evidence: `evidence/PLANNING_LAB_EXPIRY_UI_2026-11-03.json`. Human acceptance remains pending.
+
 ## Planning recovery acceptance — CACHE_LOCAL_BEST_EFFORT
 
 The initial multi-worker policy is **CACHE_LOCAL_BEST_EFFORT**. The existing

@@ -1,5 +1,14 @@
 # Current Repository State
 
+## 2026-11-03 — recovery deadline visible behavior
+
+The laboratory no longer leaves an explanation displayed past its indicated
+expiry until the next query. A timer and visible-tab check remove it and offer
+manual read-only verification. Backend TTL/ownership, permits and personal Fake
+explanation are unchanged. The bounded desktop/mobile E2E and component checks
+passed; see AI_AND_LLM.md and `evidence/PLANNING_LAB_EXPIRY_UI_2026-11-03.json`.
+R4-G execution and human acceptance are not declared approved by this correction.
+
 ## 2026-11-03 — R6-AI-PLANNING-04
 
 The synthetic Gemini laboratory now retrieves its latest approved response per

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:8082/api/v1"));
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { APIRequestError } from "@/lib/api";
 const api = vi.hoisted(() => ({ info: vi.fn(), generate: vi.fn(), latest: vi.fn() }));
 vi.mock("@/lib/planning", () => ({ getGeminiLab: api.info, getLatestGeminiLab: api.latest, generateGeminiLab: api.generate }));
@@ -41,4 +41,20 @@ it("identity remount removes previous response", async () => {
  view.rerender(<GeminiPlanningLab key="two" />);
  await waitFor(()=>expect(api.latest).toHaveBeenCalledTimes(2));
  expect(screen.queryByText("Exemplo fictício aprovado.")).toBeNull();
+});
+
+it("removes displayed content at expiry without requesting generation", async () => {
+ api.latest.mockResolvedValue({...result,expires_at:new Date(Date.now()+10000).toISOString()});
+ render(<GeminiPlanningLab />);await screen.findByText(/Explicação Gemini recuperada/);
+ vi.useFakeTimers();
+ try { await act(async()=>{vi.advanceTimersByTime(11000);fireEvent(document,new Event("visibilitychange"));});
+ expect(screen.queryByText("Exemplo fictício aprovado.")).toBeNull();
+ expect(screen.getByText(/O prazo indicado/)).toBeTruthy();expect(api.latest).toHaveBeenCalledOnce();expect(api.generate).not.toHaveBeenCalled();
+ } finally {vi.useRealTimers();}
+});
+it("cleans expiry listeners on identity change", async () => {
+ api.latest.mockResolvedValueOnce({...result,expires_at:new Date(Date.now()+10000).toISOString()}).mockRejectedValue(new APIRequestError(404,"/latest"));
+ const view=render(<GeminiPlanningLab key="old" />);await screen.findByText(/Explicação Gemini recuperada/);
+ view.rerender(<GeminiPlanningLab key="new" />);await waitFor(()=>expect(api.latest).toHaveBeenCalledTimes(2));
+ fireEvent(document,new Event("visibilitychange"));expect(screen.queryByText("Exemplo fictício aprovado.")).toBeNull();expect(api.generate).not.toHaveBeenCalled();
 });

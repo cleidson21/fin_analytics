@@ -1,0 +1,50 @@
+{
+  "task": "Planning recovery deadline maintenance; independent of unapproved R4-G execution",
+  "date": "2026-11-03",
+  "baseline_sha": "900df686b4d5e5acc9e5989ca2f0382050c8b051",
+  "r4_g_execution": "NOT_AUTHORIZED_NOT_PERFORMED",
+  "functional_change": "Hide displayed response at indicated expiry and on visible-tab resume; manual read-only lookup remains",
+  "backend_functional_changes": false,
+  "component_tests_passed": 18,
+  "new_component_tests": 2,
+  "typescript": "PASS",
+  "affected_eslint": "PASS",
+  "build": "PASS",
+  "playwright": {
+    "status": "PASS",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "kind": "current desktop"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "kind": "mobile",
+        "horizontal_overflow": false
+      }
+    ],
+    "scenarios": [
+      "Authenticated navigation",
+      "Approved synthetic cache fixture displayed as simulation",
+      "Automatic removal at indicated expiry",
+      "Manual lookup with loading state",
+      "Server expired response shown without content",
+      "Absent entry shown after removal"
+    ],
+    "fixture": "Backend test cache fixture, TTL 4 seconds; no audit/model pipeline reapproval claimed",
+    "providers": "Gemini and Fake generation methods patched to reject any invocation",
+    "harness_note": "Locator default wait was shorter than fixture TTL; subsequent observation verified the same state without new generation."
+  },
+  "live_calls": 0,
+  "model_calls": 0,
+  "permit_changes": false,
+  "engines_modified": false,
+  "financial_sqlite_accessed": false,
+  "pierre_modified": false,
+  "default_production_flags_modified": false,
+  "human_acceptance": "PENDING",
+  "push": false,
+  "deploy": false
+}
