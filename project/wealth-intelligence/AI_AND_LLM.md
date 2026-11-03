@@ -1,5 +1,35 @@
 # AI & LLM Architecture
 
+## Planning recovery acceptance — CACHE_LOCAL_BEST_EFFORT
+
+The initial multi-worker policy is **CACHE_LOCAL_BEST_EFFORT**. The existing
+ApprovedLabResponses singleton belongs to one process only. An approved response
+can be retrieved in that process for up to ten minutes, subject to capacity
+eviction. Capacity is 128 entries per process, not a shared deployment limit.
+A request routed to another worker may legitimately return 404 even
+while the original worker still has the response. Expiry can yield 410 once
+while distinguishable; removal or restart yields 404. No affinity, cross-worker
+availability or durable recovery guarantee is made. These states never authorize
+generation, renew a permit, call a provider or reconstruct content from audit.
+No distributed store or operational SQLite change is required for this policy.
+
+Acceptance was checked against functional commit
+`5f06736b4e322a4d9290daed0d242d1e21e472e9`. The existing Planning-04 evidence's
+59 backend / 38 frontend tests and 12 scoped Playwright checks remain historical
+validation, not newly rerun results. A targeted additional test verifies two
+independent worker stores, miss in the second worker, retention in the first,
+expiry and subsequent absence. The seven existing cache/HTTP checks are rerun
+with it. No application behavior changed, no LIVE call was made and the old
+Gemini response remains unavailable rather than reconstructed.
+
+Human acceptance is **PENDING OWNER CONFIRMATION**. Review the recorded synthetic
+Planning demonstration and confirm: recovered/simulated/real-provider labels are
+unambiguous; reload recovers only within validity on the same process; missing or
+expired content is understandable; and consultation is clearly distinct from a
+new generation and the personal Fake explanation. Prior automated visual evidence
+is scoped and cannot substitute for that decision. This task does not authorize
+another LIVE generation to obtain a human-acceptance screenshot.
+
 ## R6-AI-PLANNING-04 — read-only temporary retrieval
 
 Authenticated GET `/api/v1/planning/ai-lab/gemini-explanation/latest` returns only

@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## Planning recovery continuity — 2026-11-03
+
+Planning-04's existing process-memory implementation is governed initially by
+`CACHE_LOCAL_BEST_EFFORT`, defined in AI_AND_LLM.md. Automatic recovery acceptance
+uses the existing evidence plus the bounded independent-worker regression; human
+acceptance is pending owner confirmation. No R6-AI-PLANNING-05 is created.
+
+The existing queue's next AI delivery remains the R4-G equivalent local/online
+pilot specification and its applicable safety prerequisites. Its protocol,
+fixtures, comparative acceptance and operational policy decisions are not
+authorized implicitly by Planning recovery acceptance. The completed bounded
+Gemini fixture observations do not close R4-G or approve real-data transmission.
+There is no queued, independently authorized small follow-on AI Planning feature
+to execute automatically in this continuity task. A concrete next feature needs
+an explicit bounded work package; existing approved decisions need not be repeated.
+
 ## Bounded checkpoint — R6-AI-PLANNING-03-LIVE, 2026-11-03
 
 The existing Gemini synthetic laboratory passed 17 Playwright E2E checks and one

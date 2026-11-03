@@ -23,6 +23,24 @@ def test_defensive_copies_latest_and_user_isolation():
     with pytest.raises(RetrievalError): store.latest('two')
     with pytest.raises(RetrievalError): ApprovedLabResponses().latest('one')
 
+
+def test_local_best_effort_workers_have_independent_content_and_lifetime():
+    now = [datetime.now(timezone.utc)]
+    worker_a = ApprovedLabResponses(clock=lambda: now[0])
+    worker_b = ApprovedLabResponses(clock=lambda: now[0])
+    approved = put(worker_a)
+    with pytest.raises(RetrievalError) as missing:
+        worker_b.latest('one')
+    assert missing.value.status == 404
+    assert worker_a.latest('one') == approved
+    now[0] += timedelta(minutes=10)
+    with pytest.raises(RetrievalError) as expired:
+        worker_a.latest('one')
+    assert expired.value.status == 410
+    with pytest.raises(RetrievalError) as removed:
+        worker_a.latest('one')
+    assert removed.value.status == 404
+
 def test_expiry_capacity_and_tampering():
     now=[datetime.now(timezone.utc)]
     store=ApprovedLabResponses(capacity=1,clock=lambda:now[0]);put(store)
