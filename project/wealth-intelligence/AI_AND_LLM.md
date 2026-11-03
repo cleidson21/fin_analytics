@@ -1,6 +1,6 @@
 # AI & LLM Architecture
 
-**Status:** `R4-E LIVE-U1: 3 BOUNDED FREE-TIER ATTEMPTS / 2 WORKING / 1 HTTP 503; OPERATIONAL AI DISABLED`
+**Status:** `R4-E LIVE-U1 REPEAT: 3 BOUNDED FREE-TIER ATTEMPTS / 2 WORKING / 1 HTTP 504; OPERATIONAL AI DISABLED`
 
 **Date:** 2026-11-02 — TSK-R4-E-LIVE-U1 owner-confirmed key/project and bounded synthetic execution
 
@@ -9,6 +9,45 @@ boundaries, and high-level provider/tool direction. Phase 10.R4 owns the exact
 runtime and implementation contract.
 
 ## 1. Verified current state
+
+### TSK-R4-E-LIVE-U1 explicitly authorized repeat — 2026-11-02
+
+The owner explicitly requested another bounded round after checkpoint
+`b61a0bb4a69e07c9d9e3e262ee98011cdec947db`. The prior round and its evidence below
+remain unchanged. This round made exactly three new generation attempts, one per
+model in the same order, with the unchanged compact synthetic fixture, guard,
+durable audit and strict validators. No adapter/runtime changes or test reruns
+were required. Across the two completed rounds there have been six generation
+attempts; this request authorizes no automatic continuation.
+
+Effective configuration was rechecked: exactly one root `.env` GEMINI_API_KEY,
+no process GEMINI_API_KEY, and no GOOGLE_API_KEY in either location. The key is
+passed explicitly to the SDK. The owner's prior local visual key/project match
+and Free Tier confirmation were reused, with **USER-REPORTED MANUAL MATCH — NOT
+DIRECTLY OBSERVED BY AGENT** attribution. No OAuth lookup, price research,
+credential output/fingerprint persistence or billing change was performed.
+
+| Exact model | HTTP | Total latency | Input / output / thinking tokens; total | JSON / schema / values / sources / grounding | Status |
+|---|---:|---:|---|---|---|
+| `models/gemini-3.5-flash-lite` | 200 | 2070 ms | 218 / 171 / not reported; 389 | PASS / PASS / PASS / PASS / PASS | WORKING |
+| `models/gemini-3.8-flash` | 504 | 19530 ms | not reported | NOT_TESTED | UNAVAILABLE (`TIMEOUT`) |
+| `models/gemini-2.5-flash` | 200 | 2913 ms | 218 / 171 / 322; 711 | PASS / PASS / PASS / PASS / PASS | WORKING |
+
+Provider-only latencies were 1712, 19155 and 2563 ms respectively. The 504 is
+an observed HTTP response, not a successful generation or financial validation.
+No retry or fallback occurred. All three durable INTENT/RESULT pairs passed
+read-only reopening and chain verification, with zero unresolved intentions.
+Only minimized metadata is retained in
+[R4_E_LIVE_U1_REPEAT_2026-11-02.json](evidence/R4_E_LIVE_U1_REPEAT_2026-11-02.json).
+
+3.5 Flash-Lite remains the provisional technical candidate: both successful
+models passed the same strict finite fixture, with fewer reported total tokens
+for 3.5 (389 versus 711), owner priority and lower observed latency. These two
+samples per passing model do not establish general financial fidelity or
+operational suitability. Expected token charge is zero under the owner-confirmed
+Free Tier condition; invoices and remaining account quotas are not observable
+from these responses. Billing was unchanged. REMOTE_ONLY was laboratory-only;
+LOCAL_ONLY, operational AI, Pierre and the financial database remain unchanged.
 
 ### TSK-R4-E-LIVE-U1 effective-key verification — 2026-11-02
 

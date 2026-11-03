@@ -204,7 +204,10 @@ evidence, not tests rerun by this realignment.
 - **Manual / acceptance / AI / state / next:** verify consent and provider identity,
   no key in UI/logs; compatible strict response with safe failure; AI-specific;
   `IMPLEMENTED / SDK TESTED / BOUNDED LIVE-U1 COMPLETED`; owner-confirmed key/project
-  and Free Tier, 3 attempts / 2 WORKING / 1 HTTP 503, no retries; no operational activation.
+  and Free Tier, initial round: 3 attempts / 2 WORKING / 1 HTTP 503. An explicitly
+  authorized repeat made 3 additional attempts / 2 WORKING / 1 HTTP 504/TIMEOUT;
+  unchanged strict validators and verified audit pairs, no retries or operational
+  activation. Latest evidence and scoped comparison are in `AI_AND_LLM.md`.
 
 #### R4-F — Journey C / guarded dispatch and optional hybrid routing
 

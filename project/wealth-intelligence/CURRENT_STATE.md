@@ -702,7 +702,11 @@ There is **no production AI runtime**.
   A short-lived credential-bound laboratory permit is required; defaults remain
   LOCAL_ONLY with no automatic LIVE enablement. Forty affected tests passed;
   the 209-test suite was not repeated. Full evidence/comparison is owned by
-  `AI_AND_LLM.md`; operational AI and financial data access remain disabled;
+  `AI_AND_LLM.md`. An explicitly authorized repeat on 2026-11-02 made three more
+  synthetic attempts: 3.5 and 2.5 again passed; 3.8 returned HTTP 504/TIMEOUT.
+  All three new audit pairs verified after reopening. No code changes, repeated
+  tests, retries or fallback; original results are preserved. Operational AI and
+  financial data access remain disabled;
 - AI-related database tables and environment settings are scaffolding only;
 - `google-generativeai` being installed does not constitute a runtime.
 
