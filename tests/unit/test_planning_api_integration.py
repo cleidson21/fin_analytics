@@ -142,7 +142,7 @@ def _install_reader(goal=None):
     )
 
 
-def test_openapi_has_exactly_eight_authenticated_planning_posts():
+def test_openapi_has_exactly_nine_authenticated_planning_posts():
     schema = app.openapi()
     planning_operations = {
         path: operations["post"]
@@ -153,6 +153,7 @@ def test_openapi_has_exactly_eight_authenticated_planning_posts():
     assert set(planning_operations) == {
         "/api/v1/planning/projection",
         "/api/v1/planning/projection/explanation",
+        "/api/v1/planning/ai-lab/gemini-explanation",
         "/api/v1/planning/goals/batch-contribution-preview",
         "/api/v1/planning/goals/budget-preview",
         "/api/v1/planning/target-achievement",

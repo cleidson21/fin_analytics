@@ -85,6 +85,58 @@ from backend.domains.planning.target_solver import TargetAchievementSolver
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
 
+# This closed laboratory body never accepts a Planning result or prompt.
+from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
+from typing import Literal
+
+
+class GeminiLabRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    explanation_requested: StrictBool
+    consent: StrictBool = False
+    consent_version: Literal["planning-gemini-synthetic-v1"]
+
+    @field_validator("explanation_requested")
+    @classmethod
+    def explicit_action(cls, value):
+        if value is not True:
+            raise ValueError("Explicit action required")
+        return value
+
+
+@router.get("/ai-lab/gemini-explanation")
+async def gemini_lab_status(current_user: CurrentPlanningUser):
+    from backend.api.dependencies.planning_gemini_lab import get_lab
+    from backend.integrations.ai.planning_gemini_lab import LabError, MODEL, FACTS, SOURCE_ID
+    lab = get_lab()
+    try:
+        lab.authorize(current_user)
+        return {"enabled": True, "used": lab.consumed(), "model_id": MODEL, "facts": FACTS, "source": SOURCE_ID}
+    except LabError as error:
+        raise HTTPException(error.status, detail={"code": error.code}) from None
+
+
+@router.post("/ai-lab/gemini-explanation")
+async def gemini_lab_explain(request: GeminiLabRequest, current_user: CurrentPlanningUser):
+    from backend.api.dependencies.planning_gemini_lab import get_lab
+    from backend.integrations.ai.planning_gemini_lab import LabError, CONSENT
+    from backend.application.ai_runtime.errors import AIContractError
+    from backend.application.services.ai_audit_telemetry import RequiredAuditError
+    lab = get_lab()
+    try:
+        return await lab.execute(current_user, consent=CONSENT if request.consent else None)
+    except LabError as error:
+        raise HTTPException(error.status, detail={"code": error.code}) from None
+    except RequiredAuditError:
+        raise HTTPException(503, detail={"code": "AUDIT_UNAVAILABLE"}) from None
+    except AIContractError as error:
+        code = error.code.value
+        if code in ("OUTPUT_SCHEMA_INVALID", "OUTPUT_SOURCE_INVALID"):
+            code = "EXPLANATION_REJECTED"
+        raise HTTPException(422 if code == "EXPLANATION_REJECTED" else 503, detail={"code": code}) from None
+    except Exception:
+        raise HTTPException(503, detail={"code": "LAB_UNAVAILABLE"}) from None
+
 
 @router.post("/projection/explanation", response_model=PlanningExplanationResponseDTO)
 async def explain_projection(request: PlanningExplanationRequestDTO, current_user: CurrentPlanningUser):

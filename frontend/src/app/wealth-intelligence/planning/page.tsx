@@ -20,6 +20,7 @@ import { AuthError, fetchFromAPI } from "@/lib/api";
 import { GoalPlanningCapability } from "./components/GoalPlanningCapability";
 import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
 import { ProjectionCapability } from "./components/ProjectionCapability";
+import { GeminiPlanningLab } from "./components/GeminiPlanningLab";
 import { RequiredContributionCapability } from "./components/RequiredContributionCapability";
 import { ScenarioComparisonCapability } from "./components/ScenarioComparisonCapability";
 import { TargetCapability } from "./components/TargetCapability";
@@ -287,6 +288,7 @@ function PlanningPageContent() {
           ) : null}
           {activeIntention === "compare" ? <ScenarioComparisonCapability goals={goals} /> : null}
         </div>
+        {identityKey ? <GeminiPlanningLab key={identityKey} /> : null}
       </div>
     </PageLayout>
   );

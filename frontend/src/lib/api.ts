@@ -74,7 +74,7 @@ export async function requestFromAPI<T>(
     try {
       const payload = await response.json();
       const candidate: unknown = payload?.detail?.code;
-      if (typeof candidate === "string" && ["DEMO_DISABLED", "AUDIT_UNAVAILABLE", "REFERENCE_NOT_FOUND", "REFERENCE_INVALID", "REFERENCE_EXPIRED", "REFERENCE_OWNER_MISMATCH", "AUTHORIZATION_DENIED", "EXPLANATION_REJECTED", "EXPLANATION_UNAVAILABLE"].includes(candidate)) code = candidate;
+      if (typeof candidate === "string" && ["LAB_DISABLED", "LAB_UNAVAILABLE", "LAB_ALREADY_USED", "CONSENT_REQUIRED", "TIMEOUT", "RATE_LIMITED", "QUOTA_EXHAUSTED", "MODEL_UNAVAILABLE", "PROVIDER_OVERLOADED", "PROVIDER_UNAVAILABLE", "DEMO_DISABLED", "AUDIT_UNAVAILABLE", "REFERENCE_NOT_FOUND", "REFERENCE_INVALID", "REFERENCE_EXPIRED", "REFERENCE_OWNER_MISMATCH", "AUTHORIZATION_DENIED", "EXPLANATION_REJECTED", "EXPLANATION_UNAVAILABLE"].includes(candidate)) code = candidate;
     } catch { /* Status-only errors remain supported. */ }
     throw new APIRequestError(response.status, endpoint, code);
   }

@@ -15,6 +15,7 @@ from uuid import UUID
 def main():
     parser = argparse.ArgumentParser(description="Isolated Planning UI backend on 127.0.0.1:8082; fake only.")
     parser.add_argument("--audit-failure", action="store_true", help="Deliberately reject audit writes before fake dispatch.")
+    parser.add_argument("--gemini-lab-mock", choices=("approved", "rejected", "audit"), help="Existing Gemini SDK over MockTransport; zero network.")
     args = parser.parse_args()
     if "backend.core.config" in sys.modules:
         raise RuntimeError("Start this demonstration in a fresh Python process")
@@ -47,6 +48,36 @@ def main():
         session.commit()
     from backend.api.dependencies.planning_explanation import get_planning_explanation_demo
     demo = get_planning_explanation_demo()
+    if args.gemini_lab_mock:
+        import json
+        import httpx
+        from datetime import timedelta
+        from backend.core.config import settings
+        from backend.api.dependencies import planning_gemini_lab as lab_dependencies
+        from backend.integrations.ai.planning_gemini_lab import GeminiPlanningLab, MODEL, provision_synthetic_journal
+        from backend.integrations.ai.gemini_provider import GeminiAIProvider
+        from backend.integrations.ai.ollama_synthetic_demo import FACTS, COMPACT_SENTENCES, SOURCE_ID
+        from backend.integrations.ai.audit_demo import write_synthetic_private_configuration
+        private = root.path / "audit-private.json"
+        write_synthetic_private_configuration(private)
+        provision_synthetic_journal(root.path)
+        async def wire(request):
+            if request.method == "GET":
+                return httpx.Response(200, json={"models": [{"name": MODEL, "version": "1", "inputTokenLimit": 10000, "outputTokenLimit": 1024, "supportedGenerationMethods": ["generateContent"]}]})
+            output = {**FACTS, "explanation": list(COMPACT_SENTENCES)}
+            if args.gemini_lab_mock == "rejected": output["initial_wealth"] = "99999.00"
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps({"output": output, "source_reference_ids": [SOURCE_ID]})}]}, "finishReason": "STOP"}], "modelVersion": "gemini-3.5-flash-lite-mock", "usageMetadata": {"promptTokenCount": 80, "candidatesTokenCount": 120, "totalTokenCount": 200}})
+        lab = GeminiPlanningLab(provider_factory=lambda: GeminiAIProvider(api_key="synthetic-test-only",
+            transport=httpx.MockTransport(wire), structured_model_ids=frozenset({MODEL})),
+            audit_configuration=private, directory=root.path, allowed_users=["11111111-1111-4111-8111-111111111111"],
+            expires_at=datetime.now(timezone.utc)+timedelta(minutes=30))
+        settings.PLANNING_GEMINI_LAB_ENABLED = True
+        settings.PLANNING_GEMINI_LAB_PRIVATE_FILE = "mock-only-private-configuration"
+        lab_dependencies._instance = lambda path: lab
+        if args.gemini_lab_mock == "audit":
+            from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
+            def reject_commit(self, connection): raise OSError("Synthetic audit failure")
+            SQLiteDemoAuditSink._commit = reject_commit
     if args.audit_failure:
         def refuse_write(connection):
             raise OSError("Deliberate disposable audit failure")

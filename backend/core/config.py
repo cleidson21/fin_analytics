@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     YFINANCE_ENABLED: bool = True
     # Explicit development-only fake explanation; never enables a real model.
     PLANNING_EXPLANATION_DEMO_ENABLED: bool = False
+    PLANNING_GEMINI_LAB_ENABLED: bool = False
+    PLANNING_GEMINI_LAB_PRIVATE_FILE: Optional[str] = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

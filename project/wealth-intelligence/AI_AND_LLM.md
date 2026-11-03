@@ -1,5 +1,113 @@
 # AI & LLM Architecture
 
+## TSK-R6-AI-PLANNING-03 — independent synthetic Gemini pilot (2026-11-03)
+
+Implemented an independent Planning panel and authenticated GET/POST
+`/api/v1/planning/ai-lab/gemini-explanation`. POST accepts ONLY
+`{"explanation_requested":true,"consent":true,"consent_version":"planning-gemini-synthetic-v1"}`.
+Strict booleans, explicit action, fixed consent version and extra-field rejection
+exclude prompts, results, account IDs, tools and model selection. GET exposes
+only fixed fixture metadata and whether the single authorization is consumed.
+No financial read-session dependency is added.
+
+Server gates: exact development environment, separate default-false
+`PLANNING_GEMINI_LAB_ENABLED`, private permit configuration, authenticated
+principal allowlist, explicit request consent and unexpired authorization.
+The only model is `models/gemini-3.5-flash-lite`. Existing GeminiAIProvider,
+laboratory_request/runtime, R4 guard, SQLiteDemoAuditSink and unchanged
+compact validate_fixture perform REMOTE_ONLY dispatch after durable INTENT,
+canonical validation, exact value/source/finite-language validation and final
+audit. No final audit means no approved output. No retry, fallback, grounding,
+other tools or personal Planning result reaches Gemini. LOCAL_ONLY stays the
+application default. ExplainCertifiedPlanningScenario and remote_planning_disabled
+are unchanged.
+
+The fixture is synthetic.planning.fixture-v1 from ollama_synthetic_demo:
+50000.00 initial, 1000.00 monthly, 120 months, supplied final 170000.00.
+It is an approved laboratory fixture, NOT a complete ForwardProjectionEngine
+projection. The model copies/interprets supplied facts; it calculates nothing.
+Any invented prose number, amount or source rejects the entire output.
+
+A separate SQLite one-use journal uses synchronous=FULL and an atomic conditional
+UPDATE/commit before any catalog/generation I/O. The journal is explicitly
+provisioned once; HTTP never creates/replaces it. Missing/corrupt state refuses
+execution. The claim survives errors, cancellation, timeout, concurrent workers
+and restart. Even failure before dispatch conservatively consumes the attempt.
+No replay/reset/retry endpoint exists. Read-only status does not consume it.
+The HMAC audit remains independent. This is a local private laboratory boundary;
+an operator with file write access could manipulate the journal. Production
+ACL/key/retention/recovery approval and tamper-resistant permit lifecycle remain
+pending. Never delete/reprovision the journal to retry the authorized task.
+
+Private setup uses a pre-existing verified disposable root outside this checkout
+(backend.database.disposable). PLANNING_GEMINI_LAB_PRIVATE_FILE points to an
+unversioned private JSON there, alongside audit-private.json and the provisioned
+planning-gemini-one-use.sqlite. Schema: project="Default Gemini Project",
+model_id="models/gemini-3.5-flash-lite", allowed_user_ids=[authorized server UUID],
+expires_at=aware ISO UTC within 30 minutes, and explicit owner-attested booleans
+key_match_confirmed, free_tier_confirmed, billing_unchanged_confirmed and
+free_model_eligible. All must be true. These declarations must describe verified
+conditions; do not manufacture them from API-key presence. Use the existing
+private audit configuration loader and provision_synthetic_journal exactly once
+under a fresh explicit owner authorization. No HTTP auto-provisioning exists.
+
+Credential origin is exclusively root .env GEMINI_API_KEY, passed explicitly to
+the existing SDK. A divergent inherited GEMINI_API_KEY is rejected.
+GOOGLE_API_KEY does not override the explicit credential. No key, key fragment
+or credential fingerprint is logged/persisted. GeminiFreeTierLabPermit binds
+that credential/model in memory and expires; cached HTTP instances also enforce
+expiry for every request. Configuration is server-private, never browser storage.
+
+The panel shows privacy disclosure, fixed data, online model and consent before
+enabling generation. Loading prevents duplicate clicks; errors distinguish quota,
+timeout, authorization, model, audit, validation, disabled and consumed states.
+Only approved Gemini/VALIDATED responses render. A session change remounts it.
+"Parar de aguardar" stops browser waiting; an already dispatched server generation
+can continue to its audited completion, and the permit remains consumed.
+Simulation responses carry simulation=true and are explicitly labeled as
+transport simulation, never a real Gemini generation. Model/version, provider
+latency and token metrics remain provider-reported, not quality or invoice proof.
+
+Reproduce the visual test with ZERO remote calls using the existing isolated CLI:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.integrations.ai.planning_explanation_ui_demo --gemini-lab-mock approved
+# In frontend, using the isolated backend:
+$env:NEXT_PUBLIC_API_URL='http://127.0.0.1:8082/api/v1'
+npm.cmd run build
+npm.cmd run start -- --hostname 127.0.0.1 --port 3002
+```
+
+Use the fictional login already documented below. The CLI never enables LIVE.
+Stop that backend and start a fresh `--gemini-lab-mock rejected` for deliberate
+amount corruption, or `audit` for an audit-write failure; reauthenticate because
+each disposable auth store/key is fresh. Do not restart/reprovision a LIVE permit.
+The SDK is the existing pinned google-genai==2.34.0; this execution restored it
+only in a temporary .pytest_tmp/gemini-sdk-03 overlay, leaving the main .venv
+unchanged; the overlay was removed after verification. Reproduction requires
+the pinned SDK in an authorized environment. For a private root inherited by a
+new process, supply its existing creation descriptor through
+FINANALYTICS_DISPOSABLE_ROOT as required by backend.database.disposable; HTTP
+does not adopt arbitrary directories or create new permit roots.
+
+LIVE was BLOCKED in this task: no current private account-scoped permit/allowlist
+was configured; current billing continuity was not independently established.
+The owner's prior project/Free Tier visual confirmation remains owner-reported,
+not newly observed. Official pricing checked on 2026-11-03 lists Standard input
+and output free for this model:
+https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite .
+That public tariff does not prove the account's current billing state or quota.
+No LIVE attempt was made; no latency/tokens/invoice or real fidelity is invented.
+The one task authorization was not dispatched.
+
+Direct browser checks verified fixed-data disclosure/consent, simulated approved
+output, BRL values, sources, metrics, consumed-button state, financial rejection
+without rejected content, and independent Fake projection/explanation (62000.00).
+This is scoped desktop visual validation, not exhaustive responsive/human acceptance.
+Evidence: evidence/R6_AI_PLANNING_03_2026-11-03.json. No real financial data,
+operational SQLite, Pierre, Engines, migrations, push or deployment was used.
+
+
 **Status:** `PLANNING EXPLANATION HTTP/UI IMPLEMENTED / DEVELOPMENT DEMO ONLY / FAKE PROVIDER; OPERATIONAL AI DISABLED`
 
 **Date:** 2026-11-03 — TSK-R6-AI-PLANNING-02 guarded demonstration in the existing Planning UI

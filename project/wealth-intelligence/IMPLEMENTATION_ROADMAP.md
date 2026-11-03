@@ -1,4 +1,16 @@
 # Implementation Roadmap — Wealth OS
+
+## Authorized increment — R6-AI-PLANNING-03 (2026-11-03)
+
+Independent Gemini synthetic Planning laboratory implemented and tested with
+the existing R4 runtime, fixed fixture, explicit consent and persistent one-use
+authorization. Scoped visual simulation passed; LIVE blocked on current private
+account/permit conditions. No production AI activation, Copilot/Advisor delivery,
+R4-F closure or real-data Gemini permission is implied. Next bounded work:
+provision and verify a current private lab permit/account condition, then execute
+one separately bounded UI LIVE validation. Operational activation remains gated.
+Contract/evidence: AI_AND_LLM.md and evidence/R6_AI_PLANNING_03_2026-11-03.json.
+
 **Status:** `ACTIVE QUEUE — R6.5-A CONTRACT APPROVED / R6.5-B COMMITTED — PUSHED / R6.5-C USER ACCEPTED — COMMITTED — PUSHED / JOURNEY A FUNCTIONALLY ACCEPTED — PUBLISHED / R4 SEPARATELY GATED — SEQUENCED / R7 NOT STARTED`
 **Date:** 2026-11-01 — R4-D.3 implementation evidence reconciled
 

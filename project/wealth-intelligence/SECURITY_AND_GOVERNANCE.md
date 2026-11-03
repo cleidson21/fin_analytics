@@ -1,5 +1,22 @@
 # Security, Privacy & AI Governance
 
+## R6-AI-PLANNING-03 — synthetic online pilot boundary
+
+The independent authenticated Planning Gemini laboratory is development-only,
+default-off, requires private server principal allowlisting and explicit
+purpose/versioned consent, and accepts no client financial data or prompts.
+One fixed model/fixture and zero-cost policy traverse the existing R4 durable
+INTENT and final-audit gates. A separately provisioned persistent transactional
+one-use journal prevents automatic retry/replay after failure, cancellation or
+restart; loss/corruption refuses execution. No automatic permit renewal/reset
+exists. Private owner attestations do not replace account/billing verification.
+No current permit was configured in this task; LIVE remained blocked.
+Only SDK MockTransport and disposable auth/audit SQLite were exercised.
+The operational Fake-only Planning prohibition is unchanged. Production
+ACL/key/retention/recovery and real-data authorization remain unapproved.
+See AI_AND_LLM.md for the single canonical HTTP/privacy contract and reproduction.
+
+
 **Status:** `ACTIVE OWNER — CURRENT RISKS + LOCKED DIRECTION`
 
 **Date:** 2026-10-31

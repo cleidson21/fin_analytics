@@ -1,5 +1,18 @@
 # Current Repository State
 
+## 2026-11-03 — R6-AI-PLANNING-03
+
+The existing Planning page now includes a separately gated synthetic Gemini
+laboratory, model models/gemini-3.5-flash-lite only, fixed compact R4 fixture,
+explicit consent, existing guard and durable audit, strict factual gates and
+persistent one-use authorization. The personal projection explanation remains
+Fake-only. Default off; production refuses. Simulated HTTP/SDK and visual checks
+passed; LIVE is blocked pending current private account/permit provisioning and
+billing continuity evidence. No remote generation occurred. The canonical
+contract/reproduction is in AI_AND_LLM.md; detailed technical evidence is in
+evidence/R6_AI_PLANNING_03_2026-11-03.json. Operational financial AI remains disabled.
+
+
 **Status:** `VERIFIED CURRENT TRUTH`
 
 **Updated:** 2026-11-01 — R4-D.3-R2 closed; compact generation completed but exact-value validation failed

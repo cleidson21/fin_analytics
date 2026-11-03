@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/api", () => ({ fetchFromAPI: fetchFromAPIMock, AuthError: class AuthError extends Error {} }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => authState }));
+vi.mock("./components/GeminiPlanningLab", () => ({ GeminiPlanningLab: () => <div>Laboratório Gemini independente</div> }));
 vi.mock("@/components/layout/PageLayout", () => ({
   PageLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

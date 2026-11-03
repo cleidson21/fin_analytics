@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   requestFromAPI: requestFromAPIMock,
 }));
 
-import { explainPlanningProjection, getPlanningGoalContext, projectGoal } from "./planning";
+import { explainPlanningProjection, generateGeminiLab, getPlanningGoalContext, projectGoal } from "./planning";
 
 beforeEach(() => {
   fetchFromAPIMock.mockReset();
@@ -16,6 +16,14 @@ beforeEach(() => {
 });
 
 describe("Planning authenticated client", () => {
+  it("sends only explicit versioned synthetic consent to the Gemini laboratory", async () => {
+    const signal = new AbortController().signal;
+    await generateGeminiLab(signal);
+    expect(requestFromAPIMock).toHaveBeenCalledWith("/planning/ai-lab/gemini-explanation", {
+      method: "POST", signal, body: JSON.stringify({ explanation_requested: true, consent: true, consent_version: "planning-gemini-synthetic-v1" }),
+    });
+    expect(fetchFromAPIMock).not.toHaveBeenCalled();
+  });
   it("sends only the server reference and explicit action using the cancellable authenticated client", async () => {
     const controller = new AbortController();
     await explainPlanningProjection("x".repeat(43), controller.signal);

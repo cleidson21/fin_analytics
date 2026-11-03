@@ -1,0 +1,90 @@
+{
+  "task": "TSK-R6-AI-PLANNING-03",
+  "date": "2026-11-03",
+  "code_baseline_sha": "4363a45cd26cc28f78a7444b9d9816afc913fd31",
+  "implementation_commit": "Commit containing this evidence; final SHA reported after commit",
+  "status": "IMPLEMENTED_TESTED_LIVE_BLOCKED",
+  "model_id": "models/gemini-3.5-flash-lite",
+  "fixture_version": "synthetic.planning.fixture-v1",
+  "fixture_origin": "Existing compact laboratory fixture; not an Engine projection",
+  "environment": "development; disposable authentication/audit SQLite; loopback",
+  "endpoint": "/api/v1/planning/ai-lab/gemini-explanation",
+  "policy": "REMOTE_ONLY only for fixed INTERNAL synthetic fixture; operational default LOCAL_ONLY",
+  "flag_default": false,
+  "private_permit_configured_at_start": false,
+  "effective_key_present": true,
+  "effective_key_origin": "ROOT_DOTENV_GEMINI_API_KEY; explicit SDK argument; inherited divergence refused",
+  "project_confirmation": "OWNER_REPORTED_PRIOR_VISUAL_MATCH_NOT_NEWLY_OBSERVED",
+  "pricing": {
+    "checked_date": "2026-11-03",
+    "source": "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite",
+    "standard_free_tier_input_output": "Free of charge",
+    "account_billing_continuity": "NOT_CURRENTLY_VERIFIED",
+    "invoice_verified": false
+  },
+  "live": {
+    "status": "BLOCKED",
+    "reason": "No current private account-scoped permit/allowlist configured; billing continuity not independently established; no expired permit reused",
+    "generations": 0,
+    "http": null,
+    "latency_ms": null,
+    "tokens": null,
+    "financial_fidelity": "NOT_LIVE_TESTED_IN_THIS_TASK"
+  },
+  "guard": {
+    "pre_dispatch_intent": "VERIFIED_WITH_MOCKTRANSPORT",
+    "final_audit_required": true,
+    "schema_and_fixture_validation": "PASS",
+    "rejected_output_withheld": true,
+    "fallbacks": 0,
+    "automatic_retries": 0
+  },
+  "single_use": {
+    "storage": "Dedicated disposable SQLite; synchronous FULL; atomic conditional claim",
+    "missing_state": "REFUSED_WITHOUT_RECREATION",
+    "restart_replay": "BLOCKED",
+    "cancellation": "CONSUMED",
+    "http_auto_provisioning": false,
+    "operator_file_write_tampering": "Not a production-resistant authorization ledger"
+  },
+  "automated": {
+    "backend_passed": 183,
+    "frontend_passed": 61,
+    "total_passed": 244,
+    "typescript": "PASS",
+    "affected_eslint": "PASS",
+    "python_compile": "PASS",
+    "build": "PASS",
+    "routes": 38,
+    "diff_check": "PASS",
+    "sdk": "google-genai==2.34.0 in temporary overlay only",
+    "overlay_pydantic": "2.14.2",
+    "main_venv_modified": false
+  },
+  "visual": {
+    "direct_agent_observation": true,
+    "transport": "SDK MockTransport; no real inference",
+    "approved": "PASS; consent, fixed fixture, BRL, sources, model, metrics, consumed button",
+    "rejected": "PASS; deliberately altered amount; no invalid output displayed",
+    "fake_explanation_independent": "PASS; manual 50000.00 + 1000.00 x 12 -> 62000.00; separate approved Fake output",
+    "exhaustive_viewport_or_accessibility_acceptance": false,
+    "screenshots": "Inspected in browser tool; no screenshot file artifact"
+  },
+  "remote_generations": 0,
+  "real_financial_data_transmitted": 0,
+  "operational_financial_database_accessed": false,
+  "engines_modified": false,
+  "pierre_or_certificates_modified": false,
+  "migrations": false,
+  "push": false,
+  "deploy": false,
+  "operational_ai_activated": false,
+  "demo_processes_stopped": true,
+  "temporary_browser_tab_closed": true,
+  "frontend_original_build_restored": true,
+  "remaining_gates": [
+    "Current private lab/account permit and billing continuity verification before any LIVE call",
+    "Production audit ACL/keys/retention/recovery and permit tamper resistance",
+    "Real-data ownership, consent, provider-policy and financial acceptance remain separately unauthorized"
+  ]
+}

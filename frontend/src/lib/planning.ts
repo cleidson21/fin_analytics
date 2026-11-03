@@ -1,5 +1,20 @@
 import { fetchFromAPI, requestFromAPI } from "@/lib/api";
 
+export interface GeminiLabResult {
+  simulation?: boolean;
+  status: "APPROVED"; validation: "VALIDATED"; model_id: string; provider_id: string;
+  output: { initial_wealth: string; monthly_contribution: string; hypothetical_final_wealth: string; horizon_months: number; explanation: string[] };
+  sources: string[];
+  metrics: { provider_latency_ms?: number; input_tokens?: number; output_tokens?: number; thinking_tokens?: number };
+}
+export function getGeminiLab(signal: AbortSignal) {
+  return requestFromAPI<{ enabled: boolean; used: boolean; model_id: string }>("/planning/ai-lab/gemini-explanation", { signal });
+}
+export function generateGeminiLab(signal: AbortSignal) {
+  return requestFromAPI<GeminiLabResult>("/planning/ai-lab/gemini-explanation", { method: "POST", signal,
+    body: JSON.stringify({ explanation_requested: true, consent: true, consent_version: "planning-gemini-synthetic-v1" }) });
+}
+
 /** Planning API contracts. Financial values remain exact JSON decimal strings. */
 export type DecimalString = string;
 export type ISODateString = string;
