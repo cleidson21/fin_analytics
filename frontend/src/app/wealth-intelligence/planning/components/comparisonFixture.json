@@ -1,6 +1,7 @@
 {
   "pilot": "R4-G.1",
   "validation_contract": "R4-G.2",
+  "fixture_contract": "R6.4",
   "simulation": true,
   "fixture_id": "r4g1.r6_4.required-contribution.v1",
   "fixture_version": "1",
@@ -8,6 +9,81 @@
   "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
   "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
   "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+  "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
+  "invariants": [
+    "Exact certified facts and source",
+    "Positive required contribution"
+  ],
+  "input_summary": "Uma meta fictícia: aporte exigido, não orçamento disponível.",
+  "certified_inputs": {},
+  "available_fixtures": [
+    {
+      "id": "r4g1.r6_4.required-contribution.v1",
+      "label": "R6.4 — Aporte mensal exigido",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "FINANCIAL_MISMATCH",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM",
+        "CONTRADICTORY_CLAIM",
+        "SEMANTIC_CHANGE"
+      ]
+    },
+    {
+      "id": "r4g3.r6_5.budget-excess.v1",
+      "label": "R6.5 — Orçamento e excesso de aportes",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "FINANCIAL_MISMATCH",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM",
+        "CONTRADICTORY_CLAIM",
+        "SEMANTIC_CHANGE",
+        "UNEQUAL_TOTALS"
+      ]
+    }
+  ],
+  "field_definitions": [
+    {
+      "field": "target_amount",
+      "label": "Meta fictícia",
+      "format": "money"
+    },
+    {
+      "field": "initial_amount",
+      "label": "Patrimônio inicial fictício",
+      "format": "money"
+    },
+    {
+      "field": "required_monthly_contribution",
+      "label": "Aporte mensal exigido",
+      "format": "money"
+    },
+    {
+      "field": "horizon_months",
+      "label": "Horizonte em meses",
+      "format": "text"
+    },
+    {
+      "field": "as_of_date",
+      "label": "Data-base",
+      "format": "date"
+    },
+    {
+      "field": "expected_annual_return",
+      "label": "Taxa anual assumida",
+      "format": "text"
+    },
+    {
+      "field": "return_type",
+      "label": "Modalidade do retorno",
+      "format": "text"
+    }
+  ],
   "response_scenario_id": "VALID",
   "available_scenarios": [
     "VALID",

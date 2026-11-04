@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.3 — restricted owner grant and second fixture delivered, 2026-11-03
+
+The owner expressly authorized the second certified synthetic R6.5 fixture and
+closed fixture selection only. The existing comparator/panel now distinguishes
+required contribution (R6.4) from budget distribution/excess (R6.5), with exact
+certified values, appropriate claim rules, A/B equality diagnostics and no ranking.
+162 backend / 62 frontend tests and 30 desktop/mobile Playwright scenario flows
+plus static/build checks passed. Human visual acceptance remains pending.
+Contract/evidence: AI_AND_LLM.md and `evidence/R4_G_3_R65_2026-11-03.json`.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits.
+Next candidate, requiring a separate owner grant: show per-Goal certified effects
+of a non-identical R6.5 A/B redistribution in the same simulated comparison.
+No subsequent slice was executed or automatically authorized.
+
 ## R4-G.2 — restricted owner grant and delivered rejection slice, 2026-11-03
 
 The current owner prompt explicitly authorizes simulated structural/factual
@@ -10,10 +24,8 @@ R6.4 oracle and valid editorial comparison, and withholds unapproved content.
 checks passed. Details/evidence are owned by AI_AND_LLM.md and
 `evidence/R4_G_2_REJECTIONS_2026-11-03.json`. Human acceptance is pending.
 Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; no LIVE or permits.
-Next proposed functional increment, requiring a separate grant: cover one
-additional certified R6.5 fixture and its field-specific rejection cases in the
-same simulated panel, without ranking or real-model execution. Do not execute it
-automatically.
+The formerly proposed second R6.5 fixture is covered only by the restricted
+R4-G.3 grant above. Real-model execution remains unauthorized.
 
 ## R4-G.1 — restricted owner grant and delivered slice, 2026-11-03
 

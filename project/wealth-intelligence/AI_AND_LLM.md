@@ -1,5 +1,79 @@
 # AI & LLM Architecture
 
+## R4-G.3 — second certified synthetic contract, 2026-11-03
+
+The current explicit owner grant authorizes only this simulated R6.4/R6.5 slice:
+closed fixture selection, existing pure OFFLINE_SIMULATED/ONLINE_SIMULATED adapters,
+per-contract factual/structural diagnostics and the existing Planning panel.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE, permits,
+financial persistence, ranking, benchmark or subsequent slice is authorized.
+
+Authenticated GET `/api/v1/planning/ai-lab/comparison` adds optional `fixture`:
+`r4g1.r6_4.required-contribution.v1` (default, unchanged facts/oracle/version) or
+`r4g3.r6_5.budget-excess.v1` (version 1). Unknown/repeated fixture or scenario,
+extra parameters and a scenario incompatible with the chosen fixture return
+422/COMPARISON_INVALID_REQUEST. Development plus the existing default-false
+PLANNING_COMPARISON_DEMO_ENABLED remain mandatory; no new endpoint or financial
+read session was added. Known unavailable certification returns 404; unexpected
+failure returns safe 503. No client data/path/model selection is accepted.
+
+**R6.5 is budget distribution, not an inverse required-contribution calculation.**
+GOAL_BUDGET_PREVIEW_CONTRACT.md D1-D3 is the authority. The new fixture reproduces
+`tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles`, row
+monthly=250, allocations=(100,200), total=300, unallocated=0, exceeded=50.
+The test's Goal and common-assumption helpers supply two fictional Goals (target
+1200.00/current 0.00), nominal zero return, twelve months from 2026-10-28.
+The application calls the unchanged GoalBudgetPreviewService over
+ScenarioComparisonEngine and verifies its budget summaries against that existing
+independent oracle. Failure refuses certification. No test-module import, inverse
+solver, custom financial formula or operational read occurs.
+
+A and B intentionally have identical distributions (100.00 / 200.00), which D1
+explicitly permits. Each summary is copied from the certified result: budget
+250.00, total 300.00, unallocated 0.00, excess 50.00. This display-only subset
+retains source contract, fixed inputs, evidence and invariants; it is not a new
+truth path or the complete R6.5 projection DTO. Per-Goal projections and deltas
+are not displayed, and no cross-Goal wealth is summed. Certification means a
+synthetic service/oracle check, not real-data ownership or signed certification.
+Budget is an explicit ASSUMPTION, never available cash or sustainable capacity.
+
+Frozen fixture metadata provides money fields, approved explanation templates,
+allowed response scenarios, positive-amount claim semantics and exact equality
+pairs. Both adapters receive the same backend-issued frozen fixture. All returned
+facts/metadata use defensive copies. R6.4 retains required-contribution semantics;
+R6.5 uses budget/excess semantics, nominal return/output/target, A as reference and
+exact A/B summary equality. The existing validator reuses Decimal/strict strings,
+source checks and G.2 states/reasons. CONTRACT_INVARIANT_VIOLATION identifies an
+explicit equality-pair violation without recomputing budget or projection math.
+
+All seven G.2 scenarios apply to both fixtures with fixture-specific fields.
+R6.5 variants hide the 50.00 excess as 0.00, omit monthly_budget, use an integer
+instead of money, or contradict the excess with a closed NO_EXCESS claim.
+Unknown future return/affordability claims remain UNSUPPORTED, not declared false.
+The extra UNEQUAL_TOTALS scenario is R6.5-only: B reports 301.00 against certified
+300.00 and A/B equality. It is rejected, never classified as editorial. Open prose
+still uses finite approved templates, not natural-language semantic inference.
+Rejected/unsupported facts and explanations remain withheld.
+
+The existing panel adds a closed fixture selector with readable descriptions and
+technical ID/version/contract/evidence. Backend field definitions drive the
+corresponding labels and formats. Selecting a different fixture resets the response
+scenario to VALID and clears old cards immediately; aborted, late or mismatched
+responses cannot replace the selected fixture. Re-selecting the same fixture leaves
+its result intact. UNEQUAL_TOTALS appears only for R6.5. Reload returns default
+R6.4/VALID; this UI selection is transient. There is no LIVE button, winner or score
+in the comparison panel; Gemini recovery and personal Fake explanation are unchanged.
+
+Validation: 162 pertinent backend tests, 62 frontend tests, TypeScript, affected
+ESLint, build (38 routes), Python compile/import and diff checks passed. Playwright
+exercised actual local HTTP contracts: 30 scenario flows at 798x676 and 390x844,
+plus quick switches/loading/absence/error/reload. Cards align on desktop and stack
+on mobile, with no horizontal overflow. Disposable auth/SQLite and external-socket /
+generation guards isolated the E2E. Evidence: `evidence/R4_G_3_R65_2026-11-03.json`.
+Human visual acceptance remains pending. Proposed next slice, separately gated:
+a certified non-identical A/B redistribution case with per-Goal effects, still
+simulated and without model ranking. It was not executed here.
+
 ## R4-G.2 — deterministic simulated rejection diagnostics, 2026-11-03
 
 The owner's current grant authorizes only closed simulated invalid-response
@@ -8,8 +82,8 @@ NOT COMPLETE. No model execution, ranking, permit, operational write or subseque
 slice is authorized. R4-G.1's certified fixture, solver and valid responses remain
 unchanged; variants are isolated deep copies of adapter outputs, never the oracle.
 
-GET `/api/v1/planning/ai-lab/comparison` now accepts only optional `scenario` from
-this closed set (default VALID): VALID, FINANCIAL_MISMATCH, MISSING_FIELD,
+At the G.2 checkpoint, GET `/api/v1/planning/ai-lab/comparison` accepted these
+optional `scenario` values (default VALID; G.3 adds closed fixture selection above): VALID, FINANCIAL_MISMATCH, MISSING_FIELD,
 INVALID_TYPE, UNSUPPORTED_CLAIM, CONTRADICTORY_CLAIM, SEMANTIC_CHANGE. Unknown,
 repeated or additional query parameters return 422/COMPARISON_INVALID_REQUEST.
 Existing authentication, development-only/default-off flag and 404/503 behavior

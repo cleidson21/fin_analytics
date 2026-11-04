@@ -1,5 +1,19 @@
 # Current Repository State
 
+## 2026-11-03 — R4-G.3 second synthetic fixture implemented
+
+The existing comparator now supports closed R6.4/R6.5 selection. The R6.5 budget
+fixture uses GoalBudgetPreviewService/ScenarioComparisonEngine and the existing
+250-budget / 300-allocation / 50-excess independent oracle. A/B are deliberately
+identical and valid; no required-contribution rule is transported from R6.4.
+Per-contract fields, sources, invariants and rejections appear in Planning;
+unknown support remains distinct from contradiction. R6.4/G.2 behavior and Gemini
+recovery are preserved. 162 backend / 62 frontend tests, static/build checks and
+30 real-local-contract Playwright scenario flows passed at desktop/mobile sizes.
+Human acceptance remains pending. No LIVE, permits, financial write, Engine/Pierre/
+operational SQLite change or push. Full R4-G remains NOT AUTHORIZED / NOT COMPLETE.
+See AI_AND_LLM.md and `evidence/R4_G_3_R65_2026-11-03.json`.
+
 ## 2026-11-03 — R4-G.2 simulated rejection slice implemented
 
 The existing read-only comparison now exposes closed valid/invalid response

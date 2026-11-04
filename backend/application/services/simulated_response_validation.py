@@ -1,15 +1,13 @@
-"""Closed R4-G.2 diagnostics. No NLP, provider execution or financial formula."""
+"""Closed R4-G.2/G.3 diagnostics. No NLP, providers or financial formula."""
 import re
 from datetime import date
 from decimal import Decimal
 from backend.application.ai_runtime.contracts import is_decimal_string
 from backend.application.ai_runtime.errors import AIErrorCode
 
-MONEY = frozenset({'target_amount', 'initial_amount', 'required_monthly_contribution'})
-
-
 def diagnose(response, *, adapter, fixture, allowed_explanation):
     facts = dict(fixture.facts)
+    money = frozenset(fixture.money_fields)
     errors = []
     def issue(category, code, field, expected=None, found=None):
         errors.append({'failure_class': category, 'code': code, 'field': field,
@@ -20,6 +18,7 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
                 'UNEXPECTED_FIELD':'Campo não previsto no contrato.', 'FACT_MISMATCH':'O valor diverge do oráculo certificado.',
                 'CLAIM_CONTRADICTION':'A alegação estruturada contradiz o oráculo certificado.',
                 'CLAIM_UNSUPPORTED':'A fixture não fornece evidência para esta alegação.',
+                'CONTRACT_INVARIANT_VIOLATION':'Os cenários devem preservar a igualdade exata prevista no contrato selecionado.',
                 'EXPLANATION_UNSUPPORTED':'Texto fora do vocabulário aprovado; não se conclui que seja falso.',
                 'SOURCE_MISMATCH':'Referência incompatível com a fixture.'}[code]})
     if type(response) is not dict:
@@ -44,13 +43,13 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
         for key, value in response['facts'].items():
             if key not in facts: continue
             valid = type(value) is str
-            if valid and key in MONEY: valid = is_decimal_string(value) and re.fullmatch(r'\d+\.\d{2}',value) is not None
+            if valid and key in money: valid = is_decimal_string(value) and re.fullmatch(r'\d+\.\d{2}',value) is not None
             if valid and key=='expected_annual_return': valid=is_decimal_string(value)
             if valid and key=='horizon_months': valid=re.fullmatch(r'\d+',value) is not None
             if valid and key=='as_of_date':
                 try:valid=date.fromisoformat(value).isoformat()==value
                 except ValueError:valid=False
-            if not valid:issue('STRUCTURAL','INVALID_TYPE_FORMAT','facts.'+key,'canonical '+('decimal string' if key in MONEY else 'string'),type(value).__name__)
+            if not valid:issue('STRUCTURAL','INVALID_TYPE_FORMAT','facts.'+key,'canonical '+('decimal string' if key in money else 'string'),type(value).__name__)
     claims=response.get('claims',[])
     if type(claims) is not list or any(type(c) is not dict or set(c)!={'field','relation','value'} or any(type(v) is not str for v in c.values()) for c in claims):
         issue('STRUCTURAL','INVALID_TYPE_FORMAT','claims','structured string claims')
@@ -59,16 +58,20 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
         issue('FACTUAL','SOURCE_MISMATCH','source/provenance',fixture.reference)
     for key, expected in facts.items():
         found=response['facts'][key]
-        same = Decimal(found)==Decimal(expected) if key in MONEY or key=='expected_annual_return' else found==expected
+        same = Decimal(found)==Decimal(expected) if key in money or key=='expected_annual_return' else found==expected
         if not same:issue('FACTUAL','FACT_MISMATCH','facts.'+key,expected,found)
+    for left, right in fixture.equal_fields:
+        if Decimal(response['facts'][left]) != Decimal(response['facts'][right]):
+            issue('FACTUAL','CONTRACT_INVARIANT_VIOLATION',f'facts.{left}/facts.{right}',
+                facts[left]+' = '+facts[right], response['facts'][left]+' / '+response['facts'][right])
     for index, claim in enumerate(claims):
         field, relation, found=claim['field'],claim['relation'],claim['value']
         path=f'claims[{index}].{field}'
-        if field not in facts or relation not in {'EQUAL','NOT_REQUIRED'}:
+        if field not in facts or (relation != 'EQUAL' and (field,relation) != fixture.positive_claim):
             issue('UNSUPPORTED','CLAIM_UNSUPPORTED',path,None,found);continue
         expected=facts[field]
-        if relation=='NOT_REQUIRED':
-            if field=='required_monthly_contribution' and Decimal(expected)>0:
+        if relation != 'EQUAL':
+            if (field,relation)==fixture.positive_claim and Decimal(expected)>0:
                 issue('FACTUAL','CLAIM_CONTRADICTION',path,expected,found)
             else:issue('UNSUPPORTED','CLAIM_UNSUPPORTED',path,None,found)
         elif found != expected:

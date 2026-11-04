@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 vi.hoisted(()=>vi.stubEnv('NEXT_PUBLIC_API_URL','http://localhost/api/v1'));
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { APIRequestError } from '@/lib/api';
 import fixture from './comparisonFixture.json';
 import diagnosticsFixtures from './comparisonDiagnosticsFixture.json';
+import budgetFixtures from './budgetComparisonFixture.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -25,7 +26,7 @@ it('hides disabled feature',async()=>{api.mockRejectedValue(new APIRequestError(
 it.each(Object.entries(diagnosticsFixtures))('shows safe independent diagnostics for %s',async(scenario,response)=>{
  render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
  api.mockResolvedValueOnce(structuredClone(response));
- fireEvent.change(screen.getByRole('combobox'),{target:{value:scenario}});
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
  const bad=response.results.find(row=>row.validation.status!=='VALIDATED')!;
  const diagnostic=bad.validation.diagnostics[0];
  await screen.findByText(diagnostic.description);
@@ -45,10 +46,10 @@ it.each(Object.entries(diagnosticsFixtures))('shows safe independent diagnostics
 it('clears old approved content during scenario changes and restores valid scenario',async()=>{
  render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
  api.mockReturnValueOnce(new Promise(()=>{}));
- fireEvent.change(screen.getByRole('combobox'),{target:{value:'MISSING_FIELD'}});
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'MISSING_FIELD'}});
  expect(screen.getByRole('status').textContent).toContain('Carregando');
  expect(screen.queryByText('Estado: Validado')).toBeNull();
- fireEvent.change(screen.getByRole('combobox'),{target:{value:'VALID'}});
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'VALID'}});
  await screen.findByText('OFFLINE_SIMULATED');
  expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
 });
@@ -59,7 +60,77 @@ it('refuses stale or non-simulated API contracts',async()=>{
 });
 it('keeps the result when the already active scenario is selected again',async()=>{
  render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
- fireEvent.change(screen.getByRole('combobox'),{target:{value:'VALID'}});
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'VALID'}});
  expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
  expect(screen.queryByRole('status')).toBeNull();expect(api).toHaveBeenCalledTimes(1);
+});
+
+async function selectBudget(){
+ api.mockResolvedValueOnce(structuredClone(budgetFixtures.VALID));
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ await screen.findByText(/Contrato selecionado: R6.5/);
+}
+it('shows the real R6.5 budget fields, excess and source without R6.4 required contribution',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBudget();
+ expect(screen.getAllByText('R$ 250,00')).toHaveLength(2);
+ expect(screen.getAllByText('R$ 300,00')).toHaveLength(4);
+ expect(screen.getAllByText('R$ 50,00')).toHaveLength(4);
+ expect(screen.getAllByText('Hipótese informada')).toHaveLength(2);
+ expect(screen.getByText(/Contrato: GOAL_BUDGET_PREVIEW_CONTRACT/)).toBeTruthy();
+ for(const card of screen.getAllByRole('article')){
+  expect(within(card).queryByText('Aporte mensal exigido')).toBeNull();
+  expect(within(card).getByText('Estado: Validado')).toBeTruthy();
+ }
+ expect(screen.getByText(/O orçamento é uma hipótese informada, não saldo disponível/)).toBeTruthy();
+ expect(screen.queryByRole('button',{name:/Gerar/})).toBeNull();
+});
+it.each(Object.entries(budgetFixtures).filter(([scenario])=>scenario!=='VALID'))('shows contract-specific R6.5 diagnostics for %s',async(scenario,response)=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBudget();
+ api.mockResolvedValueOnce(structuredClone(response));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ await screen.findByText(/Conteúdo não aprovado/);
+ const bad=response.results.find(row=>row.validation.status!=='VALIDATED')!;
+ for(const diagnostic of bad.validation.diagnostics){
+  expect(screen.getAllByText(new RegExp(diagnostic.code)).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Campo: '+diagnostic.field).length).toBeGreaterThan(0);
+ }
+ expect(screen.getAllByText('Evidência do oráculo: '+response.fixture_id).length).toBeGreaterThan(0);
+ expect(api.mock.lastCall?.[0]).toContain('fixture='+budgetFixtures.VALID.fixture_id);
+ expect(api.mock.lastCall?.[0]).toContain('scenario='+scenario);
+ expect(screen.queryByText('Os aportes cabem integralmente no orçamento.')).toBeNull();
+});
+it('resets scenario and clears stale results when switching between fixtures',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBudget();
+ api.mockResolvedValueOnce(structuredClone(budgetFixtures.UNEQUAL_TOTALS));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'UNEQUAL_TOTALS'}});
+ await screen.findByText(/CONTRACT_INVARIANT_VIOLATION/);
+ api.mockReturnValueOnce(new Promise(()=>{}));
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:fixture.fixture_id}});
+ expect(screen.getByRole('status').textContent).toContain('Carregando');
+ expect(screen.queryByText(/Contrato selecionado: R6.5/)).toBeNull();
+ expect(screen.queryByText(/CONTRACT_INVARIANT_VIOLATION/)).toBeNull();
+ expect(screen.queryByRole('option',{name:/Totais A\/B divergentes/})).toBeNull();
+ expect((screen.getByLabelText('Cenário de resposta simulada') as HTMLSelectElement).value).toBe('VALID');
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ // Only the latest request may publish data; a mismatched R6.4 response is refused.
+ await screen.findByRole('alert');expect(screen.queryByRole('article')).toBeNull();
+});
+it('keeps results on repeated selection of the same fixture',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBudget();
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);expect(api).toHaveBeenCalledTimes(2);
+});
+it('ignores a late response from the previously selected fixture',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ let resolveOld!:(value:typeof budgetFixtures.VALID)=>void;
+ api.mockReturnValueOnce(new Promise(resolve=>{resolveOld=resolve;}));
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ expect(screen.queryByRole('article')).toBeNull();
+ api.mockResolvedValueOnce(structuredClone(fixture));
+ fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:fixture.fixture_id}});
+ await screen.findByText('OFFLINE_SIMULATED');
+ await act(async()=>resolveOld(structuredClone(budgetFixtures.VALID)));
+ expect(screen.getByText(/Contrato selecionado: R6.4/)).toBeTruthy();
+ expect(screen.queryByText(/Contrato selecionado: R6.5/)).toBeNull();
+ expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
 });

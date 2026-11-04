@@ -1,0 +1,244 @@
+{
+  "task": "R4-G.3 second certified synthetic R6.5 fixture",
+  "date": "2026-11-03",
+  "baseline_sha": "1c8c3f0c631d6328e78ace869d11ab0c1907e2b0",
+  "branch": "develop",
+  "authorization": "Current explicit owner grant limited to R4-G.3; no LIVE, permits, operational writes or later slices",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison",
+  "parameters": {
+    "fixture": [
+      "r4g1.r6_4.required-contribution.v1",
+      "r4g3.r6_5.budget-excess.v1"
+    ],
+    "scenario": "Closed per-fixture allowlist; R6.4/VALID default"
+  },
+  "default_enabled": false,
+  "feature_flag": "PLANNING_COMPARISON_DEMO_ENABLED",
+  "environment": "development and authenticated only",
+  "r64": {
+    "reference": "r4g1.r6_4.required-contribution.v1",
+    "version": "1",
+    "original_facts_oracle_explanations_preserved": true,
+    "required_monthly_contribution": "100.00"
+  },
+  "r65": {
+    "reference": "r4g3.r6_5.budget-excess.v1",
+    "version": "1",
+    "contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "purpose": "Compare chosen contribution distributions under an explicit budget, not required contribution inverse solve",
+    "authority": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "facts": {
+      "monthly_budget": "250.00",
+      "a_allocated_total": "300.00",
+      "a_unallocated_amount": "0.00",
+      "a_exceeded_amount": "50.00",
+      "b_allocated_total": "300.00",
+      "b_unallocated_amount": "0.00",
+      "b_exceeded_amount": "50.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "scope": "Certified synthetic service/oracle summary only; no operational ownership certificate; complete per-Goal projections are not displayed",
+    "intentional_limitation": "A and B are identical distributions, valid under D1; no redistribution effects claimed"
+  },
+  "validation": {
+    "states": [
+      "VALIDATED",
+      "REJECTED",
+      "UNSUPPORTED"
+    ],
+    "shared_reasons": "G.2 strict fields/types/Decimal/date/source and closed structured claims retained",
+    "new_reason": "CONTRACT_INVARIANT_VIOLATION for certified per-fixture equality pairs; no new financial formula",
+    "r65_semantic_claim": "NO_EXCESS on a_exceeded_amount contradicts certified positive 50.00; unsupported affordability does not receive approval",
+    "r64_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "r65_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "rejected_output": "Empty facts and null explanation; safe diagnostics only",
+    "no_nlp": true
+  },
+  "backend": {
+    "passed": 162,
+    "new_r65_tests": 24,
+    "files": [
+      "tests/unit/test_simulated_budget_comparison.py",
+      "tests/unit/test_simulated_response_validation.py",
+      "tests/unit/test_simulated_planning_comparison.py",
+      "tests/unit/test_goal_budget.py",
+      "tests/unit/test_goal_batch_contribution.py",
+      "tests/unit/test_planning_api_calculation_endpoints.py"
+    ],
+    "proofs": [
+      "Certified service invoked once per fixture cache",
+      "Same frozen input to both adapters",
+      "Decimal exact oracle and equality; no tolerance",
+      "R6.4/R6.5 isolation and defensive copies",
+      "Corrupted certified oracle refuses certification",
+      "No inverse solve for R6.5",
+      "No SQLite/network during pure comparison tests",
+      "Auth/production/default-off feature flag and closed selection"
+    ],
+    "warnings": "Three existing Pierre Pydantic Config deprecations; no change to those files"
+  },
+  "frontend": {
+    "passed": 62,
+    "comparison_tests": 26,
+    "files": [
+      "SimulatedComparison.test.tsx",
+      "GeminiPlanningLab.test.tsx",
+      "page.test.tsx"
+    ],
+    "contract_snapshots": "Backend verifies every frontend snapshot against the real comparison service",
+    "late_response_and_fixture_switch_isolation": "PASS"
+  },
+  "playwright": {
+    "result": "PASS",
+    "scenario_flows": 30,
+    "transport": "Actual local frontend and authenticated FastAPI comparison; pure simulated adapters; no intercepted successful responses",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "scenario_flows": 15,
+        "columns_aligned": true,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scenario_flows": 15,
+        "cards_stacked": true,
+        "horizontal_overflow": false
+      }
+    ],
+    "additional_checks": [
+      "Disposable authenticated Planning navigation",
+      "Seven R6.4 and eight R6.5 scenarios per viewport",
+      "Certified budget 250.00, allocated total 300.00, excess 50.00",
+      "Source contract and exact independent oracle reference",
+      "Repeated and rapid fixture switches",
+      "Loading clears old cards",
+      "Known fixture unavailable clears results",
+      "Safe controlled error clears results",
+      "Reload returns default R6.4/VALID in both viewports",
+      "No incompatible UNEQUAL_TOTALS scenario for R6.4",
+      "No rejected prose published as approved"
+    ],
+    "fault_injection": "Private temporary bootstrap controls missing/error only; no product fault endpoint added",
+    "external_backend_sockets_blocked": true,
+    "Gemini_and_Fake_generate_blocked": true,
+    "credentials": "Disposable fictional identity only; none retained in evidence",
+    "screenshots": "Desktop rejected-budget and mobile valid-budget screenshots inspected in browser tool; no screenshot files committed",
+    "human_acceptance": "PENDING"
+  },
+  "typescript": "PASS",
+  "eslint_affected": "PASS",
+  "build": "PASS",
+  "build_routes": 38,
+  "build_warning": "Existing Recharts static prerender dimension warning; build exit 0",
+  "python_compile_import": "PASS",
+  "git_diff_check": "PASS",
+  "live_calls": 0,
+  "remote_dispatch": 0,
+  "provider_dispatch": 0,
+  "permit_operations": 0,
+  "financial_writes": 0,
+  "operational_sqlite_accessed": false,
+  "engines_modified": false,
+  "pierre_modified": false,
+  "approved_gemini_cache_modified": false,
+  "production_enabled": false,
+  "push": false,
+  "deploy": false,
+  "modified_files": [
+    "backend/api/routers/planning.py",
+    "backend/application/services/simulated_planning_comparison.py",
+    "backend/application/services/simulated_response_validation.py",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonDiagnosticsFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/budgetComparisonFixture.json",
+    "tests/unit/test_simulated_budget_comparison.py",
+    "project/wealth-intelligence/AI_AND_LLM.md",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/R4_G_3_R65_2026-11-03.json"
+  ],
+  "next_proposed_only": "Certified non-identical R6.5 A/B redistribution with per-Goal effects in the same simulated panel, separately authorized; not executed"
+}

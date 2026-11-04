@@ -1,0 +1,2195 @@
+{
+  "VALID": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "VALID",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "VALID"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento. As distribuições A e B são idênticas neste exemplo, sem recomendação de escolha.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "VALID"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "explanation",
+        "kind": "FIXED_EDITORIAL_SIMULATION",
+        "offline": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "online": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento. As distribuições A e B são idênticas neste exemplo, sem recomendação de escolha."
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "FINANCIAL_MISMATCH": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "FINANCIAL_MISMATCH",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "FINANCIAL_MISMATCH"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "FACT_MISMATCH",
+              "field": "facts.a_exceeded_amount",
+              "expected": "50.00",
+              "found": "0.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "O valor diverge do oráculo certificado."
+            },
+            {
+              "failure_class": "FACTUAL",
+              "code": "CONTRACT_INVARIANT_VIOLATION",
+              "field": "facts.a_exceeded_amount/facts.b_exceeded_amount",
+              "expected": "50.00 = 50.00",
+              "found": "0.00 / 50.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "Os cenários devem preservar a igualdade exata prevista no contrato selecionado."
+            }
+          ],
+          "scenario_id": "FINANCIAL_MISMATCH"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "MISSING_FIELD": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "MISSING_FIELD",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "STRUCTURAL",
+              "code": "MISSING_REQUIRED_FIELD",
+              "field": "facts.monthly_budget",
+              "expected": null,
+              "found": null,
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SCHEMA_INVALID",
+              "description": "Campo obrigatório ausente."
+            }
+          ],
+          "scenario_id": "MISSING_FIELD"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento. As distribuições A e B são idênticas neste exemplo, sem recomendação de escolha.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "MISSING_FIELD"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "REJECTED",
+        "online": "VALIDATED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "INVALID_TYPE": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "INVALID_TYPE",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "INVALID_TYPE"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "STRUCTURAL",
+              "code": "INVALID_TYPE_FORMAT",
+              "field": "facts.a_exceeded_amount",
+              "expected": "canonical decimal string",
+              "found": "int",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SCHEMA_INVALID",
+              "description": "Tipo ou formato incompatível, sem coerção."
+            }
+          ],
+          "scenario_id": "INVALID_TYPE"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "UNSUPPORTED_CLAIM": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "UNSUPPORTED_CLAIM",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "UNSUPPORTED_CLAIM"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "UNSUPPORTED",
+          "diagnostics": [
+            {
+              "failure_class": "UNSUPPORTED",
+              "code": "CLAIM_UNSUPPORTED",
+              "field": "claims[0].future_return",
+              "expected": null,
+              "found": "0.08",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": null,
+              "description": "A fixture não fornece evidência para esta alegação."
+            }
+          ],
+          "scenario_id": "UNSUPPORTED_CLAIM"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "UNSUPPORTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "CONTRADICTORY_CLAIM": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "CONTRADICTORY_CLAIM",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "CONTRADICTORY_CLAIM"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "CLAIM_CONTRADICTION",
+              "field": "claims[0].a_exceeded_amount",
+              "expected": "50.00",
+              "found": "0.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "A alegação estruturada contradiz o oráculo certificado."
+            }
+          ],
+          "scenario_id": "CONTRADICTORY_CLAIM"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "SEMANTIC_CHANGE": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "SEMANTIC_CHANGE",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "SEMANTIC_CHANGE"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "CLAIM_CONTRADICTION",
+              "field": "claims[0].a_exceeded_amount",
+              "expected": "50.00",
+              "found": "0.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "A alegação estruturada contradiz o oráculo certificado."
+            }
+          ],
+          "scenario_id": "SEMANTIC_CHANGE"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "UNEQUAL_TOTALS": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g3.r6_5.budget-excess.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-budget-250-allocated-300",
+    "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
+    "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
+    "invariants": [
+      "D1: total alocado em A = total alocado em B; A é referência, sem vencedor",
+      "D2: retorno, valores e base da meta somente nominais",
+      "D3: excesso é permitido e deve ser informado; não comprova capacidade de pagamento",
+      "Resumos certificados exatos; orçamento é hipótese explícita, sem cálculo de aporte exigido"
+    ],
+    "input_summary": "Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "200.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "250.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "UNEQUAL_TOTALS",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "250.00",
+          "a_allocated_total": "300.00",
+          "a_unallocated_amount": "0.00",
+          "a_exceeded_amount": "50.00",
+          "b_allocated_total": "300.00",
+          "b_unallocated_amount": "0.00",
+          "b_exceeded_amount": "50.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "O orçamento fictício é R$ 250,00. Em A e B, os aportes escolhidos somam R$ 300,00 e o excesso é R$ 50,00. O excesso não comprova capacidade de pagamento.",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "UNEQUAL_TOTALS"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g3.r6_5.budget-excess.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "FACT_MISMATCH",
+              "field": "facts.b_allocated_total",
+              "expected": "300.00",
+              "found": "301.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "O valor diverge do oráculo certificado."
+            },
+            {
+              "failure_class": "FACTUAL",
+              "code": "CONTRACT_INVARIANT_VIOLATION",
+              "field": "facts.a_allocated_total/facts.b_allocated_total",
+              "expected": "300.00 = 300.00",
+              "found": "300.00 / 301.00",
+              "evidence_reference": "r4g3.r6_5.budget-excess.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "Os cenários devem preservar a igualdade exata prevista no contrato selecionado."
+            }
+          ],
+          "scenario_id": "UNEQUAL_TOTALS"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  }
+}
