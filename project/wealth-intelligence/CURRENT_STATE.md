@@ -1,5 +1,21 @@
 # Current Repository State
 
+## 2026-11-04 — R4-G.4 simulated redistribution effects implemented
+
+A third closed test fixture reuses the unchanged R6.5 service and existing
+redistribution oracle: A=50/100, B=100/50 for two fictional Goals, 1000.00 budget,
+150.00 allocated per distribution, no excess. Planning separates financial A/B
+service results from simulated offline/online adapters. Per-Goal wealth, growth,
+contributions, achievement and Engine deltas preserve signs and nulls. Nested
+responses are checked; swapped distributions, changed deltas and invented times
+are rejected. This is service-based test evidence, not new formal certification.
+R4-G.1/G.2/G.3, Gemini cache and personal Fake explanation are preserved.
+191 backend / 66 frontend tests, static/build checks and 52 desktop/mobile
+Playwright scenario flows passed. Human acceptance remains pending. No LIVE,
+permits, financial write, Engine/Pierre/operational SQLite change or push/deploy.
+Full R4-G remains NOT AUTHORIZED / NOT COMPLETE. See AI_AND_LLM.md and
+`evidence/R4_G_4_EFFECTS_2026-11-04.json`.
+
 ## 2026-11-03 — R4-G.3 second synthetic fixture implemented
 
 The existing comparator now supports closed R6.4/R6.5 selection. The R6.5 budget

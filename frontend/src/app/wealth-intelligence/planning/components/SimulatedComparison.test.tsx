@@ -6,6 +6,7 @@ import { APIRequestError } from '@/lib/api';
 import fixture from './comparisonFixture.json';
 import diagnosticsFixtures from './comparisonDiagnosticsFixture.json';
 import budgetFixtures from './budgetComparisonFixture.json';
+import redistribution from './redistributionComparisonFixture.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -67,7 +68,7 @@ it('keeps the result when the already active scenario is selected again',async()
 
 async function selectBudget(){
  api.mockResolvedValueOnce(structuredClone(budgetFixtures.VALID));
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:budgetFixtures.VALID.fixture_id}});
  await screen.findByText(/Contrato selecionado: R6.5/);
 }
 it('shows the real R6.5 budget fields, excess and source without R6.4 required contribution',async()=>{
@@ -105,32 +106,80 @@ it('resets scenario and clears stale results when switching between fixtures',as
  fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'UNEQUAL_TOTALS'}});
  await screen.findByText(/CONTRACT_INVARIANT_VIOLATION/);
  api.mockReturnValueOnce(new Promise(()=>{}));
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:fixture.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
  expect(screen.getByRole('status').textContent).toContain('Carregando');
  expect(screen.queryByText(/Contrato selecionado: R6.5/)).toBeNull();
  expect(screen.queryByText(/CONTRACT_INVARIANT_VIOLATION/)).toBeNull();
  expect(screen.queryByRole('option',{name:/Totais A\/B divergentes/})).toBeNull();
  expect((screen.getByLabelText('Cenário de resposta simulada') as HTMLSelectElement).value).toBe('VALID');
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:budgetFixtures.VALID.fixture_id}});
  // Only the latest request may publish data; a mismatched R6.4 response is refused.
  await screen.findByRole('alert');expect(screen.queryByRole('article')).toBeNull();
 });
 it('keeps results on repeated selection of the same fixture',async()=>{
  render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBudget();
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:budgetFixtures.VALID.fixture_id}});
  expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);expect(api).toHaveBeenCalledTimes(2);
 });
 it('ignores a late response from the previously selected fixture',async()=>{
  render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
  let resolveOld!:(value:typeof budgetFixtures.VALID)=>void;
  api.mockReturnValueOnce(new Promise(resolve=>{resolveOld=resolve;}));
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:budgetFixtures.VALID.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:budgetFixtures.VALID.fixture_id}});
  expect(screen.queryByRole('article')).toBeNull();
  api.mockResolvedValueOnce(structuredClone(fixture));
- fireEvent.change(screen.getByLabelText('Fixture certificada'),{target:{value:fixture.fixture_id}});
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
  await screen.findByText('OFFLINE_SIMULATED');
  await act(async()=>resolveOld(structuredClone(budgetFixtures.VALID)));
  expect(screen.getByText(/Contrato selecionado: R6.4/)).toBeTruthy();
  expect(screen.queryByText(/Contrato selecionado: R6.5/)).toBeNull();
  expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
+});
+
+async function selectRedistribution(){
+ api.mockResolvedValueOnce(structuredClone(redistribution.VALID));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:redistribution.VALID.fixture_id}});
+ await screen.findByRole('region',{name:'Distribuições financeiras A/B'});
+}
+it('separates financial distributions from adapters and displays exact certified goal effects',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectRedistribution();
+ const a=screen.getByRole('group',{name:'Distribuição financeira A'}),b=screen.getByRole('group',{name:'Distribuição financeira B'});
+ expect(within(a).getByText('Meta fictícia 2')).toBeTruthy();expect(within(b).getByText('Meta fictícia 1')).toBeTruthy();
+ expect(within(a).getByText('R$ 50,00')).toBeTruthy();expect(within(b).getByText('R$ 50,00')).toBeTruthy();
+ expect(within(a).getByText('Total alocado: R$ 150,00')).toBeTruthy();expect(within(b).getByText('Excesso: R$ 0,00')).toBeTruthy();
+ expect(within(b).getByText('Não atingida no horizonte')).toBeTruthy();
+ expect(within(b).getByText('Data de atingimento: Não disponível')).toBeTruthy();
+ expect(within(b).getByText('Data de atingimento: 30/04/2027')).toBeTruthy();
+ const first=screen.getByRole('group',{name:'Diferenças de Meta fictícia 2'}),second=screen.getByRole('group',{name:'Diferenças de Meta fictícia 1'});
+ expect(within(first).getAllByText('R$ 600,00')).toHaveLength(2);
+ expect(within(first).getByText('Meses antecipados em B (A menos B): 6')).toBeTruthy();
+ expect(within(second).getByText(/Não disponível — exige atingimento/)).toBeTruthy();
+ expect(within(second).getAllByText(/600,00/)).toHaveLength(2);
+ expect(screen.getByText(/não constitui nova certificação formal/)).toBeTruthy();
+ expect(screen.getByText('Adaptadores simulados offline/online — não são as distribuições A/B')).toBeTruthy();
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
+ expect(screen.getByText(/Entre adaptadores: diferença editorial/)).toBeTruthy();
+ expect(screen.queryByRole('button',{name:/Gerar/})).toBeNull();
+});
+it.each(['DELTA_MISMATCH','INVENTED_TIME'] as const)('rejects %s while keeping certified reference clearly separate',async scenario=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectRedistribution();
+ api.mockResolvedValueOnce(structuredClone(redistribution[scenario]));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ await screen.findByText('Estado: Rejeitado');
+ const online=screen.getAllByRole('article')[1];
+ expect(within(online).queryByText(/Efeitos por meta da resposta verificados/)).toBeNull();
+ expect(within(online).getByText(/FACT_MISMATCH/)).toBeTruthy();
+ expect(screen.getByRole('region',{name:'Distribuições financeiras A/B'})).toBeTruthy();
+ expect(screen.queryByText(/Campo explanation: texto editorial/)).toBeNull();
+ if(scenario==='INVENTED_TIME')expect(within(online).getByText('Esperado: null')).toBeTruthy();
+});
+it('offers goal-effect corruptions only for the redistribution fixture and clears them on switches',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ expect(screen.queryByRole('option',{name:'Prazo ausente inventado'})).toBeNull();await selectRedistribution();
+ expect(screen.getByRole('option',{name:'Prazo ausente inventado'})).toBeTruthy();
+ api.mockReturnValueOnce(new Promise(()=>{}));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
+ expect(screen.queryByRole('region',{name:'Distribuições financeiras A/B'})).toBeNull();
+ expect(screen.queryByRole('option',{name:'Prazo ausente inventado'})).toBeNull();
+ expect(screen.getByRole('status')).toBeTruthy();
 });

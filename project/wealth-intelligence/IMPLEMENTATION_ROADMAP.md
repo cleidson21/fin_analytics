@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.4 — restricted owner grant and redistribution slice delivered, 2026-11-04
+
+The owner expressly authorized only simulated read-only effects per Goal from
+distinct A/B distributions through the unchanged R6.5 service. The existing
+comparison endpoint/panel now separates financial distributions and Engine effects
+from adapter outputs, with closed nested factual/structural rejection cases.
+The new test fixture uses existing redistribution evidence; no new formal
+certification, model ranking or financial authority is claimed. Prior fixtures
+are preserved. 191 backend / 66 frontend tests, 52 desktop/mobile Playwright
+scenario flows and static/build checks passed; human acceptance remains pending.
+Contract/evidence: AI_AND_LLM.md and `evidence/R4_G_4_EFFECTS_2026-11-04.json`.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits.
+Next proposed functional case, separately gated: a synthetic Goal with insufficient
+facts, preserving allocations in budget totals and null effects without invented
+zeroes. No next slice was implemented or authorized automatically.
+
 ## R4-G.3 — restricted owner grant and second fixture delivered, 2026-11-03
 
 The owner expressly authorized the second certified synthetic R6.5 fixture and
@@ -10,9 +26,8 @@ certified values, appropriate claim rules, A/B equality diagnostics and no ranki
 plus static/build checks passed. Human visual acceptance remains pending.
 Contract/evidence: AI_AND_LLM.md and `evidence/R4_G_3_R65_2026-11-03.json`.
 Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits.
-Next candidate, requiring a separate owner grant: show per-Goal certified effects
-of a non-identical R6.5 A/B redistribution in the same simulated comparison.
-No subsequent slice was executed or automatically authorized.
+The formerly proposed per-Goal redistribution slice is covered only by the
+restricted R4-G.4 grant above. No broader R4-G execution is authorized.
 
 ## R4-G.2 — restricted owner grant and delivered rejection slice, 2026-11-03
 

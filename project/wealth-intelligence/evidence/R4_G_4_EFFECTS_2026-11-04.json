@@ -1,0 +1,345 @@
+{
+  "task": "R4-G.4 simulated certified-service Goal effects under distinct A/B distributions",
+  "date": "2026-11-04",
+  "baseline_sha": "4173c640559ffbcca09a2fe076c0a4838cf6c955",
+  "branch": "develop",
+  "authorization": "Explicit current owner grant for R4-G.4 only; no LIVE, permits, operational writes or subsequent slice",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison",
+  "feature_flag": "PLANNING_COMPARISON_DEMO_ENABLED",
+  "default_enabled": false,
+  "environment": "development and authenticated only",
+  "fixture": {
+    "id": "r4g4.r6_5.redistribution-effects.v1",
+    "version": "1",
+    "financial_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "assurance": {
+      "certified_service_outputs": true,
+      "test_fixture": true,
+      "new_formal_certification": false,
+      "existing_implementation_evidence": "tests/unit/test_goal_budget.py::test_redistribution_calls_certified_engine_once_per_goal_with_same_fact",
+      "scope": "Copies actual R6.5 outputs and checks existing independent delta/time assertions; not a new formal certificate"
+    },
+    "inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "600.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "budget_facts": {
+      "monthly_budget": "1000.00",
+      "a_allocated_total": "150.00",
+      "a_unallocated_amount": "850.00",
+      "a_exceeded_amount": "0.00",
+      "b_allocated_total": "150.00",
+      "b_unallocated_amount": "850.00",
+      "b_exceeded_amount": "0.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "goal_effects": [
+      {
+        "difference": {
+          "final_wealth_delta": "600.00",
+          "months_saved_or_lost": "6",
+          "total_contributions_delta": "600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2027-04-30",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "6",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 2",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "600.00"
+      },
+      {
+        "difference": {
+          "final_wealth_delta": "-600.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "-600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": null,
+            "target_status": "NOT_REACHED_WITHIN_HORIZON",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 1",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "1200.00"
+      }
+    ],
+    "data_classification": "Fixed synthetic data only; no operational Goal or owner lookup"
+  },
+  "dimensions": {
+    "financial": "A/B are distinct contribution distributions under the same total/budget and assumptions",
+    "adapters": "OFFLINE_SIMULATED/ONLINE_SIMULATED receive identical immutable input and independently copied facts/effects",
+    "separation": "Top-level certified service reference versus per-adapter candidate/validation; no A/B model ranking"
+  },
+  "service_reuse": {
+    "budget": "GoalBudgetPreviewService",
+    "comparison": "ScenarioComparisonEngine",
+    "engines_unchanged": true,
+    "copy_only": [
+      "monthly allocations",
+      "budget summaries",
+      "full-horizon final wealth",
+      "total contributions",
+      "projected growth",
+      "target status/months/date",
+      "B-minus-A monetary deltas",
+      "A-months-minus-B-months time delta"
+    ],
+    "no_independent_financial_arithmetic": true,
+    "no_inverse_solver": true,
+    "no_cross_goal_wealth_sum": true
+  },
+  "validation": {
+    "states": [
+      "VALIDATED",
+      "REJECTED",
+      "UNSUPPORTED"
+    ],
+    "new_scenarios": [
+      "DISTRIBUTION_SWAP",
+      "DELTA_MISMATCH",
+      "INVENTED_TIME"
+    ],
+    "all_fixture_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS",
+      "DISTRIBUTION_SWAP",
+      "DELTA_MISMATCH",
+      "INVENTED_TIME"
+    ],
+    "checks": [
+      "Closed nested dictionary/list shape",
+      "Required fields",
+      "Strict string money and signed delta formats",
+      "Goal identity/order",
+      "Distribution A/B correspondence",
+      "Fixture/source reference",
+      "Exact Engine effect values",
+      "Nullable months/dates without extrapolation",
+      "Existing budget/nominal/equal-total invariants"
+    ],
+    "semantic_limit": "Closed structured NO_DIFFERENCE claims only; no NLP, prediction or unsupported recommendation",
+    "invalid_output": "Entire candidate facts/effects/explanation withheld. Independently labeled certified service reference stays unchanged.",
+    "invented_time": "Expected null / found 6 rejected; no fabricated zero"
+  },
+  "backward_compatibility": {
+    "R4_G_1_R4_G_2_R4_G_3": "PASS; original oracles and explanation strings preserved",
+    "prior_excess_fixture": "Still 250.00 budget / 300.00 allocation / 50.00 excess; valid if disclosed",
+    "Gemini_cache_and_personal_Fake_explanation": "Unchanged"
+  },
+  "backend": {
+    "passed": 191,
+    "new_redistribution_tests": 29,
+    "files": [
+      "tests/unit/test_simulated_redistribution_comparison.py",
+      "tests/unit/test_simulated_budget_comparison.py",
+      "tests/unit/test_simulated_response_validation.py",
+      "tests/unit/test_simulated_planning_comparison.py",
+      "tests/unit/test_goal_budget.py",
+      "tests/unit/test_goal_batch_contribution.py",
+      "tests/unit/test_planning_api_calculation_endpoints.py"
+    ],
+    "isolation": "Canonical conftest-created disposable roots; pure comparison tests deny SQLite and external socket connects",
+    "proofs": [
+      "One R6.5 preview and two certified Engine comparisons per new fixture cache",
+      "Same per-Goal fact shared by A/B",
+      "Exact copies of service outputs; no manual financial math",
+      "Changed Engine oracle refuses fixture",
+      "Independent defensive copies across candidates/reference/fixtures",
+      "Authentication, dev-only/default-off feature gate and closed scenarios"
+    ],
+    "warnings": "Three pre-existing Pydantic class Config deprecations in unchanged Pierre route DTOs"
+  },
+  "frontend": {
+    "passed": 66,
+    "comparison_tests": 30,
+    "files": [
+      "SimulatedComparison.test.tsx",
+      "GeminiPlanningLab.test.tsx",
+      "page.test.tsx"
+    ],
+    "contract_snapshots": "Backend compares presentation snapshots to actual service; all other scenario contracts exercised by HTTP E2E"
+  },
+  "playwright": {
+    "result": "PASS",
+    "scenario_flows": 52,
+    "transport": "Actual local frontend and authenticated FastAPI comparison; pure simulated adapters; no intercepted success payloads",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "scenario_flows": 26,
+        "A_B_columns_aligned": true,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scenario_flows": 26,
+        "A_B_cards_stacked": true,
+        "horizontal_overflow": false
+      }
+    ],
+    "per_viewport_cases": {
+      "r64": 7,
+      "r65_prior_budget": 8,
+      "r65_redistribution": 11
+    },
+    "additional_checks": [
+      "Disposable authenticated navigation",
+      "Correct amounts and signs by Goal",
+      "Achievement dates copied as 31/10/2027 and 30/04/2027",
+      "Missing date/months remain unavailable",
+      "Distinct A/B and adapter headings",
+      "Loading clears old effects/cards",
+      "Rapid fixture switches retain latest selection",
+      "Known fixture unavailable clears all outputs",
+      "Safe error and error reload",
+      "Successful reload returns R6.4/VALID",
+      "New fixture selectable after reload",
+      "No LIVE control or automatic generation"
+    ],
+    "fault_injection": "Private temporary bootstrap injects missing/error only; no new product fault interface",
+    "backend_external_sockets_blocked": true,
+    "Gemini_and_Fake_generate_blocked": true,
+    "credentials": "Disposable fictional identity only; no credentials retained in evidence",
+    "screenshots": "Desktop A/B side-by-side and mobile stacked reference inspected in browser tool; no screenshot files committed",
+    "human_acceptance": "PENDING"
+  },
+  "typescript": "PASS",
+  "eslint_affected": "PASS",
+  "build": "PASS",
+  "build_routes": 38,
+  "build_warning": "Existing Recharts static prerender dimension warning; build exit 0",
+  "python_compile_import": "PASS",
+  "git_diff_check": "PASS",
+  "live_calls": 0,
+  "provider_dispatch": 0,
+  "remote_dispatch": 0,
+  "permit_operations": 0,
+  "financial_writes": 0,
+  "operational_sqlite_accessed": false,
+  "engines_modified": false,
+  "pierre_modified": false,
+  "approved_Gemini_cache_modified": false,
+  "production_enabled": false,
+  "push": false,
+  "deploy": false,
+  "modified_files": [
+    "backend/application/services/simulated_planning_comparison.py",
+    "backend/application/services/simulated_response_validation.py",
+    "backend/application/services/simulated_redistribution_fixture.py",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/DistributionEffects.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonDiagnosticsFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/budgetComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/redistributionComparisonFixture.json",
+    "tests/unit/test_simulated_redistribution_comparison.py",
+    "project/wealth-intelligence/AI_AND_LLM.md",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/R4_G_4_EFFECTS_2026-11-04.json"
+  ],
+  "limitations": [
+    "Fixed test fixture, no formal new certification",
+    "No live model quality conclusion",
+    "No probabilities, return estimates beyond provided nominal assumptions, ranking or affordability claim",
+    "No persistent selection/history; reload returns R6.4 default"
+  ],
+  "next_candidate_only": "Synthetic unavailable Goal: preserve intended allocations and budget summaries, null effects without invented zeroes; separate grant required, not executed"
+}

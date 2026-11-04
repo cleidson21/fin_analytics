@@ -1,0 +1,1415 @@
+{
+  "VALID": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g4.r6_5.redistribution-effects.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-r65-redistribution-two-goals",
+    "input_digest": "1386d61f6ea91c3c375b0f51e18dd80a2638c592d2f07d7d707b033052c6c92d",
+    "certification": "R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification",
+    "certified_goal_effects": [
+      {
+        "difference": {
+          "final_wealth_delta": "600.00",
+          "months_saved_or_lost": "6",
+          "total_contributions_delta": "600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2027-04-30",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "6",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 2",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "600.00"
+      },
+      {
+        "difference": {
+          "final_wealth_delta": "-600.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "-600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": null,
+            "target_status": "NOT_REACHED_WITHIN_HORIZON",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 1",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "1200.00"
+      }
+    ],
+    "certified_budget_facts": {
+      "monthly_budget": "1000.00",
+      "a_allocated_total": "150.00",
+      "a_unallocated_amount": "850.00",
+      "a_exceeded_amount": "0.00",
+      "b_allocated_total": "150.00",
+      "b_unallocated_amount": "850.00",
+      "b_exceeded_amount": "0.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "fixture_assurance": "Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_redistribution_calls_certified_engine_once_per_goal_with_same_fact",
+    "invariants": [
+      "D1: mesmo total alocado em A e B; distribuições diferentes por meta",
+      "D2: modalidade nominal e premissas compartilhadas",
+      "D3: orçamento é hipótese, sem certificação de capacidade de pagamento",
+      "Deltas B menos A e prazos copiados do Engine; ausência de prazo permanece nula; sem soma de patrimônio entre metas"
+    ],
+    "input_summary": "Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "600.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "VALID",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS",
+      "DISTRIBUTION_SWAP",
+      "DELTA_MISMATCH",
+      "INVENTED_TIME"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "1000.00",
+          "a_allocated_total": "150.00",
+          "a_unallocated_amount": "850.00",
+          "a_exceeded_amount": "0.00",
+          "b_allocated_total": "150.00",
+          "b_unallocated_amount": "850.00",
+          "b_exceeded_amount": "0.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha.",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "goal_effects": [
+          {
+            "difference": {
+              "final_wealth_delta": "600.00",
+              "months_saved_or_lost": "6",
+              "total_contributions_delta": "600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2027-04-30",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "6",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 2",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "600.00"
+          },
+          {
+            "difference": {
+              "final_wealth_delta": "-600.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "-600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": null,
+                "target_status": "NOT_REACHED_WITHIN_HORIZON",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 1",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "1200.00"
+          }
+        ],
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "VALID"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "1000.00",
+          "a_allocated_total": "150.00",
+          "a_unallocated_amount": "850.00",
+          "a_exceeded_amount": "0.00",
+          "b_allocated_total": "150.00",
+          "b_unallocated_amount": "850.00",
+          "b_exceeded_amount": "0.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha. As premissas são nominais e hipotéticas, sem rendimento garantido.",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "goal_effects": [
+          {
+            "difference": {
+              "final_wealth_delta": "600.00",
+              "months_saved_or_lost": "6",
+              "total_contributions_delta": "600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2027-04-30",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "6",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 2",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "600.00"
+          },
+          {
+            "difference": {
+              "final_wealth_delta": "-600.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "-600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": null,
+                "target_status": "NOT_REACHED_WITHIN_HORIZON",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 1",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "1200.00"
+          }
+        ],
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "VALID"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "explanation",
+        "kind": "FIXED_EDITORIAL_SIMULATION",
+        "offline": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha.",
+        "online": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha. As premissas são nominais e hipotéticas, sem rendimento garantido."
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "DELTA_MISMATCH": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g4.r6_5.redistribution-effects.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-r65-redistribution-two-goals",
+    "input_digest": "1386d61f6ea91c3c375b0f51e18dd80a2638c592d2f07d7d707b033052c6c92d",
+    "certification": "R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification",
+    "certified_goal_effects": [
+      {
+        "difference": {
+          "final_wealth_delta": "600.00",
+          "months_saved_or_lost": "6",
+          "total_contributions_delta": "600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2027-04-30",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "6",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 2",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "600.00"
+      },
+      {
+        "difference": {
+          "final_wealth_delta": "-600.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "-600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": null,
+            "target_status": "NOT_REACHED_WITHIN_HORIZON",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 1",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "1200.00"
+      }
+    ],
+    "certified_budget_facts": {
+      "monthly_budget": "1000.00",
+      "a_allocated_total": "150.00",
+      "a_unallocated_amount": "850.00",
+      "a_exceeded_amount": "0.00",
+      "b_allocated_total": "150.00",
+      "b_unallocated_amount": "850.00",
+      "b_exceeded_amount": "0.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "fixture_assurance": "Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_redistribution_calls_certified_engine_once_per_goal_with_same_fact",
+    "invariants": [
+      "D1: mesmo total alocado em A e B; distribuições diferentes por meta",
+      "D2: modalidade nominal e premissas compartilhadas",
+      "D3: orçamento é hipótese, sem certificação de capacidade de pagamento",
+      "Deltas B menos A e prazos copiados do Engine; ausência de prazo permanece nula; sem soma de patrimônio entre metas"
+    ],
+    "input_summary": "Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "600.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "DELTA_MISMATCH",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS",
+      "DISTRIBUTION_SWAP",
+      "DELTA_MISMATCH",
+      "INVENTED_TIME"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "1000.00",
+          "a_allocated_total": "150.00",
+          "a_unallocated_amount": "850.00",
+          "a_exceeded_amount": "0.00",
+          "b_allocated_total": "150.00",
+          "b_unallocated_amount": "850.00",
+          "b_exceeded_amount": "0.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha.",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "goal_effects": [
+          {
+            "difference": {
+              "final_wealth_delta": "600.00",
+              "months_saved_or_lost": "6",
+              "total_contributions_delta": "600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2027-04-30",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "6",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 2",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "600.00"
+          },
+          {
+            "difference": {
+              "final_wealth_delta": "-600.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "-600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": null,
+                "target_status": "NOT_REACHED_WITHIN_HORIZON",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 1",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "1200.00"
+          }
+        ],
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "DELTA_MISMATCH"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "goal_effects": [],
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "FACT_MISMATCH",
+              "field": "goal_effects[0].difference.final_wealth_delta",
+              "expected": "600.00",
+              "found": "-600.00",
+              "evidence_reference": "r4g4.r6_5.redistribution-effects.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "O valor diverge do oráculo certificado."
+            }
+          ],
+          "scenario_id": "DELTA_MISMATCH"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "INVENTED_TIME": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "fixture_contract": "R6.5",
+    "simulation": true,
+    "fixture_id": "r4g4.r6_5.redistribution-effects.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-r65-redistribution-two-goals",
+    "input_digest": "1386d61f6ea91c3c375b0f51e18dd80a2638c592d2f07d7d707b033052c6c92d",
+    "certification": "R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification",
+    "certified_goal_effects": [
+      {
+        "difference": {
+          "final_wealth_delta": "600.00",
+          "months_saved_or_lost": "6",
+          "total_contributions_delta": "600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2027-04-30",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "6",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 2",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "600.00"
+      },
+      {
+        "difference": {
+          "final_wealth_delta": "-600.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "-600.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2027-10-31",
+            "contribution": "100.00",
+            "final_wealth": "1200.00",
+            "months_required": "12",
+            "target_status": "ACHIEVED",
+            "total_contributions": "1200.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "50.00",
+            "final_wealth": "600.00",
+            "months_required": null,
+            "target_status": "NOT_REACHED_WITHIN_HORIZON",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "initial_amount": "0.00",
+        "name": "Meta fictícia 1",
+        "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+        "target_amount": "1200.00"
+      }
+    ],
+    "certified_budget_facts": {
+      "monthly_budget": "1000.00",
+      "a_allocated_total": "150.00",
+      "a_unallocated_amount": "850.00",
+      "a_exceeded_amount": "0.00",
+      "b_allocated_total": "150.00",
+      "b_unallocated_amount": "850.00",
+      "b_exceeded_amount": "0.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "fixture_assurance": "Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.",
+    "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "oracle_evidence": "tests/unit/test_goal_budget.py::test_redistribution_calls_certified_engine_once_per_goal_with_same_fact",
+    "invariants": [
+      "D1: mesmo total alocado em A e B; distribuições diferentes por meta",
+      "D2: modalidade nominal e premissas compartilhadas",
+      "D3: orçamento é hipótese, sem certificação de capacidade de pagamento",
+      "Deltas B menos A e prazos copiados do Engine; ausência de prazo permanece nula; sem soma de patrimônio entre metas"
+    ],
+    "input_summary": "Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.",
+    "certified_inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "100.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "600.00"
+        },
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "available_fixtures": [
+      {
+        "id": "r4g1.r6_4.required-contribution.v1",
+        "label": "R6.4 — Aporte mensal exigido",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE"
+        ]
+      },
+      {
+        "id": "r4g3.r6_5.budget-excess.v1",
+        "label": "R6.5 — Orçamento e excesso de aportes",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
+        ]
+      }
+    ],
+    "field_definitions": [
+      {
+        "field": "monthly_budget",
+        "label": "Orçamento mensal fictício",
+        "format": "money"
+      },
+      {
+        "field": "a_allocated_total",
+        "label": "Total alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_unallocated_amount",
+        "label": "Não alocado — A",
+        "format": "money"
+      },
+      {
+        "field": "a_exceeded_amount",
+        "label": "Excesso de aportes — A",
+        "format": "money"
+      },
+      {
+        "field": "b_allocated_total",
+        "label": "Total alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_unallocated_amount",
+        "label": "Não alocado — B",
+        "format": "money"
+      },
+      {
+        "field": "b_exceeded_amount",
+        "label": "Excesso de aportes — B",
+        "format": "money"
+      },
+      {
+        "field": "horizon_months",
+        "label": "Horizonte em meses",
+        "format": "text"
+      },
+      {
+        "field": "as_of_date",
+        "label": "Data-base",
+        "format": "date"
+      },
+      {
+        "field": "expected_annual_return",
+        "label": "Taxa anual assumida",
+        "format": "text"
+      },
+      {
+        "field": "return_type",
+        "label": "Modalidade do retorno",
+        "format": "text"
+      },
+      {
+        "field": "output_mode",
+        "label": "Modalidade dos valores",
+        "format": "text"
+      },
+      {
+        "field": "target_value_basis",
+        "label": "Base da meta",
+        "format": "text"
+      },
+      {
+        "field": "reference_scenario_id",
+        "label": "Cenário de referência",
+        "format": "text"
+      },
+      {
+        "field": "budget_origin",
+        "label": "Origem do orçamento",
+        "format": "text"
+      }
+    ],
+    "response_scenario_id": "INVENTED_TIME",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE",
+      "UNEQUAL_TOTALS",
+      "DISTRIBUTION_SWAP",
+      "DELTA_MISMATCH",
+      "INVENTED_TIME"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "monthly_budget": "1000.00",
+          "a_allocated_total": "150.00",
+          "a_unallocated_amount": "850.00",
+          "a_exceeded_amount": "0.00",
+          "b_allocated_total": "150.00",
+          "b_unallocated_amount": "850.00",
+          "b_exceeded_amount": "0.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-28",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "target_value_basis": "NOMINAL",
+          "reference_scenario_id": "A",
+          "budget_origin": "ASSUMPTION"
+        },
+        "explanation": "As distribuições fictícias A e B realocam os mesmos aportes totais entre duas metas. Os efeitos por meta e as diferenças são fornecidos pelo serviço R6.5. A é referência de comparação, sem recomendação de escolha.",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "goal_effects": [
+          {
+            "difference": {
+              "final_wealth_delta": "600.00",
+              "months_saved_or_lost": "6",
+              "total_contributions_delta": "600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2027-04-30",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "6",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 2",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "600.00"
+          },
+          {
+            "difference": {
+              "final_wealth_delta": "-600.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "-600.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2027-10-31",
+                "contribution": "100.00",
+                "final_wealth": "1200.00",
+                "months_required": "12",
+                "target_status": "ACHIEVED",
+                "total_contributions": "1200.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "50.00",
+                "final_wealth": "600.00",
+                "months_required": null,
+                "target_status": "NOT_REACHED_WITHIN_HORIZON",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "initial_amount": "0.00",
+            "name": "Meta fictícia 1",
+            "source_reference": "r4g4.r6_5.redistribution-effects.v1",
+            "target_amount": "1200.00"
+          }
+        ],
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "INVENTED_TIME"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g4.r6_5.redistribution-effects.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "goal_effects": [],
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "FACT_MISMATCH",
+              "field": "goal_effects[1].difference.months_saved_or_lost",
+              "expected": "null",
+              "found": "6",
+              "evidence_reference": "r4g4.r6_5.redistribution-effects.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "O valor diverge do oráculo certificado."
+            }
+          ],
+          "scenario_id": "INVENTED_TIME"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "monthly_budget",
+      "a_allocated_total",
+      "a_unallocated_amount",
+      "a_exceeded_amount",
+      "b_allocated_total",
+      "b_unallocated_amount",
+      "b_exceeded_amount",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type",
+      "output_mode",
+      "target_value_basis",
+      "reference_scenario_id",
+      "budget_origin"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  }
+}

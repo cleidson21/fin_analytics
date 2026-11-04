@@ -9,6 +9,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -91,6 +94,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -285,6 +306,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -367,6 +391,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -566,6 +608,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -648,6 +693,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -837,6 +900,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -919,6 +985,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -1108,6 +1192,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -1190,6 +1277,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -1379,6 +1484,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -1461,6 +1569,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -1650,6 +1776,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -1732,6 +1861,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -1921,6 +2068,9 @@
     "scenario_id": "synthetic-budget-250-allocated-300",
     "input_digest": "465a1a6a96fb0db891cc390a403b367a0bef92ce2c9b5202314e41646694b15b",
     "certification": "R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_budget.py::test_budget_independent_exact_oracles (monthly=250; allocations=100,200; total=300; unallocated=0; exceeded=50)",
     "invariants": [
@@ -2003,6 +2153,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],

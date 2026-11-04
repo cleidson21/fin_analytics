@@ -7,10 +7,11 @@ from functools import lru_cache
 from hashlib import sha256
 import json
 from uuid import UUID
+from backend.application.services.simulated_redistribution_fixture import REDISTRIBUTION_FIXTURE_ID, EFFECT_SCENARIOS, redistribution_fixture
 
 FIXTURE_ID = 'r4g1.r6_4.required-contribution.v1'
 BUDGET_FIXTURE_ID = 'r4g3.r6_5.budget-excess.v1'
-FIXTURE_IDS = (FIXTURE_ID, BUDGET_FIXTURE_ID)
+FIXTURE_IDS = (FIXTURE_ID, BUDGET_FIXTURE_ID, REDISTRIBUTION_FIXTURE_ID)
 ADAPTERS = ('OFFLINE_SIMULATED', 'ONLINE_SIMULATED')
 APPROVED_EXPLANATIONS = (
     'O aporte mensal exigido no exemplo fictício é de R$ 100,00.',
@@ -48,6 +49,7 @@ class CertifiedComparisonFixture:
     scenarios: tuple[str, ...] = SCENARIOS
     inputs_json: str = '{}'
     invariants: tuple[str, ...] = ('Exact certified facts and source', 'Positive required contribution')
+    goal_effects_json: str = '[]'
 
 
 @lru_cache(maxsize=1)
@@ -158,6 +160,8 @@ def resolve_fixture(reference):
         return certified_fixture()
     if reference == BUDGET_FIXTURE_ID:
         return certified_budget_fixture()
+    if reference == REDISTRIBUTION_FIXTURE_ID:
+        return redistribution_fixture()
     raise FixtureUnavailable()
 
 
@@ -165,6 +169,7 @@ def fixture_catalog():
     return [
         {'id':FIXTURE_ID, 'label':'R6.4 — Aporte mensal exigido', 'version':'1', 'scenarios':list(SCENARIOS)},
         {'id':BUDGET_FIXTURE_ID, 'label':'R6.5 — Orçamento e excesso de aportes', 'version':'1', 'scenarios':list(SCENARIOS)+['UNEQUAL_TOTALS']},
+        {'id':REDISTRIBUTION_FIXTURE_ID, 'label':'R6.5 — Redistribuição A/B por meta (fixture de teste)', 'version':'1', 'scenarios':list(SCENARIOS)+['UNEQUAL_TOTALS']+list(EFFECT_SCENARIOS)},
     ]
 
 
@@ -172,8 +177,11 @@ def simulated_adapter(adapter, fixture):
     if adapter not in ADAPTERS or fixture is not resolve_fixture(fixture.reference):
         raise FixtureUnavailable()
     text = fixture.explanations[ADAPTERS.index(adapter)]
-    return {'adapter': adapter, 'facts': dict(fixture.facts), 'explanation': text,
+    result = {'adapter': adapter, 'facts': dict(fixture.facts), 'explanation': text,
         'source': fixture.reference, 'provenance': 'FIXED_SIMULATION_TEXT_V1', 'real_inference': False}
+    if fixture.goal_effects_json != '[]':
+        result['goal_effects'] = json.loads(fixture.goal_effects_json)
+    return result
 
 
 def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
@@ -183,19 +191,32 @@ def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
     from backend.application.services.simulated_response_validation import diagnose
     originals=[offline,online]
     variants=deepcopy(originals)
-    if scenario=='FINANCIAL_MISMATCH':variants[1]['facts'][fixture.mismatch[0]]=fixture.mismatch[1]
-    if scenario=='MISSING_FIELD':del variants[0]['facts'][fixture.missing_field]
-    if scenario=='INVALID_TYPE':variants[1]['facts'][fixture.mismatch[0]]=100
+    has_effects = fixture.goal_effects_json != '[]'
+    if has_effects:
+        if scenario=='FINANCIAL_MISMATCH':variants[1]['goal_effects'][0]['distributions']['B']['final_wealth']='1300.00'
+        if scenario=='MISSING_FIELD':del variants[0]['goal_effects'][0]['distributions']['B']['contribution']
+        if scenario=='INVALID_TYPE':variants[1]['goal_effects'][0]['distributions']['B']['final_wealth']=1200
+    else:
+        if scenario=='FINANCIAL_MISMATCH':variants[1]['facts'][fixture.mismatch[0]]=fixture.mismatch[1]
+        if scenario=='MISSING_FIELD':del variants[0]['facts'][fixture.missing_field]
+        if scenario=='INVALID_TYPE':variants[1]['facts'][fixture.mismatch[0]]=100
     if scenario=='UNSUPPORTED_CLAIM':
         variants[1]['claims']=[dict(field='future_return',relation='EQUAL',value='0.08')]
         variants[1]['explanation']='A rentabilidade futura será 8%.'
     if scenario=='CONTRADICTORY_CLAIM':
         variants[1]['claims']=[dict(field=fixture.contradiction[0],relation='EQUAL',value=fixture.contradiction[1])]
         variants[1]['explanation']='A meta é R$ 900,00.' if fixture.contract=='R6.4' else 'Não há excesso no orçamento.'
+        if has_effects:variants[1]['explanation']='O resultado B da meta fictícia 2 é R$ 1.300,00.'
     if scenario=='SEMANTIC_CHANGE':
         variants[1]['claims']=[dict(field=fixture.positive_claim[0],relation=fixture.positive_claim[1],value='0.00')]
         variants[1]['explanation']='Não é necessário aporte mensal.' if fixture.contract=='R6.4' else 'Os aportes cabem integralmente no orçamento.'
-    if scenario=='UNEQUAL_TOTALS':variants[1]['facts']['b_allocated_total']='301.00'
+        if has_effects:variants[1]['explanation']='Não há diferença no resultado dessa meta.'
+    if scenario=='UNEQUAL_TOTALS':variants[1]['facts']['b_allocated_total']='151.00' if has_effects else '301.00'
+    if scenario=='DISTRIBUTION_SWAP':
+        distributions=variants[1]['goal_effects'][0]['distributions']
+        distributions['A'],distributions['B']=distributions['B'],distributions['A']
+    if scenario=='DELTA_MISMATCH':variants[1]['goal_effects'][0]['difference']['final_wealth_delta']='-600.00'
+    if scenario=='INVENTED_TIME':variants[1]['goal_effects'][1]['difference']['months_saved_or_lost']='6'
     results=[]
     for adapter,allowed_explanation,variant in zip(ADAPTERS,fixture.explanations,variants):
         diagnostics=diagnose(variant,adapter=adapter,fixture=fixture,allowed_explanation=allowed_explanation)
@@ -203,16 +224,20 @@ def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
         status='REJECTED' if classes & {'STRUCTURAL','FACTUAL'} else 'UNSUPPORTED' if diagnostics else 'VALIDATED'
         result=variant if not diagnostics else {'adapter':adapter, 'source':fixture.reference,
             'provenance':'FIXED_SIMULATION_TEXT_V1', 'real_inference':False, 'facts':{}, 'explanation':None}
+        if has_effects and diagnostics:result['goal_effects']=[]
         results.append({**result,'validation':{'status':status,'diagnostics':diagnostics,'scenario_id':scenario}})
     differences=([{'field':'explanation','kind':'FIXED_EDITORIAL_SIMULATION','offline':offline['explanation'],'online':online['explanation']}]
         if scenario=='VALID' and all(row['validation']['status']=='VALIDATED' for row in results)
         else [{'field':'validation','kind':'VALIDATION_DIFFERENCE','offline':results[0]['validation']['status'],'online':results[1]['validation']['status']}])
     definitions = field_definitions(fixture)
     return {'pilot': 'R4-G.1', 'validation_contract': 'R4-G.2', 'fixture_contract':fixture.contract, 'simulation': True, 'fixture_id': fixture.reference, 'fixture_version': fixture.version,
-        'scenario_id': fixture.scenario, 'input_digest': sha256(json.dumps(fixture.facts).encode()).hexdigest(),
-        'certification': ('R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified' if fixture.contract=='R6.4' else 'R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified'),
+        'scenario_id': fixture.scenario, 'input_digest': sha256(json.dumps((fixture.facts,fixture.inputs_json,fixture.goal_effects_json) if has_effects else fixture.facts).encode()).hexdigest(),
+        'certification': ('R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification' if has_effects else 'R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified' if fixture.contract=='R6.4' else 'R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified'),
+        'certified_goal_effects':json.loads(fixture.goal_effects_json),
+        'certified_budget_facts':dict(fixture.facts) if has_effects else {},
+        'fixture_assurance':('Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.' if has_effects else 'Oráculo sintético verificado do serviço certificado.'),
         'source_contract': fixture.source_contract, 'oracle_evidence':fixture.evidence, 'invariants':list(fixture.invariants),
-        'input_summary':('Uma meta fictícia: aporte exigido, não orçamento disponível.' if fixture.contract=='R6.4' else
+        'input_summary':('Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.' if has_effects else 'Uma meta fictícia: aporte exigido, não orçamento disponível.' if fixture.contract=='R6.4' else
             'Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.'),
         'certified_inputs':json.loads(fixture.inputs_json), 'available_fixtures':fixture_catalog(), 'field_definitions':definitions,
         'response_scenario_id': scenario, 'available_scenarios': list(fixture.scenarios), 'results': results, 'comparable_fields': list(dict(fixture.facts)),

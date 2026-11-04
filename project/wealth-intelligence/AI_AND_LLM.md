@@ -1,5 +1,91 @@
 # AI & LLM Architecture
 
+## R4-G.4 — certified-service effects per Goal, 2026-11-04
+
+The current owner grant authorizes only this read-only simulated A/B redistribution
+slice. Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; no LIVE, permits,
+financial writes, Engine changes, operational storage, ranking or subsequent slice
+is authorized. Existing R4-G.1/G.2/G.3 inputs, oracles and explanations are preserved.
+
+The existing authenticated, default-off development GET comparison endpoint adds
+one closed fixture ID: `r4g4.r6_5.redistribution-effects.v1`, version 1. It does not
+accept financial payloads, prompts or arbitrary model/file selections. No endpoint,
+authentication rule, provider client or persistence mechanism was added. Known
+unavailable service/oracle checks still return 404; failures clear the UI results.
+
+**Authority and assurance are distinct.** GOAL_BUDGET_PREVIEW_CONTRACT.md sections
+4–6 authorize the financial semantics of the unchanged R6.5 service. The new item
+is a test fixture with results produced by GoalBudgetPreviewService over
+ScenarioComparisonEngine; it is not newly formally certified because tests passed.
+Existing implementation evidence is
+`tests/unit/test_goal_budget.py::test_redistribution_calls_certified_engine_once_per_goal_with_same_fact`.
+Its same two synthetic Goals, order, facts, nominal zero return, horizon twelve
+months from 2026-10-28, explicit 1000.00 budget and A/B inputs are reused.
+
+Goal 2 has target 600.00/current 0.00, with A=50.00 and B=100.00 monthly. Goal 1
+has target 1200.00/current 0.00, with A=100.00 and B=50.00. Existing service outputs
+are copied, not recomputed: each distribution totals 150.00, has 850.00 unallocated
+and 0.00 excess. The previous G.3 fixture remains the explicit 50.00 excess case.
+No budget is interpreted as affordability, income, account balance or sustainable
+capacity. A is the comparison reference, never a winner.
+
+For Goal 2, final horizon wealth A/B is 600.00/1200.00, with Engine delta B-A
+600.00 and time difference A-months minus B-months 6. Goal 1 has 1200.00/600.00,
+with delta -600.00; B is NOT_REACHED_WITHIN_HORIZON, and its achievement date,
+months and relative time difference stay null. The new fixture checks the existing
+independent delta/time assertions before release and refuses changed oracles.
+
+The immutable fixture retains per-Goal identity/target/initial value, separate A/B
+contributions, full-horizon wealth, total contributions, projected growth, target
+status/months/date and Engine-owned monetary/time deltas in an immutable JSON
+snapshot. Serializers only copy these values. There is no monthly-contribution
+difference formula, projection, inverse solve, target search, date extrapolation
+or cross-Goal wealth total in the consumer/frontend. No probability, realized
+return or unsupported recommendation is supplied.
+
+**Two different comparison dimensions:** distributions A/B are financial inputs;
+OFFLINE_SIMULATED/ONLINE_SIMULATED are pure adapters receiving the same frozen
+fixture and copied facts/effects. The response exposes `certified_goal_effects`
+and `certified_budget_facts` as the financial service reference, independently of
+`results`/`differences` for adapters. Each adapter's complete `goal_effects` is
+checked against the reference; an adapter's rejected content is withheld entirely.
+The financial reference remains labeled as service output even when a simulated
+adapter fails. Returned data uses independent defensive copies.
+
+G.2/G.3 validation is extended only for the closed nested effect shape: required
+fields, strict money strings, signed monetary deltas, nullable dates/months,
+identities, sources, list order and exact copied values. No coercion or tolerance
+is used. Structured NO_DIFFERENCE contradicts a nonzero certified delta; open prose
+and unsupported claims remain unsupported rather than being declared false.
+Existing VALIDATED / REJECTED / UNSUPPORTED states and reason taxonomy remain.
+INVENTED_TIME reports expected null rather than presenting a missing time as zero.
+
+All previous scenario categories have fixture-specific equivalents. G.4 additionally
+allows DISTRIBUTION_SWAP, DELTA_MISMATCH and INVENTED_TIME; those identifiers are
+refused for earlier fixtures. The R6.5 UNEQUAL_TOTALS case remains available.
+The selector resets to VALID on fixture changes; stale/aborted responses cannot
+replace the selected fixture. Reload restores the existing R6.4/VALID default.
+
+Planning now shows financial distribution A/B cards side by side (desktop) or
+stacked (mobile), with synthetic Goal references, monthly contributions, full
+horizon effects, budget/excess, nullable achievement and separate B-A deltas. The
+later adapter cards have their own validation/diagnostics. Their editorial
+comparison does not mean A/B financial equality. The fixture selector is labeled
+“Fixture de comparação”; the G.4 assurance explicitly disclaims new formal
+certification. There is no new LIVE control, winner or ranking. Gemini recovery,
+its process-local cache and the personal Fake-only explanation are unchanged.
+
+191 pertinent backend tests, 66 frontend tests, TypeScript, affected ESLint,
+production build (38 routes), Python compilation/import and diff checks passed.
+Playwright exercised real local HTTP contracts at 798x676 and 390x844: 52 scenario
+flows (7 G.1/G.2 + 8 G.3 + 11 G.4 per viewport), plus loading, rapid switches,
+missing/error/reload and layout. A/B cards align/stack without horizontal overflow.
+Authentication/SQLite were disposable; backend external sockets and generation
+methods were blocked. Evidence: `evidence/R4_G_4_EFFECTS_2026-11-04.json`.
+Human visual acceptance is pending. Proposed only, requiring a separate grant:
+a synthetic unavailable-Goal case with preserved budget allocations and null
+comparison, without fabricated zero effects. No later slice was executed.
+
 ## R4-G.3 — second certified synthetic contract, 2026-11-03
 
 The current explicit owner grant authorizes only this simulated R6.4/R6.5 slice:

@@ -1,5 +1,6 @@
 """Closed R4-G.2/G.3 diagnostics. No NLP, providers or financial formula."""
 import re
+import json
 from datetime import date
 from decimal import Decimal
 from backend.application.ai_runtime.contracts import is_decimal_string
@@ -25,6 +26,8 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
         issue('STRUCTURAL','INVALID_TYPE_FORMAT','response','object',type(response).__name__)
         return errors
     required = {'adapter','facts','explanation','source','provenance','real_inference'}
+    goal_oracle=json.loads(fixture.goal_effects_json)
+    if goal_oracle:required.add('goal_effects')
     for key in sorted(required-set(response)):
         issue('STRUCTURAL','MISSING_REQUIRED_FIELD',key)
     for key in sorted(set(response)-required-{'claims'}):
@@ -54,6 +57,10 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     if type(claims) is not list or any(type(c) is not dict or set(c)!={'field','relation','value'} or any(type(v) is not str for v in c.values()) for c in claims):
         issue('STRUCTURAL','INVALID_TYPE_FORMAT','claims','structured string claims')
     if errors: return errors
+    claim_facts=dict(facts)
+    if goal_oracle:
+        claim_facts.update(_check_goal_effects(response['goal_effects'],goal_oracle,issue))
+        if any(e['failure_class']=='STRUCTURAL' for e in errors):return errors
     if response['source'] != fixture.reference or response['provenance'] != 'FIXED_SIMULATION_TEXT_V1':
         issue('FACTUAL','SOURCE_MISMATCH','source/provenance',fixture.reference)
     for key, expected in facts.items():
@@ -67,11 +74,12 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     for index, claim in enumerate(claims):
         field, relation, found=claim['field'],claim['relation'],claim['value']
         path=f'claims[{index}].{field}'
-        if field not in facts or (relation != 'EQUAL' and (field,relation) != fixture.positive_claim):
+        if field not in claim_facts or (relation != 'EQUAL' and (field,relation) != fixture.positive_claim):
             issue('UNSUPPORTED','CLAIM_UNSUPPORTED',path,None,found);continue
-        expected=facts[field]
+        expected=claim_facts[field]
         if relation != 'EQUAL':
-            if (field,relation)==fixture.positive_claim and Decimal(expected)>0:
+            contradicted = Decimal(expected)!=0 if relation=='NO_DIFFERENCE' else Decimal(expected)>0
+            if (field,relation)==fixture.positive_claim and contradicted:
                 issue('FACTUAL','CLAIM_CONTRADICTION',path,expected,found)
             else:issue('UNSUPPORTED','CLAIM_UNSUPPORTED',path,None,found)
         elif found != expected:
@@ -79,3 +87,50 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     if response['explanation'] != allowed_explanation and not errors:
         issue('UNSUPPORTED','EXPLANATION_UNSUPPORTED','explanation')
     return errors
+
+
+def _check_goal_effects(candidate, oracle, issue):
+    """Closed nested schema and exact copied Engine facts, never recalculation.
+
+    Nullable dates/months keep their meaning: a provided value where the Engine
+    returned null is a factual mismatch, not a fabricated zero or extrapolation.
+    """
+    money={'target_amount','initial_amount','contribution','final_wealth','total_contributions',
+        'total_projected_growth','final_wealth_delta','total_contributions_delta','total_projected_growth_delta'}
+    nullable={'months_required','achievement_date','months_saved_or_lost'}
+    leaves={}
+    def walk(found,expected,path,key=''):
+        if isinstance(expected,dict):
+            if type(found) is not dict:
+                issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'object',type(found).__name__);return
+            for field in sorted(set(expected)-set(found)):
+                issue('STRUCTURAL','MISSING_REQUIRED_FIELD',path+'.'+field)
+            for field in sorted(set(found)-set(expected)):
+                issue('STRUCTURAL','UNEXPECTED_FIELD',path+'.'+field)
+            for field in expected:
+                if field in found:walk(found[field],expected[field],path+'.'+field,field)
+            return
+        if isinstance(expected,list):
+            if type(found) is not list:
+                issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'array',type(found).__name__);return
+            if len(found)!=len(expected):
+                issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,str(len(expected)),str(len(found)));return
+            for index,(value,reference) in enumerate(zip(found,expected)):walk(value,reference,f'{path}[{index}]')
+            return
+        leaves[path]=expected
+        valid=(found is None and key in nullable) or type(found) is str
+        if valid and found is not None:
+            if key in money:
+                pattern=r'-?\d+\.\d{2}' if key.endswith('_delta') else r'\d+\.\d{2}'
+                valid=is_decimal_string(found) and re.fullmatch(pattern,found) is not None
+            elif key in {'months_required','months_saved_or_lost'}:
+                valid=re.fullmatch(r'-?\d+' if key=='months_saved_or_lost' else r'\d+',found) is not None
+            elif key=='achievement_date':
+                try:valid=date.fromisoformat(found).isoformat()==found
+                except ValueError:valid=False
+        if not valid:
+            issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'canonical string or allowed null',type(found).__name__);return
+        same = Decimal(found)==Decimal(expected) if key in money and found is not None else found==expected
+        if not same:issue('FACTUAL','FACT_MISMATCH',path,'null' if expected is None else expected,'null' if found is None else found)
+    walk(candidate,oracle,'goal_effects')
+    return leaves

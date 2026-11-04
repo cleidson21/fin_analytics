@@ -2,11 +2,13 @@
 import { useEffect, useState } from "react";
 import { APIRequestError, requestFromAPI } from "@/lib/api";
 import { formatBRLDecimalString, formatBRDate } from "@/lib/planningLocale";
+import { DistributionEffects, type GoalEffect } from "./DistributionEffects";
 export interface SimulatedComparisonResult {
   pilot: string; simulation: boolean; fixture_id: string; fixture_version: string; scenario_id: string;
   response_scenario_id: string;
   fixture_contract: string; input_summary: string; oracle_evidence: string; invariants: string[];
   available_scenarios: string[];
+  certified_goal_effects:GoalEffect[]; certified_budget_facts:Record<string,string>; fixture_assurance:string;
   field_definitions: {field:string;label:string;format:"money"|"date"|"text"}[];
   certification: string; source_contract: string; comparable_fields: string[];
   results: { adapter: string; facts: Record<string,string>; explanation: string|null; source: string; provenance: string; real_inference: boolean;
@@ -19,8 +21,10 @@ export interface SimulatedComparisonResult {
 const fixtures = [
   {id:"r4g1.r6_4.required-contribution.v1",label:"R6.4 — Aporte mensal exigido"},
   {id:"r4g3.r6_5.budget-excess.v1",label:"R6.5 — Orçamento e excesso de aportes"},
+  {id:"r4g4.r6_5.redistribution-effects.v1",label:"R6.5 — Redistribuição A/B por meta (fixture de teste)"},
 ];
-const scenarios: Record<string,string> = {VALID:"Válido",FINANCIAL_MISMATCH:"Divergência financeira",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Tipo inválido",UNSUPPORTED_CLAIM:"Afirmação sem suporte",CONTRADICTORY_CLAIM:"Afirmação contraditória",SEMANTIC_CHANGE:"Alteração semântica",UNEQUAL_TOTALS:"Totais A/B divergentes (R6.5)"};
+const scenarios: Record<string,string> = {VALID:"Válido",FINANCIAL_MISMATCH:"Divergência financeira",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Tipo inválido",UNSUPPORTED_CLAIM:"Afirmação sem suporte",CONTRADICTORY_CLAIM:"Afirmação contraditória",SEMANTIC_CHANGE:"Alteração semântica",UNEQUAL_TOTALS:"Totais A/B divergentes (R6.5)",DISTRIBUTION_SWAP:"Distribuições trocadas na resposta",DELTA_MISMATCH:"Sinal do delta por meta alterado",INVENTED_TIME:"Prazo ausente inventado"};
+const effectScenarios=["DISTRIBUTION_SWAP","DELTA_MISMATCH","INVENTED_TIME"];
 const statuses = {VALIDATED:"Validado",REJECTED:"Rejeitado",UNSUPPORTED:"Sem suporte factual"};
 const classes = {STRUCTURAL:"Rejeição estrutural",FACTUAL:"Rejeição factual",UNSUPPORTED:"Ausência de suporte factual"};
 function display(field:string,value:string,format:string) {
@@ -53,16 +57,16 @@ export function SimulatedComparison() {
   },[version,scenario,fixture]);
   if(state==="disabled")return null;
   return <section aria-label="Piloto comparativo simulado" className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0">
-    <h2 className="text-lg font-semibold">R4-G.1 / R4-G.2 / R4-G.3 — Comparação e validação simuladas</h2>
+    <h2 className="text-lg font-semibold">R4-G — Comparação e validação simuladas</h2>
     <p>Somente leitura. Dois adaptadores simulados recebem a mesma fixture fictícia. Nenhuma inferência real é executada.</p>
-    <label className="block">Fixture certificada
+    <label className="block">Fixture de comparação
       <select className="block w-full rounded border bg-background p-2 mt-1" value={fixture} onChange={event=>{if(event.target.value!==fixture){setData(null);setState("loading");setScenario("VALID");setFixture(event.target.value);}}}>
         {fixtures.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
     </label>
     <label className="block">Cenário de resposta simulada
       <select className="block w-full rounded border bg-background p-2 mt-1" value={scenario} onChange={event=>{if(event.target.value!==scenario){setData(null);setState("loading");setScenario(event.target.value);}}}>
-        {Object.entries(scenarios).filter(([id])=>id!=="UNEQUAL_TOTALS"||fixture===fixtures[1].id).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        {Object.entries(scenarios).filter(([id])=>(id!=="UNEQUAL_TOTALS"||fixture!==fixtures[0].id)&&(!effectScenarios.includes(id)||fixture===fixtures[2].id)).map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select>
     </label>
     {state==="loading" && <p role="status">Carregando comparação…</p>}
@@ -72,6 +76,9 @@ export function SimulatedComparison() {
     {data && <>
       <p className="break-words">Fixture: {data.fixture_id} · Versão: {data.fixture_version} · Cenário: {data.scenario_id}</p>
       <p>Contrato selecionado: {data.fixture_contract}. {data.input_summary}</p>
+      <p>{data.fixture_assurance}</p>
+      {data.certified_goal_effects.length>0 && <DistributionEffects goals={data.certified_goal_effects} facts={data.certified_budget_facts} />}
+      <h3 className="font-semibold">Adaptadores simulados offline/online — não são as distribuições A/B</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {data.results.map(row=><article key={row.adapter} className="rounded border p-4 min-w-0 space-y-3">
           <h3 className="font-semibold break-words">{row.adapter}</h3>
@@ -79,6 +86,7 @@ export function SimulatedComparison() {
           {row.validation.status==="VALIDATED" ? <>
             <dl>{data.field_definitions.map(({field,label,format})=><div key={field} className="mb-2"><dt>{label}</dt><dd className="font-medium">{display(field,row.facts[field],format)}</dd></div>)}</dl>
             <p>{row.explanation}</p>
+            {data.certified_goal_effects.length>0 && <p>Efeitos por meta da resposta verificados integralmente contra a referência R6.5 acima.</p>}
           </> : <>
             <p>Conteúdo não aprovado e não publicado como explicação válida.</p>
             <ul className="space-y-3">{row.validation.diagnostics.map((diagnostic,index)=><li key={index} className="rounded border border-dashed p-2 break-words">
@@ -93,7 +101,7 @@ export function SimulatedComparison() {
         </article>)}
       </div>
       <h3 className="font-semibold">Diferenças observadas</h3>
-      {data.differences.map(diff=><p key={diff.field}>{diff.kind==="FIXED_EDITORIAL_SIMULATION" ? "Campo explanation: texto editorial fixo diferente; os valores financeiros são iguais. Não representa qualidade de modelos." : "Diagnósticos de validação por adaptador. Consulte os motivos; a diferença não é exclusivamente editorial."}</p>)}
+      {data.differences.map(diff=><p key={diff.field}>{diff.kind==="FIXED_EDITORIAL_SIMULATION" ? data.certified_goal_effects.length>0 ? "Entre adaptadores: diferença editorial predefinida; ambos preservam os mesmos fatos. As diferenças financeiras A/B estão na referência do serviço, sem ranking." : "Campo explanation: texto editorial fixo diferente; os valores financeiros são iguais. Não representa qualidade de modelos." : "Diagnósticos de validação por adaptador. Consulte os motivos; a diferença não é exclusivamente editorial."}</p>)}
       <p className="break-words">Origem do cálculo: {data.certification} · Contrato: {data.source_contract}</p>
       <p className="break-words">Evidência certificada: {data.oracle_evidence}</p>
       <ul className="list-disc pl-5">{data.invariants.map(text=><li key={text}>{text}</li>)}</ul>

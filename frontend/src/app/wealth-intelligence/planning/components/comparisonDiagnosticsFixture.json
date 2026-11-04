@@ -9,6 +9,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -45,6 +48,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -177,6 +198,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -213,6 +237,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -345,6 +387,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -381,6 +426,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -513,6 +576,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -549,6 +615,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -681,6 +765,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -717,6 +804,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
@@ -849,6 +954,9 @@
     "scenario_id": "synthetic-goal-1200-12-months",
     "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
     "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "certified_goal_effects": [],
+    "certified_budget_facts": {},
+    "fixture_assurance": "Oráculo sintético verificado do serviço certificado.",
     "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
     "oracle_evidence": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
     "invariants": [
@@ -885,6 +993,24 @@
           "CONTRADICTORY_CLAIM",
           "SEMANTIC_CHANGE",
           "UNEQUAL_TOTALS"
+        ]
+      },
+      {
+        "id": "r4g4.r6_5.redistribution-effects.v1",
+        "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "FINANCIAL_MISMATCH",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM",
+          "CONTRADICTORY_CLAIM",
+          "SEMANTIC_CHANGE",
+          "UNEQUAL_TOTALS",
+          "DISTRIBUTION_SWAP",
+          "DELTA_MISMATCH",
+          "INVENTED_TIME"
         ]
       }
     ],
