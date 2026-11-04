@@ -1,5 +1,61 @@
 # AI & LLM Architecture
 
+## R4-G.2 — deterministic simulated rejection diagnostics, 2026-11-03
+
+The owner's current grant authorizes only closed simulated invalid-response
+cases and their read-only diagnostics. Full R4-G remains EXECUTION NOT AUTHORIZED /
+NOT COMPLETE. No model execution, ranking, permit, operational write or subsequent
+slice is authorized. R4-G.1's certified fixture, solver and valid responses remain
+unchanged; variants are isolated deep copies of adapter outputs, never the oracle.
+
+GET `/api/v1/planning/ai-lab/comparison` now accepts only optional `scenario` from
+this closed set (default VALID): VALID, FINANCIAL_MISMATCH, MISSING_FIELD,
+INVALID_TYPE, UNSUPPORTED_CLAIM, CONTRADICTORY_CLAIM, SEMANTIC_CHANGE. Unknown,
+repeated or additional query parameters return 422/COMPARISON_INVALID_REQUEST.
+Existing authentication, development-only/default-off flag and 404/503 behavior
+remain. There is no arbitrary payload, file, model, provider or fixture selection.
+
+R6.4 oracle `r4g1.r6_4.required-contribution.v1` version 1 remains the authority:
+1200.00 target, 0.00 initial, 12 months, required monthly 100.00, date 2026-10-27,
+nominal zero return. The seven facts and provenance are checked without another
+financial calculation. Strict string/decimal/date/closed-field checks do not coerce
+an integer to money. Decimal comparisons have no tolerance. Existing runtime
+OUTPUT_SCHEMA_INVALID and OUTPUT_SOURCE_INVALID codes accompany detailed reasons.
+No fabricated token/cost/provider envelope is needed for these pure simulations.
+
+Each adapter has independent validation (VALIDATED, REJECTED, UNSUPPORTED), scenario
+ID and diagnostics: failure_class STRUCTURAL/FACTUAL/UNSUPPORTED, stable reason,
+field, safe expected/found, evidence_reference and description. Structural reasons
+include MISSING_REQUIRED_FIELD, INVALID_TYPE_FORMAT, UNEXPECTED_FIELD; factual
+reasons FACT_MISMATCH, SOURCE_MISMATCH, CLAIM_CONTRADICTION. CLAIM_UNSUPPORTED and
+EXPLANATION_UNSUPPORTED indicate lack of support, not proof of falsehood.
+
+Defined variants: online contribution 120.00; offline target missing; online
+contribution integer 100; unknown future-return claim 0.08; contradictory target
+claim 900.00; and structured NOT_REQUIRED claim contradicting the positive monthly
+contribution. The last case changes financial meaning even when its facts retain
+100.00. Only closed structured EQUAL/NOT_REQUIRED claims are reasoned about.
+Open prose outside independently fixed approved templates is unsupported. This is
+not natural-language semantic equivalence, a model quality metric or a classifier.
+An adapter cannot approve its own changed prose by returning a validation flag.
+
+Rejected/unsupported output is withheld (empty facts, null explanation); only
+safe fixed-fixture diagnostics are returned. The panel offers a closed scenario
+selector, explicit status text and diagnostic cards with oracle references. It
+does not publish rejected prose as an explanation. Such differences are never
+labeled exclusively editorial. Valid R4-G.1 still shows two approved cards with
+the original fixed editorial difference. Changing scenario clears previous data;
+reselecting the same option preserves its result. Reload restores default VALID.
+No Gemini cache, personal Fake explanation, permits or financial storage changed.
+
+Validation: 63 pertinent backend and 51 frontend tests; TypeScript, affected
+ESLint, build, Python compile/import and diff checks. Playwright used actual local
+HTTP contracts and disposable authentication/SQLite: seven scenarios per viewport
+(798x676 and 390x844), loading, unavailable, safe errors and reload; aligned/stacked
+cards with no horizontal overflow. External backend sockets and generation methods
+were blocked; tests consume no provider quota. See
+`evidence/R4_G_2_REJECTIONS_2026-11-03.json`. Human visual acceptance remains pending.
+
 ## R4-G.1 — explicitly authorized simulated comparison
 
 On 2026-11-03 the owner expressly authorized only the first functional simulated
@@ -7,10 +63,10 @@ R4-G slice: one certified R6.4/R6.5 fixture, pure offline/online simulations,
 read-only comparison and E2E. The full R4-G remains execution-not-authorized;
 no LIVE, ranking, performance benchmark or permit work is approved by this slice.
 
-The existing Planning page contains “R4-G.1 — Comparação simulada”. Authenticated
+The original Planning panel (now extended by R4-G.2 above) is authenticated.
 GET `/api/v1/planning/ai-lab/comparison` is available only under exact development
 environment AND default-false `PLANNING_COMPARISON_DEMO_ENABLED`. It accepts no
-client fixture/data/model selection; query parameters are rejected. Production
+client fixture/data/model selection; R4-G.2 adds only the closed scenario selector above. Production
 and disabled configurations refuse with 503/COMPARISON_DISABLED; missing certified
 fixture returns 404/COMPARISON_FIXTURE_UNAVAILABLE; unexpected failures return safe
 503/COMPARISON_UNAVAILABLE. No financial read session is injected.

@@ -1,5 +1,20 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.2 — restricted owner grant and delivered rejection slice, 2026-11-03
+
+The current owner prompt explicitly authorizes simulated structural/factual
+rejections and unsupported-claim diagnostics only. This slice extends G.1's
+read-only endpoint/panel with seven closed scenarios, preserves its certified
+R6.4 oracle and valid editorial comparison, and withholds unapproved content.
+63 backend / 51 frontend tests and desktop/mobile Playwright plus static/build
+checks passed. Details/evidence are owned by AI_AND_LLM.md and
+`evidence/R4_G_2_REJECTIONS_2026-11-03.json`. Human acceptance is pending.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; no LIVE or permits.
+Next proposed functional increment, requiring a separate grant: cover one
+additional certified R6.5 fixture and its field-specific rejection cases in the
+same simulated panel, without ranking or real-model execution. Do not execute it
+automatically.
+
 ## R4-G.1 — restricted owner grant and delivered slice, 2026-11-03
 
 The owner explicitly authorized and this checkpoint implements only the simulated
@@ -10,9 +25,8 @@ This supersedes the earlier proposal-only state for this slice, not the general
 R4-G execution gate below. Full R4-G is neither AUTHORIZED nor COMPLETE.
 The canonical contract/evidence is in AI_AND_LLM.md and
 `evidence/R4_G_1_SIMULATED_2026-11-03.json`.
-Next proposed slice, requiring separate authorization: add deterministic invalid
-output cases and expose structural/factual rejection reasons per simulated
-adapter. Do not execute that expansion or a real benchmark automatically.
+The formerly proposed invalid-output slice is now covered by the restricted
+R4-G.2 grant above. A real benchmark remains unauthorized.
 
 ## Bounded functional maintenance — Planning recovery deadline
 

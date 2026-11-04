@@ -4,11 +4,19 @@ import { APIRequestError, requestFromAPI } from "@/lib/api";
 import { formatBRLDecimalString, formatBRDate } from "@/lib/planningLocale";
 export interface SimulatedComparisonResult {
   pilot: string; simulation: boolean; fixture_id: string; fixture_version: string; scenario_id: string;
+  response_scenario_id: string;
   certification: string; source_contract: string; comparable_fields: string[];
-  results: { adapter: string; facts: Record<string,string>; explanation: string; source: string; provenance: string; real_inference: boolean }[];
+  results: { adapter: string; facts: Record<string,string>; explanation: string|null; source: string; provenance: string; real_inference: boolean;
+    validation: {status: "VALIDATED"|"REJECTED"|"UNSUPPORTED"; scenario_id: string; diagnostics: {
+      failure_class: "STRUCTURAL"|"FACTUAL"|"UNSUPPORTED"; code: string; field: string; expected: string|null; found: string|null;
+      evidence_reference: string; description: string;
+    }[]} }[];
   differences: { field: string; kind: string; offline: string; online: string }[]; limitations: string[];
 }
 const labels: Record<string,string> = {target_amount:"Meta fictícia",initial_amount:"Patrimônio inicial fictício",required_monthly_contribution:"Aporte mensal exigido",horizon_months:"Horizonte em meses",as_of_date:"Data-base",expected_annual_return:"Taxa anual assumida",return_type:"Modalidade"};
+const scenarios: Record<string,string> = {VALID:"Válido",FINANCIAL_MISMATCH:"Divergência financeira",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Tipo inválido",UNSUPPORTED_CLAIM:"Afirmação sem suporte",CONTRADICTORY_CLAIM:"Afirmação contraditória",SEMANTIC_CHANGE:"Alteração semântica"};
+const statuses = {VALIDATED:"Validado",REJECTED:"Rejeitado",UNSUPPORTED:"Sem suporte factual"};
+const classes = {STRUCTURAL:"Rejeição estrutural",FACTUAL:"Rejeição factual",UNSUPPORTED:"Ausência de suporte factual"};
 function display(field:string,value:string) {
   if (["target_amount","initial_amount","required_monthly_contribution"].includes(field)) return formatBRLDecimalString(value);
   if (field === "as_of_date") return formatBRDate(value);
@@ -18,22 +26,29 @@ function display(field:string,value:string) {
 }
 export function SimulatedComparison() {
   const [version,setVersion]=useState(0);
+  const [scenario,setScenario]=useState("VALID");
   const [data,setData]=useState<SimulatedComparisonResult|null>(null);
   const [state,setState]=useState("loading");
   useEffect(()=>{
     const controller=new AbortController(); let active=true;
     setState("loading");setData(null);
-    void requestFromAPI<SimulatedComparisonResult>("/planning/ai-lab/comparison",{signal:controller.signal}).then(result=>{
+    const path="/planning/ai-lab/comparison"+(scenario==="VALID"?"":"?scenario="+scenario);
+    void requestFromAPI<SimulatedComparisonResult>(path,{signal:controller.signal}).then(result=>{
       if (!active) return;
-      if (!result.simulation || result.results.length!==2 || result.results.some(row=>row.real_inference)) throw new Error();
+      if (!result.simulation || result.response_scenario_id!==scenario || result.results.length!==2 || result.results.some(row=>row.real_inference || !row.validation || !(row.validation.status in statuses))) throw new Error();
       setData(result);setState("ready");
     }).catch(error=>{if(active)setState(error instanceof APIRequestError && error.code==="COMPARISON_DISABLED"?"disabled":error instanceof APIRequestError && error.status===404?"missing":"error");});
     return ()=>{active=false;controller.abort();};
-  },[version]);
+  },[version,scenario]);
   if(state==="disabled")return null;
   return <section aria-label="Piloto comparativo simulado" className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0">
-    <h2 className="text-lg font-semibold">R4-G.1 — Comparação simulada</h2>
+    <h2 className="text-lg font-semibold">R4-G.1 / R4-G.2 — Comparação e validação simuladas</h2>
     <p>Somente leitura. Dois adaptadores simulados recebem a mesma fixture fictícia. Nenhuma inferência real é executada.</p>
+    <label className="block">Cenário de resposta simulada
+      <select className="block w-full rounded border bg-background p-2 mt-1" value={scenario} onChange={event=>{if(event.target.value!==scenario){setData(null);setState("loading");setScenario(event.target.value);}}}>
+        {Object.entries(scenarios).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+      </select>
+    </label>
     {state==="loading" && <p role="status">Carregando comparação…</p>}
     {state==="missing" && <p role="alert">Fixture certificada indisponível. Nenhum resultado foi inventado.</p>}
     {state==="error" && <p role="alert">Não foi possível consultar a comparação. Nenhuma inferência foi realizada.</p>}
@@ -43,12 +58,25 @@ export function SimulatedComparison() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {data.results.map(row=><article key={row.adapter} className="rounded border p-4 min-w-0 space-y-3">
           <h3 className="font-semibold break-words">{row.adapter}</h3>
-          <dl>{data.comparable_fields.map(field=><div key={field} className="mb-2"><dt>{labels[field]??field}</dt><dd className="font-medium">{display(field,row.facts[field])}</dd></div>)}</dl>
-          <p>{row.explanation}</p><p className="break-words">Fonte: {row.source} · Proveniência: {row.provenance}</p>
+          <p className="font-semibold">Estado: {statuses[row.validation.status]}</p>
+          {row.validation.status==="VALIDATED" ? <>
+            <dl>{data.comparable_fields.map(field=><div key={field} className="mb-2"><dt>{labels[field]??field}</dt><dd className="font-medium">{display(field,row.facts[field])}</dd></div>)}</dl>
+            <p>{row.explanation}</p>
+          </> : <>
+            <p>Conteúdo não aprovado e não publicado como explicação válida.</p>
+            <ul className="space-y-3">{row.validation.diagnostics.map((diagnostic,index)=><li key={index} className="rounded border border-dashed p-2 break-words">
+              <p className="font-semibold">{classes[diagnostic.failure_class]} · {diagnostic.code}</p>
+              <p>{diagnostic.description}</p><p>Campo: {diagnostic.field}</p>
+              {diagnostic.expected!==null && <p>Esperado: {diagnostic.expected}</p>}
+              {diagnostic.found!==null && <p>Encontrado: {diagnostic.found}</p>}
+              <p>Evidência do oráculo: {diagnostic.evidence_reference}</p>
+            </li>)}</ul>
+          </>}
+          <p className="break-words">Fonte: {row.source} · Proveniência: {row.provenance}</p>
         </article>)}
       </div>
       <h3 className="font-semibold">Diferenças observadas</h3>
-      {data.differences.map(diff=><p key={diff.field}>Campo {diff.field}: texto editorial fixo diferente; os valores financeiros são iguais. Não representa qualidade de modelos.</p>)}
+      {data.differences.map(diff=><p key={diff.field}>{diff.kind==="FIXED_EDITORIAL_SIMULATION" ? "Campo explanation: texto editorial fixo diferente; os valores financeiros são iguais. Não representa qualidade de modelos." : "Diagnósticos de validação por adaptador. Consulte os motivos; a diferença não é exclusivamente editorial."}</p>)}
       <p className="break-words">Origem do cálculo: {data.certification} · Contrato: {data.source_contract}</p>
       <ul className="list-disc pl-5">{data.limitations.map(text=><li key={text}>{text}</li>)}</ul>
     </>}

@@ -89,13 +89,16 @@ router = APIRouter(prefix="/planning", tags=["Planning"])
 @router.get('/ai-lab/comparison')
 async def simulated_comparison(request: Request, current_user: CurrentPlanningUser):
     from backend.core.config import settings
-    from backend.application.services.simulated_planning_comparison import compare_fixture, FixtureUnavailable
+    from backend.application.services.simulated_planning_comparison import compare_fixture, FixtureUnavailable, UnknownScenario
     if settings.ENVIRONMENT != 'development' or not settings.PLANNING_COMPARISON_DEMO_ENABLED:
         raise HTTPException(503, detail={'code': 'COMPARISON_DISABLED'})
-    if request.query_params:
+    if set(request.query_params)-{'scenario'} or len(request.query_params.getlist('scenario'))>1:
         raise HTTPException(422, detail={'code': 'COMPARISON_INVALID_REQUEST'})
     try:
-        return compare_fixture()
+        scenario = request.query_params.get('scenario', 'VALID')
+        return compare_fixture() if scenario == 'VALID' else compare_fixture(scenario=scenario)
+    except UnknownScenario:
+        raise HTTPException(422, detail={'code': 'COMPARISON_INVALID_REQUEST'}) from None
     except FixtureUnavailable:
         raise HTTPException(404, detail={'code': 'COMPARISON_FIXTURE_UNAVAILABLE'}) from None
     except Exception:

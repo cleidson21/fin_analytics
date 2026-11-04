@@ -1,5 +1,17 @@
 # Current Repository State
 
+## 2026-11-03 — R4-G.2 simulated rejection slice implemented
+
+The existing read-only comparison now exposes closed valid/invalid response
+scenarios, strict structural and exact factual diagnostics per adapter against
+the unchanged R6.4 oracle. Unsupported statements are distinct from contradictions;
+rejected/unsupported prose is withheld. The Planning selector/cards were verified
+through real local HTTP contracts at 798x676 and 390x844. 63 backend / 51 frontend
+tests and static/build checks passed; human acceptance remains pending.
+No LIVE, dispatch, permits, financial writes, Engine/Pierre/cache changes or push.
+Default-off development gate remains. Full R4-G is NOT AUTHORIZED / NOT COMPLETE.
+Contract: AI_AND_LLM.md; evidence: `evidence/R4_G_2_REJECTIONS_2026-11-03.json`.
+
 ## 2026-11-03 — R4-G.1 simulated slice implemented
 
 An independently default-off development flag exposes the authenticated, fixed

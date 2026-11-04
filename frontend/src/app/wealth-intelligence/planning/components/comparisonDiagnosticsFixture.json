@@ -1,0 +1,554 @@
+{
+  "FINANCIAL_MISMATCH": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "FINANCIAL_MISMATCH",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "FINANCIAL_MISMATCH"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "FACT_MISMATCH",
+              "field": "facts.required_monthly_contribution",
+              "expected": "100.00",
+              "found": "120.00",
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "O valor diverge do oráculo certificado."
+            }
+          ],
+          "scenario_id": "FINANCIAL_MISMATCH"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "MISSING_FIELD": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "MISSING_FIELD",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "STRUCTURAL",
+              "code": "MISSING_REQUIRED_FIELD",
+              "field": "facts.target_amount",
+              "expected": null,
+              "found": null,
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": "OUTPUT_SCHEMA_INVALID",
+              "description": "Campo obrigatório ausente."
+            }
+          ],
+          "scenario_id": "MISSING_FIELD"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00. O cenário depende das premissas informadas e não é recomendação de investimento.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "MISSING_FIELD"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "REJECTED",
+        "online": "VALIDATED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "INVALID_TYPE": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "INVALID_TYPE",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "INVALID_TYPE"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "STRUCTURAL",
+              "code": "INVALID_TYPE_FORMAT",
+              "field": "facts.required_monthly_contribution",
+              "expected": "canonical decimal string",
+              "found": "int",
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": "OUTPUT_SCHEMA_INVALID",
+              "description": "Tipo ou formato incompatível, sem coerção."
+            }
+          ],
+          "scenario_id": "INVALID_TYPE"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "UNSUPPORTED_CLAIM": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "UNSUPPORTED_CLAIM",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "UNSUPPORTED_CLAIM"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "UNSUPPORTED",
+          "diagnostics": [
+            {
+              "failure_class": "UNSUPPORTED",
+              "code": "CLAIM_UNSUPPORTED",
+              "field": "claims[0].future_return",
+              "expected": null,
+              "found": "0.08",
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": null,
+              "description": "A fixture não fornece evidência para esta alegação."
+            }
+          ],
+          "scenario_id": "UNSUPPORTED_CLAIM"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "UNSUPPORTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "CONTRADICTORY_CLAIM": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "CONTRADICTORY_CLAIM",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "CONTRADICTORY_CLAIM"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "CLAIM_CONTRADICTION",
+              "field": "claims[0].target_amount",
+              "expected": "1200.00",
+              "found": "900.00",
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "A alegação estruturada contradiz o oráculo certificado."
+            }
+          ],
+          "scenario_id": "CONTRADICTORY_CLAIM"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  },
+  "SEMANTIC_CHANGE": {
+    "pilot": "R4-G.1",
+    "validation_contract": "R4-G.2",
+    "simulation": true,
+    "fixture_id": "r4g1.r6_4.required-contribution.v1",
+    "fixture_version": "1",
+    "scenario_id": "synthetic-goal-1200-12-months",
+    "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+    "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "response_scenario_id": "SEMANTIC_CHANGE",
+    "available_scenarios": [
+      "VALID",
+      "FINANCIAL_MISMATCH",
+      "MISSING_FIELD",
+      "INVALID_TYPE",
+      "UNSUPPORTED_CLAIM",
+      "CONTRADICTORY_CLAIM",
+      "SEMANTIC_CHANGE"
+    ],
+    "results": [
+      {
+        "adapter": "OFFLINE_SIMULATED",
+        "facts": {
+          "target_amount": "1200.00",
+          "initial_amount": "0.00",
+          "required_monthly_contribution": "100.00",
+          "horizon_months": "12",
+          "as_of_date": "2026-10-27",
+          "expected_annual_return": "0",
+          "return_type": "NOMINAL"
+        },
+        "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "validation": {
+          "status": "VALIDATED",
+          "diagnostics": [],
+          "scenario_id": "SEMANTIC_CHANGE"
+        }
+      },
+      {
+        "adapter": "ONLINE_SIMULATED",
+        "source": "r4g1.r6_4.required-contribution.v1",
+        "provenance": "FIXED_SIMULATION_TEXT_V1",
+        "real_inference": false,
+        "facts": {},
+        "explanation": null,
+        "validation": {
+          "status": "REJECTED",
+          "diagnostics": [
+            {
+              "failure_class": "FACTUAL",
+              "code": "CLAIM_CONTRADICTION",
+              "field": "claims[0].required_monthly_contribution",
+              "expected": "100.00",
+              "found": "0.00",
+              "evidence_reference": "r4g1.r6_4.required-contribution.v1",
+              "contract_error": "OUTPUT_SOURCE_INVALID",
+              "description": "A alegação estruturada contradiz o oráculo certificado."
+            }
+          ],
+          "scenario_id": "SEMANTIC_CHANGE"
+        }
+      }
+    ],
+    "comparable_fields": [
+      "target_amount",
+      "initial_amount",
+      "required_monthly_contribution",
+      "horizon_months",
+      "as_of_date",
+      "expected_annual_return",
+      "return_type"
+    ],
+    "differences": [
+      {
+        "field": "validation",
+        "kind": "VALIDATION_DIFFERENCE",
+        "offline": "VALIDATED",
+        "online": "REJECTED"
+      }
+    ],
+    "limitations": [
+      "Dados e textos inteiramente fictícios.",
+      "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+      "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+      "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+      "Não avalia nem recomenda modelos reais."
+    ]
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "task": "R4-G.2 simulated structural/factual rejection diagnostics",
+  "date": "2026-11-03",
+  "baseline_sha": "e28079b3cf78a62f0cc734fa9c801a533718b42d",
+  "authorization": "Explicit owner grant for R4-G.2 only; no subsequent slice, LIVE, permits or operational data",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison?scenario=<closed identifier>",
+  "flag": "PLANNING_COMPARISON_DEMO_ENABLED",
+  "default_enabled": false,
+  "environment": "development only; authenticated",
+  "fixture": {
+    "id": "r4g1.r6_4.required-contribution.v1",
+    "version": "1",
+    "unchanged": true,
+    "authority": "Unchanged R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver",
+    "oracle_test": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
+    "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "target": "1200.00",
+    "initial": "0.00",
+    "months": "12",
+    "required_monthly_contribution": "100.00",
+    "certification_scope": "Synthetic solver/oracle, not operational ownership certification"
+  },
+  "scenarios": [
+    "VALID",
+    "FINANCIAL_MISMATCH",
+    "MISSING_FIELD",
+    "INVALID_TYPE",
+    "UNSUPPORTED_CLAIM",
+    "CONTRADICTORY_CLAIM",
+    "SEMANTIC_CHANGE"
+  ],
+  "validation_states": [
+    "VALIDATED",
+    "REJECTED",
+    "UNSUPPORTED"
+  ],
+  "failure_classes": [
+    "STRUCTURAL",
+    "FACTUAL",
+    "UNSUPPORTED"
+  ],
+  "reasons": [
+    "MISSING_REQUIRED_FIELD",
+    "INVALID_TYPE_FORMAT",
+    "UNEXPECTED_FIELD",
+    "FACT_MISMATCH",
+    "SOURCE_MISMATCH",
+    "CLAIM_CONTRADICTION",
+    "CLAIM_UNSUPPORTED",
+    "EXPLANATION_UNSUPPORTED"
+  ],
+  "runtime_taxonomy_reused": [
+    "OUTPUT_SCHEMA_INVALID",
+    "OUTPUT_SOURCE_INVALID"
+  ],
+  "semantics": "Closed structured EQUAL/NOT_REQUIRED assertions only; unknown prose/claims unsupported, not declared false. No NLP.",
+  "rejected_content": "Facts empty and explanation null; only fixed-fixture diagnostics published",
+  "g1_valid_behavior": "Preserved exact seven facts and original fixed editorial difference",
+  "backend": {
+    "passed": 63,
+    "new_diagnostic_tests": 28,
+    "files": [
+      "tests/unit/test_simulated_response_validation.py",
+      "tests/unit/test_simulated_planning_comparison.py",
+      "tests/unit/test_goal_batch_contribution.py",
+      "tests/unit/test_planning_api_calculation_endpoints.py"
+    ],
+    "isolation": "Existing conftest creates a verified system disposable root and rejects operational SQLite paths",
+    "warnings": "Three existing Pydantic class Config deprecations in Pierre route DTOs; no changes to those files"
+  },
+  "frontend": {
+    "passed": 51,
+    "comparison_tests": 15,
+    "files": [
+      "SimulatedComparison.test.tsx",
+      "GeminiPlanningLab.test.tsx",
+      "page.test.tsx"
+    ],
+    "contract_snapshots": "Backend test verifies frontend JSON snapshots equal actual comparison service for all seven scenarios"
+  },
+  "playwright": {
+    "result": "PASS",
+    "transport": "Actual local FastAPI endpoint, pure simulated adapters, real local frontend; no intercepted success payloads",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "scenarios_passed": 7,
+        "columns_aligned": true,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scenarios_passed": 7,
+        "cards_stacked": true,
+        "horizontal_overflow": false
+      }
+    ],
+    "scenario_executions": 14,
+    "additional_checks": [
+      "Disposable authenticated Planning navigation",
+      "Fixture/version/provenance",
+      "Loading clears old cards",
+      "Missing fixture clears data",
+      "Safe controlled error clears data",
+      "Reload returns valid default",
+      "Repeated active selection stays ready",
+      "No rejected prose published as approved",
+      "Oracle expected/found diagnostics",
+      "Independent adapter statuses"
+    ],
+    "fault_injection": "Private temporary bootstrap controls missing/error; normal responses come from unchanged endpoint/service contract",
+    "external_backend_sockets_blocked": true,
+    "gemini_and_fake_generate_blocked": true,
+    "credentials": "Disposable fictional account only; not retained in evidence",
+    "screenshots": "Desktop/mobile screenshots inspected in browser tool; no screenshot files committed",
+    "human_acceptance": "PENDING"
+  },
+  "defect_resolved": "E2E found same-option selection clearing data without re-running effect. Guarded unchanged selection; added regression test; final 14 scenario flows passed.",
+  "initial_test_setup_refusal": "An explicit workspace basetemp was rejected by the existing disposable policy; rerun without override used the canonical disposable root. No safety rule changed.",
+  "typescript": "PASS",
+  "eslint_affected": "PASS",
+  "build": "PASS",
+  "build_routes": 38,
+  "build_warning": "Existing Recharts static prerender dimension warning; build exit 0",
+  "python_compile_and_import": "PASS",
+  "git_diff_check": "PASS",
+  "live_calls": 0,
+  "provider_dispatch": 0,
+  "remote_dispatch": 0,
+  "permit_operations": 0,
+  "financial_writes": 0,
+  "operational_sqlite_accessed": false,
+  "engines_modified": false,
+  "pierre_modified": false,
+  "approved_gemini_cache_modified": false,
+  "production_enabled": false,
+  "push": false,
+  "deploy": false,
+  "next_proposed_slice": "Separately authorized additional certified R6.5 fixture and field-specific simulated rejections; not executed",
+  "modified_files": [
+    "backend/api/routers/planning.py",
+    "backend/application/services/simulated_planning_comparison.py",
+    "backend/application/services/simulated_response_validation.py",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonDiagnosticsFixture.json",
+    "project/wealth-intelligence/AI_AND_LLM.md",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/R4_G_2_REJECTIONS_2026-11-03.json",
+    "tests/unit/test_simulated_response_validation.py"
+  ]
+}
