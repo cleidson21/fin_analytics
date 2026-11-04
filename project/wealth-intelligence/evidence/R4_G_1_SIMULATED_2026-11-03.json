@@ -1,0 +1,95 @@
+{
+  "task": "R4-G.1 Piloto Comparativo Simulado",
+  "date": "2026-11-03",
+  "baseline_sha": "03d011c8bfaef86d9f2e19a18387e0ef01231ae3",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "authorization": "Explicit current owner prompt restricted to this simulated slice",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison",
+  "default_enabled": false,
+  "flag": "PLANNING_COMPARISON_DEMO_ENABLED",
+  "environment": "development only",
+  "fixture": {
+    "id": "r4g1.r6_4.required-contribution.v1",
+    "version": "1",
+    "scenario": "synthetic-goal-1200-12-months",
+    "authority": "Unchanged R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver",
+    "oracle_test": "tests/unit/test_goal_batch_contribution.py::test_batch_preserves_order_and_reuses_certified_solver_per_available_goal",
+    "contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+    "facts": {
+      "target_amount": "1200.00",
+      "initial_amount": "0.00",
+      "required_monthly_contribution": "100.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-27",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL"
+    },
+    "certification_scope": "Synthetic calculation/oracle only; no real-data ownership certificate"
+  },
+  "adapters": [
+    "OFFLINE_SIMULATED",
+    "ONLINE_SIMULATED"
+  ],
+  "same_input": "Same frozen backend-issued object; unit verified",
+  "difference": "Only explanation text; online adds fixed disclaimer. Fixed financial facts equal.",
+  "ranking": false,
+  "performance_tokens_cost_metrics": false,
+  "backend_tests": 35,
+  "frontend_tests": 42,
+  "new_comparison_backend_tests": 7,
+  "new_comparison_frontend_tests": 6,
+  "typescript": "PASS",
+  "eslint": "PASS",
+  "build": "PASS",
+  "build_routes": 38,
+  "python_compile": "PASS",
+  "playwright": {
+    "result": "PASS",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "aligned_columns": true,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "stacked_columns": true,
+        "horizontal_overflow": false
+      }
+    ],
+    "scenarios": [
+      "Authenticated Planning navigation",
+      "Fixture and version displayed",
+      "Both adapters and exact 100.00 contribution",
+      "Structured editorial difference and provenance",
+      "GET refresh and loading",
+      "Missing fixture clears data",
+      "Controlled error clears data",
+      "Reload deterministic results"
+    ],
+    "external_sockets_blocked": true,
+    "Gemini_and_Fake_generation_methods_blocked": true,
+    "credentials": "Disposable fictional account only",
+    "screenshots": "Mobile inspected in tool; no credential screenshots"
+  },
+  "initial_failures_resolved": [
+    "Comparison test beforeEach returned a mock cleanup; corrected to void",
+    "Existing expiry test clock enabled after real timer scheduling; moved fake clock before mount; no product expiry change"
+  ],
+  "live_calls": 0,
+  "provider_dispatch": 0,
+  "permit_operations": 0,
+  "financial_writes": 0,
+  "financial_sqlite_accessed": false,
+  "engines_modified": false,
+  "pierre_modified": false,
+  "approved_explanation_cache_modified": false,
+  "operational_production_enabled": false,
+  "push": false,
+  "deploy": false,
+  "human_acceptance": "PENDING",
+  "next_slice": "Proposed only: simulated invalid-output structural/factual rejection cases, requiring separate grant"
+}

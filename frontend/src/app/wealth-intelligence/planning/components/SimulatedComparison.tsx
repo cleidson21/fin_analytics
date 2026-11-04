@@ -1,0 +1,56 @@
+"use client";
+import { useEffect, useState } from "react";
+import { APIRequestError, requestFromAPI } from "@/lib/api";
+import { formatBRLDecimalString, formatBRDate } from "@/lib/planningLocale";
+export interface SimulatedComparisonResult {
+  pilot: string; simulation: boolean; fixture_id: string; fixture_version: string; scenario_id: string;
+  certification: string; source_contract: string; comparable_fields: string[];
+  results: { adapter: string; facts: Record<string,string>; explanation: string; source: string; provenance: string; real_inference: boolean }[];
+  differences: { field: string; kind: string; offline: string; online: string }[]; limitations: string[];
+}
+const labels: Record<string,string> = {target_amount:"Meta fictícia",initial_amount:"Patrimônio inicial fictício",required_monthly_contribution:"Aporte mensal exigido",horizon_months:"Horizonte em meses",as_of_date:"Data-base",expected_annual_return:"Taxa anual assumida",return_type:"Modalidade"};
+function display(field:string,value:string) {
+  if (["target_amount","initial_amount","required_monthly_contribution"].includes(field)) return formatBRLDecimalString(value);
+  if (field === "as_of_date") return formatBRDate(value);
+  if (field === "expected_annual_return" && value === "0") return "0%";
+  if (field === "return_type" && value === "NOMINAL") return "Nominal";
+  return value;
+}
+export function SimulatedComparison() {
+  const [version,setVersion]=useState(0);
+  const [data,setData]=useState<SimulatedComparisonResult|null>(null);
+  const [state,setState]=useState("loading");
+  useEffect(()=>{
+    const controller=new AbortController(); let active=true;
+    setState("loading");setData(null);
+    void requestFromAPI<SimulatedComparisonResult>("/planning/ai-lab/comparison",{signal:controller.signal}).then(result=>{
+      if (!active) return;
+      if (!result.simulation || result.results.length!==2 || result.results.some(row=>row.real_inference)) throw new Error();
+      setData(result);setState("ready");
+    }).catch(error=>{if(active)setState(error instanceof APIRequestError && error.code==="COMPARISON_DISABLED"?"disabled":error instanceof APIRequestError && error.status===404?"missing":"error");});
+    return ()=>{active=false;controller.abort();};
+  },[version]);
+  if(state==="disabled")return null;
+  return <section aria-label="Piloto comparativo simulado" className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0">
+    <h2 className="text-lg font-semibold">R4-G.1 — Comparação simulada</h2>
+    <p>Somente leitura. Dois adaptadores simulados recebem a mesma fixture fictícia. Nenhuma inferência real é executada.</p>
+    {state==="loading" && <p role="status">Carregando comparação…</p>}
+    {state==="missing" && <p role="alert">Fixture certificada indisponível. Nenhum resultado foi inventado.</p>}
+    {state==="error" && <p role="alert">Não foi possível consultar a comparação. Nenhuma inferência foi realizada.</p>}
+    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={state==="loading"} onClick={()=>setVersion(value=>value+1)}>Atualizar comparação</button>
+    {data && <>
+      <p className="break-words">Fixture: {data.fixture_id} · Versão: {data.fixture_version} · Cenário: {data.scenario_id}</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {data.results.map(row=><article key={row.adapter} className="rounded border p-4 min-w-0 space-y-3">
+          <h3 className="font-semibold break-words">{row.adapter}</h3>
+          <dl>{data.comparable_fields.map(field=><div key={field} className="mb-2"><dt>{labels[field]??field}</dt><dd className="font-medium">{display(field,row.facts[field])}</dd></div>)}</dl>
+          <p>{row.explanation}</p><p className="break-words">Fonte: {row.source} · Proveniência: {row.provenance}</p>
+        </article>)}
+      </div>
+      <h3 className="font-semibold">Diferenças observadas</h3>
+      {data.differences.map(diff=><p key={diff.field}>Campo {diff.field}: texto editorial fixo diferente; os valores financeiros são iguais. Não representa qualidade de modelos.</p>)}
+      <p className="break-words">Origem do cálculo: {data.certification} · Contrato: {data.source_contract}</p>
+      <ul className="list-disc pl-5">{data.limitations.map(text=><li key={text}>{text}</li>)}</ul>
+    </>}
+  </section>;
+}

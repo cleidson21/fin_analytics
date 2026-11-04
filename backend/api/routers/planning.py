@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 
 from backend.api.dependencies.planning import CurrentPlanningUser, PlanningReadSession
 from backend.api.planning_errors import raise_planning_error
@@ -84,6 +84,22 @@ from backend.domains.planning.target_solver import TargetAchievementSolver
 
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
+
+
+@router.get('/ai-lab/comparison')
+async def simulated_comparison(request: Request, current_user: CurrentPlanningUser):
+    from backend.core.config import settings
+    from backend.application.services.simulated_planning_comparison import compare_fixture, FixtureUnavailable
+    if settings.ENVIRONMENT != 'development' or not settings.PLANNING_COMPARISON_DEMO_ENABLED:
+        raise HTTPException(503, detail={'code': 'COMPARISON_DISABLED'})
+    if request.query_params:
+        raise HTTPException(422, detail={'code': 'COMPARISON_INVALID_REQUEST'})
+    try:
+        return compare_fixture()
+    except FixtureUnavailable:
+        raise HTTPException(404, detail={'code': 'COMPARISON_FIXTURE_UNAVAILABLE'}) from None
+    except Exception:
+        raise HTTPException(503, detail={'code': 'COMPARISON_UNAVAILABLE'}) from None
 
 
 @router.get('/ai-lab/gemini-explanation/latest')

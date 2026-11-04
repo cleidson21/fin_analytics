@@ -1,5 +1,15 @@
 # Current Repository State
 
+## 2026-11-03 — R4-G.1 simulated slice implemented
+
+An independently default-off development flag exposes the authenticated, fixed
+R6.4 fixture comparison on the existing Planning page. Two pure simulated
+adapters display the same certified-oracle facts and a predefined editorial
+difference, without network, AI dispatch, permits or operational DB access.
+The desktop/mobile E2E and pertinent tests passed. This is not a model quality
+ranking or authorization/completion of the full R4-G. See AI_AND_LLM.md and
+`evidence/R4_G_1_SIMULATED_2026-11-03.json`. Human acceptance is pending.
+
 ## 2026-11-03 — recovery deadline visible behavior
 
 The laboratory no longer leaves an explanation displayed past its indicated

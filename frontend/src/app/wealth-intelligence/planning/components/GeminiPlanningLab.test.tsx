@@ -44,10 +44,12 @@ it("identity remount removes previous response", async () => {
 });
 
 it("removes displayed content at expiry without requesting generation", async () => {
- api.latest.mockResolvedValue({...result,expires_at:new Date(Date.now()+10000).toISOString()});
- render(<GeminiPlanningLab />);await screen.findByText(/Explicação Gemini recuperada/);
  vi.useFakeTimers();
- try { await act(async()=>{vi.advanceTimersByTime(11000);fireEvent(document,new Event("visibilitychange"));});
+ try {
+ api.latest.mockResolvedValue({...result,expires_at:new Date(Date.now()+10000).toISOString()});
+ await act(async()=>{render(<GeminiPlanningLab />);});
+ expect(screen.getByText(/Explicação Gemini recuperada/)).toBeTruthy();
+ await act(async()=>{vi.advanceTimersByTime(11000);});
  expect(screen.queryByText("Exemplo fictício aprovado.")).toBeNull();
  expect(screen.getByText(/O prazo indicado/)).toBeTruthy();expect(api.latest).toHaveBeenCalledOnce();expect(api.generate).not.toHaveBeenCalled();
  } finally {vi.useRealTimers();}

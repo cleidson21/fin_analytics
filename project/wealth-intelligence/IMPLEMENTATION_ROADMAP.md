@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.1 — restricted owner grant and delivered slice, 2026-11-03
+
+The owner explicitly authorized and this checkpoint implements only the simulated
+comparison slice: one R6.4 certified-solver/oracle fixture, identical input to two
+pure adapters, structured editorial difference, authenticated read-only endpoint
+and Planning cards. Tests and desktop/mobile E2E passed; no LIVE or permits.
+This supersedes the earlier proposal-only state for this slice, not the general
+R4-G execution gate below. Full R4-G is neither AUTHORIZED nor COMPLETE.
+The canonical contract/evidence is in AI_AND_LLM.md and
+`evidence/R4_G_1_SIMULATED_2026-11-03.json`.
+Next proposed slice, requiring separate authorization: add deterministic invalid
+output cases and expose structural/factual rejection reasons per simulated
+adapter. Do not execute that expansion or a real benchmark automatically.
+
 ## Bounded functional maintenance — Planning recovery deadline
 
 The existing Planning-04 contract received a visible expiry correction: remove

@@ -1,0 +1,67 @@
+{
+  "pilot": "R4-G.1",
+  "simulation": true,
+  "fixture_id": "r4g1.r6_4.required-contribution.v1",
+  "fixture_version": "1",
+  "scenario_id": "synthetic-goal-1200-12-months",
+  "input_digest": "ad3cde1bad0625a9ff6a8ae133a1a686f24750aa1288388694864f8f3ad6c4c2",
+  "certification": "R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified",
+  "source_contract": "GOAL_BATCH_CONTRIBUTION_PREVIEW_CONTRACT.md",
+  "results": [
+    {
+      "adapter": "OFFLINE_SIMULATED",
+      "facts": {
+        "target_amount": "1200.00",
+        "initial_amount": "0.00",
+        "required_monthly_contribution": "100.00",
+        "horizon_months": "12",
+        "as_of_date": "2026-10-27",
+        "expected_annual_return": "0",
+        "return_type": "NOMINAL"
+      },
+      "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+      "source": "r4g1.r6_4.required-contribution.v1",
+      "provenance": "FIXED_SIMULATION_TEXT_V1",
+      "real_inference": false
+    },
+    {
+      "adapter": "ONLINE_SIMULATED",
+      "facts": {
+        "target_amount": "1200.00",
+        "initial_amount": "0.00",
+        "required_monthly_contribution": "100.00",
+        "horizon_months": "12",
+        "as_of_date": "2026-10-27",
+        "expected_annual_return": "0",
+        "return_type": "NOMINAL"
+      },
+      "explanation": "O aporte mensal exigido no exemplo fictício é de R$ 100,00. O cenário depende das premissas informadas e não é recomendação de investimento.",
+      "source": "r4g1.r6_4.required-contribution.v1",
+      "provenance": "FIXED_SIMULATION_TEXT_V1",
+      "real_inference": false
+    }
+  ],
+  "comparable_fields": [
+    "target_amount",
+    "initial_amount",
+    "required_monthly_contribution",
+    "horizon_months",
+    "as_of_date",
+    "expected_annual_return",
+    "return_type"
+  ],
+  "differences": [
+    {
+      "field": "explanation",
+      "kind": "FIXED_EDITORIAL_SIMULATION",
+      "offline": "O aporte mensal exigido no exemplo fictício é de R$ 100,00.",
+      "online": "O aporte mensal exigido no exemplo fictício é de R$ 100,00. O cenário depende das premissas informadas e não é recomendação de investimento."
+    }
+  ],
+  "limitations": [
+    "Dados e textos inteiramente fictícios.",
+    "Valores financeiros iguais; diferença editorial predefinida.",
+    "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+    "Não avalia nem recomenda modelos reais."
+  ]
+}

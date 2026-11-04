@@ -273,3 +273,5 @@ describe("PlanningPage route integration", () => {
     expect(fetchFromAPIMock).toHaveBeenCalledTimes(1);
   });
 });
+
+vi.mock("./components/SimulatedComparison", () => ({ SimulatedComparison: () => <div>Comparação independente</div> }));

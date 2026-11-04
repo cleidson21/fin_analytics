@@ -1,5 +1,54 @@
 # AI & LLM Architecture
 
+## R4-G.1 — explicitly authorized simulated comparison
+
+On 2026-11-03 the owner expressly authorized only the first functional simulated
+R4-G slice: one certified R6.4/R6.5 fixture, pure offline/online simulations,
+read-only comparison and E2E. The full R4-G remains execution-not-authorized;
+no LIVE, ranking, performance benchmark or permit work is approved by this slice.
+
+The existing Planning page contains “R4-G.1 — Comparação simulada”. Authenticated
+GET `/api/v1/planning/ai-lab/comparison` is available only under exact development
+environment AND default-false `PLANNING_COMPARISON_DEMO_ENABLED`. It accepts no
+client fixture/data/model selection; query parameters are rejected. Production
+and disabled configurations refuse with 503/COMPARISON_DISABLED; missing certified
+fixture returns 404/COMPARISON_FIXTURE_UNAVAILABLE; unexpected failures return safe
+503/COMPARISON_UNAVAILABLE. No financial read session is injected.
+
+Fixture `r4g1.r6_4.required-contribution.v1`, version 1, reproduces the financial
+premises and first-Goal oracle in
+`test_batch_preserves_order_and_reuses_certified_solver_per_available_goal`
+(`tests/unit/test_goal_batch_contribution.py`): fictional initial 0.00, target
+1200.00, twelve months from 2026-10-27, nominal zero return. The unchanged
+GoalBatchContributionPreviewService/RequiredContributionSolver calculates it
+once per process and must return SOLVED/100.00. Failure refuses certification.
+This verifies a synthetic calculation path/oracle, not operational Goal ownership
+or a signed certificate for real financial data. No test-module import or DB read
+is used in the application. The frozen backend-issued fixture is the sole input;
+an arbitrary or replaced fixture cannot be supplied to the adapters.
+
+OFFLINE_SIMULATED and ONLINE_SIMULATED are pure functions over that identical
+fixture. Both copy the same seven facts. The online simulation appends a fixed
+premise/recommendation disclaimer; the sole structured difference is editorial
+text, explicitly versioned FIXED_SIMULATION_TEXT_V1. Neither adapter implements
+or instantiates a LIVE SDK/client, runtime dispatch or permit. This small pure
+service is the comparison boundary; no parallel AI runtime was created.
+
+The panel aligns values, dates, assumptions and provenance side by side; mobile
+stacks the cards. “Atualizar comparação” performs GET only. Loading, unavailable
+and safe error states clear previous data. No winner, ranking, latency, token or
+cost metric is produced. Gemini LIVE/cache, personal Fake explanation and
+CACHE_LOCAL_BEST_EFFORT are separate and unchanged.
+
+35 pertinent backend and 42 frontend tests passed, as did Python import/compile,
+TypeScript, affected ESLint, build and diff checks. Playwright verified ready,
+loading, missing-fixture and controlled-error states at 798x676 and 390x844;
+desktop cards align, mobile stacks, neither viewport overflows horizontally.
+External sockets and provider generation methods were blocked in the disposable
+E2E environment. The historical expiry test was stabilized to enable its fake
+clock before mounting; no existing expiry behavior changed. Evidence:
+`evidence/R4_G_1_SIMULATED_2026-11-03.json`. Human acceptance remains pending.
+
 ## Planning-04 expiry presentation correction — 2026-11-03
 
 The existing recovery UI now removes displayed content when its backend-provided

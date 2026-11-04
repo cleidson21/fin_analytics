@@ -21,6 +21,7 @@ import { GoalPlanningCapability } from "./components/GoalPlanningCapability";
 import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
 import { ProjectionCapability } from "./components/ProjectionCapability";
 import { GeminiPlanningLab } from "./components/GeminiPlanningLab";
+import { SimulatedComparison } from "./components/SimulatedComparison";
 import { RequiredContributionCapability } from "./components/RequiredContributionCapability";
 import { ScenarioComparisonCapability } from "./components/ScenarioComparisonCapability";
 import { TargetCapability } from "./components/TargetCapability";
@@ -289,6 +290,7 @@ function PlanningPageContent() {
           {activeIntention === "compare" ? <ScenarioComparisonCapability goals={goals} /> : null}
         </div>
         {identityKey ? <GeminiPlanningLab key={identityKey} /> : null}
+        {identityKey ? <SimulatedComparison key={`comparison:${identityKey}`} /> : null}
       </div>
     </PageLayout>
   );
