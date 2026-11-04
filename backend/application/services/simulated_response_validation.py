@@ -97,9 +97,18 @@ def _check_goal_effects(candidate, oracle, issue):
     """
     money={'target_amount','initial_amount','contribution','final_wealth','total_contributions',
         'total_projected_growth','final_wealth_delta','total_contributions_delta','total_projected_growth_delta'}
-    nullable={'months_required','achievement_date','months_saved_or_lost'}
+    nullable={'months_required','achievement_date','months_saved_or_lost','initial_amount','impediment_code'}
     leaves={}
     def walk(found,expected,path,key=''):
+        if expected is None and key not in nullable:
+            leaves[path]=None
+            if found is not None:
+                # The service explicitly returned no source amount/comparison.
+                # Never manufacture a numeric default or traverse invented effects.
+                if key in {'comparison','distributions','difference'} and type(found) is not dict:
+                    issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'object or null',str(found));return
+                issue('FACTUAL','FACT_MISMATCH',path,'null',found if type(found) is str else type(found).__name__)
+            return
         if isinstance(expected,dict):
             if type(found) is not dict:
                 issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'object',type(found).__name__);return
@@ -119,8 +128,9 @@ def _check_goal_effects(candidate, oracle, issue):
             return
         leaves[path]=expected
         valid=(found is None and key in nullable) or type(found) is str
+        is_money=key in money or '.allocations.' in path
         if valid and found is not None:
-            if key in money:
+            if is_money:
                 pattern=r'-?\d+\.\d{2}' if key.endswith('_delta') else r'\d+\.\d{2}'
                 valid=is_decimal_string(found) and re.fullmatch(pattern,found) is not None
             elif key in {'months_required','months_saved_or_lost'}:
@@ -130,7 +140,7 @@ def _check_goal_effects(candidate, oracle, issue):
                 except ValueError:valid=False
         if not valid:
             issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'canonical string or allowed null',type(found).__name__);return
-        same = Decimal(found)==Decimal(expected) if key in money and found is not None else found==expected
+        same = Decimal(found)==Decimal(expected) if is_money and found is not None and expected is not None else found==expected
         if not same:issue('FACTUAL','FACT_MISMATCH',path,'null' if expected is None else expected,'null' if found is None else found)
     walk(candidate,oracle,'goal_effects')
     return leaves

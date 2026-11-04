@@ -1,5 +1,21 @@
 # Current Repository State
 
+## 2026-11-04 — R4-G.5 unavailable Goal and zero handling implemented
+
+A fourth closed test fixture uses the unchanged R6.5 service: one calculable zero
+Goal and one CURRENT_AMOUNT_MISSING Goal with comparison=null. A/B each allocate
+50.00 within a 1000.00 budget, retaining the unavailable Goal's planned allocation.
+Planning differentiates zero, Indisponível and rejected/unsupported adapter output.
+Absent comparison keys, invented amounts/time/comparisons and numeric coercion are
+rejected; legitimate null does not reject an adapter. Prior oracles are preserved.
+227 backend / 71 frontend tests, TypeScript/ESLint/Python/diff checks and 28 local
+HTTP Playwright flows passed. Controlled Webpack production build with real cached
+Inter fonts passed 38 routes; default Turbopack remains blocked by Google Fonts
+connectivity. No production configuration was changed. Human acceptance pending.
+No LIVE, permits, financial write, Engine/Pierre/operational SQLite change or
+push/deploy. Full R4-G remains NOT AUTHORIZED / NOT COMPLETE. See AI_AND_LLM.md
+and `evidence/R4_G_5_UNAVAILABLE_2026-11-04.json`.
+
 ## 2026-11-04 — R4-G.4 simulated redistribution effects implemented
 
 A third closed test fixture reuses the unchanged R6.5 service and existing

@@ -113,6 +113,21 @@
           "DELTA_MISMATCH",
           "INVENTED_TIME"
         ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -409,6 +424,21 @@
           "DISTRIBUTION_SWAP",
           "DELTA_MISMATCH",
           "INVENTED_TIME"
+        ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],
@@ -712,6 +742,21 @@
           "DELTA_MISMATCH",
           "INVENTED_TIME"
         ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -1003,6 +1048,21 @@
           "DISTRIBUTION_SWAP",
           "DELTA_MISMATCH",
           "INVENTED_TIME"
+        ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],
@@ -1296,6 +1356,21 @@
           "DELTA_MISMATCH",
           "INVENTED_TIME"
         ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -1587,6 +1662,21 @@
           "DISTRIBUTION_SWAP",
           "DELTA_MISMATCH",
           "INVENTED_TIME"
+        ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],
@@ -1880,6 +1970,21 @@
           "DELTA_MISMATCH",
           "INVENTED_TIME"
         ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -2171,6 +2276,21 @@
           "DISTRIBUTION_SWAP",
           "DELTA_MISMATCH",
           "INVENTED_TIME"
+        ]
+      },
+      {
+        "id": "r4g5.r6_5.unavailable-goal.v1",
+        "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "INVENTED_COMPARISON",
+          "MISSING_FIELD",
+          "INVALID_TYPE",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],

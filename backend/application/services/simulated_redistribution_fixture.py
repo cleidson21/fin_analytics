@@ -60,32 +60,7 @@ def redistribution_fixture():
     facts.extend((('horizon_months',str(common.resolved_horizon_months)),('as_of_date',common.as_of_date.isoformat()),
         ('expected_annual_return',str(common.expected_return_rate)),('return_type',common.return_type.value),
         ('output_mode',common.output_mode.value),('target_value_basis','NOMINAL'),('reference_scenario_id','A'),('budget_origin','ASSUMPTION')))
-    effects=[]
-    for item in preview.items:
-        comparison=item.comparison
-        if tuple(e.scenario_id for e in comparison.entries)!=('A','B') or comparison.reference_scenario_id!='A':
-            raise FixtureUnavailable()
-        distributions={}
-        for entry in comparison.entries:
-            achievement=entry.target_achievement_result
-            if achievement is None:
-                raise FixtureUnavailable()
-            distributions[entry.scenario_id]={
-                'contribution':format(entry.assumptions.scenario_monthly_contribution,'.2f'),
-                'final_wealth':format(entry.final_wealth,'.2f'), 'total_contributions':format(entry.total_contributions,'.2f'),
-                'total_projected_growth':format(entry.total_projected_growth,'.2f'),
-                'target_status':achievement.status.value,
-                'months_required':None if achievement.months_required is None else str(achievement.months_required),
-                'achievement_date':None if achievement.achievement_date is None else achievement.achievement_date.isoformat(),
-            }
-        b=comparison.entries[1]
-        effects.append({'goal_id':str(item.selection.goal.goal_id),'name':item.selection.goal.name,
-            'target_amount':format(item.selection.goal.target_amount,'.2f'), 'initial_amount':format(item.selection.goal.current_amount,'.2f'),
-            'source_reference':REDISTRIBUTION_FIXTURE_ID,'distributions':distributions,
-            'difference':{'final_wealth_delta':format(b.final_wealth_delta,'.2f'),
-                'total_contributions_delta':format(b.total_contributions_delta,'.2f'),
-                'total_projected_growth_delta':format(b.total_projected_growth_delta,'.2f'),
-                'months_saved_or_lost':None if b.months_saved_or_lost is None else str(b.months_saved_or_lost)}})
+    effects=[copy_available_goal_effect(item, REDISTRIBUTION_FIXTURE_ID) for item in preview.items]
     inputs={'monthly_budget':format(request.monthly_budget,'.2f'),
         'goals':[{'reference':str(g.goal_id),'target_amount':format(g.target_amount,'.2f'),'current_amount':format(g.current_amount,'.2f')} for g in goals],
         'allocations':{s.scenario_id:[{'goal_reference':str(a.goal_id),'contribution':format(a.scenario_monthly_contribution,'.2f')} for a in s.allocations] for s in request.scenarios},
@@ -105,3 +80,32 @@ def redistribution_fixture():
             'D2: modalidade nominal e premissas compartilhadas','D3: orçamento é hipótese, sem certificação de capacidade de pagamento',
             'Deltas B menos A e prazos copiados do Engine; ausência de prazo permanece nula; sem soma de patrimônio entre metas'),
         goal_effects_json=json.dumps(effects,sort_keys=True))
+
+
+def copy_available_goal_effect(item, reference):
+    """Copy an available R6.5 item; no financial arithmetic or default values."""
+    from backend.application.services.simulated_planning_comparison import FixtureUnavailable
+    comparison=item.comparison
+    if tuple(e.scenario_id for e in comparison.entries)!=('A','B') or comparison.reference_scenario_id!='A':
+        raise FixtureUnavailable()
+    distributions={}
+    for entry in comparison.entries:
+        achievement=entry.target_achievement_result
+        if achievement is None:
+            raise FixtureUnavailable()
+        distributions[entry.scenario_id]={
+            'contribution':format(entry.assumptions.scenario_monthly_contribution,'.2f'),
+            'final_wealth':format(entry.final_wealth,'.2f'), 'total_contributions':format(entry.total_contributions,'.2f'),
+            'total_projected_growth':format(entry.total_projected_growth,'.2f'),
+            'target_status':achievement.status.value,
+            'months_required':None if achievement.months_required is None else str(achievement.months_required),
+            'achievement_date':None if achievement.achievement_date is None else achievement.achievement_date.isoformat(),
+        }
+    b=comparison.entries[1]
+    return {'goal_id':str(item.selection.goal.goal_id),'name':item.selection.goal.name,
+        'target_amount':format(item.selection.goal.target_amount,'.2f'), 'initial_amount':format(item.selection.goal.current_amount,'.2f'),
+        'source_reference':reference,'distributions':distributions,
+        'difference':{'final_wealth_delta':format(b.final_wealth_delta,'.2f'),
+            'total_contributions_delta':format(b.total_contributions_delta,'.2f'),
+            'total_projected_growth_delta':format(b.total_projected_growth_delta,'.2f'),
+            'months_saved_or_lost':None if b.months_saved_or_lost is None else str(b.months_saved_or_lost)}}

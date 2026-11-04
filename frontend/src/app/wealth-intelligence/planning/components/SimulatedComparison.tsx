@@ -22,9 +22,11 @@ const fixtures = [
   {id:"r4g1.r6_4.required-contribution.v1",label:"R6.4 — Aporte mensal exigido"},
   {id:"r4g3.r6_5.budget-excess.v1",label:"R6.5 — Orçamento e excesso de aportes"},
   {id:"r4g4.r6_5.redistribution-effects.v1",label:"R6.5 — Redistribuição A/B por meta (fixture de teste)"},
+  {id:"r4g5.r6_5.unavailable-goal.v1",label:"R6.5 — Meta indisponível e zero legítimo (fixture de teste)"},
 ];
 const scenarios: Record<string,string> = {VALID:"Válido",FINANCIAL_MISMATCH:"Divergência financeira",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Tipo inválido",UNSUPPORTED_CLAIM:"Afirmação sem suporte",CONTRADICTORY_CLAIM:"Afirmação contraditória",SEMANTIC_CHANGE:"Alteração semântica",UNEQUAL_TOTALS:"Totais A/B divergentes (R6.5)",DISTRIBUTION_SWAP:"Distribuições trocadas na resposta",DELTA_MISMATCH:"Sinal do delta por meta alterado",INVENTED_TIME:"Prazo ausente inventado"};
 const effectScenarios=["DISTRIBUTION_SWAP","DELTA_MISMATCH","INVENTED_TIME"];
+const unavailableScenarios:Record<string,string>={VALID:"Válido — null e zero preservados",NULL_TO_ZERO:"Null monetário transformado em zero",INVENTED_TIME:"Prazo indisponível inventado",INVENTED_MONEY:"Valor atual ausente inventado",INVENTED_COMPARISON:"Comparação indisponível inventada",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Zero numérico sem contrato",UNSUPPORTED_CLAIM:"Afirmação sem suporte"};
 const statuses = {VALIDATED:"Validado",REJECTED:"Rejeitado",UNSUPPORTED:"Sem suporte factual"};
 const classes = {STRUCTURAL:"Rejeição estrutural",FACTUAL:"Rejeição factual",UNSUPPORTED:"Ausência de suporte factual"};
 function display(field:string,value:string,format:string) {
@@ -66,7 +68,7 @@ export function SimulatedComparison() {
     </label>
     <label className="block">Cenário de resposta simulada
       <select className="block w-full rounded border bg-background p-2 mt-1" value={scenario} onChange={event=>{if(event.target.value!==scenario){setData(null);setState("loading");setScenario(event.target.value);}}}>
-        {Object.entries(scenarios).filter(([id])=>(id!=="UNEQUAL_TOTALS"||fixture!==fixtures[0].id)&&(!effectScenarios.includes(id)||fixture===fixtures[2].id)).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        {(fixture===fixtures[3].id?Object.entries(unavailableScenarios):Object.entries(scenarios).filter(([id])=>(id!=="UNEQUAL_TOTALS"||fixture!==fixtures[0].id)&&(!effectScenarios.includes(id)||fixture===fixtures[2].id))).map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select>
     </label>
     {state==="loading" && <p role="status">Carregando comparação…</p>}

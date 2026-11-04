@@ -5,9 +5,11 @@ interface Distribution {
   target_status:string; months_required:string|null; achievement_date:string|null;
 }
 export interface GoalEffect {
-  goal_id:string; name:string; target_amount:string; initial_amount:string; source_reference:string;
-  distributions:Record<"A"|"B",Distribution>;
-  difference:{final_wealth_delta:string;total_contributions_delta:string;total_projected_growth_delta:string;months_saved_or_lost:string|null};
+  goal_id:string; name:string; target_amount:string; initial_amount:string|null; source_reference:string;
+  availability?:"AVAILABLE"|"UNAVAILABLE"; impediment_code?:string|null; comparison?:null;
+  allocations?:Record<"A"|"B",string>;
+  distributions:Record<"A"|"B",Distribution>|null;
+  difference:{final_wealth_delta:string;total_contributions_delta:string;total_projected_growth_delta:string;months_saved_or_lost:string|null}|null;
 }
 const statuses:Record<string,string>={ACHIEVED:"Meta atingida",ALREADY_ACHIEVED:"Meta já atingida",UNREACHABLE:"Inatingível com estas premissas",NOT_REACHED_WITHIN_HORIZON:"Não atingida no horizonte"};
 export function DistributionEffects({goals,facts}:{goals:GoalEffect[];facts:Record<string,string>}) {
@@ -23,14 +25,22 @@ export function DistributionEffects({goals,facts}:{goals:GoalEffect[];facts:Reco
         <p>Não alocado: {formatBRLDecimalString(facts[id.toLowerCase()+"_unallocated_amount"])}</p>
         <p>Excesso: {formatBRLDecimalString(facts[id.toLowerCase()+"_exceeded_amount"])}</p>
         {goals.map(goal=>{
-          const result=goal.distributions[id];
-          return <div key={goal.goal_id} className="rounded border p-2 space-y-1 min-w-0">
+          const result=goal.distributions?.[id];
+          const missingLabel=goal.availability?"Indisponível":"Não disponível";
+          return <div key={goal.goal_id} role="group" aria-label={goal.name+" — distribuição "+id} className="rounded border p-2 space-y-1 min-w-0">
             <h5 className="font-semibold">{goal.name}</h5>
-            <p>Meta: {formatBRLDecimalString(goal.target_amount)} · Inicial: {formatBRLDecimalString(goal.initial_amount)}</p>
+            <p>Meta: {formatBRLDecimalString(goal.target_amount)} · Inicial: {goal.initial_amount===null?"Indisponível":formatBRLDecimalString(goal.initial_amount)}</p>
+            {goal.availability==="UNAVAILABLE" ? <>
+              <p>Aporte mensal informado: {goal.allocations?formatBRLDecimalString(goal.allocations[id]):"Indisponível"}</p>
+              <p className="font-semibold">Comparação e efeitos: Indisponível</p>
+              <p>Valor atual não informado ({goal.impediment_code}). As alocações continuam no orçamento; nenhum resultado foi preenchido.</p>
+            </> : result ? <>
+            {goal.availability==="AVAILABLE" && <p>Resultado calculado disponível. Zero é um valor, não ausência de informação.</p>}
             <dl>{[["Aporte mensal",result.contribution],["Patrimônio projetado no horizonte",result.final_wealth],["Aportes acumulados",result.total_contributions],["Crescimento projetado",result.total_projected_growth]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{formatBRLDecimalString(value)}</dd></div>)}</dl>
             <p>{statuses[result.target_status]??result.target_status}</p>
-            <p>Meses até a meta: {result.months_required??"Não disponível"}</p>
-            <p>Data de atingimento: {result.achievement_date===null?"Não disponível":formatBRDate(result.achievement_date)}</p>
+            <p>Meses até a meta: {result.months_required??missingLabel}</p>
+            <p>Data de atingimento: {result.achievement_date===null?missingLabel:formatBRDate(result.achievement_date)}</p>
+            </> : <p>Indisponível</p>}
             <p className="break-words">ID sintético: {goal.goal_id}</p>
           </div>;
         })}
@@ -39,8 +49,10 @@ export function DistributionEffects({goals,facts}:{goals:GoalEffect[];facts:Reco
     <h4 className="font-semibold">Efeitos por meta — diferenças B menos A calculadas pelo Engine</h4>
     {goals.map(goal=><div key={goal.goal_id} role="group" aria-label={"Diferenças de "+goal.name} className="rounded border p-3 space-y-1 min-w-0">
       <h5 className="font-semibold">{goal.name}</h5>
+      {goal.difference===null ? <p>Efeitos por meta: Indisponível — comparação não calculada ({goal.impediment_code}). Não há deltas nem prazos para preencher.</p> : <>
       <dl>{[["Diferença de patrimônio no horizonte",goal.difference.final_wealth_delta],["Diferença de aportes acumulados",goal.difference.total_contributions_delta],["Diferença de crescimento projetado",goal.difference.total_projected_growth_delta]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{formatBRLDecimalString(value)}</dd></div>)}</dl>
-      <p>Meses antecipados em B (A menos B): {goal.difference.months_saved_or_lost??"Não disponível — exige atingimento em ambas as distribuições"}</p>
+      <p>Meses antecipados em B (A menos B): {goal.difference.months_saved_or_lost??(goal.availability?"Indisponível — exige atingimento em ambas as distribuições":"Não disponível — exige atingimento em ambas as distribuições")}</p>
+      </>}
       <p className="break-words">Fonte: {goal.source_reference} · GoalBudgetPreviewService / ScenarioComparisonEngine</p>
     </div>)}
     <p>O patrimônio mostrado corresponde ao horizonte completo, não ao primeiro atingimento da meta. Prazos ausentes não foram extrapolados. Projeções condicionadas às premissas, sem rendimento garantido.</p>

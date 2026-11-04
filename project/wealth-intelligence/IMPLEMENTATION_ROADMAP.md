@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.5 — restricted owner grant and nullable-result slice delivered, 2026-11-04
+
+The owner expressly authorized only simulated unavailable-Goal handling: preserve
+actual service nulls, legitimate zero and budget allocations, with closed rejection
+cases and the existing Planning comparison UI. The test fixture does not create
+new formal certification. Prior oracles, Gemini cache and financial data are intact.
+227 backend / 71 frontend tests and 28 desktop/mobile local-contract E2E flows
+passed. TypeScript/ESLint/Python/diff checks passed; cached-font Webpack production
+build passed. Default Turbopack build is externally blocked at Google Fonts; no
+production font configuration was changed. Human visual acceptance remains pending.
+Contract/evidence: AI_AND_LLM.md and `evidence/R4_G_5_UNAVAILABLE_2026-11-04.json`.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE, with no LIVE or permits.
+Next proposed case, separately gated: fixed synthetic before/after availability
+with valid supplied facts enabling calculation, without an operational Goal write.
+No next slice was implemented or authorized automatically.
+
 ## R4-G.4 — restricted owner grant and redistribution slice delivered, 2026-11-04
 
 The owner expressly authorized only simulated read-only effects per Goal from
@@ -12,9 +28,8 @@ are preserved. 191 backend / 66 frontend tests, 52 desktop/mobile Playwright
 scenario flows and static/build checks passed; human acceptance remains pending.
 Contract/evidence: AI_AND_LLM.md and `evidence/R4_G_4_EFFECTS_2026-11-04.json`.
 Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits.
-Next proposed functional case, separately gated: a synthetic Goal with insufficient
-facts, preserving allocations in budget totals and null effects without invented
-zeroes. No next slice was implemented or authorized automatically.
+The formerly proposed unavailable-Goal case is covered only by the restricted
+R4-G.5 grant above. No broader R4-G execution is authorized.
 
 ## R4-G.3 — restricted owner grant and second fixture delivered, 2026-11-03
 

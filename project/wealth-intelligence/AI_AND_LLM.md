@@ -1,5 +1,102 @@
 # AI & LLM Architecture
 
+## R4-G.5 — unavailable Goals, explicit nulls and real zero, 2026-11-04
+
+The current owner grant authorizes only this read-only simulated unavailable-Goal
+slice. Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE, permits,
+financial write, Engine/Pierre/operational SQLite change, production activation or
+subsequent slice is authorized. The existing default-off, authenticated development
+GET comparator adds only closed fixture `r4g5.r6_5.unavailable-goal.v1`, version 1.
+Prior fixture inputs, oracles and explanations remain unchanged; their catalog
+snapshots only gain the new selection. No endpoint or external integration is added.
+
+**Actual R6.5 semantics:** GOAL_BUDGET_PREVIEW_CONTRACT.md sections 4 and 7 allow
+nullable current amounts and an UNAVAILABLE Goal with impediment code and
+`comparison=null`; intended allocations still count in budget summaries. Missing
+target, nonpositive target, missing current and negative current have the existing
+ordered codes. This fixture uses CURRENT_AMOUNT_MISSING, not a forbidden relaxation
+of persisted target rules. UNREACHABLE is a different, valid calculated state:
+projection and monetary deltas exist, but achievement dates/months may be null.
+
+The new test input combines two permitted synthetic domain cases from
+`tests/unit/test_goal_budget.py`: unavailable precedence with target=100/current=None,
+and the zero-contribution/target=1200/current=0 UNREACHABLE case. The unchanged
+GoalBudgetPreviewService/ScenarioComparisonEngine supplies all results. Both A/B
+explicitly allocate 0.00 to the calculable Goal and 50.00 to the unavailable Goal,
+under budget 1000.00, with common nominal zero return, twelve months and 2026-10-28
+reference date. Source summaries return 50.00 allocated, 950.00 unallocated and
+0.00 excess in each distribution, including the unavailable Goal's allocation.
+No financial summary or projection is recalculated by this consumer.
+
+The available Goal has legitimate Engine-produced 0.00 wealth, contributions,
+growth and monetary deltas, with UNREACHABLE status and null achievement/time.
+The unavailable Goal has source current amount null, CURRENT_AMOUNT_MISSING and
+comparison null; its intended A/B allocations remain 50.00. No Engine is called
+for it. Its lab `initial_amount` copies the nullable source current amount;
+`distributions` and `difference` are null views of the absent comparison, not
+fabricated individual monetary/date results. No null is converted to zero.
+
+The G.4 copy-only serializer is shared for available results with identical old
+outputs. Frozen fixture JSON and independent defensive copies remain. The shared
+validator now handles the actual nullable source amount, impediment and comparison
+containers without Decimal(None), coercion or missing-key defaults. Required-key
+checks distinguish omitted fields from present null. A source null replaced by a
+canonical numeric string is a factual mismatch; a JSON number in a Decimal-string
+field is structural. Null containers cannot be filled with invented comparisons.
+Signed deltas, normal projections and all earlier validation contracts remain.
+
+Eight closed scenarios are offered for this fixture:
+- VALID covers both legitimate null and legitimate zero, with both adapters VALIDATED.
+- NULL_TO_ZERO inserts monetary string 0.00 in place of the absent current amount;
+  diagnosis is expected null/found 0.00. JSON numeric zero is separately INVALID_TYPE.
+- INVENTED_TIME fills the available-but-UNREACHABLE Goal's null B months with 12;
+  the other Goal has no comparison to which a calculated deadline could be attached.
+- INVENTED_MONEY inserts 250.00 as the missing monetary source fact. This is a real
+  nullable source amount under R6.5, not a pretend nullable full-horizon wealth field.
+- INVENTED_COMPARISON manufactures a comparison object where the service returned null.
+- MISSING_FIELD omits the explicitly required comparison key, not a present null.
+- INVALID_TYPE supplies JSON numeric 0 instead of decimal string/null.
+- UNSUPPORTED_CLAIM declares certainty about the unavailable Goal; absence of support
+  remains UNSUPPORTED, not a claim that the real-world conclusion was proved false.
+
+Existing STRUCTURAL/FACTUAL/UNSUPPORTED classes and stable reasons are reused.
+Rejected candidate facts/effects/explanations are withheld in full. The independently
+labeled service reference remains correct. New scenarios are refused for incompatible
+prior fixtures; client payloads cannot supply financial facts or authorize inference.
+
+Planning exposes the fourth fixture and separates AVAILABLE zero-calculation,
+UNAVAILABLE comparison and REJECTED/UNSUPPORTED adapter states using text. It shows
+R$ 0,00 for actual zero; Indisponível for missing facts/effects/time; a readable
+CURRENT_AMOUNT_MISSING reason; and informed allocations even when no comparison
+exists. An unavailable Goal is not assigned fake zero wealth or deltas. A/B and
+simulated offline/online remain separate. Loading/error/absence and fixture changes
+clear obsolete reference/cards; stale responses cannot replace current selection.
+Gemini cache, personal Fake explanation and production policies are unchanged.
+
+Validation: 227 pertinent backend tests and 71 frontend tests; TypeScript, affected
+ESLint, Python compilation and diff checks passed. Playwright verified 28 real-local
+HTTP flows at 798x676 and 390x844 (all eight G.5 cases plus selected valid/invalid
+checks for earlier fixtures), plus rapid switches/loading/absence/error/reload.
+Cards align/stack without horizontal overflow. Human acceptance is pending.
+
+**Build limitation and controlled check:** two default Turbopack builds and a public
+font connectivity probe failed reaching Google Fonts for the existing Inter font.
+No production font/layout/dependency configuration was changed. A production Webpack
+build passed all 38 routes with NEXT_FONT_GOOGLE_MOCKED_RESPONSES pointing to a
+private temporary mapping of the seven existing cached Inter WOFF2 files and CSS
+from `.next/dev`; each file's wOF2 header was verified. This installed Next test
+mechanism avoided font downloads, not application compilation. The mapping was
+removed after validation. This is an alternative cached-font build PASS, not a
+claim that default Turbopack/Google Fonts availability was verified. Existing
+Recharts prerender warnings remain nonfatal. Evidence and exact checks:
+`evidence/R4_G_5_UNAVAILABLE_2026-11-04.json`.
+
+This is a test fixture based on certified service outputs and existing contract
+coverage, not new formal certification. Proposed only, with separate authorization:
+a fixed synthetic before/after availability example showing how newly supplied
+valid facts enable calculation, without writing an operational Goal. No next
+slice or data-repair operation was performed.
+
 ## R4-G.4 — certified-service effects per Goal, 2026-11-04
 
 The current owner grant authorizes only this read-only simulated A/B redistribution

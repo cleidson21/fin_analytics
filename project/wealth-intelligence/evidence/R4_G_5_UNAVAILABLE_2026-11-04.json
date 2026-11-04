@@ -1,0 +1,328 @@
+{
+  "task": "R4-G.5 unavailable Goal, actual nulls and legitimate zero",
+  "date": "2026-11-04",
+  "baseline_sha": "e39ed576a676304ffb6802e09c7d31856ecca05b",
+  "branch": "develop",
+  "authorization": "Current explicit owner grant limited to R4-G.5; no LIVE, permits, operational writes or next slice",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison",
+  "default_enabled": false,
+  "feature_flag": "PLANNING_COMPARISON_DEMO_ENABLED",
+  "environment": "development and authenticated only",
+  "fixture": {
+    "id": "r4g5.r6_5.unavailable-goal.v1",
+    "version": "1",
+    "contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+    "assurance": {
+      "certified_service_outputs": true,
+      "test_fixture": true,
+      "new_formal_certification": false,
+      "existing_domain_evidence": "tests/unit/test_goal_budget.py::test_unavailable_precedence_preserves_allocations_and_skips_engine (target=100,current=None); test_solver_states_keep_full_horizon_and_nullable_time_delta (contribution=0,target=1200,current=0)"
+    },
+    "inputs": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "100.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "budget_facts": {
+      "monthly_budget": "1000.00",
+      "a_allocated_total": "50.00",
+      "a_unallocated_amount": "950.00",
+      "a_exceeded_amount": "0.00",
+      "b_allocated_total": "50.00",
+      "b_unallocated_amount": "950.00",
+      "b_exceeded_amount": "0.00",
+      "horizon_months": "12",
+      "as_of_date": "2026-10-28",
+      "expected_annual_return": "0",
+      "return_type": "NOMINAL",
+      "output_mode": "NOMINAL",
+      "target_value_basis": "NOMINAL",
+      "reference_scenario_id": "A",
+      "budget_origin": "ASSUMPTION"
+    },
+    "goal_effects": [
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "impediment_code": null,
+        "initial_amount": "0.00",
+        "name": "Meta fictícia com zero calculado",
+        "source_reference": "r4g5.r6_5.unavailable-goal.v1",
+        "target_amount": "1200.00"
+      },
+      {
+        "allocations": {
+          "A": "50.00",
+          "B": "50.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia com valor atual ausente",
+        "source_reference": "r4g5.r6_5.unavailable-goal.v1",
+        "target_amount": "100.00"
+      }
+    ]
+  },
+  "null_semantics": {
+    "reason": "CURRENT_AMOUNT_MISSING",
+    "service_comparison": null,
+    "source_current_amount": null,
+    "lab_initial_amount": "Copies the nullable source current_amount, not a projected money result",
+    "lab_distributions_and_difference": "Null views of comparison=None; no individual financial/temporal effects fabricated",
+    "calculated_zero": "Other Goal has AVAILABLE/UNREACHABLE with real Engine 0.00 wealth, contributions, growth and deltas",
+    "allocations": "Both A/B include 50.00 allocated to unavailable Goal; totals 50.00, unallocated 950.00, excess 0.00 under budget 1000.00",
+    "missing_key": "STRUCTURAL/MISSING_REQUIRED_FIELD; not equivalent to explicit null",
+    "money_invention_scope": "Nullable cadastral current amount may be invented by invalid candidate; full available projection money fields are not made nullable"
+  },
+  "scenarios": [
+    "VALID",
+    "NULL_TO_ZERO",
+    "INVENTED_TIME",
+    "INVENTED_MONEY",
+    "INVENTED_COMPARISON",
+    "MISSING_FIELD",
+    "INVALID_TYPE",
+    "UNSUPPORTED_CLAIM"
+  ],
+  "validation": {
+    "states": [
+      "VALIDATED",
+      "REJECTED",
+      "UNSUPPORTED"
+    ],
+    "taxonomy": "Existing G.2/G.3/G.4 reasons reused",
+    "NULL_TO_ZERO": "Expected null / found canonical money string 0.00, factual mismatch",
+    "INVALID_TYPE": "JSON numeric 0 rejected structurally; no coercion to decimal string",
+    "INVENTED_TIME": "Available-but-UNREACHABLE Goal B months_required null -> 12, factual mismatch",
+    "INVENTED_MONEY": "Absent current amount null -> 250.00, factual mismatch",
+    "INVENTED_COMPARISON": "Known absent comparison null -> object, factual mismatch",
+    "UNSUPPORTED_CLAIM": "Certainty/probability claim about unavailable Goal lacks evidence; not declared proved false",
+    "VALID": "Covers both valid unavailable result and real zero; both adapters VALIDATED",
+    "rejected_content": "Whole candidate facts/effects/explanation withheld; independent service reference unchanged"
+  },
+  "backward_compatibility": {
+    "previous_oracles_inputs_and_explanations": "Preserved",
+    "available_effect_serializer": "Shared copy-only helper extracted; old G.4 service effects explicitly matched to pre-change Git snapshot",
+    "prior_snapshot_changes": "Additive fixture catalog metadata only; no old financial oracle changed",
+    "Gemini_cache_and_personal_Fake_explanation": "Unchanged"
+  },
+  "backend": {
+    "passed": 227,
+    "new_unavailable_tests": 36,
+    "files": [
+      "tests/unit/test_simulated_unavailable_comparison.py",
+      "tests/unit/test_simulated_redistribution_comparison.py",
+      "tests/unit/test_simulated_budget_comparison.py",
+      "tests/unit/test_simulated_response_validation.py",
+      "tests/unit/test_simulated_planning_comparison.py",
+      "tests/unit/test_goal_budget.py",
+      "tests/unit/test_goal_batch_contribution.py",
+      "tests/unit/test_planning_api_calculation_endpoints.py"
+    ],
+    "proofs": [
+      "Actual R6.5 preview invoked once per fixture cache",
+      "Engine compare called for calculable Goal only; skipped for missing-current Goal",
+      "Intended allocations retained in actual service summaries",
+      "Same frozen input for both adapters",
+      "Independent defensive copies across candidates/reference/fixtures",
+      "Nullable source code/money, omitted key, string zero and JSON numeric zero distinguished",
+      "No inverse solve or financial recalculation",
+      "Authentication/default-off/dev-only/closed selection"
+    ],
+    "isolation": "Existing verified disposable roots; pure comparison tests deny SQLite/network connects",
+    "warnings": "Three existing Pydantic class Config warnings in unchanged Pierre route DTOs"
+  },
+  "frontend": {
+    "passed": 71,
+    "comparison_tests": 35,
+    "files": [
+      "SimulatedComparison.test.tsx",
+      "GeminiPlanningLab.test.tsx",
+      "page.test.tsx"
+    ],
+    "checks": [
+      "Indisponível vs R$ 0,00",
+      "Available zero vs unavailable Goal",
+      "No fabricated zero in unavailable card",
+      "Readable impediment",
+      "Retained informed allocations",
+      "Valid/rejected/unsupported adapter states",
+      "Compatible scenarios and stale-data protection"
+    ],
+    "snapshots": "Compared to real backend service by pytest"
+  },
+  "playwright": {
+    "result": "PASS",
+    "scenario_flows": 28,
+    "transport": "Actual local frontend and authenticated FastAPI comparator; no intercepted success payloads",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "scenario_flows": 14,
+        "A_B_columns_aligned": true,
+        "horizontal_overflow": false
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scenario_flows": 14,
+        "A_B_cards_stacked": true,
+        "horizontal_overflow": false
+      }
+    ],
+    "cases_per_viewport": {
+      "R6_4_previous": 2,
+      "R6_5_previous_budget": 2,
+      "R6_5_previous_redistribution": 2,
+      "R6_5_unavailable": 8
+    },
+    "additional_checks": [
+      "Authenticated disposable navigation",
+      "Null never visually becomes R$ 0,00",
+      "Exact expected null/found 0.00 diagnostic",
+      "Actual zero calculated and displayed as money",
+      "Planned 50.00 allocations visible despite unavailable comparison",
+      "Known missing fixture clears cards/reference",
+      "Safe error and error reload",
+      "Rapid fixture switching",
+      "Successful reload returns R6.4/VALID",
+      "No stale effects after reload",
+      "Provenance and synthetic data warnings"
+    ],
+    "fault_injection": "Temporary private bootstrap for missing/error only; no product fault endpoint",
+    "external_backend_sockets_blocked": true,
+    "Gemini_and_Fake_generate_blocked": true,
+    "authentication": "Fictional disposable account only; browser required re-sign-in during extended build troubleshooting; same test credentials, no policy change",
+    "screenshots": "Desktop and mobile inspected in browser tool; no screenshots or credentials versioned",
+    "human_acceptance": "PENDING"
+  },
+  "typescript": "PASS",
+  "eslint_affected": "PASS",
+  "python_compile_import": "PASS",
+  "git_diff_check": "PASS",
+  "build": {
+    "default_turbopack": "BLOCKED_EXTERNAL_GOOGLE_FONTS",
+    "default_attempts": 2,
+    "public_font_probe": "Timed out requesting existing Inter CSS; no financial data or AI provider involved",
+    "controlled_webpack": "PASS",
+    "routes": 38,
+    "command": "NEXT_FONT_GOOGLE_MOCKED_RESPONSES=<private temporary cached-font mapping>; npm run build -- --webpack",
+    "font_source": "Seven existing Inter WOFF2 files and matching Inter CSS in .next/dev; all wOF2 headers verified",
+    "mechanism": "Existing installed Next font test-response mechanism; actual cached font bytes, not fabricated font content",
+    "production_code_configuration_or_dependencies_changed": false,
+    "temporary_mapping_removed": true,
+    "limitation": "Does not prove default Turbopack font download availability; future default build needs Google Fonts connectivity or separately authorized font work",
+    "warnings": "Existing nonfatal Recharts static dimension warning"
+  },
+  "initial_test_issue_resolved": "Nullable impediment_code with actual known code now uses structural-nullability plus factual comparison, not structural rejection of a permitted null type",
+  "live_AI_calls": 0,
+  "provider_dispatch": 0,
+  "remote_dispatch": 0,
+  "permit_operations": 0,
+  "financial_writes": 0,
+  "operational_sqlite_accessed": false,
+  "engines_modified": false,
+  "pierre_modified": false,
+  "Gemini_cache_modified": false,
+  "production_enabled": false,
+  "push": false,
+  "deploy": false,
+  "modified_files": [
+    "backend/application/services/simulated_planning_comparison.py",
+    "backend/application/services/simulated_response_validation.py",
+    "backend/application/services/simulated_redistribution_fixture.py",
+    "backend/application/services/simulated_unavailable_fixture.py",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/DistributionEffects.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonDiagnosticsFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/budgetComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/redistributionComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/unavailableComparisonFixture.json",
+    "tests/unit/test_simulated_unavailable_comparison.py",
+    "project/wealth-intelligence/AI_AND_LLM.md",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/R4_G_5_UNAVAILABLE_2026-11-04.json"
+  ],
+  "next_candidate_only": "Fixed synthetic before/after availability with valid supplied source facts enabling calculation; no operational Goal write, requires separate grant, not executed"
+}

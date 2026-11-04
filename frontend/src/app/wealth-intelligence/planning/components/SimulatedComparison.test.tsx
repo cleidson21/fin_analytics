@@ -7,6 +7,7 @@ import fixture from './comparisonFixture.json';
 import diagnosticsFixtures from './comparisonDiagnosticsFixture.json';
 import budgetFixtures from './budgetComparisonFixture.json';
 import redistribution from './redistributionComparisonFixture.json';
+import unavailable from './unavailableComparisonFixture.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -181,5 +182,59 @@ it('offers goal-effect corruptions only for the redistribution fixture and clear
  fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
  expect(screen.queryByRole('region',{name:'Distribuições financeiras A/B'})).toBeNull();
  expect(screen.queryByRole('option',{name:'Prazo ausente inventado'})).toBeNull();
+ expect(screen.getByRole('status')).toBeTruthy();
+});
+
+async function selectUnavailable(){
+ api.mockResolvedValueOnce(structuredClone(unavailable.VALID));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:unavailable.VALID.fixture_id}});
+ await screen.findByText(/Uma meta fictícia tem resultado zero calculado/);
+}
+it('distinguishes unavailable comparison, real zero and valid adapter responses',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectUnavailable();
+ for(const id of ['A','B']){
+  const missing=screen.getByRole('group',{name:'Meta fictícia com valor atual ausente — distribuição '+id});
+  expect(within(missing).getByText(/Inicial: Indisponível/)).toBeTruthy();
+  expect(within(missing).getByText('Aporte mensal informado: R$ 50,00')).toBeTruthy();
+  expect(within(missing).getByText('Comparação e efeitos: Indisponível')).toBeTruthy();
+  expect(within(missing).getByText(/CURRENT_AMOUNT_MISSING/)).toBeTruthy();
+  expect(within(missing).queryByText('R$ 0,00')).toBeNull();
+  const zero=screen.getByRole('group',{name:'Meta fictícia com zero calculado — distribuição '+id});
+  expect(within(zero).getAllByText('R$ 0,00').length).toBeGreaterThan(0);
+  expect(within(zero).getByText('Meses até a meta: Indisponível')).toBeTruthy();
+  expect(within(zero).getByText('Inatingível com estas premissas')).toBeTruthy();
+  expect(within(screen.getByRole('group',{name:'Distribuição financeira '+id})).getByText('Total alocado: R$ 50,00')).toBeTruthy();
+ }
+ const missingDifference=screen.getByRole('group',{name:'Diferenças de Meta fictícia com valor atual ausente'});
+ expect(within(missingDifference).getByText(/Efeitos por meta: Indisponível/)).toBeTruthy();
+ expect(within(missingDifference).queryByText('R$ 0,00')).toBeNull();
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
+ expect(screen.queryByText('Estado: Rejeitado')).toBeNull();
+ expect(screen.queryByRole('button',{name:/Gerar/})).toBeNull();
+});
+it.each(['NULL_TO_ZERO','INVENTED_TIME','UNSUPPORTED_CLAIM'] as const)('shows %s without publishing invented output',async scenario=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectUnavailable();
+ api.mockResolvedValueOnce(structuredClone(unavailable[scenario]));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ await screen.findByText(scenario==='UNSUPPORTED_CLAIM'?'Estado: Sem suporte factual':'Estado: Rejeitado');
+ const online=screen.getAllByRole('article')[1];
+ expect(within(online).getByText(/Conteúdo não aprovado/)).toBeTruthy();
+ expect(within(online).getByText('Evidência do oráculo: '+unavailable.VALID.fixture_id)).toBeTruthy();
+ if(scenario!=='UNSUPPORTED_CLAIM')expect(within(online).getByText('Esperado: null')).toBeTruthy();
+ if(scenario==='NULL_TO_ZERO')expect(within(online).getByText('Encontrado: 0.00')).toBeTruthy();
+ expect(screen.getByRole('region',{name:'Distribuições financeiras A/B'})).toBeTruthy();
+ expect(screen.queryByText('A meta indisponível certamente será atingida.')).toBeNull();
+ expect(screen.getByText('Estado: Validado')).toBeTruthy();
+});
+it('offers compatible null scenarios and clears unavailable data on a fixture switch',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ expect(screen.queryByRole('option',{name:'Null monetário transformado em zero'})).toBeNull();await selectUnavailable();
+ expect(screen.getByRole('option',{name:'Null monetário transformado em zero'})).toBeTruthy();
+ expect(screen.queryByRole('option',{name:/Totais A\/B divergentes/})).toBeNull();
+ expect(screen.queryByRole('option',{name:'Distribuições trocadas na resposta'})).toBeNull();
+ api.mockReturnValueOnce(new Promise(()=>{}));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
+ expect(screen.queryByRole('region',{name:'Distribuições financeiras A/B'})).toBeNull();
+ expect(screen.queryByRole('option',{name:'Null monetário transformado em zero'})).toBeNull();
  expect(screen.getByRole('status')).toBeTruthy();
 });
