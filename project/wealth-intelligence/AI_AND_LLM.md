@@ -1,5 +1,68 @@
 # AI & LLM Architecture
 
+## R4-G.6 — supplied synthetic fact and availability recovery, 2026-11-04
+
+The owner explicitly authorized this simulated read-only slice only. Full R4-G
+remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; R4-G.7 is not authorized.
+The existing authenticated development-only, default-off GET comparison endpoint
+adds closed fixture `r4g6.r6_5.availability-recovery.v1`, version 1. No write route,
+provider, permit, new Engine or persistence is introduced.
+
+**Actual R6.5 contract:** missing current amount yields CURRENT_AMOUNT_MISSING,
+UNAVAILABLE and comparison=null. A valid nonnegative cadastral amount permits
+reassessment; it does not guarantee all target results/times exist. The new test
+fixture reuses fresh immutable G.5 inputs and its unchanged before output, then
+replaces only the second Goal's current_amount with explicitly supplied synthetic
+Decimal 10.00. Goal identity, target, timestamps, common nominal assumptions,
+budget and A/B allocations remain unchanged. GoalBudgetPreviewService with the
+existing ScenarioComparisonEngine produces the after state; no consumer formulas
+or subtraction between null and number are used. This is a test fixture from a
+certified service, not a new formal certification.
+
+The same Goal becomes AVAILABLE with no impediment. In both A/B, the service
+returns full-horizon wealth 610.00, contributions 600.00, growth 0.00 and target
+ACHIEVED after 2 months on 2026-12-31. The other Goal remains UNREACHABLE with
+calculated monetary zero and null achievement months/date/time delta. Budget
+1000.00, allocated 50.00, unallocated 950.00, excess 0.00 per distribution and
+nominal twelve-month assumptions are preserved. Completing source information
+is not a profit, portfolio update, return or recommendation.
+
+The fixture stores immutable before/after JSON and supplied-fact provenance;
+each adapter receives the same fixture with independent defensive copies. The
+existing recursive closed-schema/factual validator validates both snapshots and
+the supplied fact, reusing STRUCTURAL/FACTUAL/UNSUPPORTED. VALID preserves the
+remaining nulls. PREMATURE_RECOVERY, RECOVERED_VALUE_MISMATCH, STALE_IMPEDIMENT,
+INVENTED_REMAINING_TIME, MISSING_FIELD and INVALID_TYPE reject the corrupted
+adapter. UNSUPPORTED_CLAIM does not certify an unsupported recovery assertion.
+Rejected facts, effects, recovery body and explanation are withheld entirely;
+the service reference is independent and explicitly labeled.
+
+Planning adds the fifth fixture and a dedicated before/after section. It shows
+the synthetic fact, resolved impediment, returned A/B values, remaining nulls,
+unchanged inputs and both source references. Before/after, financial A/B and
+simulated offline/online remain separate. No button updates a real Goal.
+Prior fixture financial facts, texts, digests and diagnostics are unchanged;
+only the closed catalog is additive. Gemini cache and personal Fake explanation
+are unchanged. Feature flag remains PLANNING_COMPARISON_DEMO_ENABLED=false by
+default and unavailable outside development.
+
+Validation: 244 targeted backend tests, 80 frontend tests, TypeScript, affected
+ESLint, Python compilation and diff checks passed. 34 Playwright flows against
+the real local disposable HTTP application passed across 798x676 and 390x844:
+eight G.6 scenarios, four prior valid fixtures, G.5 null rejection, rapid changes/
+loading, reload, controlled absence and error in each viewport. Before/after
+cards align on desktop and stack on mobile; no horizontal overflow. Provider
+methods and external backend connections were blocked; no LIVE or permits.
+Standard Next/Turbopack production build passed all 38 routes this time; the
+cached-font alternative was not run or needed. The existing Recharts sizing
+warning remains nonfatal. Human visual acceptance remains PENDING.
+Evidence: `evidence/R4_G_6_RECOVERY_2026-11-04.json`.
+
+Next candidate, not authorized or implemented: demonstrate a second independent
+missing premise that keeps a field unavailable after another fact is supplied,
+only if the existing R6.5 contract supports that transition. No new financial
+Engine, operational update or LIVE execution is implied.
+
 ## R4-G.5 — unavailable Goals, explicit nulls and real zero, 2026-11-04
 
 The current owner grant authorizes only this read-only simulated unavailable-Goal

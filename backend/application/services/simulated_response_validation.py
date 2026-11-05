@@ -28,6 +28,8 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     required = {'adapter','facts','explanation','source','provenance','real_inference'}
     goal_oracle=json.loads(fixture.goal_effects_json)
     if goal_oracle:required.add('goal_effects')
+    recovery_oracle=json.loads(fixture.recovery_json)
+    if recovery_oracle:required.add('recovery')
     for key in sorted(required-set(response)):
         issue('STRUCTURAL','MISSING_REQUIRED_FIELD',key)
     for key in sorted(set(response)-required-{'claims'}):
@@ -61,6 +63,9 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     if goal_oracle:
         claim_facts.update(_check_goal_effects(response['goal_effects'],goal_oracle,issue))
         if any(e['failure_class']=='STRUCTURAL' for e in errors):return errors
+    if recovery_oracle:
+        claim_facts.update(_check_goal_effects(response['recovery'],recovery_oracle,issue,root='recovery'))
+        if any(e['failure_class']=='STRUCTURAL' for e in errors):return errors
     if response['source'] != fixture.reference or response['provenance'] != 'FIXED_SIMULATION_TEXT_V1':
         issue('FACTUAL','SOURCE_MISMATCH','source/provenance',fixture.reference)
     for key, expected in facts.items():
@@ -89,7 +94,7 @@ def diagnose(response, *, adapter, fixture, allowed_explanation):
     return errors
 
 
-def _check_goal_effects(candidate, oracle, issue):
+def _check_goal_effects(candidate, oracle, issue, *, root='goal_effects'):
     """Closed nested schema and exact copied Engine facts, never recalculation.
 
     Nullable dates/months keep their meaning: a provided value where the Engine
@@ -142,5 +147,5 @@ def _check_goal_effects(candidate, oracle, issue):
             issue('STRUCTURAL','INVALID_TYPE_FORMAT',path,'canonical string or allowed null',type(found).__name__);return
         same = Decimal(found)==Decimal(expected) if is_money and found is not None and expected is not None else found==expected
         if not same:issue('FACTUAL','FACT_MISMATCH',path,'null' if expected is None else expected,'null' if found is None else found)
-    walk(candidate,oracle,'goal_effects')
+    walk(candidate,oracle,root)
     return leaves

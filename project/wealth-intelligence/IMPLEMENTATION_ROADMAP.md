@@ -1,5 +1,18 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.6 — restricted owner grant and recovery slice delivered, 2026-11-04
+
+The owner authorized only a fixed synthetic before/after availability transition
+through the existing R6.5 service. Planning now displays the supplied 10.00 source
+fact, recovered comparison, resolved missing-current impediment and remaining
+nulls, separate from A/B and offline/online. Prior G.1–G.5 oracles are preserved.
+244 backend / 80 frontend tests, 34 real local HTTP Playwright flows, static checks
+and standard production build passed; human acceptance is pending. Contract and
+evidence: AI_AND_LLM.md and `evidence/R4_G_6_RECOVERY_2026-11-04.json`.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits.
+A further independent-premise availability case is a candidate only, subject to
+existing contract support and separate owner authorization. No R4-G.7 execution.
+
 ## R4-G.5 — restricted owner grant and nullable-result slice delivered, 2026-11-04
 
 The owner expressly authorized only simulated unavailable-Goal handling: preserve

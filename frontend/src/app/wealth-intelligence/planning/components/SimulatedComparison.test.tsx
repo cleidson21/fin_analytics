@@ -8,6 +8,7 @@ import diagnosticsFixtures from './comparisonDiagnosticsFixture.json';
 import budgetFixtures from './budgetComparisonFixture.json';
 import redistribution from './redistributionComparisonFixture.json';
 import unavailable from './unavailableComparisonFixture.json';
+import recovery from './recoveryComparisonFixture.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -237,4 +238,54 @@ it('offers compatible null scenarios and clears unavailable data on a fixture sw
  expect(screen.queryByRole('region',{name:'Distribuições financeiras A/B'})).toBeNull();
  expect(screen.queryByRole('option',{name:'Null monetário transformado em zero'})).toBeNull();
  expect(screen.getByRole('status')).toBeTruthy();
+});
+
+async function selectRecovery(){
+ api.mockResolvedValueOnce(structuredClone(recovery.VALID));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:recovery.VALID.fixture_id}});
+ await screen.findByRole('heading',{name:'Recuperação de disponibilidade — antes e depois'});
+}
+it('shows the supplied fact, before/after, recovered results and remaining nulls separately',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectRecovery();
+ const before=within(screen.getByRole('group',{name:'Antes da informação'}));
+ const after=within(screen.getByRole('group',{name:'Depois da informação'}));
+ expect(before.getByText('Motivo: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(before.getByText('Valor atual: Indisponível')).toBeTruthy();
+ expect(after.getByText('Estado do serviço: AVAILABLE')).toBeTruthy();
+ expect(after.getAllByText('R$ 610,00')).toHaveLength(2);
+ expect(after.getAllByText('2 meses')).toHaveLength(2);
+ expect(after.getAllByText('31/12/2026')).toHaveLength(2);
+ expect(screen.getByText('current_amount',{exact:true}).parentElement?.textContent).toContain('R$ 10,00');
+ expect(screen.getByText(/Não houve recuperação desses campos/)).toBeTruthy();
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
+ expect(screen.queryByRole('button',{name:/Gerar|Atualizar meta/})).toBeNull();
+ expect(api.mock.lastCall?.[0]).toBe('/planning/ai-lab/comparison?fixture='+recovery.VALID.fixture_id);
+});
+it.each(Object.entries(recovery).filter(([key])=>key!=='VALID'))('rejects recovery scenario %s without publishing the candidate',async(scenario,response)=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectRecovery();
+ api.mockResolvedValueOnce(structuredClone(response));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ const bad=response.results.find(row=>row.validation.status!=='VALIDATED')!;
+ const reason=bad.validation.diagnostics[0];
+ await screen.findByText('Campo: '+reason.field);
+ expect(screen.getByText(bad.validation.status==='UNSUPPORTED'?'Estado: Sem suporte factual':'Estado: Rejeitado')).toBeTruthy();
+ expect(screen.getByText('Estado: Validado')).toBeTruthy();
+ expect(screen.getByText('Evidência do oráculo: '+recovery.VALID.fixture_id)).toBeTruthy();
+ expect(screen.getByText('Conteúdo não aprovado e não publicado como explicação válida.')).toBeTruthy();
+ expect(within(screen.getByRole('group',{name:'Depois da informação'})).getAllByText('R$ 610,00')).toHaveLength(2);
+ expect(screen.queryByText('Todos os prazos foram recuperados com certeza.')).toBeNull();
+});
+it('discards an obsolete recovery response after rapid fixture changes',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ let resolve!:(value:typeof recovery.VALID)=>void;
+ api.mockReturnValueOnce(new Promise(r=>{resolve=r;}));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:recovery.VALID.fixture_id}});
+ expect(screen.getByRole('status')).toBeTruthy();
+ expect(screen.queryByText('OFFLINE_SIMULATED')).toBeNull();
+ api.mockResolvedValueOnce(structuredClone(fixture));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
+ await screen.findByText('OFFLINE_SIMULATED');
+ await act(async()=>resolve(structuredClone(recovery.VALID)));
+ expect(screen.queryByRole('heading',{name:'Recuperação de disponibilidade — antes e depois'})).toBeNull();
+ expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
 });

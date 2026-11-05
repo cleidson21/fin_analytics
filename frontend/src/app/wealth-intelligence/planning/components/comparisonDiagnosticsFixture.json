@@ -82,6 +82,21 @@
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
+        ]
       }
     ],
     "field_definitions": [
@@ -285,6 +300,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
         ]
       }
     ],
@@ -490,6 +520,21 @@
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
+        ]
       }
     ],
     "field_definitions": [
@@ -693,6 +738,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
         ]
       }
     ],
@@ -898,6 +958,21 @@
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
+        ]
       }
     ],
     "field_definitions": [
@@ -1101,6 +1176,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE",
           "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g6.r6_5.availability-recovery.v1",
+        "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "PREMATURE_RECOVERY",
+          "RECOVERED_VALUE_MISMATCH",
+          "STALE_IMPEDIMENT",
+          "INVENTED_REMAINING_TIME",
+          "UNSUPPORTED_CLAIM",
+          "MISSING_FIELD",
+          "INVALID_TYPE"
         ]
       }
     ],

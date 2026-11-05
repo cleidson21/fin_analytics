@@ -1,5 +1,21 @@
 # Current Repository State
 
+## 2026-11-04 — R4-G.6 availability recovery implemented
+
+The fifth closed comparison fixture reuses G.5 before-state and supplies only
+synthetic current_amount=10.00 to the same Goal. The unchanged R6.5 service
+returns AVAILABLE, no impediment, wealth 610.00 and target achieved in two months
+for A/B. The other Goal retains zero results and null times; budget/allocations
+remain unchanged. Planning separates before/after, A/B and simulated adapters.
+Premature recovery, invented results, stale impediments, missing fields, invalid
+types and unsupported assertions are diagnosed without publishing bad content.
+244 backend / 80 frontend tests, 34 desktop/mobile Playwright flows, static/Python
+checks and the standard 38-route Turbopack build passed. No cached-font alternative
+was required. Human acceptance remains pending. No LIVE, permits, financial writes,
+Engine/Pierre/operational SQLite changes, push or deploy. Full R4-G remains
+NOT AUTHORIZED / NOT COMPLETE. See AI_AND_LLM.md and
+`evidence/R4_G_6_RECOVERY_2026-11-04.json`.
+
 ## 2026-11-04 — R4-G.5 unavailable Goal and zero handling implemented
 
 A fourth closed test fixture uses the unchanged R6.5 service: one calculable zero
