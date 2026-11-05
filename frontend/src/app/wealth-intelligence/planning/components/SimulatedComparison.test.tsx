@@ -9,6 +9,8 @@ import budgetFixtures from './budgetComparisonFixture.json';
 import redistribution from './redistributionComparisonFixture.json';
 import unavailable from './unavailableComparisonFixture.json';
 import recovery from './recoveryComparisonFixture.json';
+import partial from './partialRecoveryFixture.json';
+import partialDiagnostics from './partialRecoveryDiagnostics.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -287,5 +289,54 @@ it('discards an obsolete recovery response after rapid fixture changes',async()=
  await screen.findByText('OFFLINE_SIMULATED');
  await act(async()=>resolve(structuredClone(recovery.VALID)));
  expect(screen.queryByRole('heading',{name:'Recuperação de disponibilidade — antes e depois'})).toBeNull();
+ expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
+});
+
+async function selectPartial(){
+ api.mockResolvedValueOnce(structuredClone(partial));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:partial.fixture_id}});
+ await screen.findByRole('heading',{name:'Recuperação parcial — antes e depois'});
+}
+it('shows recovery of one Goal and the separate remaining impediment without inventing an Engine state',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectPartial();
+ const before=within(screen.getByRole('group',{name:'Antes da informação'}));
+ const after=within(screen.getByRole('group',{name:'Depois da informação'}));
+ const remaining=within(screen.getByRole('group',{name:'Impedimento remanescente'}));
+ expect(before.getByText('Motivo: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(after.getAllByText('R$ 610,00')).toHaveLength(2);
+ expect(after.getByText('Estado do serviço: AVAILABLE')).toBeTruthy();
+ expect(remaining.getByText('Antes: UNAVAILABLE · Depois: UNAVAILABLE')).toBeTruthy();
+ expect(remaining.getByText('Motivo remanescente: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(remaining.getByText(/Nenhum valor foi preenchido/)).toBeTruthy();
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
+ expect(screen.getByText(/^Alguns resultados continuam indisponíveis/)).toBeTruthy();
+ expect(screen.getByText(/zero calculado preservado; prazo e data continuam/)).toBeTruthy();
+ expect(screen.queryByRole('button',{name:/Gerar|Salvar/})).toBeNull();
+});
+it.each(Object.entries(partialDiagnostics))('presents partial recovery rejection %s using real backend diagnostics',async(scenario,validation)=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectPartial();
+ // The full valid reference and each diagnostic are golden outputs of the real service.
+ const response={...structuredClone(partial),response_scenario_id:scenario,
+  results:partial.results.map((row,index)=>index===0?{...row,validation:{...row.validation,scenario_id:scenario}}:{...row,facts:{},explanation:null,goal_effects:[],recovery:null,validation}),
+  differences:[{field:'validation',kind:'VALIDATION_DIFFERENCE',offline:'VALIDATED',online:validation.status}]};
+ api.mockResolvedValueOnce(response);
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ const diagnostic=validation.diagnostics[0];await screen.findByText('Campo: '+diagnostic.field);
+ expect(screen.getByText(validation.status==='UNSUPPORTED'?'Estado: Sem suporte factual':'Estado: Rejeitado')).toBeTruthy();
+ expect(screen.getByText('Estado: Validado')).toBeTruthy();
+ expect(screen.getByText('Evidência do oráculo: '+partial.fixture_id)).toBeTruthy();
+ expect(within(screen.getByRole('group',{name:'Impedimento remanescente'})).getByText('Motivo remanescente: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(screen.queryByText('Todos os prazos foram recuperados com certeza.')).toBeNull();
+});
+it('clears partial recovery on a fixture switch and ignores its late response',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectPartial();
+ let resolve!:(value:typeof partial)=>void;
+ api.mockReturnValueOnce(new Promise(r=>{resolve=r;}));fireEvent.click(screen.getByRole('button',{name:'Atualizar comparação'}));
+ expect(screen.queryByRole('group',{name:'Impedimento remanescente'})).toBeNull();
+ expect(screen.getByRole('status')).toBeTruthy();
+ api.mockResolvedValueOnce(structuredClone(fixture));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
+ await screen.findByText('OFFLINE_SIMULATED');await act(async()=>resolve(structuredClone(partial)));
+ expect(screen.queryByRole('heading',{name:'Recuperação parcial — antes e depois'})).toBeNull();
  expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
 });

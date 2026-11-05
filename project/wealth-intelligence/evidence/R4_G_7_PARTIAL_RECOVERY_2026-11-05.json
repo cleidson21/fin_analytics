@@ -1,0 +1,604 @@
+{
+  "task": "R4-G.7",
+  "date": "2026-11-05",
+  "baseline_sha": "52afd942bb2aa95626a2d6a9de9d4bc41c19645e",
+  "branch": "develop",
+  "authorization": "Explicit owner grant limited to simulated partial recovery; no next slice",
+  "slice_status": "IMPLEMENTED_TESTED",
+  "full_R4_G": "EXECUTION_NOT_AUTHORIZED_NOT_COMPLETE",
+  "endpoint": "GET /api/v1/planning/ai-lab/comparison",
+  "fixture_id": "r4g7.r6_5.partial-recovery.v1",
+  "fixture_version": "1",
+  "service": "GoalBudgetPreviewService / ScenarioComparisonEngine",
+  "new_formal_certification": false,
+  "contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+  "oracle_evidence": "tests/unit/test_goal_budget.py::test_unavailable_precedence_preserves_allocations_and_skips_engine (target=100,current=None); test_solver_states_keep_full_horizon_and_nullable_time_delta (contribution=0,target=1200,current=0); tests/unit/test_simulated_partial_recovery.py::test_partial_recovery_uses_real_service_and_preserves_remaining_goal",
+  "viability": {
+    "granularity": "Per Goal; one precedence-selected impediment, not simultaneous lists or per-distribution availability",
+    "precedence": [
+      "TARGET_MISSING",
+      "TARGET_NONPOSITIVE",
+      "CURRENT_AMOUNT_MISSING",
+      "CURRENT_AMOUNT_NEGATIVE"
+    ],
+    "selected_case": "One existing calculable Goal retained, one recovered, one remains unavailable; no persistent transition state"
+  },
+  "inputs": {
+    "after": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "10.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "100.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000003",
+          "target_amount": "100.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "before": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "100.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000003",
+          "target_amount": "100.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    }
+  },
+  "reference": {
+    "after": [
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "impediment_code": null,
+        "initial_amount": "0.00",
+        "name": "Meta fictícia com zero calculado",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "1200.00"
+      },
+      {
+        "allocations": {
+          "A": "50.00",
+          "B": "50.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": "0",
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2026-12-31",
+            "contribution": "50.00",
+            "final_wealth": "610.00",
+            "months_required": "2",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2026-12-31",
+            "contribution": "50.00",
+            "final_wealth": "610.00",
+            "months_required": "2",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "impediment_code": null,
+        "initial_amount": "10.00",
+        "name": "Meta fictícia com valor atual ausente",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      },
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000003",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia ainda sem valor atual",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      }
+    ],
+    "after_fixture": "r4g7.r6_5.partial-recovery.v1",
+    "before": [
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "impediment_code": null,
+        "initial_amount": "0.00",
+        "name": "Meta fictícia com zero calculado",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "1200.00"
+      },
+      {
+        "allocations": {
+          "A": "50.00",
+          "B": "50.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia com valor atual ausente",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      },
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000003",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia ainda sem valor atual",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      }
+    ],
+    "before_fixture": "r4g7.r6_5.partial-recovery.v1",
+    "supplied_fact": {
+      "field": "current_amount",
+      "goal_id": "00000000-0000-0000-0000-000000000002",
+      "origin": "SYNTHETIC_DECLARED",
+      "previous": null,
+      "value": "10.00"
+    }
+  },
+  "budget_facts": {
+    "monthly_budget": "1000.00",
+    "a_allocated_total": "50.00",
+    "a_unallocated_amount": "950.00",
+    "a_exceeded_amount": "0.00",
+    "b_allocated_total": "50.00",
+    "b_unallocated_amount": "950.00",
+    "b_exceeded_amount": "0.00",
+    "horizon_months": "12",
+    "as_of_date": "2026-10-28",
+    "expected_annual_return": "0",
+    "return_type": "NOMINAL",
+    "output_mode": "NOMINAL",
+    "target_value_basis": "NOMINAL",
+    "reference_scenario_id": "A",
+    "budget_origin": "ASSUMPTION"
+  },
+  "scenarios": {
+    "VALID": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "VALID"
+      },
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "VALID"
+      }
+    ],
+    "COMPLETE_RECOVERY_INVENTED": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "COMPLETE_RECOVERY_INVENTED"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "FACTUAL",
+            "code": "FACT_MISMATCH",
+            "field": "recovery.after[2].availability",
+            "expected": "UNAVAILABLE",
+            "found": "AVAILABLE",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SOURCE_INVALID",
+            "description": "O valor diverge do oráculo certificado."
+          }
+        ],
+        "scenario_id": "COMPLETE_RECOVERY_INVENTED"
+      }
+    ],
+    "REMAINING_IMPEDIMENT_OMITTED": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "REMAINING_IMPEDIMENT_OMITTED"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "STRUCTURAL",
+            "code": "MISSING_REQUIRED_FIELD",
+            "field": "recovery.after[2].impediment_code",
+            "expected": null,
+            "found": null,
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SCHEMA_INVALID",
+            "description": "Campo obrigatório ausente."
+          }
+        ],
+        "scenario_id": "REMAINING_IMPEDIMENT_OMITTED"
+      }
+    ],
+    "NULL_TO_ZERO": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "NULL_TO_ZERO"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "FACTUAL",
+            "code": "FACT_MISMATCH",
+            "field": "recovery.after[2].initial_amount",
+            "expected": "null",
+            "found": "0.00",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SOURCE_INVALID",
+            "description": "O valor diverge do oráculo certificado."
+          }
+        ],
+        "scenario_id": "NULL_TO_ZERO"
+      }
+    ],
+    "INVENTED_TIME": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "INVENTED_TIME"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "FACTUAL",
+            "code": "FACT_MISMATCH",
+            "field": "recovery.after[2].comparison",
+            "expected": "null",
+            "found": "dict",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SOURCE_INVALID",
+            "description": "O valor diverge do oráculo certificado."
+          }
+        ],
+        "scenario_id": "INVENTED_TIME"
+      }
+    ],
+    "INVENTED_MONEY": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "INVENTED_MONEY"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "FACTUAL",
+            "code": "FACT_MISMATCH",
+            "field": "recovery.after[2].comparison",
+            "expected": "null",
+            "found": "dict",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SOURCE_INVALID",
+            "description": "O valor diverge do oráculo certificado."
+          }
+        ],
+        "scenario_id": "INVENTED_MONEY"
+      }
+    ],
+    "STALE_IMPEDIMENT": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "STALE_IMPEDIMENT"
+      },
+      {
+        "status": "REJECTED",
+        "diagnostics": [
+          {
+            "failure_class": "FACTUAL",
+            "code": "FACT_MISMATCH",
+            "field": "recovery.after[1].impediment_code",
+            "expected": "null",
+            "found": "CURRENT_AMOUNT_MISSING",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": "OUTPUT_SOURCE_INVALID",
+            "description": "O valor diverge do oráculo certificado."
+          }
+        ],
+        "scenario_id": "STALE_IMPEDIMENT"
+      }
+    ],
+    "UNSUPPORTED_CLAIM": [
+      {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "UNSUPPORTED_CLAIM"
+      },
+      {
+        "status": "UNSUPPORTED",
+        "diagnostics": [
+          {
+            "failure_class": "UNSUPPORTED",
+            "code": "CLAIM_UNSUPPORTED",
+            "field": "claims[0].recovery.after[2].probability_of_achievement",
+            "expected": null,
+            "found": "1",
+            "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+            "contract_error": null,
+            "description": "A fixture não fornece evidência para esta alegação."
+          }
+        ],
+        "scenario_id": "UNSUPPORTED_CLAIM"
+      }
+    ]
+  },
+  "tests": {
+    "backend_passed": 264,
+    "frontend_passed": 89,
+    "typescript": "PASS",
+    "eslint": "PASS",
+    "python_compile": "PASS",
+    "diff_check": "PASS",
+    "prior_snapshots": "All six prior golden files identical except additive available_fixtures catalog"
+  },
+  "build": {
+    "standard": "PASS: Next 16.2.6 Turbopack; 38 routes",
+    "font_or_infrastructure_changes": false,
+    "warning": "Existing nonfatal Recharts container dimensions during prerender"
+  },
+  "playwright": {
+    "method": "CUA Playwright using real local frontend/FastAPI comparison service; only controlled absence/error injected",
+    "viewports": [
+      {
+        "width": 798,
+        "height": 676,
+        "flows_passed": 18,
+        "scroll_width": 783,
+        "panel_widths": 310,
+        "layout": "Before/after side by side"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "flows_passed": 18,
+        "scroll_width": 375,
+        "panel_widths": 260,
+        "layout": "Before/after stacked"
+      }
+    ],
+    "flows_per_viewport": [
+      "8 G.7 scenarios",
+      "5 prior valid fixtures",
+      "G.6 stale impediment rejection",
+      "rapid switching and loading without stale results",
+      "reload resets transient selection",
+      "controlled fixture absence",
+      "controlled error"
+    ],
+    "total_flows_passed": 36,
+    "screenshots": "Desktop/mobile inspected inline in tool transcript; synthetic data only",
+    "human_acceptance": "PENDING"
+  },
+  "security": {
+    "live_ai_calls": 0,
+    "remote_dispatches": 0,
+    "permit_operations": 0,
+    "operational_financial_writes": 0,
+    "engines_changed": false,
+    "pierre_changed": false,
+    "operational_sqlite_accessed": false,
+    "gemini_cache_changed": false,
+    "feature_enabled_by_default": false,
+    "production_enabled": false,
+    "push": false,
+    "deploy": false,
+    "test_guards": "Direct fixture tests deny socket/SQLite and inverse solve. E2E denies fake/Gemini generate and external backend connections; database audit hook requires disposable capability paths."
+  },
+  "limitations": [
+    "Fixed synthetic test fixture; not new certification or real Goal update",
+    "Finite structured claims and approved text; no NLP classifier",
+    "Single reason per Goal; completing facts is not financial performance",
+    "Human acceptance remains pending"
+  ],
+  "modified_files": [
+    "backend/application/services/simulated_planning_comparison.py",
+    "backend/application/services/simulated_partial_recovery_fixture.py",
+    "tests/unit/test_simulated_partial_recovery.py",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/SimulatedComparison.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/AvailabilityRecovery.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/comparisonDiagnosticsFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/budgetComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/redistributionComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/unavailableComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/recoveryComparisonFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/partialRecoveryFixture.json",
+    "frontend/src/app/wealth-intelligence/planning/components/partialRecoveryDiagnostics.json",
+    "project/wealth-intelligence/AI_AND_LLM.md",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/R4_G_7_PARTIAL_RECOVERY_2026-11-05.json"
+  ]
+}

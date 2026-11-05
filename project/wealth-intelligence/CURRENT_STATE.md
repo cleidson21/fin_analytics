@@ -1,5 +1,21 @@
 # Current Repository State
 
+## 2026-11-05 — R4-G.7 partial recovery implemented
+
+The sixth closed fixture uses three synthetic R6.5 Goals: one remains calculable
+with zero results, one recovers after explicit current_amount=10.00, and one stays
+UNAVAILABLE/CURRENT_AMOUNT_MISSING with comparison=null. Before/after are actual
+service outputs, not persistent states. Budget and allocations remain unchanged.
+Planning shows the remaining impediment alongside recovered results. Existing
+structured/factual validation rejects complete-recovery claims, omitted reasons,
+null replacement, invented comparisons and stale resolved impediments. Unsupported
+claims remain unapproved. G.1–G.6 oracles, Gemini cache and Fake explanation are
+preserved. 264 backend / 89 frontend tests, 36 desktop/mobile Playwright flows,
+TypeScript/ESLint/Python/diff checks and the standard 38-route build passed.
+Human acceptance pending; no LIVE, permits, financial writes, Engine/Pierre/
+operational SQLite changes, push or deploy. Full R4-G remains NOT AUTHORIZED /
+NOT COMPLETE. See AI_AND_LLM.md and `evidence/R4_G_7_PARTIAL_RECOVERY_2026-11-05.json`.
+
 ## 2026-11-04 — R4-G.6 availability recovery implemented
 
 The fifth closed comparison fixture reuses G.5 before-state and supplies only

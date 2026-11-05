@@ -97,6 +97,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE"
         ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -315,6 +330,21 @@
           "UNSUPPORTED_CLAIM",
           "MISSING_FIELD",
           "INVALID_TYPE"
+        ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],
@@ -535,6 +565,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE"
         ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -753,6 +798,21 @@
           "UNSUPPORTED_CLAIM",
           "MISSING_FIELD",
           "INVALID_TYPE"
+        ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],
@@ -973,6 +1033,21 @@
           "MISSING_FIELD",
           "INVALID_TYPE"
         ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -1191,6 +1266,21 @@
           "UNSUPPORTED_CLAIM",
           "MISSING_FIELD",
           "INVALID_TYPE"
+        ]
+      },
+      {
+        "id": "r4g7.r6_5.partial-recovery.v1",
+        "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "REMAINING_IMPEDIMENT_OMITTED",
+          "NULL_TO_ZERO",
+          "INVENTED_TIME",
+          "INVENTED_MONEY",
+          "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
         ]
       }
     ],

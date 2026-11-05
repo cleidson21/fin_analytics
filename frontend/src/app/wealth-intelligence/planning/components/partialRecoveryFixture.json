@@ -1,0 +1,1258 @@
+{
+  "pilot": "R4-G.1",
+  "validation_contract": "R4-G.2",
+  "fixture_contract": "R6.5",
+  "simulation": true,
+  "fixture_id": "r4g7.r6_5.partial-recovery.v1",
+  "fixture_version": "1",
+  "scenario_id": "synthetic-r65-partial-recovery",
+  "input_digest": "b7914e5d25c6f1fc630a04644fbc6f9fd57f5b99d4e2796241782a53eb25e88c",
+  "certification": "R6.5 certified service outputs / partial recovery across Goals; test fixture, not new formal certification",
+  "certified_recovery": {
+    "after": [
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "impediment_code": null,
+        "initial_amount": "0.00",
+        "name": "Meta fictícia com zero calculado",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "1200.00"
+      },
+      {
+        "allocations": {
+          "A": "50.00",
+          "B": "50.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": "0",
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": "2026-12-31",
+            "contribution": "50.00",
+            "final_wealth": "610.00",
+            "months_required": "2",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": "2026-12-31",
+            "contribution": "50.00",
+            "final_wealth": "610.00",
+            "months_required": "2",
+            "target_status": "ACHIEVED",
+            "total_contributions": "600.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "impediment_code": null,
+        "initial_amount": "10.00",
+        "name": "Meta fictícia com valor atual ausente",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      },
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000003",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia ainda sem valor atual",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      }
+    ],
+    "after_fixture": "r4g7.r6_5.partial-recovery.v1",
+    "before": [
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "AVAILABLE",
+        "difference": {
+          "final_wealth_delta": "0.00",
+          "months_saved_or_lost": null,
+          "total_contributions_delta": "0.00",
+          "total_projected_growth_delta": "0.00"
+        },
+        "distributions": {
+          "A": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          },
+          "B": {
+            "achievement_date": null,
+            "contribution": "0.00",
+            "final_wealth": "0.00",
+            "months_required": null,
+            "target_status": "UNREACHABLE",
+            "total_contributions": "0.00",
+            "total_projected_growth": "0.00"
+          }
+        },
+        "goal_id": "00000000-0000-0000-0000-000000000001",
+        "impediment_code": null,
+        "initial_amount": "0.00",
+        "name": "Meta fictícia com zero calculado",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "1200.00"
+      },
+      {
+        "allocations": {
+          "A": "50.00",
+          "B": "50.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000002",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia com valor atual ausente",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      },
+      {
+        "allocations": {
+          "A": "0.00",
+          "B": "0.00"
+        },
+        "availability": "UNAVAILABLE",
+        "comparison": null,
+        "difference": null,
+        "distributions": null,
+        "goal_id": "00000000-0000-0000-0000-000000000003",
+        "impediment_code": "CURRENT_AMOUNT_MISSING",
+        "initial_amount": null,
+        "name": "Meta fictícia ainda sem valor atual",
+        "source_reference": "r4g7.r6_5.partial-recovery.v1",
+        "target_amount": "100.00"
+      }
+    ],
+    "before_fixture": "r4g7.r6_5.partial-recovery.v1",
+    "supplied_fact": {
+      "field": "current_amount",
+      "goal_id": "00000000-0000-0000-0000-000000000002",
+      "origin": "SYNTHETIC_DECLARED",
+      "previous": null,
+      "value": "10.00"
+    }
+  },
+  "certified_goal_effects": [
+    {
+      "allocations": {
+        "A": "0.00",
+        "B": "0.00"
+      },
+      "availability": "AVAILABLE",
+      "difference": {
+        "final_wealth_delta": "0.00",
+        "months_saved_or_lost": null,
+        "total_contributions_delta": "0.00",
+        "total_projected_growth_delta": "0.00"
+      },
+      "distributions": {
+        "A": {
+          "achievement_date": null,
+          "contribution": "0.00",
+          "final_wealth": "0.00",
+          "months_required": null,
+          "target_status": "UNREACHABLE",
+          "total_contributions": "0.00",
+          "total_projected_growth": "0.00"
+        },
+        "B": {
+          "achievement_date": null,
+          "contribution": "0.00",
+          "final_wealth": "0.00",
+          "months_required": null,
+          "target_status": "UNREACHABLE",
+          "total_contributions": "0.00",
+          "total_projected_growth": "0.00"
+        }
+      },
+      "goal_id": "00000000-0000-0000-0000-000000000001",
+      "impediment_code": null,
+      "initial_amount": "0.00",
+      "name": "Meta fictícia com zero calculado",
+      "source_reference": "r4g7.r6_5.partial-recovery.v1",
+      "target_amount": "1200.00"
+    },
+    {
+      "allocations": {
+        "A": "50.00",
+        "B": "50.00"
+      },
+      "availability": "AVAILABLE",
+      "difference": {
+        "final_wealth_delta": "0.00",
+        "months_saved_or_lost": "0",
+        "total_contributions_delta": "0.00",
+        "total_projected_growth_delta": "0.00"
+      },
+      "distributions": {
+        "A": {
+          "achievement_date": "2026-12-31",
+          "contribution": "50.00",
+          "final_wealth": "610.00",
+          "months_required": "2",
+          "target_status": "ACHIEVED",
+          "total_contributions": "600.00",
+          "total_projected_growth": "0.00"
+        },
+        "B": {
+          "achievement_date": "2026-12-31",
+          "contribution": "50.00",
+          "final_wealth": "610.00",
+          "months_required": "2",
+          "target_status": "ACHIEVED",
+          "total_contributions": "600.00",
+          "total_projected_growth": "0.00"
+        }
+      },
+      "goal_id": "00000000-0000-0000-0000-000000000002",
+      "impediment_code": null,
+      "initial_amount": "10.00",
+      "name": "Meta fictícia com valor atual ausente",
+      "source_reference": "r4g7.r6_5.partial-recovery.v1",
+      "target_amount": "100.00"
+    },
+    {
+      "allocations": {
+        "A": "0.00",
+        "B": "0.00"
+      },
+      "availability": "UNAVAILABLE",
+      "comparison": null,
+      "difference": null,
+      "distributions": null,
+      "goal_id": "00000000-0000-0000-0000-000000000003",
+      "impediment_code": "CURRENT_AMOUNT_MISSING",
+      "initial_amount": null,
+      "name": "Meta fictícia ainda sem valor atual",
+      "source_reference": "r4g7.r6_5.partial-recovery.v1",
+      "target_amount": "100.00"
+    }
+  ],
+  "certified_budget_facts": {
+    "monthly_budget": "1000.00",
+    "a_allocated_total": "50.00",
+    "a_unallocated_amount": "950.00",
+    "a_exceeded_amount": "0.00",
+    "b_allocated_total": "50.00",
+    "b_unallocated_amount": "950.00",
+    "b_exceeded_amount": "0.00",
+    "horizon_months": "12",
+    "as_of_date": "2026-10-28",
+    "expected_annual_return": "0",
+    "return_type": "NOMINAL",
+    "output_mode": "NOMINAL",
+    "target_value_basis": "NOMINAL",
+    "reference_scenario_id": "A",
+    "budget_origin": "ASSUMPTION"
+  },
+  "fixture_assurance": "Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.",
+  "source_contract": "GOAL_BUDGET_PREVIEW_CONTRACT.md",
+  "oracle_evidence": "tests/unit/test_goal_budget.py::test_unavailable_precedence_preserves_allocations_and_skips_engine (target=100,current=None); test_solver_states_keep_full_horizon_and_nullable_time_delta (contribution=0,target=1200,current=0); tests/unit/test_simulated_partial_recovery.py::test_partial_recovery_uses_real_service_and_preserves_remaining_goal",
+  "invariants": [
+    "Um impedimento por meta, com precedência contratual; nenhuma lista de motivos simultâneos",
+    "Somente current_amount de uma meta é fornecido; outra mantém CURRENT_AMOUNT_MISSING e comparison=null",
+    "Identidades, meta já calculável, orçamento, aportes e premissas nominais preservados",
+    "Antes/depois são avaliações transitórias do serviço, sem delta entre null e número ou atualização real"
+  ],
+  "input_summary": "Uma meta recupera a comparação, outra mantém CURRENT_AMOUNT_MISSING e a meta já calculável permanece igual. Alguns resultados continuam indisponíveis; não há status oficial de disponibilidade parcial.",
+  "certified_inputs": {
+    "after": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": "10.00",
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "100.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000003",
+          "target_amount": "100.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    },
+    "before": {
+      "allocations": {
+        "A": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ],
+        "B": [
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000001"
+          },
+          {
+            "contribution": "50.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000002"
+          },
+          {
+            "contribution": "0.00",
+            "goal_reference": "00000000-0000-0000-0000-000000000003"
+          }
+        ]
+      },
+      "assumptions": {
+        "as_of_date": "2026-10-28",
+        "expected_return_rate": "0",
+        "horizon_months": 12,
+        "output_mode": "NOMINAL",
+        "return_type": "NOMINAL",
+        "target_value_basis": "NOMINAL"
+      },
+      "goals": [
+        {
+          "current_amount": "0.00",
+          "reference": "00000000-0000-0000-0000-000000000001",
+          "target_amount": "1200.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000002",
+          "target_amount": "100.00"
+        },
+        {
+          "current_amount": null,
+          "reference": "00000000-0000-0000-0000-000000000003",
+          "target_amount": "100.00"
+        }
+      ],
+      "monthly_budget": "1000.00"
+    }
+  },
+  "available_fixtures": [
+    {
+      "id": "r4g1.r6_4.required-contribution.v1",
+      "label": "R6.4 — Aporte mensal exigido",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "FINANCIAL_MISMATCH",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM",
+        "CONTRADICTORY_CLAIM",
+        "SEMANTIC_CHANGE"
+      ]
+    },
+    {
+      "id": "r4g3.r6_5.budget-excess.v1",
+      "label": "R6.5 — Orçamento e excesso de aportes",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "FINANCIAL_MISMATCH",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM",
+        "CONTRADICTORY_CLAIM",
+        "SEMANTIC_CHANGE",
+        "UNEQUAL_TOTALS"
+      ]
+    },
+    {
+      "id": "r4g4.r6_5.redistribution-effects.v1",
+      "label": "R6.5 — Redistribuição A/B por meta (fixture de teste)",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "FINANCIAL_MISMATCH",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM",
+        "CONTRADICTORY_CLAIM",
+        "SEMANTIC_CHANGE",
+        "UNEQUAL_TOTALS",
+        "DISTRIBUTION_SWAP",
+        "DELTA_MISMATCH",
+        "INVENTED_TIME"
+      ]
+    },
+    {
+      "id": "r4g5.r6_5.unavailable-goal.v1",
+      "label": "R6.5 — Meta indisponível e zero legítimo (fixture de teste)",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "NULL_TO_ZERO",
+        "INVENTED_TIME",
+        "INVENTED_MONEY",
+        "INVENTED_COMPARISON",
+        "MISSING_FIELD",
+        "INVALID_TYPE",
+        "UNSUPPORTED_CLAIM"
+      ]
+    },
+    {
+      "id": "r4g6.r6_5.availability-recovery.v1",
+      "label": "R6.5 — Recuperação de disponibilidade (fixture de teste)",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "PREMATURE_RECOVERY",
+        "RECOVERED_VALUE_MISMATCH",
+        "STALE_IMPEDIMENT",
+        "INVENTED_REMAINING_TIME",
+        "UNSUPPORTED_CLAIM",
+        "MISSING_FIELD",
+        "INVALID_TYPE"
+      ]
+    },
+    {
+      "id": "r4g7.r6_5.partial-recovery.v1",
+      "label": "R6.5 — Recuperação parcial com impedimento remanescente",
+      "version": "1",
+      "scenarios": [
+        "VALID",
+        "COMPLETE_RECOVERY_INVENTED",
+        "REMAINING_IMPEDIMENT_OMITTED",
+        "NULL_TO_ZERO",
+        "INVENTED_TIME",
+        "INVENTED_MONEY",
+        "STALE_IMPEDIMENT",
+        "UNSUPPORTED_CLAIM"
+      ]
+    }
+  ],
+  "field_definitions": [
+    {
+      "field": "monthly_budget",
+      "label": "Orçamento mensal fictício",
+      "format": "money"
+    },
+    {
+      "field": "a_allocated_total",
+      "label": "Total alocado — A",
+      "format": "money"
+    },
+    {
+      "field": "a_unallocated_amount",
+      "label": "Não alocado — A",
+      "format": "money"
+    },
+    {
+      "field": "a_exceeded_amount",
+      "label": "Excesso de aportes — A",
+      "format": "money"
+    },
+    {
+      "field": "b_allocated_total",
+      "label": "Total alocado — B",
+      "format": "money"
+    },
+    {
+      "field": "b_unallocated_amount",
+      "label": "Não alocado — B",
+      "format": "money"
+    },
+    {
+      "field": "b_exceeded_amount",
+      "label": "Excesso de aportes — B",
+      "format": "money"
+    },
+    {
+      "field": "horizon_months",
+      "label": "Horizonte em meses",
+      "format": "text"
+    },
+    {
+      "field": "as_of_date",
+      "label": "Data-base",
+      "format": "date"
+    },
+    {
+      "field": "expected_annual_return",
+      "label": "Taxa anual assumida",
+      "format": "text"
+    },
+    {
+      "field": "return_type",
+      "label": "Modalidade do retorno",
+      "format": "text"
+    },
+    {
+      "field": "output_mode",
+      "label": "Modalidade dos valores",
+      "format": "text"
+    },
+    {
+      "field": "target_value_basis",
+      "label": "Base da meta",
+      "format": "text"
+    },
+    {
+      "field": "reference_scenario_id",
+      "label": "Cenário de referência",
+      "format": "text"
+    },
+    {
+      "field": "budget_origin",
+      "label": "Origem do orçamento",
+      "format": "text"
+    }
+  ],
+  "response_scenario_id": "VALID",
+  "available_scenarios": [
+    "VALID",
+    "COMPLETE_RECOVERY_INVENTED",
+    "REMAINING_IMPEDIMENT_OMITTED",
+    "NULL_TO_ZERO",
+    "INVENTED_TIME",
+    "INVENTED_MONEY",
+    "STALE_IMPEDIMENT",
+    "UNSUPPORTED_CLAIM"
+  ],
+  "results": [
+    {
+      "adapter": "OFFLINE_SIMULATED",
+      "facts": {
+        "monthly_budget": "1000.00",
+        "a_allocated_total": "50.00",
+        "a_unallocated_amount": "950.00",
+        "a_exceeded_amount": "0.00",
+        "b_allocated_total": "50.00",
+        "b_unallocated_amount": "950.00",
+        "b_exceeded_amount": "0.00",
+        "horizon_months": "12",
+        "as_of_date": "2026-10-28",
+        "expected_annual_return": "0",
+        "return_type": "NOMINAL",
+        "output_mode": "NOMINAL",
+        "target_value_basis": "NOMINAL",
+        "reference_scenario_id": "A",
+        "budget_origin": "ASSUMPTION"
+      },
+      "explanation": "Uma meta recebeu um valor atual sintético e foi reavaliada pelo serviço R6.5. Outra meta continua sem valor atual, com comparação indisponível. A meta anteriormente calculável e o orçamento foram preservados. Alguns resultados continuam indisponíveis; completar informação não representa ganho patrimonial.",
+      "source": "r4g7.r6_5.partial-recovery.v1",
+      "provenance": "FIXED_SIMULATION_TEXT_V1",
+      "real_inference": false,
+      "goal_effects": [
+        {
+          "allocations": {
+            "A": "0.00",
+            "B": "0.00"
+          },
+          "availability": "AVAILABLE",
+          "difference": {
+            "final_wealth_delta": "0.00",
+            "months_saved_or_lost": null,
+            "total_contributions_delta": "0.00",
+            "total_projected_growth_delta": "0.00"
+          },
+          "distributions": {
+            "A": {
+              "achievement_date": null,
+              "contribution": "0.00",
+              "final_wealth": "0.00",
+              "months_required": null,
+              "target_status": "UNREACHABLE",
+              "total_contributions": "0.00",
+              "total_projected_growth": "0.00"
+            },
+            "B": {
+              "achievement_date": null,
+              "contribution": "0.00",
+              "final_wealth": "0.00",
+              "months_required": null,
+              "target_status": "UNREACHABLE",
+              "total_contributions": "0.00",
+              "total_projected_growth": "0.00"
+            }
+          },
+          "goal_id": "00000000-0000-0000-0000-000000000001",
+          "impediment_code": null,
+          "initial_amount": "0.00",
+          "name": "Meta fictícia com zero calculado",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "1200.00"
+        },
+        {
+          "allocations": {
+            "A": "50.00",
+            "B": "50.00"
+          },
+          "availability": "AVAILABLE",
+          "difference": {
+            "final_wealth_delta": "0.00",
+            "months_saved_or_lost": "0",
+            "total_contributions_delta": "0.00",
+            "total_projected_growth_delta": "0.00"
+          },
+          "distributions": {
+            "A": {
+              "achievement_date": "2026-12-31",
+              "contribution": "50.00",
+              "final_wealth": "610.00",
+              "months_required": "2",
+              "target_status": "ACHIEVED",
+              "total_contributions": "600.00",
+              "total_projected_growth": "0.00"
+            },
+            "B": {
+              "achievement_date": "2026-12-31",
+              "contribution": "50.00",
+              "final_wealth": "610.00",
+              "months_required": "2",
+              "target_status": "ACHIEVED",
+              "total_contributions": "600.00",
+              "total_projected_growth": "0.00"
+            }
+          },
+          "goal_id": "00000000-0000-0000-0000-000000000002",
+          "impediment_code": null,
+          "initial_amount": "10.00",
+          "name": "Meta fictícia com valor atual ausente",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "100.00"
+        },
+        {
+          "allocations": {
+            "A": "0.00",
+            "B": "0.00"
+          },
+          "availability": "UNAVAILABLE",
+          "comparison": null,
+          "difference": null,
+          "distributions": null,
+          "goal_id": "00000000-0000-0000-0000-000000000003",
+          "impediment_code": "CURRENT_AMOUNT_MISSING",
+          "initial_amount": null,
+          "name": "Meta fictícia ainda sem valor atual",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "100.00"
+        }
+      ],
+      "recovery": {
+        "after": [
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "impediment_code": null,
+            "initial_amount": "0.00",
+            "name": "Meta fictícia com zero calculado",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "1200.00"
+          },
+          {
+            "allocations": {
+              "A": "50.00",
+              "B": "50.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": "0",
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2026-12-31",
+                "contribution": "50.00",
+                "final_wealth": "610.00",
+                "months_required": "2",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2026-12-31",
+                "contribution": "50.00",
+                "final_wealth": "610.00",
+                "months_required": "2",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "impediment_code": null,
+            "initial_amount": "10.00",
+            "name": "Meta fictícia com valor atual ausente",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          },
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000003",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia ainda sem valor atual",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          }
+        ],
+        "after_fixture": "r4g7.r6_5.partial-recovery.v1",
+        "before": [
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "impediment_code": null,
+            "initial_amount": "0.00",
+            "name": "Meta fictícia com zero calculado",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "1200.00"
+          },
+          {
+            "allocations": {
+              "A": "50.00",
+              "B": "50.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia com valor atual ausente",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          },
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000003",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia ainda sem valor atual",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          }
+        ],
+        "before_fixture": "r4g7.r6_5.partial-recovery.v1",
+        "supplied_fact": {
+          "field": "current_amount",
+          "goal_id": "00000000-0000-0000-0000-000000000002",
+          "origin": "SYNTHETIC_DECLARED",
+          "previous": null,
+          "value": "10.00"
+        }
+      },
+      "validation": {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "VALID"
+      }
+    },
+    {
+      "adapter": "ONLINE_SIMULATED",
+      "facts": {
+        "monthly_budget": "1000.00",
+        "a_allocated_total": "50.00",
+        "a_unallocated_amount": "950.00",
+        "a_exceeded_amount": "0.00",
+        "b_allocated_total": "50.00",
+        "b_unallocated_amount": "950.00",
+        "b_exceeded_amount": "0.00",
+        "horizon_months": "12",
+        "as_of_date": "2026-10-28",
+        "expected_annual_return": "0",
+        "return_type": "NOMINAL",
+        "output_mode": "NOMINAL",
+        "target_value_basis": "NOMINAL",
+        "reference_scenario_id": "A",
+        "budget_origin": "ASSUMPTION"
+      },
+      "explanation": "Uma meta recebeu um valor atual sintético e foi reavaliada pelo serviço R6.5. Outra meta continua sem valor atual, com comparação indisponível. A meta anteriormente calculável e o orçamento foram preservados. Alguns resultados continuam indisponíveis; completar informação não representa ganho patrimonial. A/B são distribuições, sem recomendação de escolha.",
+      "source": "r4g7.r6_5.partial-recovery.v1",
+      "provenance": "FIXED_SIMULATION_TEXT_V1",
+      "real_inference": false,
+      "goal_effects": [
+        {
+          "allocations": {
+            "A": "0.00",
+            "B": "0.00"
+          },
+          "availability": "AVAILABLE",
+          "difference": {
+            "final_wealth_delta": "0.00",
+            "months_saved_or_lost": null,
+            "total_contributions_delta": "0.00",
+            "total_projected_growth_delta": "0.00"
+          },
+          "distributions": {
+            "A": {
+              "achievement_date": null,
+              "contribution": "0.00",
+              "final_wealth": "0.00",
+              "months_required": null,
+              "target_status": "UNREACHABLE",
+              "total_contributions": "0.00",
+              "total_projected_growth": "0.00"
+            },
+            "B": {
+              "achievement_date": null,
+              "contribution": "0.00",
+              "final_wealth": "0.00",
+              "months_required": null,
+              "target_status": "UNREACHABLE",
+              "total_contributions": "0.00",
+              "total_projected_growth": "0.00"
+            }
+          },
+          "goal_id": "00000000-0000-0000-0000-000000000001",
+          "impediment_code": null,
+          "initial_amount": "0.00",
+          "name": "Meta fictícia com zero calculado",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "1200.00"
+        },
+        {
+          "allocations": {
+            "A": "50.00",
+            "B": "50.00"
+          },
+          "availability": "AVAILABLE",
+          "difference": {
+            "final_wealth_delta": "0.00",
+            "months_saved_or_lost": "0",
+            "total_contributions_delta": "0.00",
+            "total_projected_growth_delta": "0.00"
+          },
+          "distributions": {
+            "A": {
+              "achievement_date": "2026-12-31",
+              "contribution": "50.00",
+              "final_wealth": "610.00",
+              "months_required": "2",
+              "target_status": "ACHIEVED",
+              "total_contributions": "600.00",
+              "total_projected_growth": "0.00"
+            },
+            "B": {
+              "achievement_date": "2026-12-31",
+              "contribution": "50.00",
+              "final_wealth": "610.00",
+              "months_required": "2",
+              "target_status": "ACHIEVED",
+              "total_contributions": "600.00",
+              "total_projected_growth": "0.00"
+            }
+          },
+          "goal_id": "00000000-0000-0000-0000-000000000002",
+          "impediment_code": null,
+          "initial_amount": "10.00",
+          "name": "Meta fictícia com valor atual ausente",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "100.00"
+        },
+        {
+          "allocations": {
+            "A": "0.00",
+            "B": "0.00"
+          },
+          "availability": "UNAVAILABLE",
+          "comparison": null,
+          "difference": null,
+          "distributions": null,
+          "goal_id": "00000000-0000-0000-0000-000000000003",
+          "impediment_code": "CURRENT_AMOUNT_MISSING",
+          "initial_amount": null,
+          "name": "Meta fictícia ainda sem valor atual",
+          "source_reference": "r4g7.r6_5.partial-recovery.v1",
+          "target_amount": "100.00"
+        }
+      ],
+      "recovery": {
+        "after": [
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "impediment_code": null,
+            "initial_amount": "0.00",
+            "name": "Meta fictícia com zero calculado",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "1200.00"
+          },
+          {
+            "allocations": {
+              "A": "50.00",
+              "B": "50.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": "0",
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": "2026-12-31",
+                "contribution": "50.00",
+                "final_wealth": "610.00",
+                "months_required": "2",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": "2026-12-31",
+                "contribution": "50.00",
+                "final_wealth": "610.00",
+                "months_required": "2",
+                "target_status": "ACHIEVED",
+                "total_contributions": "600.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "impediment_code": null,
+            "initial_amount": "10.00",
+            "name": "Meta fictícia com valor atual ausente",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          },
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000003",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia ainda sem valor atual",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          }
+        ],
+        "after_fixture": "r4g7.r6_5.partial-recovery.v1",
+        "before": [
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "AVAILABLE",
+            "difference": {
+              "final_wealth_delta": "0.00",
+              "months_saved_or_lost": null,
+              "total_contributions_delta": "0.00",
+              "total_projected_growth_delta": "0.00"
+            },
+            "distributions": {
+              "A": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              },
+              "B": {
+                "achievement_date": null,
+                "contribution": "0.00",
+                "final_wealth": "0.00",
+                "months_required": null,
+                "target_status": "UNREACHABLE",
+                "total_contributions": "0.00",
+                "total_projected_growth": "0.00"
+              }
+            },
+            "goal_id": "00000000-0000-0000-0000-000000000001",
+            "impediment_code": null,
+            "initial_amount": "0.00",
+            "name": "Meta fictícia com zero calculado",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "1200.00"
+          },
+          {
+            "allocations": {
+              "A": "50.00",
+              "B": "50.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000002",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia com valor atual ausente",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          },
+          {
+            "allocations": {
+              "A": "0.00",
+              "B": "0.00"
+            },
+            "availability": "UNAVAILABLE",
+            "comparison": null,
+            "difference": null,
+            "distributions": null,
+            "goal_id": "00000000-0000-0000-0000-000000000003",
+            "impediment_code": "CURRENT_AMOUNT_MISSING",
+            "initial_amount": null,
+            "name": "Meta fictícia ainda sem valor atual",
+            "source_reference": "r4g7.r6_5.partial-recovery.v1",
+            "target_amount": "100.00"
+          }
+        ],
+        "before_fixture": "r4g7.r6_5.partial-recovery.v1",
+        "supplied_fact": {
+          "field": "current_amount",
+          "goal_id": "00000000-0000-0000-0000-000000000002",
+          "origin": "SYNTHETIC_DECLARED",
+          "previous": null,
+          "value": "10.00"
+        }
+      },
+      "validation": {
+        "status": "VALIDATED",
+        "diagnostics": [],
+        "scenario_id": "VALID"
+      }
+    }
+  ],
+  "comparable_fields": [
+    "monthly_budget",
+    "a_allocated_total",
+    "a_unallocated_amount",
+    "a_exceeded_amount",
+    "b_allocated_total",
+    "b_unallocated_amount",
+    "b_exceeded_amount",
+    "horizon_months",
+    "as_of_date",
+    "expected_annual_return",
+    "return_type",
+    "output_mode",
+    "target_value_basis",
+    "reference_scenario_id",
+    "budget_origin"
+  ],
+  "differences": [
+    {
+      "field": "explanation",
+      "kind": "FIXED_EDITORIAL_SIMULATION",
+      "offline": "Uma meta recebeu um valor atual sintético e foi reavaliada pelo serviço R6.5. Outra meta continua sem valor atual, com comparação indisponível. A meta anteriormente calculável e o orçamento foram preservados. Alguns resultados continuam indisponíveis; completar informação não representa ganho patrimonial.",
+      "online": "Uma meta recebeu um valor atual sintético e foi reavaliada pelo serviço R6.5. Outra meta continua sem valor atual, com comparação indisponível. A meta anteriormente calculável e o orçamento foram preservados. Alguns resultados continuam indisponíveis; completar informação não representa ganho patrimonial. A/B são distribuições, sem recomendação de escolha."
+    }
+  ],
+  "limitations": [
+    "Dados e textos inteiramente fictícios.",
+    "Cenário válido: valores iguais e diferença editorial fixa. Variantes inválidas: diagnóstico sem publicação do conteúdo.",
+    "Alegações estruturadas verificáveis; texto fora do vocabulário aprovado fica sem suporte. Não há análise de linguagem natural.",
+    "Sem inferência real, ranking, métricas de desempenho, tokens ou custo.",
+    "Não avalia nem recomenda modelos reais."
+  ]
+}

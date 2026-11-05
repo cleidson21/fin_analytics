@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.7 — restricted owner grant and partial recovery delivered, 2026-11-05
+
+The owner authorized only a deterministic simulated partial-recovery case. The
+R6.5 per-Goal contract supports one Goal recovering while another remains
+unavailable, with one precedence-selected reason per Goal. The existing comparator
+and Planning panel expose that distinction without changing financial authority,
+previous fixtures, permits or Gemini cache. 264 backend / 89 frontend tests,
+36 desktop/mobile Playwright flows, static checks and standard build passed;
+human acceptance remains pending. Contract/evidence: AI_AND_LLM.md and
+`evidence/R4_G_7_PARTIAL_RECOVERY_2026-11-05.json`. Full R4-G remains EXECUTION
+NOT AUTHORIZED / NOT COMPLETE. No LIVE or permits. A same-Goal reason-precedence
+transition is a candidate only, subject to defensive fixture scope and separate
+authorization. No R4-G.8 execution is authorized or implemented.
+
 ## R4-G.6 — restricted owner grant and recovery slice delivered, 2026-11-04
 
 The owner authorized only a fixed synthetic before/after availability transition

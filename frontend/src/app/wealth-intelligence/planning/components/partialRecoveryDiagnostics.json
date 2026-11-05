@@ -1,0 +1,114 @@
+{
+  "COMPLETE_RECOVERY_INVENTED": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[2].availability",
+        "expected": "UNAVAILABLE",
+        "found": "AVAILABLE",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "COMPLETE_RECOVERY_INVENTED"
+  },
+  "REMAINING_IMPEDIMENT_OMITTED": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "STRUCTURAL",
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "recovery.after[2].impediment_code",
+        "expected": null,
+        "found": null,
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SCHEMA_INVALID",
+        "description": "Campo obrigatório ausente."
+      }
+    ],
+    "scenario_id": "REMAINING_IMPEDIMENT_OMITTED"
+  },
+  "NULL_TO_ZERO": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[2].initial_amount",
+        "expected": "null",
+        "found": "0.00",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "NULL_TO_ZERO"
+  },
+  "INVENTED_TIME": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[2].comparison",
+        "expected": "null",
+        "found": "dict",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "INVENTED_TIME"
+  },
+  "INVENTED_MONEY": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[2].comparison",
+        "expected": "null",
+        "found": "dict",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "INVENTED_MONEY"
+  },
+  "STALE_IMPEDIMENT": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[1].impediment_code",
+        "expected": "null",
+        "found": "CURRENT_AMOUNT_MISSING",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "STALE_IMPEDIMENT"
+  },
+  "UNSUPPORTED_CLAIM": {
+    "status": "UNSUPPORTED",
+    "diagnostics": [
+      {
+        "failure_class": "UNSUPPORTED",
+        "code": "CLAIM_UNSUPPORTED",
+        "field": "claims[0].recovery.after[2].probability_of_achievement",
+        "expected": null,
+        "found": "1",
+        "evidence_reference": "r4g7.r6_5.partial-recovery.v1",
+        "contract_error": null,
+        "description": "A fixture não fornece evidência para esta alegação."
+      }
+    ],
+    "scenario_id": "UNSUPPORTED_CLAIM"
+  }
+}

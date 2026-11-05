@@ -26,7 +26,9 @@ const fixtures = [
   {id:"r4g4.r6_5.redistribution-effects.v1",label:"R6.5 — Redistribuição A/B por meta (fixture de teste)"},
   {id:"r4g5.r6_5.unavailable-goal.v1",label:"R6.5 — Meta indisponível e zero legítimo (fixture de teste)"},
   {id:"r4g6.r6_5.availability-recovery.v1",label:"R6.5 — Recuperação de disponibilidade (fixture de teste)"},
+  {id:"r4g7.r6_5.partial-recovery.v1",label:"R6.5 — Recuperação parcial com impedimento remanescente"},
 ];
+const partialScenarios:Record<string,string>={VALID:"Válido — alguns resultados continuam indisponíveis",COMPLETE_RECOVERY_INVENTED:"Recuperação completa inventada",REMAINING_IMPEDIMENT_OMITTED:"Impedimento remanescente omitido",NULL_TO_ZERO:"Resultado indisponível transformado em zero",INVENTED_TIME:"Prazo sem comparação inventado",INVENTED_MONEY:"Valor sem comparação inventado",STALE_IMPEDIMENT:"Impedimento resolvido mantido",UNSUPPORTED_CLAIM:"Afirmação sem suporte"};
 const recoveryScenarios:Record<string,string>={VALID:"Válido — recuperação pelo serviço",PREMATURE_RECOVERY:"Recuperação declarada prematuramente",RECOVERED_VALUE_MISMATCH:"Valor recuperado inventado",STALE_IMPEDIMENT:"Motivo antigo mantido incorretamente",INVENTED_REMAINING_TIME:"Prazo ainda indisponível inventado",UNSUPPORTED_CLAIM:"Transição sem suporte",MISSING_FIELD:"Campo anterior obrigatório ausente",INVALID_TYPE:"Tipo inválido no valor informado"};
 const scenarios: Record<string,string> = {VALID:"Válido",FINANCIAL_MISMATCH:"Divergência financeira",MISSING_FIELD:"Campo obrigatório ausente",INVALID_TYPE:"Tipo inválido",UNSUPPORTED_CLAIM:"Afirmação sem suporte",CONTRADICTORY_CLAIM:"Afirmação contraditória",SEMANTIC_CHANGE:"Alteração semântica",UNEQUAL_TOTALS:"Totais A/B divergentes (R6.5)",DISTRIBUTION_SWAP:"Distribuições trocadas na resposta",DELTA_MISMATCH:"Sinal do delta por meta alterado",INVENTED_TIME:"Prazo ausente inventado"};
 const effectScenarios=["DISTRIBUTION_SWAP","DELTA_MISMATCH","INVENTED_TIME"];
@@ -72,7 +74,7 @@ export function SimulatedComparison() {
     </label>
     <label className="block">Cenário de resposta simulada
       <select className="block w-full rounded border bg-background p-2 mt-1" value={scenario} onChange={event=>{if(event.target.value!==scenario){setData(null);setState("loading");setScenario(event.target.value);}}}>
-        {(fixture===fixtures[4].id?Object.entries(recoveryScenarios):fixture===fixtures[3].id?Object.entries(unavailableScenarios):Object.entries(scenarios).filter(([id])=>(id!=="UNEQUAL_TOTALS"||fixture!==fixtures[0].id)&&(!effectScenarios.includes(id)||fixture===fixtures[2].id))).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        {(fixture===fixtures[5].id?Object.entries(partialScenarios):fixture===fixtures[4].id?Object.entries(recoveryScenarios):fixture===fixtures[3].id?Object.entries(unavailableScenarios):Object.entries(scenarios).filter(([id])=>(id!=="UNEQUAL_TOTALS"||fixture!==fixtures[0].id)&&(!effectScenarios.includes(id)||fixture===fixtures[2].id))).map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select>
     </label>
     {state==="loading" && <p role="status">Carregando comparação…</p>}
@@ -83,7 +85,7 @@ export function SimulatedComparison() {
       <p className="break-words">Fixture: {data.fixture_id} · Versão: {data.fixture_version} · Cenário: {data.scenario_id}</p>
       <p>Contrato selecionado: {data.fixture_contract}. {data.input_summary}</p>
       <p>{data.fixture_assurance}</p>
-      {data.certified_recovery && <AvailabilityRecovery recovery={data.certified_recovery} />}
+      {data.certified_recovery && <AvailabilityRecovery recovery={data.certified_recovery} partial={data.fixture_id===fixtures[5].id} />}
       {data.certified_goal_effects.length>0 && <DistributionEffects goals={data.certified_goal_effects} facts={data.certified_budget_facts} />}
       <h3 className="font-semibold">Adaptadores simulados offline/online — não são as distribuições A/B</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

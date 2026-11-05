@@ -1,5 +1,83 @@
 # AI & LLM Architecture
 
+## R4-G.7 — partial recovery across Goals, 2026-11-05
+
+The owner expressly authorized only this simulated read-only slice. Full R4-G
+remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; no R4-G.8 execution is authorized.
+The existing authenticated development-only, default-off GET comparator adds
+closed test fixture `r4g7.r6_5.partial-recovery.v1`, version 1. No new endpoint,
+financial Engine, provider, permit or persistent transition state is introduced.
+
+**Viability and actual granularity:** GOAL_BUDGET_PREVIEW_CONTRACT.md section 7
+and GoalBudgetPreviewService._preview_one return one impediment per Goal with
+ordered precedence: TARGET_MISSING, TARGET_NONPOSITIVE, CURRENT_AMOUNT_MISSING,
+CURRENT_AMOUNT_NEGATIVE. Valid positive target and nonnegative current amount
+resolve those input impediments, subject to the remaining contract. Inputs can
+lack both target and current, but the response reports only the first applicable
+code, not simultaneous reasons. Unavailable Goals have comparison=null and no
+Engine call; other Goals can independently be AVAILABLE. Available projection
+results can still have legitimately null achievement dates/months. A/B share
+factual availability per Goal; they are not independently available states.
+There is no official PARTIALLY_AVAILABLE state or persistent state machine.
+
+The smallest case chosen to retain an already calculable result as well as a
+recovered and a still-unavailable result uses three synthetic Goals. Fresh G.5
+domain inputs are reused without changing G.5/G.6. A third stable Goal (UUID ending
+003), target 100.00/current=None, receives explicitly zero allocation in A/B.
+Before: the original zero-calculation Goal is AVAILABLE; the other two have
+CURRENT_AMOUNT_MISSING and comparison=null. Only Goal 002 receives the explicit
+synthetic source fact current_amount=10.00. Both before and after are produced by
+the unchanged GoalBudgetPreviewService/ScenarioComparisonEngine. After: Goal 002
+becomes AVAILABLE with no impediment; Goal 003 stays UNAVAILABLE with the same
+CURRENT_AMOUNT_MISSING. The zero-calculation Goal remains identical.
+
+Goal 002 has Engine-returned A/B full-horizon wealth 610.00, contributions 600.00,
+growth 0.00, ACHIEVED in two months on 2026-12-31. Goal 003 retains nullable source
+current amount, comparison, distribution views and differences; none are filled.
+Goal 001 preserves real zero outputs, UNREACHABLE and null dates/months/time delta.
+Budget 1000.00, A/B allocated 50.00, unallocated 950.00 and excess 0.00, identities,
+allocations and shared nominal twelve-month assumptions remain unchanged. There
+is no financial difference calculated between null and number, real Goal update,
+profit/return claim or ranking. The new material is a service-based test fixture,
+not new formal certification. Inputs contain separate before/after snapshots.
+
+Frozen fixture JSON, defensive copies and the existing recursive structural/
+factual validator are reused unchanged. Both adapters receive the same fixture.
+Closed scenarios: VALID preserves all legitimate nulls; COMPLETE_RECOVERY_INVENTED
+contradicts Goal 003's availability; REMAINING_IMPEDIMENT_OMITTED removes a required
+key; NULL_TO_ZERO invents current zero; INVENTED_TIME and INVENTED_MONEY manufacture
+comparison data where the service returned null; STALE_IMPEDIMENT incorrectly
+retains the resolved Goal 002 reason; UNSUPPORTED_CLAIM lacks probability evidence.
+Existing STRUCTURAL/FACTUAL/UNSUPPORTED taxonomy and stable reason codes apply.
+Bad content is withheld entirely; the independent service reference remains.
+There is no open-language semantic classifier or real model-quality evaluation.
+
+Planning adds a sixth fixture, reuses the before/after view and explicitly shows
+Goal 003's unchanged state, remaining reason and null outputs. The editorial
+message says some results remain unavailable without introducing an Engine state.
+Financial A/B, simulated offline/online and information recovery remain separate.
+R4-G.1–G.6 financial/content snapshots are unchanged except additive catalog items.
+Gemini cache and personal Fake explanation are untouched. Default flag remains
+false and production unavailable. No LIVE, remote dispatch, permits, operational
+financial writes, Engine/Pierre/SQLite changes, push or deploy.
+
+Validation: 264 targeted backend tests, 89 frontend tests, TypeScript, affected
+ESLint, Python compilation and diff checks passed. Standard Next/Turbopack build
+passed all 38 routes, without font/infrastructure changes; existing nonfatal
+Recharts prerender sizing warning remains. 36 real local HTTP Playwright flows
+passed at 798x676 and 390x844: eight G.7 scenarios, five prior valid fixtures,
+G.6 stale-impediment rejection, rapid switching/loading, reload, controlled absence
+and error per viewport. Before/after panels align on desktop and stack on mobile;
+no horizontal overflow. E2E uses disposable auth/SQLite, blocked provider generation
+and blocked external backend connections. Human visual acceptance is PENDING.
+Evidence: `evidence/R4_G_7_PARTIAL_RECOVERY_2026-11-05.json`.
+
+Next candidate only, separately gated: demonstrate a change in the single
+reported impediment on the same synthetic Goal when the higher-precedence missing
+target is resolved but current amount is still absent. This requires confirming
+that defensive absent-target domain fixtures are the intended scope; it does not
+authorize relaxing persisted reader rules or implementing a further slice now.
+
 ## R4-G.6 — supplied synthetic fact and availability recovery, 2026-11-04
 
 The owner explicitly authorized this simulated read-only slice only. Full R4-G
