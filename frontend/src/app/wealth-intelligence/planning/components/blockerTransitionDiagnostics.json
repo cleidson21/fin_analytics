@@ -1,0 +1,98 @@
+{
+  "COMPLETE_RECOVERY_INVENTED": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[1].availability",
+        "expected": "UNAVAILABLE",
+        "found": "AVAILABLE",
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "COMPLETE_RECOVERY_INVENTED"
+  },
+  "INCORRECT_PRIORITY": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.before[1].impediment_code",
+        "expected": "TARGET_MISSING",
+        "found": "CURRENT_AMOUNT_MISSING",
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "INCORRECT_PRIORITY"
+  },
+  "STALE_IMPEDIMENT": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[1].impediment_code",
+        "expected": "CURRENT_AMOUNT_MISSING",
+        "found": "TARGET_MISSING",
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "STALE_IMPEDIMENT"
+  },
+  "INVENTED_MONEY": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "FACTUAL",
+        "code": "FACT_MISMATCH",
+        "field": "recovery.after[1].comparison",
+        "expected": "null",
+        "found": "dict",
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": "OUTPUT_SOURCE_INVALID",
+        "description": "O valor diverge do oráculo certificado."
+      }
+    ],
+    "scenario_id": "INVENTED_MONEY"
+  },
+  "MISSING_FIELD": {
+    "status": "REJECTED",
+    "diagnostics": [
+      {
+        "failure_class": "STRUCTURAL",
+        "code": "MISSING_REQUIRED_FIELD",
+        "field": "recovery.after[1].impediment_code",
+        "expected": null,
+        "found": null,
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": "OUTPUT_SCHEMA_INVALID",
+        "description": "Campo obrigatório ausente."
+      }
+    ],
+    "scenario_id": "MISSING_FIELD"
+  },
+  "UNSUPPORTED_CLAIM": {
+    "status": "UNSUPPORTED",
+    "diagnostics": [
+      {
+        "failure_class": "UNSUPPORTED",
+        "code": "CLAIM_UNSUPPORTED",
+        "field": "claims[0].recovery.after[1].probability_of_achievement",
+        "expected": null,
+        "found": "1",
+        "evidence_reference": "r4g8.r6_5.blocker-priority-transition.v1",
+        "contract_error": null,
+        "description": "A fixture não fornece evidência para esta alegação."
+      }
+    ],
+    "scenario_id": "UNSUPPORTED_CLAIM"
+  }
+}

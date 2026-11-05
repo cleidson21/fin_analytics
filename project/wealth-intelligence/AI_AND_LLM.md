@@ -1,5 +1,79 @@
 # AI & LLM Architecture
 
+## R4-G.8 — same-Goal priority transition, 2026-11-05
+
+The owner expressly authorized this simulated read-only slice only. Full R4-G
+remains EXECUTION NOT AUTHORIZED / NOT COMPLETE; R4-G.9 is not authorized.
+The existing authenticated, default-off development GET comparator adds closed
+fixture `r4g8.r6_5.blocker-priority-transition.v1`, version 1. No new endpoint,
+financial Engine, provider, permit or persistent transition state is introduced.
+
+**Verified contract and scope:** GOAL_BUDGET_PREVIEW_CONTRACT.md section 7 and
+GoalBudgetPreviewService._preview_one define ordered if/elif checks: target absent
+(TARGET_MISSING), target nonpositive (TARGET_NONPOSITIVE), current absent
+(CURRENT_AMOUNT_MISSING), current negative (CURRENT_AMOUNT_NEGATIVE). A single
+priority-selected reason is reported per Goal. Two deficiencies may coexist in
+the inputs without becoming a list of response impediments. The persisted reader
+requires a target: this fixture uses explicitly authorized defensive domain
+coverage, not relaxed persisted schema/reader validation or a real Goal update.
+
+Fresh G.5 synthetic inputs are copied without changing earlier fixtures. In the
+same Goal 002, target_amount=None and current_amount=None initially yield
+UNAVAILABLE/TARGET_MISSING. Only target_amount=Decimal('100.00') is then supplied;
+current remains None. The same service returns UNAVAILABLE/CURRENT_AMOUNT_MISSING.
+The latter deficiency existed before and is merely revealed by precedence; it
+has not newly appeared. Comparison remains None in both results, with no Engine
+call for that Goal. The other Goal remains calculable with exactly the same
+service-returned zero results, UNREACHABLE and null temporal outputs.
+
+Both before/after are actual GoalBudgetPreviewService outputs with the unchanged
+ScenarioComparisonEngine used only for the available Goal. No consumer formula,
+null-to-zero default or monetary subtraction between nulls is introduced. Budget
+1000.00, A/B allocated 50.00, unallocated 950.00, excess 0.00, identities, allocation
+vectors and common nominal twelve-month assumptions remain unchanged. The fixture
+stores separate source input snapshots, supplied-fact provenance and immutable
+output JSON with defensive response copies. This is test material based on a
+certified service, not a new formal certification. Filling target metadata is not
+profit, investment return, complete recovery or changed contribution distribution.
+
+The existing recursive closed-schema validator now admits the contract's nullable
+source target_amount while still requiring explicit presence, exact financial
+facts and canonical decimal strings. Null is not zero; an invented target is a
+factual mismatch, a numeric/boolean target is structural, and omission is distinct.
+No new taxonomy or NLP classification is added. Closed scenarios are VALID,
+COMPLETE_RECOVERY_INVENTED, INCORRECT_PRIORITY, STALE_IMPEDIMENT, INVENTED_MONEY,
+MISSING_FIELD and UNSUPPORTED_CLAIM. They reuse STRUCTURAL/FACTUAL/UNSUPPORTED and
+existing reason codes. Unapproved facts/effects/transition bodies/explanations
+are withheld; the correctly labeled service reference remains independent.
+
+Planning adds a seventh fixture and the section "Transição do impedimento
+prioritário". It shows the same Goal identity, target/current facts, supplied
+100.00, original/new reason and UNAVAILABLE on both sides, with explicit
+Indisponível results. It explains the pre-existing lower-priority deficiency;
+there is no new official status or simultaneous-reason list. The existing A/B
+reference handles a nullable source target without treating it as zero. A/B,
+adapters, transition and diagnostic views stay separate. Prior G.1–G.7 facts,
+texts, digests and diagnostics are unchanged except additive fixture catalogs.
+Gemini cache, personal Fake explanation and production policies are unchanged.
+
+Validation: 280 targeted backend and 97 frontend tests passed; TypeScript,
+affected ESLint, Python compilation and diff checks passed. Standard Next 16.2.6
+Turbopack build passed all 38 routes with no font/infrastructure changes; the
+existing nonfatal Recharts sizing warning remains. 36 authenticated real local
+HTTP Playwright flows passed across 798x676 and 390x844: seven new scenarios,
+six prior valid fixtures, G.7 complete-recovery rejection, rapid switches/loading,
+reload, controlled absence and controlled error per viewport. Before/after panels
+align on desktop and stack on mobile; all new scenarios had no horizontal
+overflow. Disposable auth/SQLite, denied provider generation and denied external
+backend connections isolated E2E. No LIVE, remote dispatch, permit operations,
+operational financial writes, Engine/Pierre/operational SQLite changes, push or
+deploy. Human acceptance remains PENDING. Evidence:
+`evidence/R4_G_8_BLOCKER_TRANSITION_2026-11-05.json`.
+
+Recommended next work is human visual acceptance and consolidation of the existing
+comparison experience before more fixtures. No new fixture or R4-G.9 is authorized
+or implemented by this delivery.
+
 ## R4-G.7 — partial recovery across Goals, 2026-11-05
 
 The owner expressly authorized only this simulated read-only slice. Full R4-G

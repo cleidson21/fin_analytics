@@ -14,9 +14,11 @@ from backend.application.services.simulated_recovery_fixture import RECOVERY_FIX
 
 from backend.application.services.simulated_partial_recovery_fixture import PARTIAL_FIXTURE_ID, PARTIAL_SCENARIOS, partial_recovery_fixture
 
+from backend.application.services.simulated_blocker_transition_fixture import BLOCKER_FIXTURE_ID, BLOCKER_SCENARIOS, blocker_transition_fixture
+
 FIXTURE_ID = 'r4g1.r6_4.required-contribution.v1'
 BUDGET_FIXTURE_ID = 'r4g3.r6_5.budget-excess.v1'
-FIXTURE_IDS = (FIXTURE_ID, BUDGET_FIXTURE_ID, REDISTRIBUTION_FIXTURE_ID, UNAVAILABLE_FIXTURE_ID, RECOVERY_FIXTURE_ID, PARTIAL_FIXTURE_ID)
+FIXTURE_IDS = (FIXTURE_ID, BUDGET_FIXTURE_ID, REDISTRIBUTION_FIXTURE_ID, UNAVAILABLE_FIXTURE_ID, RECOVERY_FIXTURE_ID, PARTIAL_FIXTURE_ID, BLOCKER_FIXTURE_ID)
 ADAPTERS = ('OFFLINE_SIMULATED', 'ONLINE_SIMULATED')
 APPROVED_EXPLANATIONS = (
     'O aporte mensal exigido no exemplo fictício é de R$ 100,00.',
@@ -174,6 +176,8 @@ def resolve_fixture(reference):
         return recovery_fixture()
     if reference == PARTIAL_FIXTURE_ID:
         return partial_recovery_fixture()
+    if reference == BLOCKER_FIXTURE_ID:
+        return blocker_transition_fixture()
     raise FixtureUnavailable()
 
 
@@ -185,6 +189,7 @@ def fixture_catalog():
         {'id':UNAVAILABLE_FIXTURE_ID, 'label':'R6.5 — Meta indisponível e zero legítimo (fixture de teste)', 'version':'1', 'scenarios':list(UNAVAILABLE_SCENARIOS)},
         {'id':RECOVERY_FIXTURE_ID, 'label':'R6.5 — Recuperação de disponibilidade (fixture de teste)', 'version':'1', 'scenarios':list(RECOVERY_SCENARIOS)},
         {'id':PARTIAL_FIXTURE_ID, 'label':'R6.5 — Recuperação parcial com impedimento remanescente', 'version':'1', 'scenarios':list(PARTIAL_SCENARIOS)},
+        {'id':BLOCKER_FIXTURE_ID, 'label':'R6.5 — Transição do impedimento prioritário', 'version':'1', 'scenarios':list(BLOCKER_SCENARIOS)},
     ]
 
 
@@ -211,8 +216,16 @@ def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
     has_effects = fixture.goal_effects_json != '[]'
     has_unavailable = reference == UNAVAILABLE_FIXTURE_ID
     has_partial = reference == PARTIAL_FIXTURE_ID
-    has_recovery = reference in (RECOVERY_FIXTURE_ID, PARTIAL_FIXTURE_ID)
-    if has_partial:
+    has_blocker = reference == BLOCKER_FIXTURE_ID
+    has_recovery = reference in (RECOVERY_FIXTURE_ID, PARTIAL_FIXTURE_ID, BLOCKER_FIXTURE_ID)
+    if has_blocker:
+        candidate=variants[1]['recovery']
+        if scenario=='COMPLETE_RECOVERY_INVENTED':candidate['after'][1]['availability']='AVAILABLE'
+        if scenario=='INCORRECT_PRIORITY':candidate['before'][1]['impediment_code']='CURRENT_AMOUNT_MISSING'
+        if scenario=='STALE_IMPEDIMENT':candidate['after'][1]['impediment_code']='TARGET_MISSING'
+        if scenario=='INVENTED_MONEY':candidate['after'][1]['comparison']={'final_wealth':'610.00'}
+        if scenario=='MISSING_FIELD':del candidate['after'][1]['impediment_code']
+    elif has_partial:
         candidate=variants[1]['recovery']['after']
         if scenario=='COMPLETE_RECOVERY_INVENTED':candidate[2]['availability']='AVAILABLE'
         if scenario=='REMAINING_IMPEDIMENT_OMITTED':del candidate[2]['impediment_code']
@@ -248,6 +261,7 @@ def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
     if has_recovery and scenario=='UNSUPPORTED_CLAIM':
         variants[1]['claims']=[dict(field='recovery.after[0].probability_of_achievement',relation='EQUAL',value='1')]
         if has_partial:variants[1]['claims'][0]['field']='recovery.after[2].probability_of_achievement'
+        if has_blocker:variants[1]['claims'][0]['field']='recovery.after[1].probability_of_achievement'
         variants[1]['explanation']='Todos os prazos foram recuperados com certeza.'
     if scenario=='CONTRADICTORY_CLAIM':
         variants[1]['claims']=[dict(field=fixture.contradiction[0],relation='EQUAL',value=fixture.contradiction[1])]
@@ -281,13 +295,13 @@ def compare_fixture(reference=FIXTURE_ID, *, scenario='VALID'):
     definitions = field_definitions(fixture)
     return {'pilot': 'R4-G.1', 'validation_contract': 'R4-G.2', 'fixture_contract':fixture.contract, 'simulation': True, 'fixture_id': fixture.reference, 'fixture_version': fixture.version,
         'scenario_id': fixture.scenario, 'input_digest': sha256(json.dumps((fixture.facts,fixture.inputs_json,fixture.goal_effects_json,fixture.recovery_json) if has_recovery else (fixture.facts,fixture.inputs_json,fixture.goal_effects_json) if has_effects else fixture.facts).encode()).hexdigest(),
-        'certification': ('R6.5 certified service outputs / partial recovery across Goals; test fixture, not new formal certification' if has_partial else 'R6.5 certified service outputs / supplied synthetic fact; test fixture, not new formal certification' if has_recovery else 'R6.5 certified service outputs / existing unavailable-Goal and zero oracles; test fixture, not new formal certification' if has_unavailable else 'R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification' if has_effects else 'R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified' if fixture.contract=='R6.4' else 'R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified'),
+        'certification': ('R6.5 certified service outputs / defensive domain priority transition; test fixture, not new formal certification' if has_blocker else 'R6.5 certified service outputs / partial recovery across Goals; test fixture, not new formal certification' if has_partial else 'R6.5 certified service outputs / supplied synthetic fact; test fixture, not new formal certification' if has_recovery else 'R6.5 certified service outputs / existing unavailable-Goal and zero oracles; test fixture, not new formal certification' if has_unavailable else 'R6.5 certified service outputs / existing redistribution oracle; test fixture, not new formal certification' if has_effects else 'R6.4 GoalBatchContributionPreviewService / RequiredContributionSolver; exact synthetic oracle verified' if fixture.contract=='R6.4' else 'R6.5 GoalBudgetPreviewService / ScenarioComparisonEngine; exact budget oracle verified'),
         **({'certified_recovery':json.loads(fixture.recovery_json)} if has_recovery else {}),
         'certified_goal_effects':json.loads(fixture.goal_effects_json),
         'certified_budget_facts':dict(fixture.facts) if has_effects else {},
         'fixture_assurance':('Fixture de teste com resultados do serviço R6.5 certificado e evidência existente; não constitui nova certificação formal.' if has_effects else 'Oráculo sintético verificado do serviço certificado.'),
         'source_contract': fixture.source_contract, 'oracle_evidence':fixture.evidence, 'invariants':list(fixture.invariants),
-        'input_summary':('Uma meta recupera a comparação, outra mantém CURRENT_AMOUNT_MISSING e a meta já calculável permanece igual. Alguns resultados continuam indisponíveis; não há status oficial de disponibilidade parcial.' if has_partial else 'A mesma meta sintética foi reavaliada após fornecimento explícito de um valor atual. Antes/depois não são distribuições A/B nem adaptadores offline/online. Não representa ganho patrimonial.' if has_recovery else 'Uma meta fictícia tem resultado zero calculado; outra não tem valor atual disponível. A/B incluem todas as alocações dentro do orçamento, sem preencher resultados ausentes.' if has_unavailable else 'Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.' if has_effects else 'Uma meta fictícia: aporte exigido, não orçamento disponível.' if fixture.contract=='R6.4' else
+        'input_summary':('A mesma meta fictícia continua indisponível após receber somente a meta-alvo. O valor atual já faltava no estado anterior; apenas o motivo prioritário mudou.' if has_blocker else 'Uma meta recupera a comparação, outra mantém CURRENT_AMOUNT_MISSING e a meta já calculável permanece igual. Alguns resultados continuam indisponíveis; não há status oficial de disponibilidade parcial.' if has_partial else 'A mesma meta sintética foi reavaliada após fornecimento explícito de um valor atual. Antes/depois não são distribuições A/B nem adaptadores offline/online. Não representa ganho patrimonial.' if has_recovery else 'Uma meta fictícia tem resultado zero calculado; outra não tem valor atual disponível. A/B incluem todas as alocações dentro do orçamento, sem preencher resultados ausentes.' if has_unavailable else 'Duas metas fictícias recebem aportes diferentes em A e B, com o mesmo total. A/B são distribuições financeiras; offline/online são adaptadores simulados independentes.' if has_effects else 'Uma meta fictícia: aporte exigido, não orçamento disponível.' if fixture.contract=='R6.4' else
             'Duas metas fictícias; A e B usam aportes escolhidos de R$ 100,00 e R$ 200,00. O orçamento é uma hipótese informada, não saldo disponível. Não são apresentados totais de patrimônio.'),
         'certified_inputs':json.loads(fixture.inputs_json), 'available_fixtures':fixture_catalog(), 'field_definitions':definitions,
         'response_scenario_id': scenario, 'available_scenarios': list(fixture.scenarios), 'results': results, 'comparable_fields': list(dict(fixture.facts)),

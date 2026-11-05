@@ -5,7 +5,7 @@ interface Distribution {
   target_status:string; months_required:string|null; achievement_date:string|null;
 }
 export interface GoalEffect {
-  goal_id:string; name:string; target_amount:string; initial_amount:string|null; source_reference:string;
+  goal_id:string; name:string; target_amount:string|null; initial_amount:string|null; source_reference:string;
   availability?:"AVAILABLE"|"UNAVAILABLE"; impediment_code?:string|null; comparison?:null;
   allocations?:Record<"A"|"B",string>;
   distributions:Record<"A"|"B",Distribution>|null;
@@ -29,7 +29,7 @@ export function DistributionEffects({goals,facts}:{goals:GoalEffect[];facts:Reco
           const missingLabel=goal.availability?"Indisponível":"Não disponível";
           return <div key={goal.goal_id} role="group" aria-label={goal.name+" — distribuição "+id} className="rounded border p-2 space-y-1 min-w-0">
             <h5 className="font-semibold">{goal.name}</h5>
-            <p>Meta: {formatBRLDecimalString(goal.target_amount)} · Inicial: {goal.initial_amount===null?"Indisponível":formatBRLDecimalString(goal.initial_amount)}</p>
+            <p>Meta: {goal.target_amount===null?"Indisponível":formatBRLDecimalString(goal.target_amount)} · Inicial: {goal.initial_amount===null?"Indisponível":formatBRLDecimalString(goal.initial_amount)}</p>
             {goal.availability==="UNAVAILABLE" ? <>
               <p>Aporte mensal informado: {goal.allocations?formatBRLDecimalString(goal.allocations[id]):"Indisponível"}</p>
               <p className="font-semibold">Comparação e efeitos: Indisponível</p>

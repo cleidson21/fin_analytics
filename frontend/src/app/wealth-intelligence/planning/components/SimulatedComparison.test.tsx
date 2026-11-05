@@ -11,6 +11,8 @@ import unavailable from './unavailableComparisonFixture.json';
 import recovery from './recoveryComparisonFixture.json';
 import partial from './partialRecoveryFixture.json';
 import partialDiagnostics from './partialRecoveryDiagnostics.json';
+import blocker from './blockerTransitionFixture.json';
+import blockerDiagnostics from './blockerTransitionDiagnostics.json';
 const api=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/api',async original=>({...await original<typeof import('@/lib/api')>(),requestFromAPI:api}));
 import { SimulatedComparison } from './SimulatedComparison';
@@ -338,5 +340,54 @@ it('clears partial recovery on a fixture switch and ignores its late response',a
  fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
  await screen.findByText('OFFLINE_SIMULATED');await act(async()=>resolve(structuredClone(partial)));
  expect(screen.queryByRole('heading',{name:'Recuperação parcial — antes e depois'})).toBeNull();
+ expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
+});
+
+async function selectBlocker(){
+ api.mockResolvedValueOnce(structuredClone(blocker));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:blocker.fixture_id}});
+ await screen.findByRole('heading',{name:'Transição do impedimento prioritário'});
+}
+it('shows the same unavailable Goal with a changed priority reason and no financial recovery',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBlocker();
+ const before=within(screen.getByRole('group',{name:'Antes do impedimento prioritário'}));
+ const after=within(screen.getByRole('group',{name:'Depois do impedimento prioritário'}));
+ expect(before.getByText('Motivo prioritário: TARGET_MISSING')).toBeTruthy();
+ expect(after.getByText('Motivo prioritário: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(before.getByText('Estado do serviço: UNAVAILABLE')).toBeTruthy();
+ expect(after.getByText('Estado do serviço: UNAVAILABLE')).toBeTruthy();
+ expect(before.getAllByText('Indisponível')).toHaveLength(4);
+ expect(after.getAllByText('Indisponível')).toHaveLength(3);
+ expect(after.getByText('R$ 100,00')).toBeTruthy();
+ expect(screen.getByText('target_amount',{exact:true}).parentElement?.textContent).toContain('R$ 100,00');
+ expect(screen.getByText(/não surgiu um novo impedimento/)).toBeTruthy();
+ expect(screen.queryByRole('heading',{name:'Depois — Disponível'})).toBeNull();
+ expect(screen.queryByText('R$ 610,00')).toBeNull();
+ expect(screen.getAllByText('Estado: Validado')).toHaveLength(2);
+ expect(screen.queryByRole('button',{name:/Gerar|Salvar/})).toBeNull();
+});
+it.each(Object.entries(blockerDiagnostics))('shows blocker transition diagnostic %s without accepting bad content',async(scenario,validation)=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBlocker();
+ const response={...structuredClone(blocker),response_scenario_id:scenario,
+  results:blocker.results.map((row,index)=>index===0?{...row,validation:{...row.validation,scenario_id:scenario}}:{...row,facts:{},explanation:null,goal_effects:[],recovery:null,validation}),
+  differences:[{field:'validation',kind:'VALIDATION_DIFFERENCE',offline:'VALIDATED',online:validation.status}]};
+ api.mockResolvedValueOnce(response);
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:scenario}});
+ const reason=validation.diagnostics[0];await screen.findByText('Campo: '+reason.field);
+ expect(screen.getByText(validation.status==='UNSUPPORTED'?'Estado: Sem suporte factual':'Estado: Rejeitado')).toBeTruthy();
+ expect(screen.getByText('Estado: Validado')).toBeTruthy();
+ expect(screen.getByText('Evidência do oráculo: '+blocker.fixture_id)).toBeTruthy();
+ expect(within(screen.getByRole('group',{name:'Depois do impedimento prioritário'})).getByText('Motivo prioritário: CURRENT_AMOUNT_MISSING')).toBeTruthy();
+ expect(screen.queryByText('Todos os prazos foram recuperados com certeza.')).toBeNull();
+});
+it('clears blocker results during rapid changes and ignores a late response',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');await selectBlocker();
+ let resolve!:(value:typeof blocker)=>void;
+ api.mockReturnValueOnce(new Promise(r=>{resolve=r;}));fireEvent.click(screen.getByRole('button',{name:'Atualizar comparação'}));
+ expect(screen.getByRole('status')).toBeTruthy();expect(screen.queryByRole('group',{name:'Depois do impedimento prioritário'})).toBeNull();
+ api.mockResolvedValueOnce(structuredClone(fixture));
+ fireEvent.change(screen.getByLabelText('Fixture de comparação'),{target:{value:fixture.fixture_id}});
+ await screen.findByText('OFFLINE_SIMULATED');await act(async()=>resolve(structuredClone(blocker)));
+ expect(screen.queryByRole('heading',{name:'Transição do impedimento prioritário'})).toBeNull();
  expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
 });

@@ -401,6 +401,20 @@
           "STALE_IMPEDIMENT",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -1442,6 +1456,20 @@
           "STALE_IMPEDIMENT",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -2250,6 +2278,20 @@
           "INVENTED_TIME",
           "INVENTED_MONEY",
           "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
           "UNSUPPORTED_CLAIM"
         ]
       }
@@ -3062,6 +3104,20 @@
           "STALE_IMPEDIMENT",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -3870,6 +3926,20 @@
           "INVENTED_TIME",
           "INVENTED_MONEY",
           "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
           "UNSUPPORTED_CLAIM"
         ]
       }
@@ -4682,6 +4752,20 @@
           "STALE_IMPEDIMENT",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -5492,6 +5576,20 @@
           "STALE_IMPEDIMENT",
           "UNSUPPORTED_CLAIM"
         ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
+          "UNSUPPORTED_CLAIM"
+        ]
       }
     ],
     "field_definitions": [
@@ -6300,6 +6398,20 @@
           "INVENTED_TIME",
           "INVENTED_MONEY",
           "STALE_IMPEDIMENT",
+          "UNSUPPORTED_CLAIM"
+        ]
+      },
+      {
+        "id": "r4g8.r6_5.blocker-priority-transition.v1",
+        "label": "R6.5 — Transição do impedimento prioritário",
+        "version": "1",
+        "scenarios": [
+          "VALID",
+          "COMPLETE_RECOVERY_INVENTED",
+          "INCORRECT_PRIORITY",
+          "STALE_IMPEDIMENT",
+          "INVENTED_MONEY",
+          "MISSING_FIELD",
           "UNSUPPORTED_CLAIM"
         ]
       }

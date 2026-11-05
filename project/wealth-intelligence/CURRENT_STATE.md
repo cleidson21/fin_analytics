@@ -1,5 +1,23 @@
 # Current Repository State
 
+## 2026-11-05 — R4-G.8 same-Goal priority transition implemented
+
+The seventh closed synthetic fixture demonstrates the actual R6.5 precedence:
+target and current are both absent; supplying only target_amount=100.00 changes
+TARGET_MISSING to CURRENT_AMOUNT_MISSING on the same Goal. It stays UNAVAILABLE
+with comparison=null; only the unchanged available Goal reaches the Engine.
+Budget, allocations, identities, legitimate zero and temporal nulls are preserved.
+This is defensive domain fixture coverage; persisted readers still require a
+target. Planning shows before/after and the pre-existing lower-priority deficiency,
+with structured rejection diagnostics and no complete-recovery claim. Prior G.1–G.7
+oracles are unchanged except additive catalogs. 280 backend / 97 frontend tests,
+36 desktop/mobile Playwright flows, static/Python checks and standard 38-route
+Turbopack build passed. Human acceptance pending. No LIVE, permits, financial
+writes, Engine/Pierre/operational SQLite changes, push or deploy. Full R4-G remains
+NOT AUTHORIZED / NOT COMPLETE; no R4-G.9. Consolidate the existing visual experience
+and obtain human acceptance before considering more fixtures. See AI_AND_LLM.md
+and `evidence/R4_G_8_BLOCKER_TRANSITION_2026-11-05.json`.
+
 ## 2026-11-05 — R4-G.7 partial recovery implemented
 
 The sixth closed fixture uses three synthetic R6.5 Goals: one remains calculable

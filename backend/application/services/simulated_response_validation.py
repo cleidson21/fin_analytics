@@ -102,7 +102,7 @@ def _check_goal_effects(candidate, oracle, issue, *, root='goal_effects'):
     """
     money={'target_amount','initial_amount','contribution','final_wealth','total_contributions',
         'total_projected_growth','final_wealth_delta','total_contributions_delta','total_projected_growth_delta'}
-    nullable={'months_required','achievement_date','months_saved_or_lost','initial_amount','impediment_code'}
+    nullable={'target_amount','months_required','achievement_date','months_saved_or_lost','initial_amount','impediment_code'}
     leaves={}
     def walk(found,expected,path,key=''):
         if expected is None and key not in nullable:

@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## R4-G.8 — restricted priority-transition slice delivered, 2026-11-05
+
+The owner authorized only the same-Goal synthetic priority transition. Existing
+R6.5 defensive domain semantics allow TARGET_MISSING to become CURRENT_AMOUNT_MISSING
+when only a valid target is supplied. The Goal remains unavailable and no
+calculation is fabricated. The existing comparison endpoint/panel now shows that
+transition with structured rejection cases; prior fixtures and production guards
+remain intact. 280 backend / 97 frontend tests, 36 desktop/mobile Playwright flows,
+static checks and standard build passed. Human acceptance pending. Contract and
+evidence: AI_AND_LLM.md and `evidence/R4_G_8_BLOCKER_TRANSITION_2026-11-05.json`.
+Full R4-G remains EXECUTION NOT AUTHORIZED / NOT COMPLETE, with no LIVE or permits.
+Recommended next work: consolidate the current visual experience and obtain human
+acceptance before additional fixtures. No R4-G.9 implementation or authorization.
+
 ## R4-G.7 — restricted owner grant and partial recovery delivered, 2026-11-05
 
 The owner authorized only a deterministic simulated partial-recovery case. The
