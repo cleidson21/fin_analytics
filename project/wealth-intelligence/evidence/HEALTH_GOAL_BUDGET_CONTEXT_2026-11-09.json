@@ -1,0 +1,89 @@
+{
+  "task": "Health monthly savings reference in Goal budget",
+  "date": "2026-11-09",
+  "baseline_sha": "54d04fa22edf5239b9faed03f719d8eea8d4e7ec",
+  "branch": "develop",
+  "status": "IMPLEMENTED_ISOLATED_TESTED",
+  "endpoint": "GET /api/v1/planning/goals/budget-context?as_of_date=YYYY-MM-DD",
+  "purpose": "GOAL",
+  "key": "HEALTH_SAVINGS_AMOUNT",
+  "eligibility": "Available nonnegative cent money; permitted Health provenance, purpose and scope; compatible period; SUGGESTED_REFERENCE / USE_AS_REFERENCE; source CLOSED_PERIOD and prior server month",
+  "closed_semantics": "Existing Health source temporal closure at calendar month end; past requested dates normalized to that month end. No separate accounting-close evidence exists in this source contract.",
+  "activation": "Development plus existing disposable SQLite capability guard only. Operational databases and production blocked before the consumer session.",
+  "validation": {
+    "backend_passed": 243,
+    "frontend_passed": 53,
+    "typescript": "PASS",
+    "eslint": "PASS",
+    "python_compile": "PASS",
+    "build": "PASS Next 16.2.6 Turbopack 38 routes",
+    "build_warning": "Existing nonfatal Recharts container sizing during prerender",
+    "diff_check": "PASS",
+    "schema_test_reconciliation": "Explicit legacy R6.5 OpenAPI expected routes updated with already-delivered R4 endpoints and the new budget-context GET; no automatic snapshot rewrite."
+  },
+  "playwright": {
+    "viewports": [
+      [
+        798,
+        676
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "flows_passed": 12,
+    "cases_per_viewport": [
+      "Reference, explicit copy, manual edit, real R6.5 A/B result",
+      "Open period with no copy and manual value retained",
+      "Rapid date changes with obsolete responses discarded",
+      "Legitimate zero copied",
+      "Absent source null without copy",
+      "Controlled source failure without stale eligibility"
+    ],
+    "observed_values": {
+      "historical_reference": "150.00",
+      "edited_budget": "175.00",
+      "allocation_each": "50.00",
+      "unallocated_each": "125.00",
+      "projection_each": "600.00"
+    },
+    "geometry": {
+      "desktop_scroll_width": 783,
+      "mobile_scroll_width": 375
+    },
+    "real_pipeline": "Auth, SQLite Goal reader, ownership guard, GOAL composer, endpoint and certified Health/R6.5 services. Only Health source totals synthetic.",
+    "identity_scope": "One disposable E2E identity. Two identities verified by real guard/backend and frontend session tests.",
+    "screenshots": "Desktop/mobile observed inline in tool transcript. No secrets or personal operational data.",
+    "limitation": "Existing navigation tabs scroll internally on mobile."
+  },
+  "safety": {
+    "live_calls": 0,
+    "remote_dispatches": 0,
+    "permit_operations": 0,
+    "operational_financial_writes": 0,
+    "operational_sqlite_access": 0,
+    "engines_modified": false,
+    "pierre_modified": false,
+    "gemini_cache_modified": false,
+    "push": false,
+    "deploy": false
+  },
+  "human_acceptance": "PENDING",
+  "modified_files": [
+    "backend/api/dependencies/planning.py",
+    "backend/api/routers/planning.py",
+    "backend/application/dtos/planning_dto.py",
+    "backend/application/services/goal_budget_context.py",
+    "frontend/src/app/wealth-intelligence/planning/components/GoalBudgetCapability.test.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/GoalBudgetCapability.tsx",
+    "frontend/src/app/wealth-intelligence/planning/components/GoalBudgetReference.tsx",
+    "frontend/src/lib/planning.ts",
+    "project/wealth-intelligence/CURRENT_STATE.md",
+    "project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md",
+    "project/wealth-intelligence/evidence/HEALTH_GOAL_BUDGET_CONTEXT_2026-11-09.json",
+    "tests/e2e/goal_budget_context_demo.py",
+    "tests/unit/test_goal_budget_context.py",
+    "tests/unit/test_planning_goal_budget_api.py"
+  ]
+}

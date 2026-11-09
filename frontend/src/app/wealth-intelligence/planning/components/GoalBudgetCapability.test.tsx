@@ -8,6 +8,7 @@ import type { GoalBudgetPreviewResponse } from "@/lib/planning";
 import fixture from "./goalBudgetFixture.json";
 import zeroFixture from "./goalBudgetZeroFixture.json";
 
+const context = vi.hoisted(() => vi.fn());
 const preview = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "token" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {
@@ -16,7 +17,7 @@ const errors = vi.hoisted(() => {
   return { AuthError, APIRequestError };
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
-vi.mock("@/lib/planning", () => ({ previewGoalBudget: preview }));
+vi.mock("@/lib/planning", () => ({ previewGoalBudget: preview, getGoalBudgetContext: context }));
 vi.mock("@/lib/api", () => errors);
 vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioComparisonChart: () => null }));
 
@@ -35,6 +36,7 @@ beforeEach(() => {
   auth.user = { id: "owner" }; auth.token = "token"; auth.isLoading = false;
   preview.mockReset().mockResolvedValue(structuredClone(fixture));
   refresh.mockReset();
+  context.mockReset().mockRejectedValue(Object.assign(new errors.APIRequestError(503),{code:"BUDGET_CONTEXT_DISABLED"}));
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(callback, 0));
 });
 afterEach(() => { cleanup(); document.documentElement.className = ""; });
@@ -294,4 +296,64 @@ describe("Goal budget journey", () => {
     expect(article.className).toContain("min-w-0");
     expect(article.querySelector("table")).toBeNull();
   });
+});
+
+function healthReference(asOfDate="2026-10-28",value:string|null="150.00",eligible=true){
+ return {reference_type:"HEALTH_SAVINGS_AMOUNT",value,currency:"BRL",reference_period:asOfDate.slice(0,7),as_of_date:asOfDate,source_as_of_date:"2026-10-31",source:"FINANCIAL_HEALTH",semantic_type:"DERIVED",scope:"CONSOLIDATED_HEALTH",availability:value===null?"INCOMPLETE_OR_UNAVAILABLE":"SUGGESTED_REFERENCE",freshness:eligible?"CLOSED_PERIOD":"PARTIAL_PERIOD",eligible,ineligibility_reason:eligible?null:"PERIOD_OPEN"};
+}
+it("copies only explicitly, preserves manual edits and submits the existing R6.5 request",async()=>{
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
+ render(<GoalBudgetCapability {...props}/>);fill();
+ const copy=await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+ expect(preview).not.toHaveBeenCalled();fireEvent.click(copy);
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("150,00");
+ expect(screen.getByText(/Orçamento copiado explicitamente/)).toBeTruthy();
+ change("Orçamento mensal","175,00");expect(screen.getByText(/USER_OVERRIDE/)).toBeTruthy();
+ expect(preview).not.toHaveBeenCalled();submit();
+ await waitFor(()=>expect(preview).toHaveBeenCalledTimes(1));
+ expect(preview.mock.calls[0][0].monthly_budget).toBe("175.00");
+});
+it.each([["0.00",true],[null,false],["150.00",false]] as const)("distinguishes reference %s eligible %s",async(value,eligible)=>{
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day,value,eligible)));
+ render(<GoalBudgetCapability {...props}/>);
+ await screen.findByText(/Competência \d/);
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})!==null).toBe(eligible);
+ if(value==="0.00")expect(screen.getByText("R$ 0,00")).toBeTruthy();
+ if(value===null)expect(screen.getByText("Indisponível")).toBeTruthy();
+});
+it("clears eligibility on date change and ignores a late reference",async()=>{
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
+ render(<GoalBudgetCapability {...props}/>);fill();
+ await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ let resolve!:(value:ReturnType<typeof healthReference>)=>void;
+ context.mockReturnValueOnce(new Promise(r=>{resolve=r;}));change("Data-base (opcional)","29/10/2026");
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ context.mockResolvedValueOnce(healthReference("2026-09-30","20.00"));change("Data-base (opcional)","30/09/2026");
+ await screen.findByText("R$ 20,00");await act(async()=>resolve(healthReference("2026-10-29","999.00")));
+ expect(screen.queryByText("R$ 999,00")).toBeNull();
+});
+it("removes contextual financial state on user switch",async()=>{
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
+ const view=render(<GoalBudgetCapability {...props}/>);fill();
+ fireEvent.click(await screen.findByRole("button",{name:"Usar como referência no orçamento"}));
+ context.mockReturnValue(new Promise(()=>{}));auth.user={id:"other"};view.rerender(<GoalBudgetCapability {...props}/>);
+ expect(screen.queryByText(/Origem inicial da hipótese/)).toBeNull();
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("");
+});
+
+it.each([401,403,500])("handles reference error %s without stale eligibility",async(status)=>{
+ context.mockRejectedValue(new errors.APIRequestError(status));
+ render(<GoalBudgetCapability {...props}/>);
+ await screen.findByRole("alert");
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("");
+});
+it("retries a controlled reference failure without automatic calculation",async()=>{
+ context.mockRejectedValue(new Error("private"));render(<GoalBudgetCapability {...props}/>);
+ const retry=await screen.findByRole("button",{name:"Consultar referência novamente"});
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
+ fireEvent.click(retry);await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ expect(preview).not.toHaveBeenCalled();expect(screen.queryByText("private")).toBeNull();
 });

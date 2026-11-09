@@ -422,3 +422,24 @@ export function previewGoalBudget(request: GoalBudgetPreviewRequest, signal?: Ab
 export function getLatestGeminiLab(signal?: AbortSignal) {
   return requestFromAPI<GeminiLabResult>("/planning/ai-lab/gemini-explanation/latest", { signal });
 }
+
+
+export interface GoalBudgetContext {
+  reference_type: "HEALTH_SAVINGS_AMOUNT";
+  value: string | null;
+  currency: "BRL";
+  reference_period: string;
+  as_of_date: string;
+  source_as_of_date: string;
+  source: "FINANCIAL_HEALTH";
+  semantic_type: "DERIVED";
+  scope: "CONSOLIDATED_HEALTH";
+  availability: string;
+  freshness: string | null;
+  eligible: boolean;
+  ineligibility_reason: string | null;
+}
+
+export function getGoalBudgetContext(asOfDate: string, signal: AbortSignal) {
+  return requestFromAPI<GoalBudgetContext>("/planning/goals/budget-context?as_of_date=" + encodeURIComponent(asOfDate), { signal });
+}

@@ -1,5 +1,93 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-09 — referência mensal Health implementada em ambiente isolado
+
+A autorização expressa do proprietário cobre a implementação e validação com dados
+sintéticos/descartáveis do pacote Referência mensal Health no orçamento de metas.
+Estado IMPLEMENTED / ISOLATED TESTS PASSED / HUMAN ACCEPTANCE PENDING.
+
+GET /api/v1/planning/goals/budget-context?as_of_date=YYYY-MM-DD exige autenticação,
+reutiliza SmartContextConsumerFoundation.get_goal_context e expõe somente
+HEALTH_SAVINGS_AMOUNT. O compositor B5 verifica titularidade antes das fontes.
+O DTO mínimo contém valor decimal string/null, BRL, competência, data-base pedida,
+data da leitura, fonte, semântica DERIVED, escopo seguro, disponibilidade,
+frescor, elegibilidade e motivo estável. Parâmetros adicionais são recusados.
+Fonte, dono, tipo monetário, semântica, política e escopo devem corresponder ao
+Health permitido. Erros de titularidade retornam 403 com mensagem segura.
+
+A cópia exige referência disponível não negativa e centesimal, período compatível,
+SUGGESTED_REFERENCE, USE_AS_REFERENCE e CLOSED_PERIOD da fonte, além de competência
+anterior ao mês corrente do servidor. A fonte Health vigente define fechamento
+temporal por leitura até o último dia da competência. Datas-base em competências
+passadas são normalizadas ao fim desse mês para obter essa referência mensal.
+CLOSED_PERIOD vem do compositor existente. Meses correntes, metadados ausentes,
+referências obsoletas e proveniência inválida ficam inelegíveis. A regra é aplicada
+no backend. Zero é elegível quando os demais critérios se cumprem. Null permanece
+indisponível. Ausência do item é REFERENCE_ABSENT, enquanto ausência de fato na
+fonte é SOURCE_UNAVAILABLE.
+
+A proteção de ativação permite somente development com engine SQLite reconhecido
+pela capacidade descartável existente. Produção e banco operacional recebem
+503 BUDGET_CONTEXT_DISABLED antes de abrir sessão para este consumidor. A leitura
+operacional continua dependente de autorização específica futura. A allowlist,
+os guards e os Engines existentes conservam suas autoridades.
+
+No Planning, Objetivo → Meta cadastrada → Distribuir orçamento mostra o cartão
+Referência de poupança mensal. O valor é histórico e a advertência sobre os meses
+futuros é visível. Carregar contexto preserva o orçamento preenchido. Usar como
+referência no orçamento copia mediante clique e avisa quando substituirá entrada
+existente. A origem inicial conserva competência e valor. Edição posterior é
+identificada como USER_OVERRIDE. Cópia e edição preservam o cálculo R6.5 por ação
+explícita. Troca de data-base recria o cartão e cancela respostas antigas, mantendo
+origem/competência da hipótese já escolhida. Troca de sessão limpa o formulário.
+Erros removem elegibilidade e oferecem nova consulta explícita.
+
+A expectativa explícita de OpenAPI da regressão R6.5 foi reconciliada manualmente
+com os endpoints R4 existentes e a nova consulta contextual.
+
+Validação final com 243 testes backend de contexto, B5/B7, titularidade e R6.5,
+53 testes frontend de componente/formulário, TypeScript, ESLint, compilação Python,
+12 fluxos Playwright e build padrão Next/Turbopack de 38 rotas aprovados. O build
+preserva o aviso Recharts de dimensão durante prerender já existente. Playwright
+usou 798x676 e 390x844, com seis casos por viewport. Verificou referência → cópia →
+edição → cálculo real A/B, competência aberta, zero, ausência, erro e troca rápida
+de datas. Não houve overflow da página. As abas existentes possuem rolagem interna
+no mobile. A troca de identidade foi validada por testes de componente e backend
+com guard real. O ambiente E2E usa uma única identidade descartável, compatível
+com o guard single-user vigente.
+
+A demonstração reproduzível está em tests/e2e/goal_budget_context_demo.py.
+Na raiz, definir PYTHONPATH para a raiz e executar
+
+```powershell
+$env:PYTHONPATH=(Get-Location).Path
+.\.venv\Scripts\python.exe tests/e2e/goal_budget_context_demo.py
+```
+
+No frontend, em outro terminal
+
+```powershell
+$env:NEXT_PUBLIC_API_URL='http://127.0.0.1:8083/api/v1'
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3003
+```
+
+Abrir http://127.0.0.1:3003/wealth-intelligence/planning. A conta descartável é a
+definida no módulo planning_explanation_ui_demo.py, reutilizado pelo harness.
+Selecionar a meta sintética, data-base 28/10/2026, horizonte 12 e retorno zero.
+A referência de 150.00 é produzida pelo serviço Health existente a partir de
+1000.00 de entrada e 850.00 de saída sintéticas. Copiar, editar o orçamento para
+175,00, alocar 50,00 em A/B e comparar. R6.5 retorna 125.00 não alocados e projeção
+600.00 em cada distribuição. O harness substitui apenas a leitura Health, mantém
+auth/guard/Goal reader/compositor/endpoint/Engine reais e bloqueia geração e rede
+externa. SQLITE é restrito a raízes descartáveis. Encerrar com Ctrl+C.
+
+Evidência minimizada em evidence/HEALTH_GOAL_BUDGET_CONTEXT_2026-11-09.json.
+A aceitação humana desta funcionalidade está pendente. A aprovação anterior do
+piloto simulado R4-G conserva seu escopo. Próxima candidata é avaliação desta
+experiência e, mediante autorização específica, avaliação de prontidão da leitura
+operacional. Esta tarefa realizou zero LIVE, dispatch, permits, escrita financeira
+operacional, importação Pierre, alteração de Engines/SQLite operacional ou push/deploy.
+
 ## 2026-11-09 — encerramento do piloto simulado e próximo pacote funcional
 
 O proprietário aceitou o escopo demonstrado R4-G.1–R4-G.8 e a consolidação visual
@@ -11,7 +99,9 @@ abaixo. Evidências anteriores conservam seus registros datados.
 
 ### Referência mensal Health no orçamento de metas
 
-**Estado** PROPOSED / AWAITING SPECIFIC IMPLEMENTATION AUTHORIZATION.
+**Estado** IMPLEMENTED / ISOLATED TESTS PASSED / HUMAN ACCEPTANCE PENDING.
+O contrato abaixo preserva a delimitação aprovada e deve ser lido com o registro
+de implementação de 2026-11-09 acima.
 **Enquadramento** Primeira fatia delimitada da Journey B Health–Smart Context–
 Planning prevista nesta fila. Seleção de prioridade baseada na preferência de
 produto do proprietário nesta tarefa. Reutiliza a Journey A R6.5 entregue e aceita.

@@ -6,7 +6,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 
-from backend.api.dependencies.planning import CurrentPlanningUser, PlanningReadSession
+from backend.api.dependencies.planning import (
+    CurrentPlanningUser,
+    PlanningReadSession,
+    require_disposable_budget_context,
+    get_goal_budget_context_service,
+)
 from backend.api.planning_errors import raise_planning_error
 from backend.api.planning_mapping import (
     build_goal_batch_contribution_assumptions,
@@ -26,6 +31,7 @@ from backend.api.planning_mapping import (
 )
 from backend.application.dtos.planning_dto import (
     ForwardProjectionResponseDTO,
+    GoalBudgetContextResponseDTO,
     GoalBatchContributionPreviewRequestDTO,
     GoalBatchContributionPreviewResponseDTO,
     GoalBudgetPreviewRequestDTO,
@@ -50,6 +56,10 @@ from backend.application.dtos.planning_dto import (
     UserProvidedInitialWealthRequestDTO,
     PlanningExplanationRequestDTO,
     PlanningExplanationResponseDTO,
+)
+from backend.application.exceptions.smart_context_ownership_error import (
+    SmartContextOwnershipUnavailableError,
+    SmartContextOwnershipInconsistentError,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.services.planning_portfolio_source_resolver import (
@@ -84,6 +94,23 @@ from backend.domains.planning.target_solver import TargetAchievementSolver
 
 
 router = APIRouter(prefix="/planning", tags=["Planning"])
+
+
+@router.get("/goals/budget-context", response_model=GoalBudgetContextResponseDTO,
+            dependencies=[Depends(require_disposable_budget_context)])
+def goal_budget_context(request: Request, current_user: CurrentPlanningUser,
+                        db: PlanningReadSession, as_of_date: date,
+                        service=Depends(get_goal_budget_context_service)):
+    if set(request.query_params) != {"as_of_date"} or len(request.query_params.getlist("as_of_date")) != 1:
+        raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"})
+    try:
+        return service.read(db, current_user.id, as_of_date)
+    except (SmartContextOwnershipUnavailableError, SmartContextOwnershipInconsistentError):
+        raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
+    except ValueError:
+        raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"}) from None
+    except Exception:
+        raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
 
 
 @router.get('/ai-lab/comparison')

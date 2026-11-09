@@ -1,5 +1,21 @@
 # Current Repository State
 
+## 2026-11-09 — referência mensal Health no orçamento de metas
+
+A entrega foi autorizada e implementada para dados sintéticos/descartáveis.
+O endpoint autenticado /planning/goals/budget-context reutiliza GOAL B5/B7 e
+retorna somente HEALTH_SAVINGS_AMOUNT com elegibilidade decidida no servidor.
+O cartão no orçamento de metas permite cópia explícita e edição manual com origem
+preservada. Fonte CLOSED_PERIOD, competência compatível e passada, valor disponível
+e proveniência válida são exigidos. Zero legítimo é preservado.
+O consumidor aceita somente development com SQLite descartável reconhecido.
+Ativação operacional e produção seguem sem autorização.
+243 testes backend, 53 frontend, verificações estáticas, Python, build padrão
+38 rotas e 12 fluxos Playwright desktop/mobile passaram. A troca de identidade foi
+verificada em unitários/backend. E2E usou uma identidade no escopo single-user.
+Aceitação humana desta funcionalidade pendente. Contrato e demonstração em
+IMPLEMENTATION_ROADMAP.md, evidência em evidence/HEALTH_GOAL_BUDGET_CONTEXT_2026-11-09.json.
+
 ## 2026-11-09 — piloto simulado aceito e próximo pacote delimitado
 
 R4-G.1–R4-G.8 e sua consolidação visual foram aprovados expressamente pelo

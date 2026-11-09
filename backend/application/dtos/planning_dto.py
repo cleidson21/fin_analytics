@@ -656,3 +656,21 @@ class GoalBudgetPreviewResponseDTO(BaseModel):
     reference_scenario_id: Literal["A"]
     scenarios: tuple[GoalBudgetScenarioResponseDTO, GoalBudgetScenarioResponseDTO]
     results: tuple[GoalBudgetItemResponseDTO, ...]
+
+
+class GoalBudgetContextResponseDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reference_type: Literal["HEALTH_SAVINGS_AMOUNT"]
+    value: str | None
+    currency: Literal["BRL"]
+    reference_period: str
+    as_of_date: date
+    source_as_of_date: date
+    source: Literal["FINANCIAL_HEALTH"]
+    semantic_type: Literal["DERIVED"]
+    scope: Literal["CONSOLIDATED_HEALTH"]
+    availability: str
+    freshness: str | None
+    eligible: bool
+    ineligibility_reason: str | None

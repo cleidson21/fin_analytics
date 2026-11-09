@@ -8,6 +8,8 @@ import { APIRequestError, AuthError } from "@/lib/api";
 import { previewGoalBudget, type GoalBudgetPreviewResponse } from "@/lib/planning";
 import { CapabilityEmpty, CapabilityPanel, CapabilityResultState } from "./CapabilityPanel";
 import { createGoalBudgetForm, GoalBudgetInputError, toGoalBudgetRequest, type GoalBudgetFormState } from "./goalBudgetForm";
+import { formatBRLDecimalString } from "@/lib/planningLocale";
+import { GoalBudgetReference } from "./GoalBudgetReference";
 import { GoalBudgetResults } from "./GoalBudgetResults";
 
 interface Props {
@@ -40,6 +42,7 @@ export function GoalBudgetCapability(props: Props) {
 
 function GoalBudgetSession({ goals, loadingGoals, goalsError, onRefreshGoals, ownerId }: Props & { ownerId: string }) {
   const prefix = useId();
+  const [budgetOrigin, setBudgetOrigin] = useState<{period:string; value:string; edited:boolean} | null>(null);
   const [form, setForm] = useState<GoalBudgetFormState>(createGoalBudgetForm);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -80,6 +83,9 @@ function GoalBudgetSession({ goals, loadingGoals, goalsError, onRefreshGoals, ow
   function edit(next: GoalBudgetFormState) {
     sequence.current += 1;
     controller.current?.abort();
+    if (next.monthlyBudget !== form.monthlyBudget) {
+      setBudgetOrigin(origin => origin ? { ...origin, edited:true } : null);
+    }
     setForm(next);
     if (result || loading) setDirty(true);
     setLoading(false);
@@ -133,6 +139,7 @@ function GoalBudgetSession({ goals, loadingGoals, goalsError, onRefreshGoals, ow
     } catch (caught) {
       if (!mounted.current || currentSequence !== sequence.current) return;
       if (caught instanceof AuthError) {
+        setBudgetOrigin(null);
         setForm(createGoalBudgetForm());
         setResult(null);
         setAuthFailed(true);
@@ -155,6 +162,11 @@ function GoalBudgetSession({ goals, loadingGoals, goalsError, onRefreshGoals, ow
 
   return <CapabilityPanel title="Distribuir orçamento">
     <p id={`${prefix}-premises`} className="text-xs leading-5 text-muted-foreground">Simulação com premissas escolhidas por você. Valores nominais, sem descontar inflação. Distribua o mesmo total mensal em A e B; o orçamento pode ser excedido.</p>
+    {!authFailed && <GoalBudgetReference key={form.asOfDate} dateInput={form.asOfDate} budgetFilled={form.monthlyBudget.trim()!==""} onCopy={reference=>{
+      edit({ ...form, monthlyBudget:reference.value!.replace(".",",") });
+      setBudgetOrigin({period:reference.reference_period,value:reference.value!,edited:false});
+    }} />}
+    {budgetOrigin && <p className="text-sm" role="status">Origem inicial da hipótese — Health, competência {budgetOrigin.period.split("-").reverse().join("/")}, valor {formatBRLDecimalString(budgetOrigin.value)}. {budgetOrigin.edited?"Orçamento editado manualmente (USER_OVERRIDE).":"Orçamento copiado explicitamente como hipótese."}</p>}
     <form onSubmit={submit} noValidate aria-describedby={`${prefix}-premises`} className="space-y-5">
       <fieldset disabled={authFailed} className="min-w-0 space-y-5">
         <fieldset aria-describedby={fieldErrors.goals ? `${prefix}-goals-error` : undefined} aria-invalid={!!fieldErrors.goals} className="space-y-2">

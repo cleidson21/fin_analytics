@@ -489,6 +489,11 @@ def test_openapi_exact_addition_and_strict_nested_schema():
         "/api/v1/planning/goals/overview": "get",
         "/api/v1/planning/goals/batch-contribution-preview": "post",
         URL: "post",
+        "/api/v1/planning/projection/explanation": "post",
+        "/api/v1/planning/ai-lab/comparison": "get",
+        "/api/v1/planning/ai-lab/gemini-explanation": "get",
+        "/api/v1/planning/ai-lab/gemini-explanation/latest": "get",
+        "/api/v1/planning/goals/budget-context": "get",
     }
     assert {p: next(iter(v)) for p, v in paths.items() if p.startswith("/api/v1/planning/")} == expected
     assert paths[URL]["post"]["security"] == [{"OAuth2PasswordBearer": []}]
