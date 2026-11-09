@@ -1,5 +1,81 @@
 # AI & LLM Architecture
 
+## Consolidação visual R4-G.1–R4-G.8 — 2026-11-09
+
+Autorização do proprietário limitada à consolidação funcional e preparação da
+aceitação humana. O painel existente ganhou um seletor Roteiro da demonstração,
+com oito exemplos que combinam as fixtures e cenários já existentes. A seleção
+manual continua disponível e identifica exploração livre quando aplicável.
+Uma legenda expansível explica referência financeira, adaptadores, A/B, estados
+de validação, zero, indisponibilidade e excesso permitido. A avaliação no navegador
+identificou a necessidade de combinar nomenclaturas técnicas para percorrer as
+capacidades. O roteiro oferece nomes orientados à tarefa com os identificadores
+existentes disponíveis abaixo. Contratos financeiros e endpoint permanecem vigentes.
+
+### Procedimento de demonstração local descartável
+
+Na raiz do repositório, em PowerShell, executar no primeiro terminal
+
+```powershell
+$env:PLANNING_COMPARISON_DEMO_ENABLED='true'
+.\.venv\Scripts\python.exe -m backend.integrations.ai.planning_explanation_ui_demo
+```
+
+O módulo existente configura development, cria autenticação e SQLite descartáveis,
+protege o acesso a bancos e desativa credenciais de provedores no processo.
+A conta descartável é definida localmente em
+`backend/integrations/ai/planning_explanation_ui_demo.py`, na construção de UserModel.
+Consultar essa definição para preencher o login, mantendo credenciais fora de
+relatórios e screenshots. A sessão preparada pelo agente já está autenticada.
+
+Em outro terminal, na pasta frontend, executar
+
+```powershell
+$env:NEXT_PUBLIC_API_URL='http://127.0.0.1:8082/api/v1'
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3002
+```
+
+Abrir http://127.0.0.1:3002/wealth-intelligence/planning e localizar
+R4-G — Comparação e validação simuladas abaixo da projeção. Usar o seletor
+Roteiro da demonstração para percorrer
+
+1. Comparação simulada válida.
+2. Rejeição de valor financeiro incorreto.
+3. Orçamento com excesso divulgado.
+4. Redistribuição de aportes e efeitos por meta.
+5. Informação indisponível e zero legítimo.
+6. Recuperação de disponibilidade de uma meta.
+7. Recuperação parcial entre metas.
+8. Mudança do impedimento prioritário.
+
+Retornar ao exemplo 1 reinicia o roteiro. Reload também restaura a seleção inicial.
+Os seletores abaixo permitem explorar variantes, incluindo Afirmação sem suporte.
+Validado indica aderência ao oráculo. Rejeitado mostra campo, motivo e evidência.
+Sem suporte factual indica evidência insuficiente. Indisponível identifica ausência
+legítima de fato/resultado. A legenda explica o excesso permitido quando divulgado.
+Encerrar os dois terminais com Ctrl+C após a avaliação. A flag vale para o processo.
+
+### Checklist do proprietário — todas as respostas pendentes
+
+- [ ] Clareza geral — reconheço a simulação, compreendo os adaptadores e distingo A/B.
+- [ ] Interpretação financeira — compreendo orçamento, alocação, não alocado, excesso e efeitos por meta, incluindo excesso permitido versus resposta inválida.
+- [ ] Disponibilidade e validação — distingo zero e indisponibilidade, compreendo rejeições, recuperação parcial e transição de impedimentos.
+- [ ] Usabilidade — navego entre cenários e compreendo loading/erros, com leitura adequada no desktop e no mobile.
+
+Validação direcionada com 63 testes do componente, TypeScript, ESLint e build
+padrão de 38 rotas aprovados. Playwright percorreu os oito exemplos em 798x676 e
+390x844, totalizando 16 passos, além de exploração sem suporte, retorno inicial e
+reload. Houve inspeção visual e verificação de ausência de overflow horizontal.
+Os testes backend anteriores são evidência histórica reutilizada. O backend desta
+entrega não foi alterado. A suíte de componente exigiu execução fora da sandbox
+por erro de acesso à configuração na primeira tentativa.
+
+Escopo de segurança preservado com execução comparativa simulada, zero LIVE,
+zero dispatch remoto, zero permits e zero escrita financeira operacional.
+Aceitação humana PENDENTE. R4-G completo continua EXECUTION NOT AUTHORIZED /
+NOT COMPLETE. Próximo passo é recolher a avaliação do proprietário nas quatro
+áreas e corrigir os problemas concretos relatados dentro da autorização aplicável.
+
 ## R4-G.8 — same-Goal priority transition, 2026-11-05
 
 The owner expressly authorized this simulated read-only slice only. Full R4-G

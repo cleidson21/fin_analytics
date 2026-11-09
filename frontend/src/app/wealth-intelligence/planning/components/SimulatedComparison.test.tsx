@@ -391,3 +391,26 @@ it('clears blocker results during rapid changes and ignores a late response',asy
  expect(screen.queryByRole('heading',{name:'Transição do impedimento prioritário'})).toBeNull();
  expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
 });
+
+it('walks through eight existing capabilities using one selector',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ const responses=[fixture,diagnosticsFixtures.FINANCIAL_MISMATCH,budgetFixtures.VALID,redistribution.VALID,unavailable.VALID,recovery.VALID,partial,blocker];
+ for(let index=1;index<responses.length;index++){
+  api.mockResolvedValueOnce(structuredClone(responses[index]));
+  fireEvent.change(screen.getByLabelText('Roteiro da demonstração'),{target:{value:String(index)}});
+  await screen.findByText('OFFLINE_SIMULATED');
+  expect((screen.getByLabelText('Fixture de comparação') as HTMLSelectElement).value).toBe(responses[index].fixture_id);
+  expect((screen.getByLabelText('Cenário de resposta simulada') as HTMLSelectElement).value).toBe(responses[index].response_scenario_id);
+ }
+ api.mockResolvedValueOnce(structuredClone(fixture));
+ fireEvent.change(screen.getByLabelText('Roteiro da demonstração'),{target:{value:'0'}});
+ await screen.findByText('OFFLINE_SIMULATED');expect(screen.getAllByText('R$ 100,00')).toHaveLength(2);
+});
+it('marks manual unsupported scenarios as free exploration and explains the states',async()=>{
+ render(<SimulatedComparison />);await screen.findByText('OFFLINE_SIMULATED');
+ api.mockResolvedValueOnce(structuredClone(diagnosticsFixtures.UNSUPPORTED_CLAIM));
+ fireEvent.change(screen.getByLabelText('Cenário de resposta simulada'),{target:{value:'UNSUPPORTED_CLAIM'}});
+ await screen.findByText('Estado: Sem suporte factual');
+ expect((screen.getByLabelText('Roteiro da demonstração') as HTMLSelectElement).value).toBe('-1');
+ expect(screen.getByText(/Um excesso divulgado corretamente é permitido/)).toBeTruthy();
+});

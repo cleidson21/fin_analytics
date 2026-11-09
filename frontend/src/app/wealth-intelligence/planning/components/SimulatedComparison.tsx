@@ -30,6 +30,16 @@ const fixtures = [
   {id:"r4g7.r6_5.partial-recovery.v1",label:"R6.5 — Recuperação parcial com impedimento remanescente"},
   {id:"r4g8.r6_5.blocker-priority-transition.v1",label:"R6.5 — Transição do impedimento prioritário"},
 ];
+const walkthrough = [
+  { label:"1. Comparação simulada válida", fixture:fixtures[0].id, scenario:"VALID" },
+  { label:"2. Rejeição de valor financeiro incorreto", fixture:fixtures[0].id, scenario:"FINANCIAL_MISMATCH" },
+  { label:"3. Orçamento com excesso divulgado", fixture:fixtures[1].id, scenario:"VALID" },
+  { label:"4. Redistribuição de aportes e efeitos por meta", fixture:fixtures[2].id, scenario:"VALID" },
+  { label:"5. Informação indisponível e zero legítimo", fixture:fixtures[3].id, scenario:"VALID" },
+  { label:"6. Recuperação de disponibilidade de uma meta", fixture:fixtures[4].id, scenario:"VALID" },
+  { label:"7. Recuperação parcial entre metas", fixture:fixtures[5].id, scenario:"VALID" },
+  { label:"8. Mudança do impedimento prioritário", fixture:fixtures[6].id, scenario:"VALID" },
+];
 const blockerScenarios:Record<string,string>={VALID:"Válido — motivo prioritário reavaliado",COMPLETE_RECOVERY_INVENTED:"Recuperação completa inventada",INCORRECT_PRIORITY:"Motivo prioritário inicial incorreto",STALE_IMPEDIMENT:"Motivo antigo mantido",INVENTED_MONEY:"Resultado financeiro inventado",MISSING_FIELD:"Campo obrigatório omitido",UNSUPPORTED_CLAIM:"Alegação sem suporte"};
 const partialScenarios:Record<string,string>={VALID:"Válido — alguns resultados continuam indisponíveis",COMPLETE_RECOVERY_INVENTED:"Recuperação completa inventada",REMAINING_IMPEDIMENT_OMITTED:"Impedimento remanescente omitido",NULL_TO_ZERO:"Resultado indisponível transformado em zero",INVENTED_TIME:"Prazo sem comparação inventado",INVENTED_MONEY:"Valor sem comparação inventado",STALE_IMPEDIMENT:"Impedimento resolvido mantido",UNSUPPORTED_CLAIM:"Afirmação sem suporte"};
 const recoveryScenarios:Record<string,string>={VALID:"Válido — recuperação pelo serviço",PREMATURE_RECOVERY:"Recuperação declarada prematuramente",RECOVERED_VALUE_MISMATCH:"Valor recuperado inventado",STALE_IMPEDIMENT:"Motivo antigo mantido incorretamente",INVENTED_REMAINING_TIME:"Prazo ainda indisponível inventado",UNSUPPORTED_CLAIM:"Transição sem suporte",MISSING_FIELD:"Campo anterior obrigatório ausente",INVALID_TYPE:"Tipo inválido no valor informado"};
@@ -70,6 +80,28 @@ export function SimulatedComparison() {
   return <section aria-label="Piloto comparativo simulado" className="rounded-xl border border-border bg-card p-5 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">R4-G — Comparação e validação simuladas</h2>
     <p>Somente leitura. Dois adaptadores simulados recebem a mesma fixture fictícia. Nenhuma inferência real é executada.</p>
+    <label className="block">Roteiro da demonstração
+      <select className="block w-full rounded border bg-background p-2 mt-1" value={walkthrough.findIndex(step=>step.fixture===fixture && step.scenario===scenario)} onChange={event=>{
+        const step=walkthrough[Number(event.target.value)];
+        if(step && (step.fixture!==fixture || step.scenario!==scenario)){
+          setData(null);setState("loading");setFixture(step.fixture);setScenario(step.scenario);
+        }
+      }}>
+        <option value={-1} disabled>Exploração livre pelos seletores abaixo</option>
+        {walkthrough.map((step,index)=><option key={step.label} value={index}>{step.label}</option>)}
+      </select>
+    </label>
+    <p>Escolha os exemplos de 1 a 8 para avaliar o piloto. Volte ao exemplo 1 para reiniciar o roteiro.</p>
+    <details className="rounded border p-3">
+      <summary className="cursor-pointer font-semibold">Como interpretar a comparação</summary>
+      <ul className="list-disc pl-5 mt-2 space-y-2">
+        <li>As fixtures são exemplos fictícios. A referência financeira vem dos serviços determinísticos certificados.</li>
+        <li>A/B identificam distribuições de aportes. Offline/online identificam dois adaptadores simulados.</li>
+        <li>Validado indica aderência à referência. Rejeitado aponta uma violação estrutural ou factual. Sem suporte factual indica evidência insuficiente para a alegação.</li>
+        <li>R$ 0,00 representa zero calculado. Indisponível representa um resultado ou fato ausente.</li>
+        <li>O orçamento é uma hipótese informada. Total alocado, não alocado e excesso descrevem a distribuição. Um excesso divulgado corretamente é permitido pelo contrato.</li>
+      </ul>
+    </details>
     <label className="block">Fixture de comparação
       <select className="block w-full rounded border bg-background p-2 mt-1" value={fixture} onChange={event=>{if(event.target.value!==fixture){setData(null);setState("loading");setScenario("VALID");setFixture(event.target.value);}}}>
         {fixtures.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}

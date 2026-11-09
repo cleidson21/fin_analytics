@@ -1,5 +1,15 @@
 # Current Repository State
 
+## 2026-11-09 — roteiro consolidado R4-G para aceitação humana
+
+O painel existente oferece oito exemplos nomeados e uma legenda de interpretação,
+reutilizando as fixtures e os cenários R4-G.1–R4-G.8. Foram aprovados 63 testes do
+componente, TypeScript, ESLint, build padrão com 38 rotas e 16 passos Playwright
+nos viewports 798x676 e 390x844, com retorno inicial e reload complementares.
+Procedimento local descartável e checklist do proprietário em AI_AND_LLM.md.
+Aceitação humana pendente. Escopo financeiro, guardas e autorização geral R4-G
+preservados. Próximo passo é a avaliação consolidada pelo proprietário.
+
 ## 2026-11-05 — R4-G.8 same-Goal priority transition implemented
 
 The seventh closed synthetic fixture demonstrates the actual R6.5 precedence:
