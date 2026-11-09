@@ -1,5 +1,20 @@
 # Current Repository State
 
+## 2026-11-09 — piloto simulado aceito e próximo pacote delimitado
+
+R4-G.1–R4-G.8 e sua consolidação visual foram aprovados expressamente pelo
+proprietário no escopo demonstrado do commit c77c0c7da28a7d9a546830077ecf25008c11f2ae,
+sujeitos a revisões futuras. Evidência de aceitação humana relatada pelo
+proprietário registrada em AI_AND_LLM.md. O ciclo simulado está encerrado.
+R4-G completo permanece NOT COMPLETE. LIVE e produção permanecem NOT AUTHORIZED.
+Registros anteriores de aceitação pendente descrevem seus respectivos checkpoints.
+
+A próxima entrega proposta é uma referência mensal de poupança realizada do
+Health no orçamento de metas existente, via contexto GOAL já permitido por R2.
+O contrato mínimo, dependências e critérios estão em IMPLEMENTATION_ROADMAP.md.
+Estado PROPOSED / AWAITING SPECIFIC IMPLEMENTATION AUTHORIZATION. Esta tarefa
+registrou decisões e preparou esse pacote com validação documental.
+
 ## 2026-11-09 — roteiro consolidado R4-G para aceitação humana
 
 O painel existente oferece oito exemplos nomeados e uma legenda de interpretação,
@@ -7,8 +22,9 @@ reutilizando as fixtures e os cenários R4-G.1–R4-G.8. Foram aprovados 63 test
 componente, TypeScript, ESLint, build padrão com 38 rotas e 16 passos Playwright
 nos viewports 798x676 e 390x844, com retorno inicial e reload complementares.
 Procedimento local descartável e checklist do proprietário em AI_AND_LLM.md.
-Aceitação humana pendente. Escopo financeiro, guardas e autorização geral R4-G
-preservados. Próximo passo é a avaliação consolidada pelo proprietário.
+Aceitação humana aprovada pelo proprietário no escopo demonstrado em 2026-11-09,
+sujeita a revisões futuras. Escopo financeiro, guardas e autorização geral R4-G
+preservados. Próximo passo proposto detalhado na fila canônica.
 
 ## 2026-11-05 — R4-G.8 same-Goal priority transition implemented
 

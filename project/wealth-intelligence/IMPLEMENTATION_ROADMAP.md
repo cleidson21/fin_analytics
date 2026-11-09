@@ -1,5 +1,151 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-09 — encerramento do piloto simulado e próximo pacote funcional
+
+O proprietário aceitou o escopo demonstrado R4-G.1–R4-G.8 e a consolidação visual
+em c77c0c7da28a7d9a546830077ecf25008c11f2ae, sujeito a revisões futuras. A declaração
+está em AI_AND_LLM.md. O ciclo de demonstrações simuladas está encerrado e aceito.
+R4-G completo permanece NOT COMPLETE e LIVE/produção permanecem NOT AUTHORIZED.
+Propostas históricas de novas fixtures ficam superadas pela prioridade funcional
+abaixo. Evidências anteriores conservam seus registros datados.
+
+### Referência mensal Health no orçamento de metas
+
+**Estado** PROPOSED / AWAITING SPECIFIC IMPLEMENTATION AUTHORIZATION.
+**Enquadramento** Primeira fatia delimitada da Journey B Health–Smart Context–
+Planning prevista nesta fila. Seleção de prioridade baseada na preferência de
+produto do proprietário nesta tarefa. Reutiliza a Journey A R6.5 entregue e aceita.
+
+#### Problema e resultado visível
+
+Ao distribuir aportes entre metas, o proprietário informa um orçamento sem uma
+referência mensal contextual nessa experiência. Entregar em Planning → Objetivo →
+Meta cadastrada → Distribuir orçamento um cartão de poupança realizada do período,
+com fonte, competência, classificação DERIVED e completude/frescor. Uma ação
+explícita Usar como referência copia o valor elegível para o orçamento editável.
+O valor copiado torna-se uma hipótese do cenário com proveniência preservada.
+O proprietário pode alterá-lo manualmente e calcular A/B pelo serviço R6.5 atual.
+
+Poupança realizada é um resultado passado do Health. A interface deve explicar
+esse significado e manter a capacidade sustentável e as projeções futuras como
+questões distintas. Aporte, retorno e inflação conservam sua semântica de
+premissas explícitas. O orçamento continua editável e a divulgação de excesso
+segue D3 do contrato R6.5.
+
+#### Base existente verificada
+
+- R6.1–R6.5 já fornecem seleção de metas próprias, preview conjunto e orçamento A/B.
+- R6.5-C já integra a distribuição ao Planning e foi aceito. Este pacote acrescenta
+  a referência contextual à experiência existente.
+- SmartContextConsumerFoundation.get_goal_context delega ao compositor R2 B5/B7.
+- FEATURE_ALLOWLISTS[GOAL] já inclui HEALTH_SAVINGS_AMOUNT. O compositor o produz
+  como SUGGESTED_REFERENCE / USE_AS_REFERENCE, com proveniência e período.
+- FEATURE_ALLOWLISTS[PLANNING] contém patrimônio de investimentos e premissas.
+  Consumir o contexto GOAL corresponde ao orçamento de metas desta entrega.
+- SingleTenantUserScopeGuard.resolve é executado pelo compositor antes das fontes.
+  A query Health isolada opera em escopo consolidado. O consumidor deve respeitar
+  a fronteira de titularidade do compositor e as restrições operacionais aplicáveis.
+- ExplainCertifiedPlanningScenario já existe, é Fake-only e recusa processamento
+  remoto de Planning. O laboratório Gemini sintético e o cache também existem.
+  Integração consultiva com modelos reais permanece uma autorização posterior.
+
+#### Contratos reutilizados e limite funcional
+
+Reutilizar SMART_FINANCIAL_CONTEXT_CONTRACT.md, a fundação B7, os tipos SmartValue,
+GOAL_BUDGET_PREVIEW_CONTRACT.md D1–D3 e as regras de Planning em PLANNING_UX_CONTRACT.md.
+Este é um contrato proposto de consumidor, condicionado à aprovação específica.
+O conjunto de fatos exposto fica restrito a HEALTH_SAVINGS_AMOUNT da allowlist GOAL.
+Campos de renda declarada, descrições de transações e detalhes bancários continuam
+fora do DTO desse cartão. O DTO conserva Decimal como string ou null, estado,
+semantic_type, owner/source, scope seguro, reference_period, freshness e reason.
+
+Reutilizar a data-base do formulário de orçamento como as_of_date do contexto.
+Validar data civil válida e até a data atual do servidor. Meses anteriores usam
+seu fim de mês para a leitura mensal conforme o contrato da fonte. O período
+parcial atual permanece explicitamente marcado. A ação de cópia fica disponível
+apenas para referência monetária presente, elegível e de período fechado.
+Valores zero elegíveis continuam visíveis como zero e podem ser copiados.
+Estados parciais, ausentes, obsoletos ou inelegíveis exibem o motivo e preservam
+a entrada manual. Alterar data-base invalida a referência anterior e exige nova
+leitura. Valores de orçamento já editados conservam sua identificação de origem
+e o período original até nova escolha explícita. A resposta tardia de um período
+ou identidade anterior deve ser descartada.
+
+#### Fatia técnica mínima
+
+1. Acrescentar ao router Planning uma leitura autenticada proposta
+   GET /api/v1/planning/goals/budget-context?as_of_date=YYYY-MM-DD. Identidade vem
+   exclusivamente da autenticação. Resolver pelo get_goal_context existente,
+   retornar somente a referência Health permitida e seus metadados seguros.
+   Confirmar os mapeadores existentes antes de introduzir um novo DTO.
+2. Reutilizar sessão de leitura e tratamento de erros do projeto. Titularidade
+   inválida deve recusar a leitura antes de acessar fontes. Avaliar o custo das
+   leituras internas existentes do compositor e evitar expor dados adicionais.
+3. Integrar o cartão no GoalBudgetCapability, usando os formatadores pt-BR e o
+   cliente HTTP atual. Copiar apenas mediante clique. Marcar edição posterior como
+   USER_OVERRIDE. Usar os mesmos contratos de cálculo e apresentação A/B atuais.
+4. Implementar e testar em ambiente descartável. A execução contra dados
+   operacionais exige autorização específica de leitura e escopo de titularidade
+   vigente. A implementação isolada pode ser avaliada com fixtures de teste
+   existentes e transporte controlado.
+
+Módulos previstos
+
+- backend/application/services/smart_context_consumer_foundation.py e
+  smart_financial_context_service.py como fronteiras existentes.
+- backend/application/services/smart_context_sources.py e
+  single_tenant_user_scope.py como autoridades reutilizadas.
+- backend/api/routers/planning.py, backend/api/dependencies/planning.py,
+  backend/application/dtos/planning_dto.py e backend/api/planning_mapping.py,
+  somente onde o contrato HTTP exigir adaptação.
+- frontend/src/lib/planning.ts e os componentes GoalBudgetCapability.tsx,
+  GoalBudgetResults.tsx sob frontend/src/app/wealth-intelligence/planning/components/.
+
+#### Critérios de aceitação e validação prevista
+
+- Cartão apresenta valor exato, período, proveniência, significado e estado.
+- Visita inicial mantém o orçamento manual até uma ação explícita de cópia.
+- Cópia elegível e edição manual mantêm origem e semântica distintas.
+- Parcial, ausente, obsoleto, erro e acesso recusado têm estados compreensíveis.
+- Zero legítimo permanece zero. Null permanece indisponível.
+- Troca de usuário, logout ou data-base elimina contexto obsoleto da interface.
+- Payloads de cálculo A/B preservam os valores e o contrato R6.5 vigente.
+- Testes backend direcionados a DTO, autenticação, titularidade com duas
+  identidades, allowlist, períodos e leitura. Provar recusa antes das fontes.
+- Testes de componente para estados, cópia, override, erros e respostas tardias.
+- E2E com backend real sobre dados descartáveis, desde seleção da meta até
+  referência → cópia → edição → cálculo → resultado, em 798x676 e 390x844.
+- Regressões pertinentes R2 B5/B7 e R6.5, TypeScript, ESLint, build e diff-check.
+
+#### Riscos materiais e autorização necessária
+
+O risco principal é tratar referência histórica como capacidade futura ou aceitar
+um escopo financeiro sem titularidade verificada. Preservar os rótulos semânticos
+e a recusa do guard existente. A disponibilidade operacional dos dados Health
+precisa ser verificada apenas dentro de uma autorização de leitura válida.
+
+A implementação desta nova capacidade requer aprovação específica deste pacote,
+incluindo o endpoint proposto e a regra de cópia somente de período fechado.
+Ativação e leitura operacional serão decisões explícitas. O pacote pode começar
+com implementação/testes descartáveis, mantendo as políticas operacionais atuais.
+O escopo é integração de referências certificadas no Planning. Modelos locais,
+Gemini, permits, persistência financeira e expansão de allowlists conservam seus
+gates próprios. Nenhuma implementação substancial foi iniciada nesta tarefa.
+
+#### Prompt técnico sugerido para autorização
+
+Autorizar a implementação isolada do pacote Referência mensal Health no orçamento
+de metas descrito nesta seção. Entregar o cartão em Objetivo → Meta cadastrada →
+Distribuir orçamento, com origem, período, elegibilidade e cópia explícita para
+orçamento editável. Reutilizar o contexto GOAL B5/B7 e HEALTH_SAVINGS_AMOUNT,
+guards existentes, R6.5 e componentes atuais. Aplicar as regras de período fechado,
+zero/null, override, data-base e limpeza de sessão deste contrato. Implementar o
+endpoint autenticado proposto com DTO mínimo, sem dados arbitrários do cliente.
+Executar testes direcionados e E2E real com armazenamento descartável nos dois
+viewports. Manter execução de IA e escrita financeira em zero, sem acesso ao
+SQLite operacional, push ou deploy. Criar um único commit local após validação.
+Solicitar autorização separada para ativação e leitura de dados reais.
+
 ## R4-G.8 — restricted priority-transition slice delivered, 2026-11-05
 
 The owner authorized only the same-Goal synthetic priority transition. Existing

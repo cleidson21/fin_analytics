@@ -1,5 +1,28 @@
 # AI & LLM Architecture
 
+## 2026-11-09 — aceitação humana do piloto simulado R4-G.1–R4-G.8
+
+O proprietário aprovou a experiência consolidada no escopo demonstrado do
+checkpoint c77c0c7da28a7d9a546830077ecf25008c11f2ae. Declaração recebida nesta
+conversa em 2026-11-09
+
+> A princípio está aceitável e aprovado. Posteriormente realizarei um pente-fino geral no projeto e poderei revisar funcionalidades.
+
+Estado do piloto simulado e da consolidação visual passa a
+HUMAN ACCEPTANCE APPROVED FOR DEMONSTRATED SCOPE / SUBJECT TO FUTURE REVIEW.
+A evidência é declaração expressa do proprietário. A avaliação humana foi
+relatada pelo proprietário. O agente observou os testes automatizados descritos
+nos registros anteriores. Revisões futuras são permitidas e a aprovação atual
+está vigente no escopo demonstrado.
+
+O ciclo de demonstrações simuladas R4-G.1–R4-G.8 está encerrado e aceito.
+R4-G completo permanece NOT COMPLETE. LIVE e produção permanecem NOT AUTHORIZED.
+As certificações financeiras anteriores conservam seus estados e evidências.
+O próximo pacote de implementação proposto está em IMPLEMENTATION_ROADMAP.md,
+na seção Referência mensal Health no orçamento de metas. Sua execução depende
+de autorização específica. A aprovação deste piloto abrange a experiência
+simulada demonstrada.
+
 ## Consolidação visual R4-G.1–R4-G.8 — 2026-11-09
 
 Autorização do proprietário limitada à consolidação funcional e preparação da
@@ -55,7 +78,10 @@ Sem suporte factual indica evidência insuficiente. Indisponível identifica aus
 legítima de fato/resultado. A legenda explica o excesso permitido quando divulgado.
 Encerrar os dois terminais com Ctrl+C após a avaliação. A flag vale para o processo.
 
-### Checklist do proprietário — todas as respostas pendentes
+### Checklist utilizado na avaliação consolidada
+
+A aprovação global foi recebida em 2026-11-09 e está registrada acima.
+As respostas individuais do checklist não foram coletadas separadamente.
 
 - [ ] Clareza geral — reconheço a simulação, compreendo os adaptadores e distingo A/B.
 - [ ] Interpretação financeira — compreendo orçamento, alocação, não alocado, excesso e efeitos por meta, incluindo excesso permitido versus resposta inválida.
@@ -72,9 +98,10 @@ por erro de acesso à configuração na primeira tentativa.
 
 Escopo de segurança preservado com execução comparativa simulada, zero LIVE,
 zero dispatch remoto, zero permits e zero escrita financeira operacional.
-Aceitação humana PENDENTE. R4-G completo continua EXECUTION NOT AUTHORIZED /
-NOT COMPLETE. Próximo passo é recolher a avaliação do proprietário nas quatro
-áreas e corrigir os problemas concretos relatados dentro da autorização aplicável.
+Aceitação humana APROVADA no escopo demonstrado por declaração do proprietário
+em 2026-11-09, sujeita a revisões futuras. R4-G completo continua NOT COMPLETE.
+LIVE e produção permanecem NOT AUTHORIZED. A próxima entrega proposta está
+delimitada na fila canônica em IMPLEMENTATION_ROADMAP.md.
 
 ## R4-G.8 — same-Goal priority transition, 2026-11-05
 
