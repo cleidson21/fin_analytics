@@ -1,5 +1,123 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-09 — aceitação preparada e prontidão Health avaliada
+
+Estado HUMAN ACCEPTANCE PENDING / OPERATIONAL READ BLOCKED. A autorização desta
+tarefa cobre demonstração descartável, textos e avaliação pontual. O baseline
+verificado é 8893dc33cbe49fa7b701a4187e3bacc92d41878b, em develop e sem alterações
+versionadas preexistentes. A aceitação anterior de R4-G.1–R4-G.8 conserva seu escopo.
+
+### Experiência e roteiro do proprietário
+
+O cartão agora explica que o mês foi encerrado no calendário e que a referência
+não atesta conciliação dos registros. Elegibilidade, cópia, titularidade e cálculo
+permanecem inalterados. O procedimento descartável da seção seguinte continua
+válido. Executar o backend na raiz e o frontend dentro de frontend, em terminais
+separados. A conta de teste está definida em planning_explanation_ui_demo.py.
+Não utilizar credenciais operacionais. Os processos desta verificação foram
+encerrados, portanto devem ser iniciados novamente para a avaliação humana.
+
+Em http://127.0.0.1:3003/wealth-intelligence/planning, abrir Objetivo → Meta
+cadastrada → Distribuir orçamento. Marcar a meta sintética. Abrir Data-base e
+convenções e informar 28/10/2026. Preencher orçamento 100,00, horizonte 12 e retorno
+0. Conferir referência 150,00, competência 10/2026, origem e aviso de substituição.
+Copiar explicitamente e editar para 175,00. Informar aportes A/B de 50,00 e clicar
+Comparar cenários. Esperado em cada distribuição, 125,00 não alocados e projeção
+600,00. Alterar a data para 09/11/2026 demonstra competência aberta sem cópia;
+o orçamento manual é preservado e o resultado anterior deixa de ser exibido.
+
+Para estados opcionais da demonstração, definir HEALTH_CONTEXT_TEST_MODE_FILE
+para um arquivo local de teste antes de iniciar o backend. Conteúdo zero retorna
+zero legítimo, missing retorna ausência e error produz falha controlada. Sem esse
+arquivo, o modo é ready. Após alterar seu conteúdo, trocar a data-base ou consultar
+novamente explicitamente. Esse controle é privado do harness, sem API adicional.
+
+Checklist a responder pelo proprietário, sem marcação automática
+
+- Clareza. Entendo a natureza histórica, competência e origem, sem garantia futura.
+- Controle. A cópia é explícita, a substituição é compreensível e a edição mostra
+  USER_OVERRIDE preservando a origem inicial.
+- Disponibilidade. Distingo referência elegível, competência aberta, zero e
+  Indisponível. Entendo fechamento temporal e a ausência de atestado de conciliação.
+- Usabilidade. Consigo calcular e interpretar A/B, com leitura adequada em desktop
+  e mobile. Posso voltar ao exemplo preenchendo novamente os dados acima.
+
+### Prontidão futura e classificação das pendências
+
+Contrato de dados compatível. GOAL B7 delega a B5, sua allowlist inclui
+HEALTH_SAVINGS_AMOUNT e o DTO público filtra exclusivamente essa referência.
+HealthSmartContextSource → PlanningHealthReadAdapter → HealthFinancialQuery →
+HistoricalFinancialMetricsService conserva a autoridade dos serviços existentes.
+Valores são Decimal/string, zero e null distintos. O consumidor não recalcula
+poupança. R6.5 continua recebendo uma hipótese escolhida pelo usuário.
+
+Titularidade atual. get_current_user autentica; SingleTenantUserScopeGuard.resolve
+precede as fontes B5 e recusa identidade divergente, zero ou múltiplos usuários.
+GoalBudgetSession é recriado por identidade/token; GoalBudgetReference cancela e
+descarta consultas antigas. Não há cache financeiro compartilhado nesse fluxo.
+Testes cobrem a troca de identidade e de data-base. E2E mantém uma conta descartável,
+conforme o guard single-user existente.
+
+Bloqueio material para futura habilitação. HealthFinancialQuery agrega o ledger
+consolidado sem filtro de usuário/conta certificada. O guard single-user verifica
+a identidade local, mas esse caminho não chama resolve_scope/CertifiedLedgerScope
+nem verifica o certificado do ledger. SECURITY_AND_GOVERNANCE.md e ADR-031 delimitam
+que a autorização pessoal-local Pierre não se estende automaticamente a Health,
+Planning ou R2. Remover require_disposable_budget_context seria insuficiente.
+É necessária decisão explícita sobre a ponte de leitura desse escopo consolidado
+para este consumidor GOAL, seguida de integração ao mecanismo existente, antes
+de qualquer habilitação operacional. Não é proposta uma nova arquitetura de
+permissões, certificação financeira ou cálculo.
+
+Certificados ausentes, expirados ou inválidos. Atualmente o endpoint recusa banco
+operacional com 503 BUDGET_CONTEXT_DISABLED antes das sessões deste consumidor,
+independentemente do certificado. O verificador existente do ledger contém recusa
+para ausência, assinatura inválida, expiração, revogação e vínculos inconsistentes,
+mas não integra este caminho Health. Seu estado privado atual não foi consultado.
+A futura ponte deve provar essas recusas antes da leitura financeira, na mesma
+sessão/snapshot autorizado, com fixtures descartáveis. Um certificado válido só
+será reutilizável se seu escopo aprovado cobrir a consulta consolidada.
+
+Competência. CLOSED_PERIOD representa fechamento temporal da leitura até o último
+dia; o consumidor ainda exige mês passado no relógio do servidor. Datas de meses
+passados são normalizadas ao fim daquele mês. Não existe evidência de fechamento
+contábil neste contrato. as_of_date seleciona a competência econômica com fatos
+governados disponíveis no momento da leitura, sem replay do conhecimento histórico.
+O uso futuro desse mesmo significado requer confirmação do proprietário. Exigir
+conciliação formal demandaria contrato específico, sem regra inventada nesta tarefa.
+
+Ajuste necessário identificado e realizado. A interface esclarece fechamento
+temporal para evitar interpretação de conciliação certificada. Nenhum outro ajuste
+funcional impeditivo foi observado no fluxo descartável.
+
+Melhorias futuras opcionais. As abas de intenção existentes mantêm rolagem interna
+no mobile; a página não transborda. Um E2E multiusuário simultâneo demandaria escopo
+diferente do guard atual; os testes de troca de sessão já cobrem a limpeza local.
+
+Próxima ação mínima proposta, ainda sem autorização de implementação. Após a
+avaliação humana, aprovar um pacote limitado de integração da leitura Health ao
+escopo certificado existente, preservando GOAL, DTO mínimo e hipótese explícita.
+Validar ausência/expiração/revogação/assinatura, usuário e universo de contas com
+dados descartáveis. Não remover o bloqueio operacional nesta tarefa. Acesso real
+posterior exige autorização própria, sem mudanças em Engines ou tabelas financeiras.
+
+### Verificação complementar
+
+20 testes backend de contexto/titularidade e 38 testes do componente passaram.
+Playwright via navegador real verificou quatro fluxos complementares, principal
+e ausência no desktop 798x676, principal e competência aberta no mobile 390x844.
+O fluxo principal exercitou cópia, aviso de substituição, edição USER_OVERRIDE e
+cálculo R6.5 real no backend descartável. A ausência foi controlada no harness;
+o restante reutilizou auth, compositor, endpoint e Engines existentes. Os screenshots
+desktop/mobile estão no registro desta execução. Larguras de página 783/798 e
+375/390, sem overflow horizontal. Isso não constitui aceitação humana.
+
+TypeScript, ESLint direcionado e build padrão Next/Turbopack passaram, com 38 rotas.
+O aviso Recharts de dimensões durante prerender já existente permanece não fatal.
+git diff --check passou. Nenhuma suíte histórica integral foi repetida.
+Zero LIVE, dispatch, permits, leitura/escrita SQLite operacional, importação Pierre,
+alteração de Engines, ativação operacional, push ou deploy.
+
 ## 2026-11-09 — referência mensal Health implementada em ambiente isolado
 
 A autorização expressa do proprietário cobre a implementação e validação com dados

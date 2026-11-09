@@ -54,7 +54,8 @@ export function GoalBudgetReference({dateInput,budgetFilled,onCopy}:{
     {state==="ready" && reference && <>
       <p className="font-medium">{reference.value===null?"Indisponível":formatBRLDecimalString(reference.value)}</p>
       <p>Competência {reference.reference_period.split("-").reverse().join("/")} · Origem Financial Health · Poupança realizada (DERIVED).</p>
-      <p>{reference.eligible?"Referência disponível — período fechado, elegível para cópia.":reasons[reference.ineligibility_reason??""]??"Referência indisponível para cópia."}</p>
+      <p>{reference.eligible?"Referência disponível — mês encerrado no calendário, elegível para cópia.":reasons[reference.ineligibility_reason??""]??"Referência indisponível para cópia."}</p>
+      <p className="text-sm text-muted-foreground">O fechamento é temporal e considera o fim do mês no calendário. A conciliação dos registros não é atestada por esta referência.</p>
       {reference.eligible && reference.value!==null && <>
         {budgetFilled && <p>A cópia substituirá o orçamento preenchido pelo valor histórico exibido.</p>}
         <button type="button" className="min-h-11 rounded-xl border border-border px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring" onClick={()=>onCopy(reference)}>Usar como referência no orçamento</button>

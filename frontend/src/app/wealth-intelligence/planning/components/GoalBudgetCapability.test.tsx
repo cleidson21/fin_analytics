@@ -305,6 +305,8 @@ it("copies only explicitly, preserves manual edits and submits the existing R6.5
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
  render(<GoalBudgetCapability {...props}/>);fill();
  const copy=await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ expect(screen.getByText(/mês encerrado no calendário, elegível para cópia/)).toBeTruthy();
+ expect(screen.getByText(/O fechamento é temporal/)).toHaveProperty("textContent",expect.stringContaining("conciliação dos registros"));
  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
  expect(preview).not.toHaveBeenCalled();fireEvent.click(copy);
  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("150,00");

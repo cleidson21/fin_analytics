@@ -1,5 +1,20 @@
 # Current Repository State
 
+## 2026-11-09 — Health no orçamento preparado para aceitação humana
+
+O fluxo descartável foi conferido em desktop/mobile com cópia explícita, aviso de
+substituição, edição USER_OVERRIDE e cálculo A/B. A interface esclarece fechamento
+temporal, sem atestar conciliação. Aceitação humana desta funcionalidade pendente.
+20 testes backend e 38 de componente passaram, com quatro fluxos complementares
+Playwright. O roteiro, pendências e limites estão em IMPLEMENTATION_ROADMAP.md.
+
+Leitura operacional permanece bloqueada. Health consolidado/B5 usa o guard de
+identidade single-user, sem integração ao certificado do ledger. O contrato
+Pierre existente não cobre automaticamente Health/Planning/R2. A futura ponte
+exige autorização específica de escopo e implementação testada sobre dados
+descartáveis antes de habilitação. Nenhum certificado privado ou SQLite operacional
+foi consultado. Engines, permits, cache Gemini e políticas atuais preservados.
+
 ## 2026-11-09 — referência mensal Health no orçamento de metas
 
 A entrega foi autorizada e implementada para dados sintéticos/descartáveis.
