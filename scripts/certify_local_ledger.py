@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.application.services.local_ledger_scope import (
-    CAPABILITIES, LedgerCertificate, LedgerScopeDenied, ReviewedAccount, ReviewedAccountCollision,
+    CAPABILITIES, HEALTH_GOAL_BUDGET_READ, LedgerCertificate, LedgerScopeDenied, ReviewedAccount, ReviewedAccountCollision,
     collision_ids, validate_collision_reviews,
     connection_fingerprint, database_identity, fingerprint, inventory,
 )
@@ -64,6 +64,11 @@ def reviewed_inventory(db: Session) -> dict:
 
 
 def issue_certificate(db: Session, review: dict, *, days: int, capabilities: set[str]) -> LedgerCertificate:
+    if HEALTH_GOAL_BUDGET_READ in capabilities:
+        from backend.database.disposable import require_disposable_sqlite_url
+        if settings.ENVIRONMENT != "development":
+            raise ValueError("Health GOAL certification requires disposable development data")
+        require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
     current = reviewed_inventory(db)
     reviewed = {k: v for k, v in review.items() if k not in {
         "account_confirmations", "connection_evidence", "account_collision_confirmations"

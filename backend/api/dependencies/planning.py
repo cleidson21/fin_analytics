@@ -35,3 +35,33 @@ def require_disposable_budget_context():
 def get_goal_budget_context_service():
     from backend.application.services.goal_budget_context import GoalBudgetContextService
     return GoalBudgetContextService()
+
+
+def require_certified_budget_context(
+    current_user: CurrentPlanningUser, db: PlanningReadSession,
+):
+    """Authorize this GOAL consumer before B5 sources, in their read snapshot."""
+    from fastapi import HTTPException
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+    from backend.application.services.local_ledger_scope import (
+        HEALTH_GOAL_BUDGET_READ, LedgerScopeDenied, resolve_scope,
+    )
+    from backend.database.disposable import require_disposable_sqlite_url
+    try:
+        require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
+    except RuntimeError:
+        raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_DISABLED"}) from None
+    try:
+        db.execute(text("BEGIN"))
+        resolve_scope(db, current_user.id, HEALTH_GOAL_BUDGET_READ)
+        yield db
+    except (LedgerScopeDenied, OSError):
+        db.rollback()
+        raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
+
+
+CertifiedBudgetContextSession = Annotated[Session, Depends(require_certified_budget_context)]

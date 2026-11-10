@@ -1,5 +1,20 @@
 # Current Repository State
 
+## 2026-11-09 — Health GOAL certificado em ambiente descartável
+
+O proprietário aprovou expressamente a interface Health → orçamento no escopo
+demonstrado, sujeito a revisões futuras. A aprovação é declaração do proprietário.
+A integração autorizada nesta tarefa reutiliza o certificado V1 do ledger com
+capacidade explícita health.goal_budget.read. O read genérico Pierre permanece
+insuficiente. O endpoint existente autoriza antes de B5/B7 e das fontes, com
+sessão/snapshot de leitura compartilhados. DTO e cálculo R6.5 preservados.
+Emissão, verificação e endpoint continuam limitados a development/SQLite
+descartável. Certificados privados e banco operacional não foram consultados.
+Testes e demonstração atualizados usam certificados e transações sintéticos.
+Detalhes em SECURITY_AND_GOVERNANCE.md e IMPLEMENTATION_ROADMAP.md. Registros
+anteriores de bloqueio e aceitação pendente descrevem seus checkpoints.
+Ativação operacional, LIVE e produção seguem sem autorização.
+
 ## 2026-11-09 — Health no orçamento preparado para aceitação humana
 
 O fluxo descartável foi conferido em desktop/mobile com cópia explícita, aviso de

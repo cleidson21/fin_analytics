@@ -22,7 +22,8 @@ from backend.application.services.single_tenant_user_scope import SingleTenantUs
 from backend.core.config import settings
 from backend.domains.pierre.models import Account, Category, GovernanceAuditLog, Transaction
 
-CAPABILITIES = frozenset({"read", "import", "governance.write", "history"})
+HEALTH_GOAL_BUDGET_READ = "health.goal_budget.read"
+CAPABILITIES = frozenset({"read", "import", "governance.write", "history", HEALTH_GOAL_BUDGET_READ})
 PIERRE_NAMESPACES = frozenset({"pierre", "PIERRE"})
 DENIED = "Legacy financial scope unavailable: ownership is not certified"
 
@@ -180,8 +181,17 @@ def read_certificate() -> LedgerCertificate:
 
 
 def resolve_scope(db: Session, user_id: UUID, capability: str) -> LedgerCertificate:
-    if not settings.LOCAL_LEDGER_ENABLED or settings.ENVIRONMENT != "development":
+    if (not settings.LOCAL_LEDGER_ENABLED or settings.ENVIRONMENT != "development"
+            or capability not in CAPABILITIES):
         raise LedgerScopeDenied(DENIED)
+    if capability == HEALTH_GOAL_BUDGET_READ:
+        # This extension has authorization only for disposable data. Check before
+        # touching any certificate file or financial inventory.
+        from backend.database.disposable import require_disposable_sqlite_url
+        try:
+            require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
+        except RuntimeError:
+            raise LedgerScopeDenied(DENIED) from None
     cert = read_certificate()
     try:
         owner = SingleTenantUserScopeGuard().resolve(db, user_id)

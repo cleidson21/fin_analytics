@@ -359,3 +359,16 @@ it("retries a controlled reference failure without automatic calculation",async(
  fireEvent.click(retry);await screen.findByRole("button",{name:"Usar como referência no orçamento"});
  expect(preview).not.toHaveBeenCalled();expect(screen.queryByText("private")).toBeNull();
 });
+
+it("removes an approved reference and copy action when renewed authorization is denied",async()=>{
+ context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
+ render(<GoalBudgetCapability {...props}/>);fill();
+ await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ context.mockRejectedValue(new errors.APIRequestError(403));
+ change("Data-base (opcional)","29/10/2026");
+ await screen.findByText(/Acesso à referência não autorizado/);
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ expect(screen.queryByText("R$ 150,00")).toBeNull();
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+ expect(preview).not.toHaveBeenCalled();
+});

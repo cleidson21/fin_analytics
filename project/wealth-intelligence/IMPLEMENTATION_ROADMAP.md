@@ -1,5 +1,87 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-09 — integração descartável Health/Planning ao escopo certificado
+
+Estado IMPLEMENTED / DISPOSABLE CERTIFIED READ / OPERATIONAL ACTIVATION BLOCKED.
+O proprietário aprovou a interface Health → orçamento no escopo demonstrado,
+sujeito a revisões futuras. Autorizou separadamente esta integração com certificados
+e dados exclusivamente descartáveis. Baseline fddd620cf743ca1b43f28f955b02fd0edd37ede6,
+branch develop e sem alterações versionadas preexistentes.
+
+A capacidade V1 aditiva health.goal_budget.read autoriza exclusivamente o consumidor
+GET /api/v1/planning/goals/budget-context, finalidade GOAL e saída mínima
+HEALTH_SAVINGS_AMOUNT. read genérico não satisfaz essa exigência. O emissor existente
+exige escolha explícita e recusa destino não descartável para a nova capacidade.
+Os certificados antigos conservam suas capacidades. Política de segurança no
+owner SECURITY_AND_GOVERNANCE.md, seção Health/Planning GOAL certified disposable reader.
+
+Fluxo efetivo, autenticação existente → validação do banco descartável da sessão →
+BEGIN de leitura → resolve_scope com capacidade específica → B7 get_goal_context →
+B5 e fontes próprias → DTO existente. O guard de ambiente/engine permanece antes
+das sessões. Certificado, banco, instalação, geração, conexão, usuário, validade,
+revogação e universo de contas são verificados pelo mecanismo existente. O banco
+da sessão é conferido antes de abrir a transação e novamente pelo verificador.
+Não há mudança em Engines, titularidade B5, allowlists ou semântica CLOSED_PERIOD.
+
+Na negativa, não há chamada ao contexto GOAL nem às fontes de Goals/Health.
+401/403 mantêm mensagem segura e removem a referência consultada e a cópia.
+O orçamento já escolhido pelo mesmo usuário continua sendo hipótese editável,
+com origem inicial explícita. Logout/troca de sessão remove hipótese, origem e
+contexto anteriores. Nenhuma interface administrativa de certificados foi criada.
+
+A demonstração tests/e2e/goal_budget_context_demo.py mantém os comandos da seção
+de implementação original. Agora provisiona uma instalação/certificado sintéticos
+na raiz descartável já protegida, uma conta e transações CLASSIFIED fictícias para
+09/10/11 de 2026. No cenário normal, HealthFinancialQuery e os serviços reais
+produzem 150.00 a partir de 1000.00/850.00; a fonte Health não é substituída nesse
+fluxo. A emissão é preparação isolada autorizada pelo proprietário para testes.
+
+HEALTH_CONTEXT_CERTIFICATE_MODE_FILE é um controle privado opcional do harness.
+Conteúdo valid fornece o certificado específico, missing remove apenas a cópia
+sintética e insufficient fornece certificado com read genérico. other-user prepara
+uma segunda identidade de teste no login, preservando o primeiro usuário e a FK da
+meta. A conta adicional é definida no próprio harness e usa a senha demonstrativa
+existente. Com duas identidades, o guard single-user recusa a leitura. Esses modos
+não são endpoints e não se aplicam ao ambiente operacional. Reiniciar o harness
+cria uma instalação descartável nova. HEALTH_CONTEXT_TEST_MODE_FILE continua
+disponível para ausência, zero e erro controlados. Não há fallback de autorização.
+
+Verificações direcionadas, 40 testes de contexto/certificação, incluindo 24 novos,
+e 399 regressões do mecanismo ledger/R6.5/titularidade passaram, total 439 testes
+backend distintos. Cobrem assinatura, ausência, expiração, revogação, geração,
+instalação/conexão/banco divergentes, capacidade genérica/desconhecida/combinação
+desconhecida, ledger desligado, identidade divergente, segundo usuário e universo
+de contas alterado. Spies confirmam zero chamadas às fontes nas negativas;
+comparação integral do SQLite sintético confirma ausência de escrita nos requests.
+Casos positivos exercitam a query Health real, proveniência, zero e null.
+
+39 testes do componente frontend passaram, incluindo remoção da referência após
+renovação negada, cópia, edição USER_OVERRIDE e limpeza de identidade. Playwright
+no navegador real verificou oito fluxos complementares, três por viewport
+(válido/cópia/edição/R6.5, certificado ausente e capacidade insuficiente), mais
+logout e segunda identidade no mobile. Viewports 798x676 e 390x844, larguras da
+página 783/375, sem overflow. A navegação existente mantém rolagem interna.
+Não houve interceptação do contrato backend no cenário autorizado. O controle
+de certificados é exclusivo do harness. Capturas visuais estão no registro da
+execução. A primeira preparação de troca de identidade encontrou FK e foi
+corrigida no harness, sem desabilitar restrições.
+
+TypeScript, ESLint, compilação Python, build padrão Next/Turbopack de 38 rotas e
+git diff --check passaram. O build precisou ser repetido fora da sandbox para
+obter a fonte Inter oficial; o aviso Recharts de prerender existente é não fatal.
+O arquivo gerado .next/dev/types/routes.d.ts
+estava truncado; foi regenerado pelo Next sem alteração em configuração ou fontes
+da aplicação. Nenhum pacote foi instalado.
+
+Próxima candidata, mediante autorização separada, delimitar a habilitação local
+read-only deste consumidor no escopo financeiro real. Exigirá decisão explícita
+sobre o ambiente e capacidade a emitir, validade/revogação e aplicação dos guards
+existentes ao universo aprovado. O significado temporal de CLOSED_PERIOD precisa
+continuar explícito. A inspeção/emissão privada real e remoção dos bloqueios
+descartáveis não foram autorizadas nem executadas aqui. Produção segue desabilitada.
+Zero LIVE, dispatch, permits, leitura/escrita SQLite operacional, importação Pierre,
+alteração de Engines, push e deploy.
+
 ## 2026-11-09 — aceitação preparada e prontidão Health avaliada
 
 Estado HUMAN ACCEPTANCE PENDING / OPERATIONAL READ BLOCKED. A autorização desta

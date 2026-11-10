@@ -1,5 +1,48 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-09 — Health/Planning GOAL certified disposable reader
+
+The owner explicitly approved the demonstrated Health budget-reference interface,
+subject to future review, and authorized this bounded certificate integration on
+synthetic/disposable data. Operational financial reading remains unauthorized.
+
+`health.goal_budget.read` is an additive, explicitly signed V1 certificate
+capability for GET /api/v1/planning/goals/budget-context only. Existing `read`
+keeps its Pierre meaning and grants no Health context access. The new capability
+grants no import, governance mutation, history, general Health API, other R2
+consumer or AI execution permission. Known capabilities may be combined only by
+explicit issuance. Unknown capabilities invalidate verification and issuance.
+No existing certificate acquires this capability automatically.
+
+The existing local_ledger_scope verifier and certify_local_ledger issuer are
+reused. For this capability, both issuance and verification require recognized
+file-backed disposable SQLite. The endpoint also preserves development-only and
+disposable-engine checks before opening consumer sessions, then checks the actual
+session binding before BEGIN. Authentication precedes certified consumer access.
+An explicit SQLite read transaction shares identity/inventory authorization and
+the B5/B7 GOAL sources in the same session/snapshot. The public DTO still exposes
+only HEALTH_SAVINGS_AMOUNT and its existing metadata. Engines and formulas are
+unchanged.
+
+The reused V1 checks signature, lifetime, revoked flag, installation/generation,
+connection binding, exact user, file identity and complete reviewed account
+universe. No private owner file was inspected or changed. Signed revoked=true
+and generation rotation remain the existing invalidation mechanisms. The
+application-stop rule for real operator certificate/revocation changes remains
+in force. This task adds no live revocation daemon or new permission system.
+Absence/invalidity/insufficient scope is safe 403 BUDGET_CONTEXT_FORBIDDEN before
+GOAL/Health/Goal source calls. Disabled environment is 503 BUDGET_CONTEXT_DISABLED;
+database failure is safe 503 BUDGET_CONTEXT_UNAVAILABLE. Authentication retains 401.
+
+This is the sole disposable extension to the historical Pierre-only boundary
+described below. General Health/Planning/R2 operational surfaces retain their
+existing contracts and receive no implicit authorization. Future operational
+enablement requires an explicit task, approval of this consumer's real scope,
+and a valid deliberately issued capability for that authorized environment.
+It cannot be achieved merely by enabling LOCAL_LEDGER_ENABLED. No new general
+financial certification, migration, production activation or real-data acceptance
+is claimed. Implementation and test evidence are in IMPLEMENTATION_ROADMAP.md.
+
 ## R6-AI-PLANNING-03-LIVE — current bounded evidence
 
 On 2026-11-03 the owner currently confirmed visual project/key matching, Free Tier,

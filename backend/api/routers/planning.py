@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from backend.api.dependencies.planning import (
     CurrentPlanningUser,
     PlanningReadSession,
+    CertifiedBudgetContextSession,
     require_disposable_budget_context,
     get_goal_budget_context_service,
 )
@@ -99,7 +100,7 @@ router = APIRouter(prefix="/planning", tags=["Planning"])
 @router.get("/goals/budget-context", response_model=GoalBudgetContextResponseDTO,
             dependencies=[Depends(require_disposable_budget_context)])
 def goal_budget_context(request: Request, current_user: CurrentPlanningUser,
-                        db: PlanningReadSession, as_of_date: date,
+                        db: CertifiedBudgetContextSession, as_of_date: date,
                         service=Depends(get_goal_budget_context_service)):
     if set(request.query_params) != {"as_of_date"} or len(request.query_params.getlist("as_of_date")) != 1:
         raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"})

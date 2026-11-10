@@ -18,7 +18,7 @@ from backend.domains.smart_context import (
 )
 from backend.api.routers.planning import router
 from backend.api.dependencies.auth import get_current_user
-from backend.api.dependencies.planning import require_disposable_budget_context, get_goal_budget_context_service
+from backend.api.dependencies.planning import require_disposable_budget_context, get_goal_budget_context_service, require_certified_budget_context
 from backend.database.session import get_db
 from backend.integrations.ai.audit_demo import synthetic_scenario
 
@@ -116,6 +116,7 @@ def test_read_only_api_and_errors(monkeypatch):
     app=FastAPI();app.include_router(router,prefix='/api/v1')
     app.dependency_overrides[require_disposable_budget_context]=lambda:None
     app.dependency_overrides[get_db]=lambda:object()
+    app.dependency_overrides[require_certified_budget_context]=lambda:object()
     client=TestClient(app);path='/api/v1/planning/goals/budget-context'
     assert client.get(path,params={'as_of_date':DAY.isoformat()}).status_code==401
     app.dependency_overrides[get_current_user]=lambda:synthetic_scenario().principal
