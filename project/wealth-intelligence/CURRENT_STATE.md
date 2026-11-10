@@ -1,5 +1,22 @@
 # Current Repository State
 
+## 2026-11-09 — piloto Health local read-only com pré-requisito ausente
+
+O proprietário autorizou um piloto operacional temporário e limitado ao consumidor
+GOAL/HEALTH_SAVINGS_AMOUNT. A preparação partiu de fb5d09105751f6ad96e2c11a798339a30d696d8a.
+Estado REAL PILOT BLOCKED / NO OPERATIONAL ACTIVATION. O arquivo de certificado
+configurado está ausente; o marcador de instalação existe e é JSON legível.
+Assinatura, capacidades, validade, titularidade e universo operacional não puderam
+ser confirmados. Foi solicitado somente o caminho do certificado/revisão privada
+vigente. Nenhum certificado foi emitido ou substituído.
+
+O bloqueio descartável permanece intacto. Não houve conexão ao SQLite operacional,
+consulta Health real, login operacional ou alteração de configuração local.
+40 testes descartáveis e sete fluxos Playwright de regressão passaram. Processos
+de teste encerrados. Limites da infraestrutura read-only e continuidade mínima
+estão em IMPLEMENTATION_ROADMAP.md. A autorização recebida permanece limitada ao
+piloto descrito pelo proprietário, sem liberação permanente ou produção.
+
 ## 2026-11-09 — Health GOAL certificado em ambiente descartável
 
 O proprietário aprovou expressamente a interface Health → orçamento no escopo

@@ -1,5 +1,73 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-09 — preparação do piloto local read-only Health
+
+O proprietário autorizou preparar e executar um piloto local temporário do endpoint
+GET /api/v1/planning/goals/budget-context, capacidade health.goal_budget.read,
+finalidade GOAL e fato HEALTH_SAVINGS_AMOUNT, somente no universo proprietário
+certificado. Escrita, outros endpoints financeiros, IA LIVE, permits, importação,
+produção, push e deploy permanecem proibidos. Baseline verificado em develop,
+fb5d09105751f6ad96e2c11a798339a30d696d8a, sem alterações versionadas preexistentes.
+
+Estado da execução REAL PILOT BLOCKED / NO OPERATIONAL ACTIVATION.
+
+A inspeção foi limitada a configuração e metadados privados necessários. O caminho
+configurado para certificado é absoluto, mas o arquivo não existe. O marcador de
+instalação existe e contém JSON legível; seus identificadores não foram divulgados.
+A ausência impediu validar assinatura, expiração, capacidades, usuário e contas.
+Foi solicitado ao proprietário somente o caminho do certificado ou da revisão
+privada vigente, sem segredos ou conteúdo. Não houve procura indiscriminada por
+arquivos privados, nova revisão de inventário ou atribuição presumida de titularidade.
+Nenhuma emissão, cópia ou substituição de certificado ocorreu.
+
+Verificação pontual do código confirma que a capacidade é reconhecida pelo V1,
+mas emissão, verificação e endpoint continuam recusando banco não descartável.
+Esses guards não foram alterados. O emissor V1 já usa conexão SQLite mode=ro e
+criação exclusiva de arquivos privados. Seu menor prazo atual é um dia; nenhuma
+validade operacional foi emitida nesta execução. Uma eventual janela de processo
+deve ser delimitada explicitamente e pode terminar antes da expiração do certificado.
+
+A infraestrutura HTTP atual usa conexões SQLite comuns. BEGIN estabelece snapshot
+de leitura, mas não impõe read-only ao driver. AuthenticateUserUseCase.execute
+também chama update_last_login. Por isso o login operacional normal não foi
+executado. Uma futura execução precisa usar sessões efetivamente mode=ro para
+autenticação/escopo/fonte, reutilizar autenticação válida existente e delimitar o
+acesso ao endpoint autorizado. Não se deve fabricar token ou ignorar get_current_user.
+A concessão temporária deve iniciar desligada, expirar e ser desabilitável antes
+das fontes. Nenhuma flag persistente, serviço ou bypass foi criado nesta tarefa.
+
+Continuidade mínima depende da referência privada solicitada. Depois de validar
+seu escopo, a emissão específica deve reutilizar revisão atual do universo aprovado
+e o emissor V1, sem sobrescrever certificados ou mudar instalação/generation.
+Se não houver revisão vigente suficiente, exigir apenas a revisão concreta das
+contas/conexão necessária ao contrato. Somente então preparar e testar a habilitação
+temporária read-only e o desligamento em dados descartáveis, antes de qualquer
+consulta real. O usuário já autorizou esse piloto limitado; falta comprovar os
+pré-requisitos, sem inferir uma nova autorização financeira geral.
+
+Regressões desta execução, 40 testes backend de certificação/contexto passaram.
+Playwright utilizou exclusivamente o harness descartável existente em 127.0.0.1,
+com auth, certificado sintético e contrato Health reais sobre transações fictícias.
+Sete fluxos passaram, autorizado/cópia/edição/R6.5, ausência e negativa sem certificado
+em cada viewport 798x676 e 390x844, mais logout/limpeza no mobile. A ausência de fonte
+foi controlada no harness. Larguras de página 783/798 e 375/390, sem overflow.
+Os valores exibidos pertencem apenas à fixture e não são evidência operacional.
+Nenhum pytest ou Playwright foi executado contra o banco operacional.
+
+O desligamento operacional é NOT APPLICABLE / NEVER ENABLED. A recusa após retirada
+do certificado foi observada somente no ambiente descartável. Os dois processos de
+teste foram encerrados e seus controles temporários removidos. O processo preexistente
+em 127.0.0.1:8082 foi preservado; não foi usado para consultar dados operacionais.
+ENVIRONMENT=development e LOCAL_LEDGER_ENABLED=true eram valores preexistentes e
+permaneceram inalterados. Essa flag genérica não libera este consumidor operacional.
+
+Nenhuma conexão operacional foi aberta, portanto não houve comparação de hashes,
+leitura de WAL/SHM, backup, restauração ou exame de conteúdo financeiro. Não se declara
+integridade operacional revalidada por uma leitura que não ocorreu. Código e runtime
+não foram alterados. git diff --check passou; TypeScript/build não foram repetidos
+porque houve somente registro documental. Zero LIVE, dispatch, permits, escrita
+financeira operacional, importação Pierre, alteração de Engines, push e deploy.
+
 ## 2026-11-09 — integração descartável Health/Planning ao escopo certificado
 
 Estado IMPLEMENTED / DISPOSABLE CERTIFIED READ / OPERATIONAL ACTIVATION BLOCKED.
