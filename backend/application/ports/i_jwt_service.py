@@ -9,12 +9,13 @@ class IJWTService(ABC):
     """
 
     @abstractmethod
-    def create_access_token(self, user_id: str) -> str:
+    def create_access_token(self, user_id: str, *, scope: str | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
 
         Args:
             user_id: ID do usuário (geralmente convertido em string).
+            scope: Finalidade explícita e restrita, quando fornecida pelo servidor.
 
         Returns:
             String contendo o token JWT codificado e assinado.

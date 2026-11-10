@@ -4,12 +4,15 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from backend.api.routers.auth import LoginRequest
 
 from backend.api.dependencies.planning import (
     CurrentPlanningUser,
     PlanningReadSession,
     CertifiedBudgetContextSession,
+    BudgetCurrentUser,
+    BudgetReadOnlySession,
     require_disposable_budget_context,
     get_goal_budget_context_service,
 )
@@ -99,19 +102,44 @@ router = APIRouter(prefix="/planning", tags=["Planning"])
 
 @router.get("/goals/budget-context", response_model=GoalBudgetContextResponseDTO,
             dependencies=[Depends(require_disposable_budget_context)])
-def goal_budget_context(request: Request, current_user: CurrentPlanningUser,
+async def goal_budget_context(request: Request, current_user: BudgetCurrentUser,
                         db: CertifiedBudgetContextSession, as_of_date: date,
                         service=Depends(get_goal_budget_context_service)):
     if set(request.query_params) != {"as_of_date"} or len(request.query_params.getlist("as_of_date")) != 1:
         raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"})
     try:
-        return service.read(db, current_user.id, as_of_date)
+        return await db.run_sync(lambda session: service.read(session, current_user.id, as_of_date))
     except (SmartContextOwnershipUnavailableError, SmartContextOwnershipInconsistentError):
         raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
     except ValueError:
         raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"}) from None
     except Exception:
         raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
+
+
+@router.post('/goals/budget-context/session', dependencies=[Depends(require_disposable_budget_context)])
+async def health_read_only_login(request: LoginRequest, response: Response, db: BudgetReadOnlySession):
+    from backend.core.container import get_authenticate_user_use_case
+    from backend.application.commands.authenticate_user_command import AuthenticateUserCommand
+    from backend.application.services.local_ledger_scope import (
+        HEALTH_GOAL_BUDGET_READ, LedgerScopeDenied, resolve_scope,
+    )
+    from backend.application.exceptions.invalid_credentials_error import InvalidCredentialsError
+    from backend.application.exceptions.user_not_found_error import UserNotFoundError
+    from backend.application.exceptions.unauthorized_error import UnauthorizedError
+    try:
+        result = await get_authenticate_user_use_case(db).execute(
+            AuthenticateUserCommand(email=request.email, password=request.password),
+            read_only_scope=HEALTH_GOAL_BUDGET_READ,
+        )
+        await db.run_sync(lambda session: resolve_scope(session, result.user.id, HEALTH_GOAL_BUDGET_READ))
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['Pragma'] = 'no-cache'
+        return result
+    except (InvalidCredentialsError, UserNotFoundError):
+        raise HTTPException(401, detail='Credenciais inválidas') from None
+    except (UnauthorizedError, LedgerScopeDenied):
+        raise HTTPException(403, detail='Acesso à sessão de leitura não autorizado') from None
 
 
 @router.get('/ai-lab/comparison')

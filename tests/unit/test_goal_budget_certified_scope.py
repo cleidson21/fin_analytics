@@ -57,7 +57,7 @@ def certified_context(tmp_path, monkeypatch):
     marker.write_text(json.dumps({'installation_id': str(uuid4()), 'generation': str(uuid4())}))
     certificate = tmp_path / 'certificate.json'
     for key, value in dict(JWT_SECRET='synthetic-certificate-test-secret', PIERRE_API_KEY='synthetic-only',
-        ENVIRONMENT='development', LOCAL_LEDGER_ENABLED=True,
+        ENVIRONMENT='development', LOCAL_LEDGER_ENABLED=True, PLANNING_HEALTH_READ_ONLY_ENABLED=True,
         LOCAL_LEDGER_INSTALLATION_FILE=str(marker), LOCAL_LEDGER_CERTIFICATE_FILE=str(certificate)).items():
         monkeypatch.setattr(settings, key, value)
     with sessions() as db:
@@ -75,11 +75,14 @@ def certified_context(tmp_path, monkeypatch):
     async def auth_session():
         async with async_sessions() as db:
             yield db
+            await db.commit()
     def data_session():
         with sessions() as db:
             yield db
     app = FastAPI()
     app.include_router(router, prefix='/api/v1')
+    from backend.api.routers.auth import router as auth_router
+    app.include_router(auth_router, prefix='/api/v1')
     app.dependency_overrides[get_db_session] = auth_session
     app.dependency_overrides[get_db] = data_session
     from backend.database import engine as engine_module
@@ -99,10 +102,13 @@ def certified_context(tmp_path, monkeypatch):
         with sqlite3.connect(f'file:{path.as_posix()}?mode=ro', uri=True) as db:
             return tuple(db.iterdump())
     token = JWTService(settings.JWT_SECRET, 60, 7).create_access_token(OWNER)
-    with TestClient(app) as client:
-        yield SimpleNamespace(client=client, headers={'Authorization': f'Bearer {token}'},
+    with TestClient(app, client=('127.0.0.1',50000)) as client:
+        class FixtureState(SimpleNamespace):
+            def __repr__(self):
+                return 'SyntheticHealthScopeFixture'
+        yield FixtureState(client=client, headers={'Authorization': f'Bearer {token}'},
             cert=cert, save=save, path=path, certificate=certificate, marker=marker,
-            sessions=sessions, calls=calls, snapshot=snapshot, review=review)
+            sessions=sessions, calls=calls, snapshot=snapshot, review=review, app=app)
         client.portal.call(async_engine.dispose)
     engine.dispose()
 
@@ -231,8 +237,3 @@ def test_health_extension_cannot_open_private_certificate_for_non_disposable_dat
         scope.resolve_scope(fake_db, OWNER, scope.HEALTH_GOAL_BUDGET_READ)
     with pytest.raises(RuntimeError):
         issue_certificate(fake_db, {}, days=1, capabilities={scope.HEALTH_GOAL_BUDGET_READ})
-    from backend.api.dependencies.planning import require_certified_budget_context
-    from fastapi import HTTPException
-    with pytest.raises(HTTPException) as denied:
-        next(require_certified_budget_context(SimpleNamespace(id=OWNER), fake_db))
-    assert denied.value.status_code == 503

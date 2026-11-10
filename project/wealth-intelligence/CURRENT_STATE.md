@@ -1,5 +1,20 @@
 # Current Repository State
 
+## 2026-11-10 — remediação técnica Health read-only
+
+Implementados conexão SQLite mode=ro/query_only/authorizer e autenticação de
+leitura sem update_last_login, com certificado V1 e token restrito de até 15 minutos.
+Login convencional preservado. Flag PLANNING_HEALTH_READ_ONLY_ENABLED default false,
+development/SQLite descartável obrigatórios. Operacional continua bloqueado.
+WAL e auxiliares são recusados antes da abertura; não houve manutenção de banco.
+
+Inspeção somente de metadados identificou certificate.json no diretório privado
+previsto, enquanto o caminho configurado continua ausente. Validade, assinatura,
+capacidades e conteúdo desse candidato não foram examinados. Nenhuma emissão real.
+Regressões e limites estão em IMPLEMENTATION_ROADMAP.md e no owner de segurança.
+Interface e Engines financeiros preservados. Nenhum acesso ao SQLite operacional,
+LIVE, dispatch, permits, importação Pierre, push ou deploy.
+
 ## 2026-11-09 — piloto Health local read-only com pré-requisito ausente
 
 O proprietário autorizou um piloto operacional temporário e limitado ao consumidor

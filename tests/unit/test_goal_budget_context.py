@@ -18,7 +18,7 @@ from backend.domains.smart_context import (
 )
 from backend.api.routers.planning import router
 from backend.api.dependencies.auth import get_current_user
-from backend.api.dependencies.planning import require_disposable_budget_context, get_goal_budget_context_service, require_certified_budget_context
+from backend.api.dependencies.planning import require_disposable_budget_context, get_goal_budget_context_service, require_certified_budget_context, get_budget_read_only_session, get_budget_current_user
 from backend.database.session import get_db
 from backend.integrations.ai.audit_demo import synthetic_scenario
 
@@ -116,14 +116,17 @@ def test_read_only_api_and_errors(monkeypatch):
     app=FastAPI();app.include_router(router,prefix='/api/v1')
     app.dependency_overrides[require_disposable_budget_context]=lambda:None
     app.dependency_overrides[get_db]=lambda:object()
-    app.dependency_overrides[require_certified_budget_context]=lambda:object()
-    client=TestClient(app);path='/api/v1/planning/goals/budget-context'
+    class FakeReadSession:
+        async def run_sync(self, callback):return callback(object())
+    app.dependency_overrides[require_certified_budget_context]=FakeReadSession
+    app.dependency_overrides[get_budget_read_only_session]=lambda:object()
+    client=TestClient(app,client=('127.0.0.1',50000));path='/api/v1/planning/goals/budget-context'
     assert client.get(path,params={'as_of_date':DAY.isoformat()}).status_code==401
-    app.dependency_overrides[get_current_user]=lambda:synthetic_scenario().principal
+    app.dependency_overrides[get_budget_current_user]=lambda:synthetic_scenario().principal
     consumer,source=service([reference()])
     app.dependency_overrides[get_goal_budget_context_service]=lambda:consumer
     for user in (UUID(int=1),UUID(int=2)):
-        app.dependency_overrides[get_current_user]=lambda:replace(synthetic_scenario().principal,id=user)
+        app.dependency_overrides[get_budget_current_user]=lambda:replace(synthetic_scenario().principal,id=user)
         assert client.get(path,params={'as_of_date':DAY.isoformat()}).json()['value']=='150.00'
         assert source.calls[-1][1]==user
     assert client.get(path,params={'as_of_date':DAY.isoformat(),'user_id':'other'}).status_code==422
@@ -150,7 +153,7 @@ def test_operational_database_and_production_are_disabled_before_sessions(monkey
     def no_session():pytest.fail('Disabled endpoint must not open auth or data sessions')
     app.dependency_overrides[get_current_user]=no_session
     app.dependency_overrides[get_db]=no_session
-    assert TestClient(app).get('/api/v1/planning/goals/budget-context',params={'as_of_date':DAY.isoformat()}).status_code==503
+    assert TestClient(app,client=('127.0.0.1',50000)).get('/api/v1/planning/goals/budget-context',params={'as_of_date':DAY.isoformat()}).status_code==503
     monkeypatch.setattr(settings,'ENVIRONMENT','development')
     def deny(*args,**kwargs):raise RuntimeError('Operational path denied')
     monkeypatch.setattr(disposable,'require_disposable_sqlite_url',deny)

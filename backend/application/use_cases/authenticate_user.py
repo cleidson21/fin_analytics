@@ -27,7 +27,7 @@ class AuthenticateUserUseCase:
         self._password_hasher = password_hasher
         self._jwt_service = jwt_service
 
-    async def execute(self, command: AuthenticateUserCommand) -> AuthTokenDTO:
+    async def execute(self, command: AuthenticateUserCommand, *, read_only_scope: str | None = None) -> AuthTokenDTO:
         # Buscar usuário pelo email
         user = await self._user_repository.get_by_email(command.email)
         if not user:
@@ -46,14 +46,19 @@ class AuthenticateUserUseCase:
             raise InvalidCredentialsError()
 
         # Atualizar last_login através do IUserRepository
-        now = datetime.utcnow()
-        await self._user_repository.update_last_login(id=user.id, at=now)
+        last_login = user.last_login_at
+        if read_only_scope is None:
+            last_login = datetime.utcnow()
+            await self._user_repository.update_last_login(id=user.id, at=last_login)
 
         # Gerar Access Token utilizando IJWTService
-        access_token = self._jwt_service.create_access_token(user_id=str(user.id))
+        if read_only_scope is None:
+            access_token = self._jwt_service.create_access_token(user_id=str(user.id))
+        else:
+            access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope)
 
         # Gerar Refresh Token
-        refresh_token = self._jwt_service.create_refresh_token(user_id=str(user.id))
+        refresh_token = self._jwt_service.create_refresh_token(user_id=str(user.id)) if read_only_scope is None else ''
 
         # Decodificar token apenas para extrair a validade exata (exp - iat)
         decoded = self._jwt_service.decode_token(access_token)
@@ -68,7 +73,7 @@ class AuthenticateUserUseCase:
             is_active=user.is_active,
             is_verified=user.is_verified,
             created_at=user.created_at,
-            last_login_at=now
+            last_login_at=last_login
         )
 
         # Montar AuthTokenDTO

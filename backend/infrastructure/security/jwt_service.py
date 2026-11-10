@@ -21,13 +21,13 @@ class JWTService(IJWTService):
         self._refresh_expire_days = refresh_expire_days
         self._algorithm = "HS256"
 
-    def create_access_token(self, user_id: str) -> str:
+    def create_access_token(self, user_id: str, *, scope: str | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
         Claims obrigatórias conforme docs/48_SECURITY.md: sub, exp, iat, jti.
         """
         now = datetime.utcnow()
-        expire = now + timedelta(minutes=self._expire_minutes)
+        expire = now + timedelta(minutes=min(self._expire_minutes, 15) if scope else self._expire_minutes)
         claims = {
             "sub": str(user_id),
             "exp": expire,
@@ -35,6 +35,8 @@ class JWTService(IJWTService):
             "jti": str(uuid.uuid4()),
             "type": "access"
         }
+        if scope is not None:
+            claims['scope'] = scope
         return jwt.encode(claims, self._secret, algorithm=self._algorithm)
 
     def create_refresh_token(self, user_id: str) -> str:

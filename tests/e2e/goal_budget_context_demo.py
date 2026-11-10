@@ -56,6 +56,7 @@ def isolated_server(app, **options):
     settings.LOCAL_LEDGER_INSTALLATION_FILE = str(private / 'installation.json')
     settings.LOCAL_LEDGER_CERTIFICATE_FILE = str(private / 'health-certificate.json')
     settings.LOCAL_LEDGER_ENABLED = True
+    settings.PLANNING_HEALTH_READ_ONLY_ENABLED = True
     settings.PIERRE_API_KEY = 'synthetic-connection-only'
     Path(settings.LOCAL_LEDGER_INSTALLATION_FILE).write_text(json.dumps({
         'installation_id':str(uuid4()), 'generation':str(uuid4())}), encoding='utf8')
@@ -102,6 +103,13 @@ def isolated_server(app, **options):
     async def controlled_latency(request, call_next):
         control = os.environ.get('HEALTH_CONTEXT_CERTIFICATE_MODE_FILE')
         mode = Path(control).read_text(encoding='utf8').strip() if control and Path(control).exists() else 'valid'
+        settings.PLANNING_HEALTH_READ_ONLY_ENABLED = mode != 'disabled'
+        if (request.url.path == '/api/v1/auth/login'
+                and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'):
+            # Test-only transport routing. Authentication, password verification,
+            # scoped JWT issuance and certificate checks use the real endpoint.
+            request.scope['path'] = '/api/v1/planning/goals/budget-context/session'
+            request.scope['raw_path'] = request.scope['path'].encode()
         if request.url.path == '/api/v1/auth/login' and mode == 'other-user':
             from backend.infrastructure.persistence.models.user import UserModel
             with SessionLocal() as session:

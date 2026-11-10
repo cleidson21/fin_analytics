@@ -21,6 +21,10 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     session: AsyncSession = Depends(get_db_session)
 ) -> UserResponseDTO:
+    return await authenticate_access_token(token, session)
+
+
+async def authenticate_access_token(token: str, session: AsyncSession, *, allowed_scope: str | None = None) -> UserResponseDTO:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Não foi possível validar as credenciais",
@@ -42,6 +46,10 @@ async def get_current_user(
         user_id = UUID(user_id_str)
     except (JWTError, ValueError, TypeError):
         raise credentials_exception from None
+
+    if 'scope' in payload and (allowed_scope is None or type(payload['scope']) is not str
+                               or payload['scope'] != allowed_scope):
+        raise HTTPException(status_code=403, detail='Sessão restrita a outra finalidade')
         
     user_repo = get_user_repository(session)
     user = await user_repo.get_by_id(user_id)

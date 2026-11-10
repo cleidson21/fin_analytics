@@ -1,5 +1,51 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-10 — remediação Health read-only descartável
+
+Autorização restrita à implementação/testes descartáveis e inspeção de nomes,
+caminhos e metadados privados. Nenhuma leitura do SQLite operacional ou emissão
+de certificado operacional foi autorizada nesta tarefa.
+
+O consumidor Health usa agora uma AsyncSession própria por request, NullPool,
+conexão URI mode=ro, query_only=ON e authorizer que recusa escrita, DDL, ATTACH e
+alteração de PRAGMAs. Identidade, certificado e fontes compartilham o snapshot
+iniciado por BEGIN. O URL original preserva a identidade do arquivo para o V1.
+As conexões/Engines gerais do aplicativo permanecem com seus contratos anteriores.
+
+PLANNING_HEALTH_READ_ONLY_ENABLED é false por padrão. Exige development, cliente
+loopback (127.0.0.1 ou ::1) e SQLite descartável reconhecido. Seu desligamento
+recusa novas requisições antes das fontes. Nenhuma variável operacional persistente
+foi alterada.
+
+POST /api/v1/planning/goals/budget-context/session reutiliza senha, estado ativo/
+verificado, repositório, emissor JWT e certificado existentes. O caso de uso pula
+update_last_login somente quando chamado explicitamente para a sessão restrita.
+Emite access token com scope=health.goal_budget.read, validade máxima de 15 minutos
+e refresh_token vazio. A resposta usa no-store/no-cache e só é liberada após
+resolve_scope. A consulta GET
+aceita esse token, revalida o certificado e preserva GOAL/HEALTH_SAVINGS_AMOUNT.
+Dependências convencionais recusam tokens com scope, evitando reutilização em
+outras APIs. Login convencional mantém update_last_login e seus tokens normais.
+
+WAL, SHM e qualquer journal auxiliar presente são recusados antes de conectar.
+O cabeçalho deve representar rollback-journal. Não se usa immutable=1, checkpoint,
+VACUUM ou mudança de journal_mode no leitor. Testes descartáveis com WAL aberto e
+WAL fechado confirmam recusa e preservação dos bytes de todos os arquivos presentes.
+O fechamento de writers ocorre apenas na preparação/limpeza sintética dos testes.
+Filesystem confiável e ausência de mudança concorrente de modo são pré-requisitos.
+As verificações pré/pós-abertura detectam mudança, sem constituir trava atômica
+de filesystem/SQLite. Garantir quiescência ou proteção adequada de arquivos é uma
+condição a resolver antes de qualquer futura habilitação real. Bancos WAL não são
+suportados por este caminho, e não se afirma ausência universal de efeitos auxiliares
+do SQLite apenas por mode=ro.
+
+Na inspeção privada autorizada, o arquivo configurado permanece ausente, mas foi
+localizado o candidato %LOCALAPPDATA%/FinAnalytics/security/personal-ledger/certificate.json.
+Foi observado apenas nome, tamanho e modificação, sem leitura de conteúdo, assinatura,
+validade ou revisão financeira. Candidato não implica certificação válida.
+Testes/evidência e próximos requisitos estão em IMPLEMENTATION_ROADMAP.md.
+Piloto real, emissão/renovação privada e produção permanecem bloqueados.
+
 ## 2026-11-09 — Health/Planning GOAL certified disposable reader
 
 The owner explicitly approved the demonstrated Health budget-reference interface,

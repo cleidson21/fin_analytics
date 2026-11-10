@@ -1,5 +1,88 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-10 — remediação técnica Health/Planning read-only
+
+Estado IMPLEMENTED / DISPOSABLE VALIDATION / REAL PILOT NOT STARTED.
+Autorização do proprietário limitada a remediar conexão e autenticação, com testes
+descartáveis e inspeção de nomes/metadados privados. Baseline em develop
+b07e60e832a8990ed0c74950ded5b2ac917f679a, sem alterações versionadas preexistentes.
+
+Solução no owner SECURITY_AND_GOVERNANCE.md, seção remediação Health read-only
+descartável. GET /planning/goals/budget-context mantém seu DTO, B7 get_goal_context,
+GOAL e HEALTH_SAVINGS_AMOUNT. O novo POST /planning/goals/budget-context/session
+verifica a senha com o caso de uso existente e autoriza o certificado V1 na mesma
+sessão read-only. Não atualiza last_login_at, não emite refresh e limita o access
+token a scope health.goal_budget.read e até 15 minutos. O login convencional fica
+inalterado. Tokens restritos recebem 403 em outras APIs.
+
+Flag PLANNING_HEALTH_READ_ONLY_ENABLED=false por padrão e cliente loopback exigido.
+As sessões HTTP deste
+consumidor são próprias, sem pool compartilhado, com mode=ro e query_only=ON.
+O authorizer bloqueia inclusive DDL temporário e ATTACH. BEGIN conserva o snapshot
+de autenticação, certificado e fonte. O fechamento dispõe o engine por request.
+Nenhuma mudança na configuração geral dos Engines do aplicativo.
+
+WAL e SHM, cabeçalho WAL mesmo sem auxiliares, ou journal de recuperação implicam
+recusa. Não se usa immutable para ignorar WAL. O banco precisa estar em modo
+rollback-journal sem auxiliares e quiescente. A checagem pré/pós-abertura não elimina
+uma corrida contra mudança externa de modo; futura operação real deve assegurar
+essa condição antes de habilitação. Nenhum modo do banco operacional foi consultado
+ou alterado nesta tarefa. A restrição descartável continua protegendo o caminho.
+
+Inspeção privada de metadados em %LOCALAPPDATA%/FinAnalytics/security/personal-ledger
+encontrou certificate.json, 5841 bytes, modificado em 2026-11-01, além do marcador
+de instalação e um arquivo de revisão com nome compatível. O caminho configurado
+aponta para um certificado ausente em um subdiretório de ativação. Nenhum conteúdo
+privado foi aberto, copiado, validado ou alterado. Não se atribui validade ou escopo
+ao candidato somente por ele existir. Não houve emissão/renovação operacional.
+
+Demonstração existente em tests/e2e/goal_budget_context_demo.py. Na raiz, definir
+PYTHONPATH para a raiz e HEALTH_CONTEXT_READ_ONLY_LOGIN=true antes de executá-la.
+O harness aloca SQLite/certificados sintéticos, ativa a flag apenas no processo e
+direciona o transporte do formulário de login ao novo endpoint real. Senha, JWT,
+certificado e leitura não são simulados nesse fluxo. Sem essa opção, o login de
+demonstração anterior continua convencional. O frontend é iniciado no procedimento
+descartável já documentado, com API 127.0.0.1:8083/api/v1 e porta 3003.
+
+A sessão restrita permite o cartão Health, cópia explícita e USER_OVERRIDE, mas
+não autoriza listagem de metas, cálculo R6.5 ou outros laboratórios. O Planning
+existente exibe os respectivos estados de acesso indisponível. O frontend de
+produção não recebeu um novo seletor de login. Uma futura entrada de UX específica
+deve preservar essa separação. O fluxo convencional de Planning continua coberto
+pelas regressões R6.5 e do componente.
+
+Verificações finais, 317 testes backend e 39 testes do componente frontend passaram,
+com TypeScript, ESLint direcionado, compilação Python e git diff --check aprovados.
+O frontend não foi alterado e o build Next não foi repetido por esse motivo.
+Permanecem os avisos de depreciação JWT datetime.utcnow e Pydantic já existentes.
+Testes de driver verificam SELECT e recusas de INSERT/UPDATE/DELETE/DDL/TEMP/ATTACH,
+query_only não desabilitável por SQL e impossibilidade física de escrita mesmo
+removendo authorizer/query_only apenas no teste descartável. Banco ausente não é
+criado. Hashes dos arquivos sintéticos, incluindo WAL/SHM quando presentes, são
+preservados nas leituras/recusas. Não há afirmação sobre metadados de acesso do SO.
+O engine convencional ainda escreve na fixture após encerramento da sessão read-only.
+
+Autenticação válida preserva last_login_at e bytes dos arquivos. Senha inválida,
+usuário inexistente, token expirado, escopo inválido, certificado insuficiente,
+flag desligada, cliente externo e produção são recusados. As regressões do certificado cobrem ainda
+revogação, expiração, assinatura, usuário, banco, geração e universo divergentes,
+com spies confirmando negativa antes de GOAL/Health/Goals.
+
+Playwright real percorreu seis fluxos por viewport, 798x676 e 390x844, total 12.
+Senha inválida, login restrito e leitura/cópia/edição, certificado insuficiente,
+certificado ausente, desligamento e logout/limpeza foram verificados. Larguras
+783/798 e 375/390 sem overflow da página. Transporte de login direcionado somente
+no harness, nenhuma interceptação dos fatos Health. Capturas sintéticas no registro
+da execução. Nenhuma credencial real foi usada.
+
+Próxima ação mínima para retomar o piloto real, sob autorização própria de acesso
+privado e financeiro. Validar o candidato existente e sua revisão vigente, definir
+o certificado específico sem sobrescrever anteriores, confirmar o modo/quiescência
+SQLite e delimitar habilitação temporal read-only e entrada autenticada. Esta tarefa
+não inicia essa execução. Nenhum teste acessa o SQLite operacional. Zero LIVE,
+dispatch, permits, escrita financeira operacional, importação, alterações em Engines,
+push ou deploy. A configuração persistente do proprietário foi preservada.
+
 ## 2026-11-09 — preparação do piloto local read-only Health
 
 O proprietário autorizou preparar e executar um piloto local temporário do endpoint

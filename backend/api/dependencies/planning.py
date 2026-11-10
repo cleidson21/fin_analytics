@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.api.dependencies.auth import get_current_user
+from backend.api.dependencies.auth import get_current_user, oauth2_scheme
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.database.session import get_db
 
@@ -18,14 +19,16 @@ PlanningReadSession = Annotated[Session, Depends(get_db)]
 """Synchronous request-scoped session required by certified Planning readers."""
 
 
-def require_disposable_budget_context():
+def require_disposable_budget_context(request: Request = None):
     """This consumer is authorized only for isolated development data."""
     from fastapi import HTTPException
     from backend.core.config import settings
     from backend.database.engine import engine
     from backend.database.disposable import require_disposable_sqlite_url
+    if request is not None and (request.client is None or request.client.host not in {'127.0.0.1', '::1'}):
+        raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"})
     try:
-        if settings.ENVIRONMENT != "development":
+        if settings.ENVIRONMENT != "development" or not settings.PLANNING_HEALTH_READ_ONLY_ENABLED:
             raise RuntimeError("Development required")
         require_disposable_sqlite_url(engine.url, allow_memory=False)
     except Exception:
@@ -37,31 +40,52 @@ def get_goal_budget_context_service():
     return GoalBudgetContextService()
 
 
-def require_certified_budget_context(
-    current_user: CurrentPlanningUser, db: PlanningReadSession,
+async def get_budget_read_only_session():
+    from fastapi import HTTPException
+    from sqlalchemy.exc import SQLAlchemyError
+    from backend.database.engine import engine
+    from backend.database.health_read_only import health_read_only_session
+    require_disposable_budget_context()
+    try:
+        async with health_read_only_session(engine.url) as db:
+            yield db
+    except (RuntimeError, OSError, SQLAlchemyError):
+        raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
+
+
+BudgetReadOnlySession = Annotated[AsyncSession, Depends(get_budget_read_only_session)]
+
+
+async def get_budget_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: BudgetReadOnlySession,
+):
+    from backend.api.dependencies.auth import authenticate_access_token
+    from backend.application.services.local_ledger_scope import HEALTH_GOAL_BUDGET_READ
+    return await authenticate_access_token(token, db, allowed_scope=HEALTH_GOAL_BUDGET_READ)
+
+
+BudgetCurrentUser = Annotated[UserResponseDTO, Depends(get_budget_current_user)]
+
+
+async def require_certified_budget_context(
+    current_user: BudgetCurrentUser, db: BudgetReadOnlySession,
 ):
     """Authorize this GOAL consumer before B5 sources, in their read snapshot."""
     from fastapi import HTTPException
-    from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError
     from backend.application.services.local_ledger_scope import (
         HEALTH_GOAL_BUDGET_READ, LedgerScopeDenied, resolve_scope,
     )
-    from backend.database.disposable import require_disposable_sqlite_url
     try:
-        require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
-    except RuntimeError:
-        raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_DISABLED"}) from None
-    try:
-        db.execute(text("BEGIN"))
-        resolve_scope(db, current_user.id, HEALTH_GOAL_BUDGET_READ)
+        await db.run_sync(lambda session: resolve_scope(session, current_user.id, HEALTH_GOAL_BUDGET_READ))
         yield db
     except (LedgerScopeDenied, OSError):
-        db.rollback()
+        await db.rollback()
         raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
     except SQLAlchemyError:
-        db.rollback()
+        await db.rollback()
         raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
 
 
-CertifiedBudgetContextSession = Annotated[Session, Depends(require_certified_budget_context)]
+CertifiedBudgetContextSession = Annotated[AsyncSession, Depends(require_certified_budget_context)]

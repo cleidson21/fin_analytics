@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     LOCAL_LEDGER_ENABLED: bool = False
     LOCAL_LEDGER_CERTIFICATE_FILE: Optional[str] = None
     LOCAL_LEDGER_INSTALLATION_FILE: Optional[str] = None
+    PLANNING_HEALTH_READ_ONLY_ENABLED: bool = False
     GEMINI_API_KEY: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None
     MYPROFIT_USERNAME: Optional[str] = None
