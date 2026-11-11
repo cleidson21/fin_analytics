@@ -1,5 +1,99 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-10 — pré-ativação operacional controlada Health/Planning
+
+Autorização exclusiva para verificar certificados/revisões privados e metadados
+técnicos, sem fatos financeiros ou ativação. Baseline develop
+724483e34157af96daec2a1d9ddada1124bbfef4, sem alterações versionadas preexistentes.
+Observação em 2026-11-10, aproximadamente 22:52–22:54 America/Bahia
+(2026-11-11 UTC). Estado C — BLOQUEADO POR CONDIÇÃO OPERACIONAL, com B — NECESSITA
+CERTIFICADO OU REVISÃO também aplicável. Nenhuma condição pendente foi promovida
+a prontidão.
+
+### Certificados e revisão — evidência sanitizada
+
+- Candidato certificate.json na raiz privada: formato V1 e assinatura HMAC válidos;
+  emitido em 2026-11-01 07:49 UTC e expirado em 2026-11-08 07:49 UTC. Capacidade
+  health.goal_budget.read ausente. Marcador de revogação false e geração compatível
+  não anulam a expiração. O verificador existente recusa o candidato.
+- Caminho configurado: existe nesta observação, ao contrário do registro anterior.
+  É um certificado distinto dentro da área privada esperada. Não se investigou nem
+  se atribuiu a causa dessa diferença. O read_certificate V1 existente passou:
+  assinatura válida, emissão em 2026-11-01 19:31 UTC, expiração em 2026-12-01 19:31 UTC,
+  instalação, geração e conexão configuradas compatíveis, sem revogação indicada.
+  A capacidade health.goal_budget.read também está ausente. Validade Pierre não
+  autoriza este consumidor.
+- A identidade técnica do arquivo configurado coincide com o vínculo de ambos os
+  certificados, usando a função V1 database_identity com somente URL e stat, sem
+  Engine/conexão. Isso não verifica a identidade dos usuários armazenados ou as contas.
+- Uma revisão adjacente ao certificado configurado corresponde ao digest assinado,
+  usuário declarado, instalação, geração, banco, conexão, referências de contas e
+  confirmações documentais. Não há marcador explícito de obsolescência nos documentos
+  examinados. A revisão antiga da raiz não corresponde ao inventário assinado; isso
+  não é evidência de adulteração. A atualidade financeira de qualquer revisão permanece
+  NÃO CONFIRMADA: nenhum inventário, contagem, usuário ou conta operacional foi lido.
+
+A verificação do candidato reutilizou o código do verificador V1 com uma cópia
+de configuração somente na memória do processo de inspeção; settings efetivos,
+ambiente persistente e arquivos privados não foram alterados. Não foram impressos
+assinaturas, chaves, identidades, referências de contas ou conteúdo das revisões.
+
+### SQLite e quiescência
+
+Arquivo configurado existente, acessível e com assinatura SQLite reconhecida.
+Somente os primeiros 20 bytes foram lidos por acesso binário ao arquivo: versões
+de leitura/escrita 2/2 indicam formato WAL. WAL e SHM presentes; journal auxiliar
+de rollback ausente. Nenhuma conexão SQLite, PRAGMA ou leitura de páginas financeiras.
+O leitor atual recusa esse estado, inclusive WAL sem auxiliares; desligar escritores
+não garante por si só compatibilidade com o formato exigido.
+
+Na amostra de processos não apareceram Python, sqlite3 ou a ferramenta SQLite
+procurada, nem listeners nas portas locais usuais do projeto verificadas. Processos
+Node com referência ao repositório foram observados sem comprovação de acesso ao
+banco. Essa amostra não enumera todos os handles nem prova ausência de escritores,
+serviços, tarefas agendadas ou ferramentas externas. Quiescência NÃO CONFIRMADA.
+Nenhum processo foi encerrado.
+
+Uma futura janela exige identificar e interromper escritores conhecidos sob
+autorização própria, impedir seu reinício e controlar acesso externo durante toda
+a sessão. Ainda será necessário resolver a incompatibilidade WAL por um procedimento
+separadamente autorizado; não há autorização aqui para checkpoint, conversão de
+journal, exclusão de auxiliares ou adaptação do leitor. Não se propõe abertura
+immutable para ignorar WAL. A verificação pontual não elimina a corrida entre
+inspeção e uma leitura futura.
+
+### Ações mínimas pendentes — nenhuma executada
+
+1. Delimitar e autorizar a correção operacional do impedimento WAL e a janela de
+   exclusão de escritores, preservando os requisitos de ausência de escrita do piloto.
+2. Autorizar separadamente a extensão operacional limitada: emissor V1, resolve_scope,
+   dependência HTTP e sessão read-only ainda exigem SQLite descartável. Não basta
+   trocar caminho ou ligar flag; os guards continuam intactos e não devem ser removidos
+   sem substituição por limites explícitos de endpoint, identidade, banco e contas.
+3. Depois de resolver os limites anteriores, obter autorização específica para uma
+   revisão atual mínima e emissão V1 com health.goal_budget.read, curta validade e
+   escopo aprovado, preservando certificados anteriores. O emissor atual não permite
+   essa capacidade para banco operacional. Não emitir nem renovar nesta tarefa.
+4. Somente em tarefa própria de piloto, revalidar titularidade/universo atual, usar
+   autenticação restrita sem escrita e habilitação temporária com desligamento.
+
+### Verificações desta inspeção
+
+Assinatura/schema/validade e vínculos privados foram verificados com os mecanismos
+existentes, sem resolver escopo operacional ou executar consultas. Hashes locais
+dos documentos privados inspecionados e da configuração foram comparados antes/depois
+de cada inspeção e permaneceram iguais; hashes não foram publicados. Tamanho e mtime
+do banco/WAL/SHM permaneceram iguais durante a observação. São evidências limitadas,
+sem afirmação de hash integral do banco ou de ausência de mudança em metadados de
+acesso do sistema operacional. Nenhuma operação de escrita foi executada nesses arquivos.
+
+Flag Health permanece false, ambiente development, ledger já habilitado na configuração
+preexistente; nenhuma configuração persistente foi alterada. Testes históricos e
+Playwright não repetidos: não houve alteração funcional. Validação desta entrega é
+revisão documental e git diff --check. Zero fatos financeiros lidos, emissão/renovação,
+manutenção SQLite, ativação, LIVE, dispatch, permits, importação Pierre, Engines,
+push ou deploy. O piloto real continua NÃO EXECUTADO.
+
 ## 2026-11-10 — remediação técnica Health/Planning read-only
 
 Estado IMPLEMENTED / DISPOSABLE VALIDATION / REAL PILOT NOT STARTED.

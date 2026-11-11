@@ -1,5 +1,26 @@
 # Current Repository State
 
+## 2026-11-10 — pré-ativação Health/Planning, sem leitura financeira
+
+Inspeção autorizada sobre develop em 724483e34157af96daec2a1d9ddada1124bbfef4.
+Resultado C — BLOQUEADO POR CONDIÇÃO OPERACIONAL, com impedimento adicional B
+de capacidade certificada. O cabeçalho SQLite indica WAL e os auxiliares WAL/SHM
+existem. Quiescência não foi comprovada; nenhuma conexão SQLite foi aberta.
+
+O candidato certificate.json na raiz privada tem assinatura V1 válida, mas expirou
+em 2026-11-08 e não contém health.goal_budget.read. Diferentemente da observação
+anterior, o caminho configurado agora existe: seu certificado distinto passou no
+verificador V1, com validade até 2026-12-01, instalação/geração/conexão e identidade
+técnica do arquivo compatíveis. Também não contém a capacidade Health. Foi localizada
+revisão privada documentalmente correspondente; atualidade do inventário e titularidade
+no banco não foram consultadas nem confirmadas. Não se presume autorização Health
+a partir das capacidades Pierre ou da correspondência documental.
+
+PLANNING_HEALTH_READ_ONLY_ENABLED permanece false. Guards descartáveis, certificados,
+configuração e banco foram preservados. Procedimento, limites da evidência e ações
+mínimas estão na seção de pré-ativação em IMPLEMENTATION_ROADMAP.md. Nenhum piloto,
+emissão/renovação, manutenção SQLite, parada de processos, LIVE, permits, push ou deploy.
+
 ## 2026-11-10 — remediação técnica Health read-only
 
 Implementados conexão SQLite mode=ro/query_only/authorizer e autenticação de

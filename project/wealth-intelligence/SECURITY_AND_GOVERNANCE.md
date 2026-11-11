@@ -1,5 +1,19 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-10 — pré-ativação Health, limites preservados
+
+A autorização posterior permitiu verificar o candidato privado pelo V1 e ler
+somente metadados técnicos/cabeçalho SQLite, sem consulta financeira. O candidato
+é assinado, mas expirado; o certificado configurado agora existe e é válido pelo
+V1. Ambos carecem de health.goal_budget.read. A revisão correspondente ao certificado
+configurado foi identificada documentalmente, sem confirmar inventário atual.
+WAL/SHM presentes e quiescência não comprovada impedem o leitor atual.
+Classificação C, com impedimento adicional B. Evidências e ações mínimas estão na
+seção de pré-ativação em IMPLEMENTATION_ROADMAP.md. Nenhum certificado, configuração
+ou arquivo operacional foi alterado. Flag desligada e guards descartáveis preservados;
+nenhuma extensão operacional, emissão, manutenção ou ativação foi autorizada por
+esta inspeção. Os registros anteriores abaixo preservam sua observação histórica.
+
 ## 2026-11-10 — remediação Health read-only descartável
 
 Autorização restrita à implementação/testes descartáveis e inspeção de nomes,
