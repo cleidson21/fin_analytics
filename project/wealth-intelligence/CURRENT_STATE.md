@@ -1,5 +1,33 @@
 # Current Repository State
 
+## 2026-11-11 — Política B aprovada e atualização SQLite planejada
+
+Decisão expressa do proprietário registrada em SECURITY_AND_GOVERNANCE.md,
+seção POLÍTICA B — APROVADA para Health/Planning. Efeitos auxiliares legítimos do
+wal-index/SHM são admitidos sob as condições de autenticação, certificado, leitura
+restrita e runtime corrigido ali definidas. A medição do byte 104 conserva seu
+alcance experimental.
+
+Plano documental de atualização coordenada e reversão em IMPLEMENTATION_ROADMAP.md.
+O inventário estático identificou engines sync/async do backend, consumidor Health,
+escritas de autenticação convencional/metas/governança/importação, utilitários e
+stores AI isolados. APScheduler consta nas dependências. A inicialização examinada
+do backend e o launcher Windows configuram um processo Uvicorn. O registro de tarefas
+de scheduler nessa composição ficou sem evidência no código examinado. Processos/handles ativos,
+tarefas externas e aplicações de terceiros permanecem pendentes de confirmação
+na janela futura. O inventário por código possui esse limite.
+
+A última verificação efetiva dos runtimes, no checkpoint 3b0acc0, registrou SQLite
+3.50.4 compartilhado pelos dois ambientes Python normais. SQLite 3.54.1 tem validação
+experimental aprovada com 260 execuções e 12 fluxos Playwright. Adoção operacional
+continua pendente de autorização. Certificado Health, revisão vigente, titularidade/
+universo atual, guards descartáveis e flag desligada seguem na lista de gates.
+
+Baseline desta entrega em develop, 3b0acc08956ed1d3a06b49dd7390d4c604d2a74d.
+Alterações exclusivamente nos três documentos canônicos, com revisão de consistência
+e git diff --check. O trabalho executado consistiu em consultas de código/configuração
+versionada e Git. Testes e Playwright anteriores foram reutilizados como evidência.
+
 ## 2026-11-11 — SQLite 3.54.1 validado somente em processo experimental
 
 Pacote oficial Windows x64 obtido com aprovação da ferramenta; SHA3-256 do ZIP

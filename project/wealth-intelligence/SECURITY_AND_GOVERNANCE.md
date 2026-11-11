@@ -1,6 +1,60 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — POLÍTICA B — APROVADA para Health/Planning
+
+O proprietário aprovou expressamente a leitura financeira estritamente read-only,
+admitindo exclusivamente efeitos auxiliares normais e necessários do wal-index/SHM
+produzidos pelo mecanismo legítimo SQLite WAL. A decisão tem alcance arquitetural
+e de governança. A ativação operacional exige autorização específica posterior.
+Este é o estado vigente da política. As seções datadas de avaliação e proposta
+abaixo preservam a sequência histórica da decisão.
+
+Condições obrigatórias do consumidor aprovado
+
+1. Proibição de SQL de escrita financeira e das rotas de escape de escrita já
+   bloqueadas pelo leitor.
+2. Conexão SQLite aberta com mode=ro.
+3. PRAGMA query_only=ON durante a sessão.
+4. Authorizer restritivo preservado.
+5. Autenticação efetiva e titularidade verificadas antes das fontes.
+6. Certificado V1 válido com capacidade explícita health.goal_budget.read.
+7. Vínculos verificados de usuário, banco, instalação, geração, conexão e universo
+   de contas, conservando GOAL e a allowlist HEALTH_SAVINGS_AMOUNT.
+8. Snapshot consistente por requisição, compartilhado entre identidade, escopo
+   certificado e fontes.
+9. Proibição de checkpoints, migrações e manutenção SQLite pelo consumidor.
+10. Proibição de immutable=1 sobre banco operacional mutável e de nolock como
+    contorno da coordenação WAL.
+11. Runtime SQLite com correção WAL-reset validada e biblioteca efetiva identificada.
+12. Mecanismo de desligamento que recuse novas leituras antes das fontes.
+13. Evidências sanitizadas, com mínimo de contexto e proteção de segredos.
+14. Autorização específica para cada habilitação operacional delimitada.
+
+Os efeitos auxiliares admitidos decorrem do próprio SQLite. Manipulação direta ou
+arbitrária de SHM/WAL, alterações financeiras e modificação do banco principal pelo
+consumidor permanecem proibidas. A alteração do byte 104 em read-mark[1] é uma
+observação do cenário medido. Outras mudanças legítimas dependem do estado WAL,
+da concorrência e da implementação SQLite/VFS. A autorização se refere à função
+auxiliar legítima, com os controles acima, em vez de uma lista universal de offsets.
+O authorizer controla SQL e oferece a proteção demonstrada pelos testes. Seu
+alcance sobre bookkeeping interno e os limites da instrumentação estão registrados
+nas evidências técnicas abaixo.
+
+Aprovação de B e atualização coordenada dos runtimes têm gates próprios. A janela
+futura precisa abranger todos os processos escritores do mesmo banco. Atualizar
+apenas o leitor Health deixaria risco nos escritores que conservassem SQLite
+vulnerável. O plano de implantação/verificação/reversão pertence à seção de
+atualização coordenada em IMPLEMENTATION_ROADMAP.md.
+
+Nesta entrega houve inspeção estática e documentação. Execução de atualização,
+substituição de DLL instalada, acesso financeiro real, emissão/renovação de
+certificado, revisão privada, alteração de guards e ativação da flag dependem dos
+respectivos escopos expressamente autorizados. A Política B alcança exclusivamente
+o consumidor Health/Planning. Capacidades Pierre conservam sua semântica própria.
+
 ## 2026-11-11 — evidência SQLite corrigido; Política B ainda NÃO APROVADA
+
+Registro histórico da validação experimental, anterior à aprovação acima.
 
 Autorização exclusiva de obtenção oficial e validação descartável. O ZIP SQLite
 3.54.1 x64 teve SHA3-256 verificado antes da extração e da execução. O bootstrap

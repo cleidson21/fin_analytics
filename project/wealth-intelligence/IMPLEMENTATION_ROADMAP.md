@@ -1,5 +1,193 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — Política B aprovada e plano de atualização coordenada SQLite
+
+Estado POLICY B APPROVED / COORDINATED UPDATE PLANNED / EXECUTION REQUIRES OWNER
+AUTHORIZATION. A decisão de segurança vigente pertence a SECURITY_AND_GOVERNANCE.md.
+Esta entrega documental parte de develop em 3b0acc08956ed1d3a06b49dd7390d4c604d2a74d,
+sem alterações versionadas preexistentes. O proprietário autorizou registro da
+decisão, inventário estático e preparação do procedimento de implantação/reversão.
+
+### Componentes e processos identificados por código e configuração
+
+- Backend principal em backend/main.py. scripts/start_dev.ps1 inicia Uvicorn em
+  loopback, com um processo, sem reload/workers adicionais nos argumentos. Usa
+  FINANALYTICS_PYTHON quando definido, ou o runtime Python 3.14 local documentado
+  em README.md. O encerramento do frontend aciona a limpeza da árvore do backend
+  criada pelo launcher. Esse cleanup usa taskkill /F, portanto a futura janela
+  deve priorizar drenagem e encerramento gracioso antes desse fallback.
+- backend/database/engine.py cria os engines síncrono e assíncrono. session.py
+  fornece SessionLocal/AsyncSessionLocal e a dependência database.py faz commit/
+  rollback por requisição. SQLAlchemy sqlite3 e aiosqlite convergem para a biblioteca
+  sqlite3 do mesmo processo. Pools e threads aiosqlite precisam ser drenados antes
+  de encerrar a árvore de processos.
+- Leitores Financial Health, Planning, FIRE, Wealth Home e rotas de consulta usam
+  essas sessões. Health/Planning budget-context possui sessão própria mode=ro,
+  NullPool, query_only e authorizer em health_read_only.py. Seu fluxo de autenticação
+  restrita compartilha o snapshot. O login convencional atualiza last_login_at
+  em authenticate_user.py/user_repository.py e é um escritor operacional.
+- Caminhos escritores expostos pelo backend incluem metas, Profile/contexto,
+  decisões financeiras, investimentos/importações e governança. As rotas registradas
+  em main.py e os commits dos handlers/repositórios são a evidência de participação.
+  A importação Pierre usa PierreImportPipeline e escopo certificado. Rotas sync e
+  async do mesmo backend precisam carregar a mesma versão corrigida.
+- Utilitários Python de execução avulsa usam o interpretador escolhido pelo terminal.
+  scripts/certify_local_ledger.py lê SQLite em mode=ro, além de gerir sidecars privados
+  em ações próprias. Alembic em backend/database/migrations/env.py abre engine online
+  para migrações. create_admin, seed/reset e database/create_db.py são escritores
+  potenciais. database/validate_schema.py também contém INSERT/DELETE/commit. Esses
+  utilitários entram no mapa de exclusão da janela e jamais servem de smoke seguro.
+- backend/integrations/ai/sqlite_audit.py lê/escreve stores de auditoria isolados em
+  rollback-journal. planning_gemini_lab.py lê/escreve o journal isolado de uso único.
+  Podem compartilhar a DLL do processo backend ou de demonstração, com contratos de
+  dados próprios. Seu tratamento no inventário de runtime preserva autorizações,
+  retenção e claims existentes.
+- Demos, conftest.py, tests/e2e/goal_budget_context_demo.py e o bootstrap
+  tests/sqlite_candidate_runtime.py abrem bancos descartáveis. O bootstrap é uma
+  ferramenta experimental com bloqueio de acesso operacional. Evidência anterior
+  inclui os dois conjuntos SQLAlchemy 2.0.44/2.0.51 e aiosqlite 0.22.1.
+- requirements.txt inclui APScheduler 3.11.3. A busca no backend encontrou nenhuma
+  composição de scheduler/job registrada. asyncio.create_task no adaptador Ollama
+  coordena chamada do provider. O subprocesso nvidia-smi pertence à instrumentação
+  sintética de GPU. Os usos examinados têm essa finalidade específica.
+- scripts/start_dev.sh é uma entrada alternativa por PATH, com Uvicorn --reload e
+  processo filho. Sua existência exige conferir uso real na futura janela. O script
+  Windows e README.md são a entrada local recomendada. O frontend Next/Node comunica
+  com HTTP. scripts/start_mcp.ps1 inicia cliente Node remoto, fora das conexões SQLite
+  identificadas. A investigação desta tarefa ficou no código desses entry points.
+
+A última medição nativa no checkpoint 3b0acc0 confirmou Python 3.14.0 x64, SQLite
+3.50.4 e a mesma sqlite3.dll na base Python314 para o runtime padrão do launcher e
+o .venv. Suas dependências diferem em SQLAlchemy, respectivamente 2.0.44 e 2.0.51.
+Um novo venv que reutilize essa base também pode conservar a DLL antiga. O processo
+experimental carregou 3.54.1 de diretório descartável, com prova por consultas reais.
+Essas evidências mostram bibliotecas diferentes por contexto de execução e base
+compartilhada entre os dois ambientes normais.
+
+Pendências do inventário são PIDs/handles atuais, overrides de interpretador em uso,
+terminais manuais, reload/workers introduzidos fora dos launchers, tarefas agendadas,
+serviços Windows, ferramentas de banco e aplicações externas que abram o mesmo arquivo.
+Também depende de confirmação o alcance de outros usuários da instalação Python314.
+O código permite identificar entradas potenciais. A prontidão da janela depende de
+confirmar os consumidores efetivamente ativos, seus bancos e suas bibliotecas.
+
+### Estratégia escolhida para preparação futura
+
+Preparar runtime completo em diretório versionado lado a lado, com base Python,
+_sqlite3.pyd e DLL próprias, usando o artefato oficial 3.54.1 já validado e o conjunto
+de dependências do launcher. Verificar independência de sys.base_prefix e resolução
+de DLL antes da adoção. A montagem desse candidato completo faz parte da próxima
+execução autorizada. A evidência do preload experimental cobre a compatibilidade
+testada, e a instalação final precisará de sua própria verificação.
+
+Todos os escritores autorizados do banco deverão usar o runtime corrigido antes de
+retomar concorrência. Ferramentas externas com biblioteca própria exigem versão
+corrigida comprovada ou encerramento durante o acesso ao banco. O FINANALYTICS_PYTHON
+existente permite selecionar o candidato no launcher. Scripts avulsos e tarefas
+devem usar seu executável explicitamente. Caminhos antigos precisam de controle
+operacional para impedir reinício acidental durante a janela e após a adoção.
+
+### Pré-condições para a janela autorizada
+
+1. Autorizar expressamente escopo de runtime, processos, janela, responsável,
+   verificações operacionais permitidas, efeitos automáticos do fechamento SQLite
+   e estratégia de reversão.
+2. Revalidar integridade do ZIP oficial 3.54.1 x64 pelo SHA3-256 registrado na seção
+   de validação isolada. Artefato temporário ausente exigirá obtenção oficial com
+   o controle de permissão da ferramenta aplicável.
+3. Preparar candidato independente e validar versão, caminho nativo, source_id,
+   conexão sqlite3/Core/aiosqlite e testes pertinentes em dados descartáveis.
+   Reutilizar as 260 execuções/12 E2E como baseline, repetindo apenas verificações
+   justificadas pela montagem final ou por falha concreta.
+4. Completar o inventário vivo dos consumidores do banco e da base Python, com
+   executáveis, bibliotecas e meios de parada/reinício. Identificar todos os escritores.
+5. Confirmar procedimento consistente de recuperação disponível e aplicável ao
+   estado corrente. Reaproveitar evidência/artefato existente quando adequado.
+   Qualquer nova proteção/cópia necessária depende do escopo operacional autorizado.
+6. Registrar os caminhos/seletores de inicialização anteriores e os artefatos de
+   runtime anteriores preservados. Estabelecer critérios de abortar e responsáveis.
+
+### Implantação futura, por ordem
+
+1. Abrir a janela aprovada e suspender novas requisições mutantes, imports, tarefas
+   e comandos avulsos relacionados ao banco. Identificar cada árvore de processo.
+2. Drenar requisições/transações e encerrar graciosamente processos leitores e
+   escritores envolvidos. Confirmar término dos filhos, reloads, threads e pools.
+   Coordenar os fechamentos após cessar commits concorrentes. O fechamento do último
+   escritor pode executar checkpoint/limpeza automáticos pelo SQLite, incluídos no
+   escopo da janela a aprovar. Essa etapa ainda ocorre no runtime antigo e exige
+   controle dos demais escritores para evitar concorrência vulnerável.
+   Confirmar fechamento de handles do banco/WAL/SHM e exclusão de escritores externos.
+   Ausência de listener sozinha é insuficiente para essa confirmação. Handles
+   desconhecidos ou processo que reinicie exigem interrupção da implantação.
+3. Proteger o estado por procedimento consistente aprovado na janela. Preservar
+   a associação entre banco e WAL/SHM presentes. A existência de WAL/SHM isoladamente
+   também ocorre após fechamento anormal. O diagnóstico exige os demais controles.
+4. Finalizar a montagem offline do candidato e selecionar os executáveis corrigidos
+   em todos os entry points envolvidos. Instalações anteriores ficam disponíveis
+   para reversão. Substituição de DLL em uso é proibida. A base compartilhada antiga
+   exige atenção mesmo quando os nomes dos ambientes virtuais forem diferentes.
+5. Provar, em cada novo contexto de processo, sys.executable/base_prefix, caminho
+   efetivo da DLL, versão 3.54.1/source_id e SELECT sqlite_version() pelas interfaces
+   utilizadas. Usar memória/dados descartáveis antes de qualquer conexão operacional.
+   A prova precisa representar o processo que abrirá o banco e incluir cada writer.
+6. Reabrir o backend por entrada explícita, inicialmente com tráfego operacional
+   suspenso. Fazer smoke de inicialização e versões. Executar apenas consultas
+   de integridade/regressão operacional especificamente autorizadas, com saída
+   sanitizada. Migrações, seeds, resets e importação de teste ficam excluídos.
+7. Retomar consumidores já autorizados de forma coordenada, depois de conferir
+   todos os escritores. A flag Health continua desligada enquanto seus gates próprios
+   estiverem pendentes. Reabertura do serviço segue as permissões vigentes de cada
+   consumidor, com decisão própria para atividades financeiras adicionais.
+8. Monitorar erros de DLL/ABI, autorizações, integridade, busy/locked, divergências
+   de snapshot e reinícios em runtime antigo. Confirmar estado de cada processo ao
+   final da janela e registrar resultados sanitizados e eventuais incidentes.
+
+### Interrupção e reversão planejadas
+
+Interromper se integridade do artefato divergir, DLL/versão efetiva diferir, algum
+writer conservar runtime vulnerável, handles permanecerem desconhecidos ou testes
+de compatibilidade/integridade/autorização falharem. Crescimento de busy/locked,
+restarts inesperados e comportamento auxiliar fora do perfil aceito exigem avaliação
+antes da retomada. O ponto de parada mantém bloqueados os acessos afetados.
+
+Para reverter, suspender novamente o tráfego, drenar e encerrar a árvore candidata,
+confirmar ausência de conexões e restaurar os seletores dos executáveis anteriores
+registrados, com as instalações antigas preservadas. Conferir biblioteca/versão
+efetivas e saúde do processo após reinício controlado. Como o runtime anterior usa
+3.50.4, sua reversão exige decisão expressa sobre o risco conhecido antes de retomar
+escritores concorrentes. Falha na adoção pode exigir manter o serviço suspenso até
+correção, preservando o estado para recuperação.
+
+Reversão de runtime e recuperação de dados são operações distintas. Gravações
+autorizadas ocorridas depois da retomada precisam ser consideradas na análise do
+estado corrente. Suspeita de corrupção exige preservar evidências e arquivos
+relacionados, interromper escritores e acionar o procedimento de recuperação
+financeira especificamente autorizado. Recuperação de banco principal com WAL de
+outro momento é incompatível com essa estratégia. Verificações pós-reversão incluem
+versão/DLL, encerramento de processos candidatos, integridade no escopo permitido,
+autorizações e registro da decisão de retomada.
+
+### Gates Health e estado da entrega
+
+1. Certificado operacional registrado como válido na pré-ativação, sem capacidade
+   health.goal_budget.read. Sua validade temporal precisa de revalidação no momento
+   de eventual uso.
+2. Revisão privada existente, com atualidade financeira pendente de confirmação.
+3. Titularidade e universo operacional atuais pendentes de confirmação.
+4. Guards do consumidor e do emissor Health ainda restritos a ambiente descartável.
+5. Flag Health desligada.
+6. Atualização SQLite operacional pendente de autorização e execução coordenada.
+
+Os itens acima estão registrados com base nas evidências anteriores. A tarefa
+atual consultou código/configurações versionadas e Git, sem nova inspeção privada
+ou do banco. A alteração compreende apenas os três documentos canônicos. Revisão
+de consistência e git diff --check são as verificações desta entrega. As suítes
+e o Playwright do checkpoint 3b0acc0 continuam como evidência histórica validada.
+Próxima autorização necessária é executar o pacote coordenado de runtime descrito
+acima, delimitando a janela e as verificações permitidas. A habilitação Health
+depende de pacote próprio para seus gates de certificado/revisão/guards.
+
 ## 2026-11-11 — obtenção oficial e validação isolada SQLite 3.54.1
 
 Estado EXPERIMENTAL VALIDATION PASSED / OPERATIONAL RUNTIME UNCHANGED /
