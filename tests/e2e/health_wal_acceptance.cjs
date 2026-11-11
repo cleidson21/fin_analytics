@@ -13,6 +13,7 @@ const api = 'http://127.0.0.1:8083';
 const mode = value => fs.writeFileSync(path.join(directory, 'certificate-mode'), value);
 const source = value => fs.writeFileSync(path.join(directory, 'source-mode'), value);
 const results = [];
+const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
 
 (async () => {
   const browser = await chromium.launch({ headless: true,
@@ -84,6 +85,7 @@ const results = [];
       expect([403,422]).toContain(restricted.status());
       pass('restricted token does not authorize R6.5 or other APIs');
       await reference.screenshot({path:path.join(directory,`wal-reference-${label}.png`)});
+      if (!smoke) {
       mode('insufficient');
       await refreshDate('30/10/2026');
       await expect(reference.getByText('Acesso à referência não autorizado.',{exact:false})).toBeVisible();
@@ -106,6 +108,7 @@ const results = [];
       pass('shutdown denies before context');
       // Restore valid state before proving logout clears visible financial data.
       mode('valid'); await refreshDate('31/10/2026');
+      }
       await expect(copy).toBeVisible();
       await page.locator('button').filter({has:page.locator('svg.lucide-chevron-down')}).click();
       await page.getByRole('button',{name:'Sair da conta',exact:true}).click();

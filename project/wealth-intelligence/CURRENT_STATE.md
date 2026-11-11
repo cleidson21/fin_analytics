@@ -1,5 +1,26 @@
 # Current Repository State
 
+## 2026-11-11 — SQLite 3.54.1 validado somente em processo experimental
+
+Pacote oficial Windows x64 obtido com aprovação da ferramenta; SHA3-256 do ZIP
+calculado e correspondente ao publicado. DLL extraída apenas em raiz descartável.
+Python 3.14.0 -I -S carregou essa DLL, com caminho nativo identificado pelo Windows
+e SELECT sqlite_version()=3.54.1 em sqlite3, SQLAlchemy, aiosqlite e no leitor Health.
+Nenhuma instalação/DLL existente foi substituída; ambientes normais continuam 3.50.4.
+
+65 testes passaram em cada combinação de SQLite 3.50.4/3.54.1 e SQLAlchemy
+2.0.44/2.0.51: 260 execuções, 65 casos distintos. SHM conservou o comportamento
+observado: read-mark[1] mudou no primeiro SELECT, sem mudança no banco/WAL do ensaio
+isolado. Checkpoints/writers foram medidos separadamente. Playwright direcionado
+com backend candidato real: 12 fluxos, 798x676 e 390x844, aprovados.
+
+Estado EXPERIMENTAL VALIDATION PASSED / NO OPERATIONAL CUTOVER. A evidência supera
+o bloqueio de obtenção registrado em 2026-11-10; não aprova a Política B, que continua
+proposta, nem elimina outros gates de certificado/revisão/guard. Não se reproduziu
+a corrida rara WAL-reset. Método, hashes, comparação e limitações em
+IMPLEMENTATION_ROADMAP.md. Flag Health false; nenhum banco/certificado operacional,
+LIVE, permits, importação, Engine, push ou deploy. Processos demonstrativos encerrados.
+
 ## 2026-11-10 — runtime SQLite e política SHM: resultado PARCIAL
 
 Inspeção técnica sem conexão ao banco operacional confirmou Python 3.14.0 x64 e

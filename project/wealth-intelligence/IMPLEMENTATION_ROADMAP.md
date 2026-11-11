@@ -1,5 +1,123 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — obtenção oficial e validação isolada SQLite 3.54.1
+
+Estado EXPERIMENTAL VALIDATION PASSED / OPERATIONAL RUNTIME UNCHANGED /
+SHM POLICY STILL PROPOSED. Baseline develop 2530f0d87c2eb16bb4e8e6e3cedee796913477ad,
+sem alterações versionadas preexistentes. A nova autorização permitiu solicitar e
+receber aprovação da ferramenta para o download; não houve contorno da recusa da
+tarefa anterior. Nenhuma ativação Health ou adoção operacional foi autorizada.
+
+### Origem e integridade
+
+Obtido diretamente de https://www.sqlite.org/2026/sqlite-dll-win-x64-3540100.zip,
+com TLS padrão e recusa de redirect para domínio não oficial. SHA3-256 calculado
+do ZIP COMPLETO e idêntico ao publicado, antes da extração:
+c2d09c8babb9399277055c057c97a53f1ffd7c5f11d0c1f2118ffdfa39f2daa4.
+Somente sqlite3.dll foi extraída; PE machine=0x8664 confirmou Windows x64.
+SHA-256 adicional da DLL (não substitui o SHA3 do ZIP):
+4b59d3cded9dc1608544160f3b4b10ac974c6ac0d6ffc23064e5f4c8dbd05aea.
+Arquivo e DLL somente em %LOCALAPPDATA%/Temp/finanalytics-disposable-1okim0a5,
+raiz com prova descartável criada pelo mecanismo existente. Não são versionados.
+Manifesto experimental é temporário, sem chaves ou certificados financeiros.
+
+### Isolamento e prova da biblioteca efetiva
+
+tests/sqlite_candidate_runtime.py exige Windows, Python -I -S, nenhum sqlite3
+previamente importado, ZIP com checksum fixo e DLL exatamente igual à do ZIP.
+Preload por caminho absoluto com WinDLL ocorre antes de _sqlite3.pyd; não copia
+arquivos para instalações Python, não modifica PATH e não executa site initialization.
+Após carregar, identifica sqlite3.dll com GetModuleHandleW/GetModuleFileNameW e
+confirma que o caminho é o candidato descartável. As dependências existentes são
+adicionadas ao sys.path somente desse processo e lidas sem escrita de bytecode.
+Não é uma nova instalação Python nem substituição permanente da extensão DBAPI.
+
+Não bastou ctypes: SELECT sqlite_version() retornou 3.54.1 em sqlite3, conexão Core
+SQLAlchemy e aiosqlite. O novo test_sqlite_runtime_interfaces repete isso usando
+SQLite WAL real, incluindo health_read_only_session. O processo de teste exige
+FINANALYTICS_EXPECTED_SQLITE_VERSION=3.54.1; fallback silencioso para 3.50.4 falharia.
+source_id devolvido pela conexão:
+2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76,
+correspondente ao histórico oficial. Python 3.14.0 x64, aiosqlite 0.22.1 e as duas
+versões SQLAlchemy existentes (2.0.44 do launcher, 2.0.51 do .venv) foram exercitados.
+
+Audit hook do experimento limita conexões SQLite a raízes descartáveis verificadas
+ou memória e rede a loopback. Cada pytest cria sua própria raiz; a API demonstrativa
+também aloca banco/certificados sintéticos próprios. Não houve acesso a certificados
+privados, SQLite operacional ou alteração de credenciais/configurações persistentes.
+
+### Comparação executada — mesmos casos
+
+- SQLite 3.50.4 / SQLAlchemy 2.0.51: 65 aprovados, zero falhas/erros.
+- SQLite 3.50.4 / SQLAlchemy 2.0.44: 65 aprovados, zero falhas/erros.
+- SQLite 3.54.1 / SQLAlchemy 2.0.51: 65 aprovados, zero falhas/erros.
+- SQLite 3.54.1 / SQLAlchemy 2.0.44: 65 aprovados, zero falhas/erros.
+
+São 65 casos distintos e 260 execuções nesta tarefa. Seleção:
+test_sqlite_runtime_interfaces, test_health_shm_phases, test_health_read_only_wal e
+test_health_read_only. Em ambas as versões: mode=ro/query_only/authorizer preservados,
+leitura de commits do WAL, snapshots consistentes durante commit/checkpoint PASSIVE
+do escritor sintético, nova sessão observando atualização, exceção/cancelamento e
+fechamento seguro. INSERT/UPDATE/DELETE/DDL/TEMP/ATTACH/PRAGMAs proibidos recusados;
+mode=ro foi testado sem as outras camadas somente no teste. Banco ausente não criado,
+auxiliares ausentes/invalidade detectável/inacessibilidade recusados. Login sem
+last_login, certificados sintéticos, titularidade, token restrito e desligamento
+também preservados. Sem immutable/nolock, manutenção pelo leitor ou alteração de Engines.
+
+Em todas as quatro combinações, medição por fase com escritor ocioso identificou
+apenas offset 104 modificado no primeiro SELECT: read-mark[1] de 0 para 1. Abertura,
+BEGIN, fechamento e três sessões repetidas não acrescentaram mudanças. Banco/WAL
+mantiveram hashes; SHM manteve tamanho mas mudou hash. Mtime não detectou a mudança
+SHM nessa medição. Writer/commit/checkpoint foram medidos separadamente, sem atribuir
+suas alterações ao leitor. Não houve tracing de locks do kernel ou prova universal
+de invariância física. Não foi observada diferença relevante nesses critérios entre
+3.50.4 e 3.54.1. A diferença de correção WAL-reset se apoia na versão efetivamente
+carregada e no histórico oficial, não em reprodução dessa corrida rara nos testes.
+
+### Integração HTTP e evidências
+
+Backend descartável real iniciado sob o bootstrap com SQLite 3.54.1 e dependências
+do launcher (SQLAlchemy 2.0.44). Playwright existente em modo HEALTH_E2E_SMOKE=true
+percorreu 12 fluxos: seis por viewport 798x676 e 390x844. Login inválido/restrito,
+certificado sintético válido, Health real sobre WAL, cópia/edição USER_OVERRIDE,
+negativa do token em outras APIs, logout/limpeza, ausência de overflow/rede externa.
+Cálculo R6.5 A/B aprovado em sessão convencional sintética SEPARADA; nenhum escopo
+foi ampliado no token restrito. Os casos de certificado insuficiente/desligamento
+ficaram na seleção unitária/HTTP, sem repetir a bateria integral do navegador.
+O modo completo do runner permanece o padrão. Capturas/resultados são sintéticos,
+não representam aceitação humana ou dados financeiros reais.
+
+Relatórios JUnit registram hashes/metadados por fase; ZIP/DLL/manifesto/bancos e
+certificados não integram o Git. Compilação Python, node --check e git diff --check
+aprovados. Frontend de produto inalterado: TypeScript/ESLint/build Next não repetidos.
+Avisos JWT/Starlette preexistentes permanecem. Processos demonstrativos encerrados.
+
+Reprodução com manifesto temporário válido e dependências existentes:
+python -I -S tests/sqlite_candidate_runtime.py --manifest MANIFESTO_TEMPORARIO
+--dependencies SITE_PACKAGES_EXISTENTE pytest TESTES -q -p no:cacheprovider.
+O bootstrap falha se o checksum/arquitetura/caminho/versão não corresponder. O manifesto
+não concede acesso operacional. Para navegador, ação e2e usa o harness descartável
+existente com HEALTH_CONTEXT_WAL/HEALTH_CONTEXT_READ_ONLY_LOGIN=true e controles
+de teste; o runner usa HEALTH_E2E_SMOKE=true, mantendo o procedimento já documentado.
+
+### Estado final e decisão mínima
+
+Runtime normal preservado em SQLite 3.50.4, DLL no Python314 base. Nenhum pacote foi
+instalado ou ambiente virtual principal modificado. Flag Health permanece false,
+guards descartáveis intactos, zero acesso ao banco/certificados operacionais, LIVE,
+dispatch, permits, importações, Engines, push ou deploy. A distribuição temporária
+não foi configurada para startup/serviço nem adotada pelo launcher.
+
+A proposta B ganha evidência em runtime corrigido, mas continua NÃO APROVADA.
+Próxima decisão concreta: aceitar/rejeitar explicitamente B; se A for obrigatória,
+avaliar C separadamente. Depois, autorizar pacote próprio de adoção controlada do
+runtime, sem antecipar certificado Health, revisão vigente, extensão de guards ou
+leitura financeira. Nada disso é executado automaticamente por esta entrega.
+Referências: [download e SHA3](https://www.sqlite.org/download.html),
+[histórico](https://www.sqlite.org/changes.html),
+[WAL-reset](https://www.sqlite.org/wal.html#the_wal_reset_bug),
+[read-marks](https://www.sqlite.org/walformat.html).
+
 ## 2026-11-10 — SQLite corrigido e proposta WAL/SHM
 
 Estado PARTIAL / CURRENT RUNTIME REGRESSIONS PASSED / FIXED CANDIDATE BLOCKED /

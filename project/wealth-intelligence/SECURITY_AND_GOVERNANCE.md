@@ -1,5 +1,35 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — evidência SQLite corrigido; Política B ainda NÃO APROVADA
+
+Autorização exclusiva de obtenção oficial e validação descartável. O ZIP SQLite
+3.54.1 x64 teve SHA3-256 verificado antes da extração e da execução. O bootstrap
+experimental revalida ZIP/DLL/arquitetura, exige Python -I -S antes de importar
+sqlite3 e verifica caminho nativo e versões devolvidas por conexões reais. Não
+substitui biblioteca instalada nem altera PATH global. Audit hooks limitam SQLite
+a raízes descartáveis/memória e conexões de rede a loopback durante a experiência.
+Não há novo wrapper no backend produtivo, mudança de guard ou leitura financeira real.
+
+Nos dois conjuntos de dependências existentes, os mesmos 65 testes passaram com
+3.50.4 e com 3.54.1. O bootstrap/native source_id e o histórico oficial sustentam
+a presença da correção WAL-reset; testes comuns não reproduzem nem provam por si
+só a eliminação da rara corrida. Evidências de integridade/reprodução estão em
+IMPLEMENTATION_ROADMAP.md. Nenhum runtime operacional foi atualizado.
+
+A medição isolada em 3.54.1 também mudou somente byte 104, read-mark[1], durante
+o primeiro SELECT. Abertura/BEGIN/fechamento/sessões repetidas não acrescentaram
+mudança observada; banco e WAL mantiveram seus hashes. Writers/checkpoint têm
+medições próprias. Atualizar SQLite não satisfaz a Política A de imutabilidade
+absoluta. O resultado fortalece a fundamentação da proposta B, preservando limites
+de enforcement e ausência de tracing de locks descritos abaixo. A/B/C continuam
+PROPOSTAS; nenhuma permissão para modificar SHM operacional decorre desses testes.
+
+Próxima decisão de produto: aceitar ou recusar explicitamente B; se A for exigida,
+avaliar C em escopo próprio. Cutover de runtime, certificado health.goal_budget.read,
+revisão vigente e extensão operacional delimitada dos guards seguem exigindo
+autorização própria. Flag default false e bloqueio operacional preservados. As
+afirmações de candidato não obtido nos registros de 2026-11-10 são históricas.
+
 ## 2026-11-10 — proposta de política WAL/SHM, NÃO APROVADA
 
 Estado PROPOSED / OWNER DECISION REQUIRED / NOT APPLIED. A autorização desta tarefa
