@@ -1,5 +1,17 @@
 # Current Repository State
 
+## 2026-11-11 — precedente de proteção recuperado, execução ainda bloqueada
+
+Nos dois diretórios de backup indicados pelo proprietário foram recuperados
+manifestos e, no pacote de 20261101, scripts de criação/verificação. SHA-256 do
+manifesto e dos nove artefatos textuais conferiram. Os registros históricos indicam
+BACKUP COMPLETE / VERIFIED, integrity_check ok e foreign_key_check sem violações.
+A conferência atual abrangeu documentos e metadados, com referências detalhadas em
+IMPLEMENTATION_ROADMAP.md. O procedimento tem dependências externas e baselines
+financeiros específicos do caso anterior. Sua execução atual permanece bloqueada
+até resolver essas dependências e compatibilizar seu escopo. A janela de manutenção
+continua pendente de confirmação expressa.
+
 ## 2026-11-11 — atualização coordenada, candidato completo preparado
 
 Estado PARTIAL / CANDIDATE PREPARED AND TESTED / MAINTENANCE WINDOW PENDING /

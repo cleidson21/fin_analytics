@@ -1,5 +1,70 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — recuperação documental do procedimento de proteção
+
+Escopo autorizado de investigação dos dois backups privados indicados pelo
+proprietário, sobre develop em a30361a7b65e2f5e4a6edcc8d8ec1bdc2e16d64b.
+Estado HISTORICAL PROCEDURE RECOVERED / CURRENT EXECUTION GATE BLOCKED.
+
+Referências privadas mínimas, sob %LOCALAPPDATA%/FinAnalytics/backups
+
+- ledger-cold-da9637a1-36c1-4c09-a004-9315dba05902. Manifesto com três entradas
+  File/SHA256 para DB/WAL/SHM e diretório verification com a mesma tríade. O comando
+  PowerShell original e um relatório próprio de integrity/FK ficaram sem evidência
+  arquivada nesse pacote examinado. A descrição PowerShell provém do proprietário.
+- 20261101T045812977594Z-9b5c44c134d847a5bf977e5c5d861abe. create_backup.py,
+  verify_copy.py, verify_manifest.py, evidence_format.py, snapshot_methods.py e
+  registros de configuração/captura/proveniência/resultado. Manifesto registra
+  BACKUP COMPLETE / VERIFIED, conclusão em 2026-11-01 05:01 UTC e verificação
+  independente PASSED. verification-config.json/approved_scope e manifest.json/scope
+  registram o mesmo escopo histórico de backup frio e validação. Essa é a evidência
+  documental de aprovação encontrada. A transcrição original de autorização ficou
+  fora dos dois pacotes examinados. Os hashes documentam integridade, sem assinatura
+  digital ou nova aprovação operacional.
+
+A conferência atual confirmou SHA-256 do manifest.json contra manifest.sha256 e
+hash/tamanho dos nove artefatos textuais referenciados. Identidades, escopos e
+referências físicas dos registros conferiram entre si. Os tamanhos de original/
+e verification-copy/ conferiram com o manifesto. Hashes atuais dos arquivos de
+banco ficaram fora desta inspeção documental. Os scripts foram lidos como texto/AST.
+
+O procedimento efetivo preservado usa guards Windows FILE_SHARE_READ sobre os
+arquivos de origem, caminhos sem redirecionamento, ACL privada owner/SYSTEM,
+snapshots de identidade/tamanho/SHA-256 antes/depois e criação exclusiva de destinos.
+Copia os bytes de todos os arquivos presentes DB/WAL/SHM para original/ e cria
+verification-copy/ separada. A chamada interna preservada de verificação usa
+sys.executable -B com verify_copy.py. SQLite mode=ro/query_only na cópia verifica
+integrity_check=ok, foreign_key_check vazio e igualdade lógica com o baseline.
+O backup original permanece protegido por handles de leitura durante a verificação.
+
+Condições que impedem executar o pacote histórico diretamente agora
+
+1. create_backup.py importa maintenance_common de REFERENCE_HELPER_PATH externo.
+   Esse módulo e o pacote de evidências externas exigido pelos verificadores ficaram
+   fora dos diretórios autorizados nesta investigação. Sua resolução está pendente.
+2. Configuração, HEAD, contagens e fingerprints correspondem ao caso financeiro
+   histórico. A atualidade dessas premissas requer avaliação no escopo apropriado.
+3. O criador abre a origem e chama validate_pre, capture e fingerprints financeiros.
+   Essas consultas ultrapassam as verificações técnicas permitidas para a atualização
+   de runtime. A reutilização precisa de escopo compatível definido expressamente.
+4. O criador exige INCOMPLETE.json e ausência de manifesto/captura, além de diretórios
+   novos. A repetição sobre o pacote histórico é recusada por seus próprios guards.
+
+Os critérios recuperados para uma futura cópia são cessação/controlabilidade de
+escritores, identificação física e proteção de leitura dos arquivos, inclusão da
+tríade conforme presença real, estabilidade da origem, hashes/tamanhos iguais,
+permissões privadas e resultado completo dos verificadores. A avaliação de eventual
+recuperação deve preservar DB/WAL/SHM do mesmo ponto, considerar escritas legítimas
+posteriores e revalidar vínculos aplicáveis. O histórico registra verificação de
+cópia, com restauração ainda sujeita a autorização específica.
+
+Próxima ação mínima é resolver as dependências arquivadas e delimitar a reutilização
+das verificações históricas para a manutenção, conservando os controles físicos.
+O gate de proteção permanece bloqueado. A janela continua pendente de confirmação
+expressa. Esta entrega realizou consultas de documentos/metadados e git diff --check.
+Os scripts privados foram analisados como texto/AST, com os resultados SQLite
+obtidos exclusivamente dos registros históricos.
+
 ## 2026-11-11 — execução coordenada, prontidão parcial antes da janela
 
 Estado PARTIAL / FULL CANDIDATE READY / WINDOW AND STATE-PROTECTION GATES PENDING.

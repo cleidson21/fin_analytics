@@ -1,5 +1,16 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — referência histórica da proteção localizada
+
+O proprietário indicou dois pacotes privados de backup. A conferência dos registros
+recuperou o procedimento de 20261101 e seu escopo documental de proteção/validação,
+com hashes textuais consistentes. Dependências externas, baselines financeiros
+fixos e consultas de reconciliação na origem requerem resolução antes de reutilizar
+o procedimento na atualização de runtime. As referências e os critérios recuperados
+estão em IMPLEMENTATION_ROADMAP.md. O gate de proteção segue bloqueado e a janela
+exige confirmação própria. A investigação se limitou a registros, scripts como
+texto e metadados dos dois pacotes.
+
 ## 2026-11-11 — gates da execução coordenada SQLite
 
 Autorização do proprietário cobre preflight e preparação lado a lado. Parada de
