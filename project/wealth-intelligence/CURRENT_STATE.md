@@ -1,5 +1,25 @@
 # Current Repository State
 
+## 2026-11-10 — compatibilidade WAL Health somente descartável
+
+Leitor existente estendido para WAL com auxiliares previamente existentes,
+legíveis e verificados no diretório descartável. mode=ro, query_only, authorizer,
+snapshot por request, autenticação sem last_login e certificado V1 preservados.
+Ausência/inacessibilidade/truncamento detectável de auxiliares implica recusa,
+sem criação de fallback, immutable, conversão ou checkpoint pelo leitor.
+
+218 testes backend direcionados e 39 frontend passaram. Playwright real: 18 fluxos
+em 798x676 e 390x844, com WAL/backend/certificados sintéticos reais, sem overflow
+ou requisições externas. Banco e WAL permaneceram iguais na medição isolada;
+SHM foi alterado pelo leitor. Não existe garantia de imutabilidade de auxiliares.
+Estratégia, reprodução e limitações em IMPLEMENTATION_ROADMAP.md e no owner de
+segurança. Nenhuma mudança no frontend de produto ou nos Engines financeiros.
+
+Operacional permanece bloqueado: restrição descartável intacta, flag desligada,
+limite de SHM e runtime SQLite 3.50.4 anterior à correção WAL-reset documentados.
+Impedimentos privados registrados na pré-ativação não foram reavaliados. Nenhum
+arquivo operacional/certificado privado foi acessado nesta implementação.
+
 ## 2026-11-10 — pré-ativação Health/Planning, sem leitura financeira
 
 Inspeção autorizada sobre develop em 724483e34157af96daec2a1d9ddada1124bbfef4.

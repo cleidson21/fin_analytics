@@ -8,6 +8,7 @@ import json
 from datetime import datetime
 from decimal import Decimal
 import os
+import sqlite3
 from pathlib import Path
 import sys
 from uuid import UUID, uuid4
@@ -105,7 +106,8 @@ def isolated_server(app, **options):
         mode = Path(control).read_text(encoding='utf8').strip() if control and Path(control).exists() else 'valid'
         settings.PLANNING_HEALTH_READ_ONLY_ENABLED = mode != 'disabled'
         if (request.url.path == '/api/v1/auth/login'
-                and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'):
+                and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'
+                and mode != 'conventional'):
             # Test-only transport routing. Authentication, password verification,
             # scoped JWT issuance and certificate checks use the real endpoint.
             request.scope['path'] = '/api/v1/planning/goals/budget-context/session'
@@ -131,8 +133,22 @@ def isolated_server(app, **options):
             await asyncio.sleep(0.4)
         return await call_next(request)
 
+    # Keep a synthetic writer connection alive so WAL/SHM remain present. It
+    # writes setup only; HTTP authentication and Health use the real RO reader.
+    writer = None
+    if os.environ.get('HEALTH_CONTEXT_WAL') == 'true':
+        writer = sqlite3.connect(engine.url.database)
+        assert writer.execute('PRAGMA journal_mode=WAL').fetchone()[0] == 'wal'
+        writer.execute('PRAGMA wal_autocheckpoint=0')
+        writer.execute("UPDATE users SET name='Planning Demo WAL'")
+        writer.commit()
+        print('DISPOSABLE HEALTH WAL BACKEND; EXISTING WAL/SHM; NO LIVE', flush=True)
     options["port"] = 8083
-    return run_server(app, **options)
+    try:
+        return run_server(app, **options)
+    finally:
+        if writer is not None:
+            writer.close()
 
 
 if __name__ == '__main__':

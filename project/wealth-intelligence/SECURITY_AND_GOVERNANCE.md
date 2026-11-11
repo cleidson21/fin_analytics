@@ -1,5 +1,37 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-10 — WAL read-only Health em bancos descartáveis
+
+Autorização limitada à remediação técnica e testes descartáveis. O leitor aceita
+formato WAL somente com WAL/SHM já existentes, legíveis, arquivos regulares sem
+redirecionamento e com tamanho/cabeçalho mínimo compatível. Esses testes preliminares
+não são um verificador integral de corrupção: SQLite continua responsável pela
+leitura/locking. Auxiliares ausentes, inacessíveis ou evidentemente inválidos são
+recusados antes da conexão; journal de recuperação também é recusado. Erros de
+SQLite seguem o 503 sanitizado existente, sem retry ou conexão mais permissiva.
+
+Continuam obrigatórios mode=ro, query_only=ON, authorizer restritivo, transação e
+conexão próprias por request, certificado específico e titularidade. Não há
+immutable, nolock, criação deliberada de auxiliares, manutenção ou mudança de modo.
+O snapshot é estabelecido pelo primeiro SELECT após BEGIN (autenticação no HTTP),
+e permanece o mesmo para autorização e fontes. Novas requisições revalidam o estado.
+Certificados privados externos ao banco continuam sujeitos ao verificador V1;
+a transação SQLite não transforma esses arquivos em parte de seu snapshot.
+
+WAL permite escritores concorrentes com isolamento de snapshot. Isso não assegura
+arquivos auxiliares imutáveis: no teste isolado o leitor modificou SHM, preservando
+banco e WAL. O mode=ro nativo também criou auxiliares ausentes numa experiência
+descartável; o consumidor recusa esse estado. Checks pré/pós-abertura não são uma
+trava atômica contra substituição/remoção externa de arquivos ou mudança de modo.
+Truncamento/checkpoint concorrente pode causar recusa controlada. Nenhuma garantia
+de zero alteração física universal é oferecida, nem elegibilidade operacional.
+
+Guards descartáveis, produção desabilitada e flag default false preservados. O
+runtime testado usa SQLite 3.50.4, anterior à correção do WAL-reset descrita pelo
+SQLite: futura avaliação operacional precisa resolver o runtime e a política de
+efeitos SHM. Não houve atualização de dependências nem acesso a banco/certificados
+operacionais. Evidências, referências oficiais e reprodução em IMPLEMENTATION_ROADMAP.md.
+
 ## 2026-11-10 — pré-ativação Health, limites preservados
 
 A autorização posterior permitiu verificar o candidato privado pelo V1 e ler

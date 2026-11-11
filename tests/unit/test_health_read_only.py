@@ -75,7 +75,7 @@ def test_nonexistent_database_is_never_created(tmp_path):
 
 def test_unapproved_path_is_refused_before_file_inspection(monkeypatch):
     from backend.database import health_read_only
-    monkeypatch.setattr(health_read_only, '_rollback_file_identity',
+    monkeypatch.setattr(health_read_only, '_read_file_identity',
         lambda path: pytest.fail('Unapproved file inspection'))
     async def attempt():
         with pytest.raises(RuntimeError):
@@ -84,28 +84,22 @@ def test_unapproved_path_is_refused_before_file_inspection(monkeypatch):
     asyncio.run(attempt())
 
 
-@pytest.mark.parametrize('open_writer', [True, False])
-def test_wal_is_refused_without_modifying_or_creating_sidecars(certified_context, open_writer):
+def test_wal_without_existing_sidecars_is_refused_without_creation(certified_context):
     fixture = certified_context
     writer = sqlite3.connect(fixture.path)
     assert writer.execute('PRAGMA journal_mode=WAL').fetchone()[0] == 'wal'
     writer.execute("UPDATE users SET name='Synthetic WAL setup'")
     writer.commit()
-    if not open_writer:
-        writer.close()
+    writer.close()
     before = files(fixture.path)
     async def attempt():
-        with pytest.raises(RuntimeError, match='journal'):
+        with pytest.raises(FileNotFoundError):
             async with health_read_only_session(f'sqlite:///{fixture.path.as_posix()}'):
                 pytest.fail('WAL opened')
-    try:
-        asyncio.run(attempt())
-        assert fixture.client.get(PATH, headers=fixture.headers).status_code == 503
-        assert fixture.calls == []
-        assert files(fixture.path) == before
-    finally:
-        if open_writer:
-            writer.close()
+    asyncio.run(attempt())
+    assert fixture.client.get(PATH, headers=fixture.headers).status_code == 503
+    assert fixture.calls == []
+    assert files(fixture.path) == before
 
 
 def prepare_password(fixture):

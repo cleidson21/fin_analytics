@@ -1,5 +1,98 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-10 — remediação WAL read-only Health/Planning
+
+Estado IMPLEMENTED / DISPOSABLE WAL TESTED / OPERATIONAL ACTIVATION BLOCKED.
+Autorização exclusiva para código/testes descartáveis, sobre develop em
+9952af1a7ac8d0e3d618724981c810b03a88da25. Nenhuma alteração versionada preexistente.
+O leitor existente é o único caminho estendido; API, autenticação, certificado,
+allowlist GOAL/HEALTH_SAVINGS_AMOUNT e Engines financeiros não foram ampliados.
+Contrato de segurança na seção WAL read-only Health em bancos descartáveis de
+SECURITY_AND_GOVERNANCE.md. Registros anteriores abaixo são evidência histórica.
+
+### Condições e limites comprovados
+
+Rollback-journal continua suportado sem auxiliares. WAL exige WAL e SHM existentes
+e legíveis no mesmo escopo descartável, sem links/redirecionamento, com cabeçalho
+WAL e tamanhos mínimos compatíveis. Ausência/inacessibilidade/truncamento detectável
+é recusado antes de aiosqlite.connect. O banco inexistente não é criado. A identidade
+dos arquivos e o formato são conferidos antes/depois da abertura; isso não substitui
+proteção do filesystem contra remoção/substituição concorrente. WAL vazio após
+TRUNCATE é recusado; não há retry, criação de fallback, checkpoint ou conversão.
+
+Testes com SQLite 3.50.4: leitura recupera commit presente no WAL; escritor confirma
+durante um snapshot sem alterar a visão do leitor; nova sessão vê o commit. Checkpoint
+PASSIVE pelo único escritor sintético preserva a leitura antiga e a integridade.
+Exceção e cancelamento fecham a conexão, sem reutilizar o snapshot. Uma alteração
+concorrente de identidade e valor após resolve_scope não contaminou a resposta
+autorizada anterior; requisição posterior recusou a identidade obsoleta.
+
+Na experiência isolada, sem ações do escritor durante a medição, hashes do arquivo
+principal e WAL ficaram iguais, mas SHM mudou ao ler/fechar. Não se atribuem ao leitor
+as mudanças do escritor nos testes concorrentes. Em experiência nativa separada,
+mode=ro com auxiliares ausentes criou WAL/SHM: por isso o consumidor nega antes de
+conectar. Inacessibilidade foi exercitada por handle Windows sem compartilhamento,
+sem depender de mocks ou chmod ineficaz. Arquivos truncados/cabeçalho WAL inválido,
+desligamento e erros HTTP controlados também foram cobertos.
+
+Não há garantia de zero alteração auxiliar nem de compatibilidade operacional.
+A documentação oficial informa que o WAL-reset bug afeta versões anteriores às
+correções 3.51.3/3.50.7/3.44.6, em concorrência específica de escritores/checkpoints.
+O teste usou um escritor controlado, não certifica ausência dessa falha nem todos
+os padrões concorrentes. Não se alterou o runtime. Referências consultadas:
+[WAL e read-only](https://www.sqlite.org/wal.html#read_only_databases),
+[isolamento](https://www.sqlite.org/isolation.html),
+[URI e immutable](https://www.sqlite.org/uri.html),
+[WAL-reset](https://www.sqlite.org/wal.html#the_wal_reset_bug).
+
+### Verificações e demonstração reproduzível
+
+218 testes backend passaram, nas seleções test_health_read_only_wal,
+test_health_read_only, test_goal_budget_certified_scope, test_goal_budget_context
+e test_planning_goal_budget_api. Incluem proteção física mode=ro com query_only e
+authorizer removidos somente no teste, INSERT/UPDATE/DELETE/DDL/TEMP/ATTACH,
+PRAGMAs de escape, login sem last_login, token restrito, negativas antes das fontes
+e regressões de contrato. Um teste novo inicialmente apontava para uma rota
+inexistente; foi corrigido para a rota registrada, e a seleção final passou.
+39 testes frontend GoalBudgetCapability passaram. Compilação Python, node --check
+do runner e git diff --check passaram. Sem mudança no frontend de produto,
+TypeScript/ESLint/build Next não foram repetidos. Avisos JWT/Pydantic preexistentes.
+
+Playwright real: 18 fluxos, nove por viewport 798x676 e 390x844. Login inválido,
+login restrito válido, Health real sobre WAL, cópia/USER_OVERRIDE, recusa de outras
+APIs, certificado insuficiente/ausente, desligamento, logout/limpeza e responsividade.
+Sem interceptação dos fatos Health; backend e SQLite WAL reais e descartáveis.
+R6.5 A/B foi exercitado em sessão convencional sintética separada: o token restrito
+continua sem acesso ao cálculo/listagem. O desligamento retorna 503 com código
+BUDGET_CONTEXT_DISABLED; o cliente atual mostra erro controlado genérico, pois sua
+allowlist não preserva esse código. Nenhuma referência antiga permanece copiável.
+Nenhum overflow ou request externo observado. Capturas sintéticas desktop/mobile
+foram conferidas pelo agente; isso não constitui nova aceitação humana.
+
+Para reproduzir, usar tests/e2e/goal_budget_context_demo.py em processo novo, com
+PYTHONPATH na raiz, HEALTH_CONTEXT_WAL=true, HEALTH_CONTEXT_READ_ONLY_LOGIN=true,
+HEALTH_CONTEXT_CERTIFICATE_MODE_FILE e HEALTH_CONTEXT_TEST_MODE_FILE apontando para
+controles de teste locais certificate-mode/source-mode inicialmente valid/ready.
+O harness cria seu próprio banco/certificados descartáveis e mantém uma conexão
+escritora sintética ociosa para conservar os auxiliares. Iniciar frontend com
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8083/api/v1 em 127.0.0.1:3003. Executar node
+tests/e2e/health_wal_acceptance.cjs DIRETORIO_DOS_CONTROLES com Playwright disponível
+em NODE_PATH; PLAYWRIGHT_CHROMIUM_EXECUTABLE pode apontar para Chromium já instalado.
+O runner não instala dependências. Gera results.json e capturas exclusivamente
+sintéticas nesse diretório. Encerrar os dois processos ao terminar.
+
+### Próxima ação mínima — não executada
+
+Manter ativação bloqueada. Deliberar separadamente sobre efeitos auxiliares SHM
+e runtime corrigido, além dos impedimentos anteriores de certificado Health,
+revisão vigente e extensão operacional limitada dos guards. A nova compatibilidade
+descartável não resolve nem revalida esses itens. Não é mais necessário converter
+um banco para rollback para estes testes; nenhum modo operacional foi consultado.
+Flag Health permanece default false; nenhum arquivo operacional/certificado privado
+foi aberto, nenhuma configuração persistente foi alterada. Zero LIVE, dispatch,
+permits, escrita operacional, Pierre, Engines, push ou deploy. Processos de teste
+encerrados ao final da demonstração, sem ativação persistente.
+
 ## 2026-11-10 — pré-ativação operacional controlada Health/Planning
 
 Autorização exclusiva para verificar certificados/revisões privados e metadados
