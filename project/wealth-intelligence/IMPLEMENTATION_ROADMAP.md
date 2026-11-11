@@ -1,5 +1,112 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-10 — SQLite corrigido e proposta WAL/SHM
+
+Estado PARTIAL / CURRENT RUNTIME REGRESSIONS PASSED / FIXED CANDIDATE BLOCKED /
+SHM POLICY PROPOSED, NOT APPLIED. Baseline develop
+44f4b174141970c1d02e2855397134e64fcde208, sem alterações versionadas preexistentes.
+Autorização exclusiva para ambiente descartável e proposta; nenhuma atualização
+operacional, consulta financeira ou aplicação de política foi autorizada.
+
+### Inventário técnico pontual, sem abrir banco operacional
+
+scripts/start_dev.ps1 escolhe por padrão o Python em
+%LOCALAPPDATA%/FinAnalytics/runtimes/sec-dep-c-py314-0803511/Scripts/python.exe,
+salvo override FINANALYTICS_PYTHON; não se iniciou backend operacional para verificar
+processo ativo. Esse executável e .venv/Scripts/python.exe reportaram Python 3.14.0
+x64, SQLite 3.50.4 e aiosqlite 0.22.1. SQLAlchemy: 2.0.44 no runtime do launcher
+(também pinado em requirements.txt), 2.0.51 no .venv. Não se reconciliou essa diferença
+fora do escopo. Nenhum PATH, pacote ou executável instalado foi alterado.
+
+_sqlite3.pyd e sqlite3.dll efetivos ficam no diretório DLLs do Python314 base.
+GetModuleHandleW/GetModuleFileNameW identificaram a biblioteca nativa carregada.
+SQLAlchemy usa sqlite3.dbapi2 e aiosqlite.core.sqlite3 é o mesmo módulo stdlib.
+Não foram encontrados apsw/pysqlite3 no .venv nem wrappers alternativos na configuração
+de banco examinada. Isso não é inventário de SQLite embutido em aplicativos alheios
+ao backend. Nenhuma versão de pacote foi tratada como prova da versão nativa.
+
+### Candidato selecionado, ainda NÃO TESTADO
+
+A documentação oficial lista a correção WAL-reset em 3.51.3 e posteriores, com
+backports 3.50.7 e 3.44.6. 3.52.0 aparece como withdrawn. Selecionado 3.54.1, release
+estável oficial disponível em DLL Windows x64 com checksum publicado, evitando build
+local/fornecedor terceiro. Não é a menor diferença funcional em relação a 3.50.4;
+o motivo é disponibilidade verificável do binário oficial atual, condicionada a
+testes de compatibilidade Python/C API/SQLAlchemy e não a adoção operacional.
+
+Origem planejada https://www.sqlite.org/2026/sqlite-dll-win-x64-3540100.zip.
+SHA3-256 PUBLICADO, não medido sobre arquivo baixado:
+c2d09c8babb9399277055c057c97a53f1ffd7c5f11d0c1f2118ffdfa39f2daa4.
+Uma raiz descartável foi alocada pelo mecanismo existente. A tentativa de download
+no sandbox falhou com WinError 10013. Uma tentativa autorizada encontrou incompatibilidade
+de verificação da identidade do diretório entre contextos de execução, antes de baixar.
+A execução solicitada para alocar/baixar no mesmo contexto foi recusada pela ferramenta
+(rejected by user). Não houve nova tentativa após essa negativa, download concluído,
+DLL carregada, pacote instalado ou substituição de biblioteca. O bootstrap provisório
+não validado foi removido; não integra a entrega. A comparação entre SQLite antigo e
+corrigido continua BLOQUEADA. Não se declara checksum verificado nem runtime preparado.
+
+Próxima execução exige liberar a obtenção oficial em diretório descartável no mesmo
+contexto de identidade, verificar SHA3 antes de extrair/carregar e confirmar o caminho
+e versão nativa no processo Python isolado antes dos testes. O isolamento planejado
+usa processo independente e DLL absoluta, sem trocar DLLs instaladas ou PATH global.
+Esse método ainda precisa ser demonstrado, sem presumir que preload funcione.
+
+### Testes e caracterização SHM no runtime atual
+
+Nova instrumentação tests/unit/test_health_shm_phases.py, reaproveitando fixtures
+certificadas sintéticas e o leitor existente. Captura existência, tamanho, SHA-256 e
+mtime de banco/WAL/SHM nas etapas: antes de abrir, após abrir o driver, após BEGIN,
+após SELECT, após fechar e após três sessões repetidas. O writer de setup permanece
+aberto e ocioso durante essa medição; writer/commit/checkpoint são medidos em teste
+separado. Os dados dos snapshots são registrados em propriedades JUnit, sem conteúdo
+financeiro operacional, credenciais ou certificados.
+
+Na observação Windows/SQLite 3.50.4, abertura e BEGIN não mudaram bytes. Primeiro
+SELECT mudou somente offset 104 de SHM, com read-mark[1] de 0 para 1. Fechamento e
+novas sessões não acrescentaram mudanças. Banco 69632 bytes, WAL 4152 bytes e SHM
+32768 bytes conservaram tamanho; banco/WAL conservaram hash. Mtime do SHM permaneceu
+igual apesar da mudança de bytes: não serve sozinho para verificar imutabilidade.
+O formato oficial coloca read-mark[1] em 104..107. Não houve instrumentação de locks
+do kernel; ausência de mudanças em bytes de locks não significa ausência de locking.
+O teste limita as diferenças observadas à região de read-marks, sem transformar
+esse comportamento de uma versão/VFS em garantia universal.
+
+Em teste separado, commit do writer mudou WAL e regiões SHM de índice/checksums;
+checkpoint PASSIVE do writer mudou banco e offsets 96/104/128 do SHM. Essas mudanças
+não foram atribuídas ao leitor. As asserções financeiras/de integridade continuam
+baseadas no SQLite e nas fixtures, sem outro cálculo financeiro.
+
+Seleção test_health_shm_phases + test_health_read_only_wal + test_health_read_only:
+64 passaram no .venv/SQLAlchemy 2.0.51 e 64 passaram no launcher/SQLAlchemy 2.0.44,
+ambos SQLite 3.50.4. São os mesmos 64 casos em dois ambientes, não 128 casos distintos.
+Incluem SELECT, proibições SQL, mode=ro isoladamente, ausência/inacessibilidade de
+auxiliares, snapshots com writer/checkpoint, nova sessão, exceção/cancelamento,
+autenticação sem escrita e negativas de certificado/escopo antes das fontes.
+As duas medições SHM foram repetidas no .venv após adicionar evidência JUnit: 2 passaram.
+Nenhum teste corrigido foi executado. Ausência de falha em regressão comum não prova
+eliminação da corrida rara; a evidência futura exige também versão nativa corrigida.
+Avisos JWT/Starlette/Pydantic e cache pytest não impediram aprovação dos testes.
+
+Compilação Python e git diff --check aprovados. Sem alteração funcional do backend
+ou frontend, sem candidato novo carregado: E2E/TypeScript/ESLint/build não repetidos.
+Os 18 fluxos anteriores pertencem ao checkpoint 44f4b17, não são nova evidência desta
+tarefa. Não se iniciou frontend ou servidor HTTP nesta execução.
+
+### Decisão mínima pendente
+
+Comparação e recomendação A/B/C pertencem exclusivamente à seção proposta de política
+WAL/SHM de SECURITY_AND_GOVERNANCE.md. Recomenda-se B apenas condicionalmente a runtime
+corrigido validado e aprovação expressa dos efeitos auxiliares/limites de enforcement.
+Se A for exigida, avaliar C separadamente. Nenhuma política foi aplicada. O próximo
+passo técnico é destravar a obtenção/verificação do candidato e repetir a seleção
+existente nas duas combinações de dependências; ainda não é ativação.
+
+Flags, guards descartáveis, certificados e runtime operacional preservados.
+Certificado Health, revisão vigente e extensão operacional continuam pendentes e
+não foram inspecionados novamente. Zero banco financeiro real, WAL/SHM operacional,
+certificados privados, LIVE, dispatch, permits, Pierre, Engines, push ou deploy.
+
 ## 2026-11-10 — remediação WAL read-only Health/Planning
 
 Estado IMPLEMENTED / DISPOSABLE WAL TESTED / OPERATIONAL ACTIVATION BLOCKED.

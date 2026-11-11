@@ -1,5 +1,72 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-10 — proposta de política WAL/SHM, NÃO APROVADA
+
+Estado PROPOSED / OWNER DECISION REQUIRED / NOT APPLIED. A autorização desta tarefa
+cobre identificação de runtimes e testes descartáveis; não permite substituir DLL
+instalada, ler banco financeiro real ou alterar a política operacional. O candidato
+SQLite corrigido não foi obtido: sua compatibilidade permanece NÃO DEMONSTRADA.
+Resultados e bloqueio de execução em IMPLEMENTATION_ROADMAP.md.
+
+### A — imutabilidade física absoluta
+
+Proíbe mudança em banco, WAL, SHM e demais arquivos operacionais. O leitor direto
+atual não satisfaz essa garantia: um SELECT mode=ro alterou read-mark do SHM sintético.
+Hashes iguais em outro ensaio não provariam imutabilidade universal. A é simples
+como regra de negativa, mas incompatível com a leitura direta demonstrada; não
+autoriza immutable/nolock sobre arquivo mutável. Se este requisito for escolhido,
+manter negativa de leitura direta e avaliar C separadamente.
+
+### B — leitura financeira, com alterações auxiliares controladas
+
+Proposta: permitir apenas bookkeeping normal do WAL-index/locking do SQLite
+verificado, distinguindo-o de escrita SQL/financeira. Não permitir manutenção pelo
+consumidor, inicialização deliberada de auxiliares ou fallback permissivo. Preservar
+mode=ro, query_only, authorizer, proibição de DDL/TEMP/ATTACH/PRAGMAs de alteração,
+autenticação sem last_login, certificado health.goal_budget.read, titularidade,
+vínculo ao banco/universo, GOAL/HEALTH_SAVINGS_AMOUNT, snapshot e desligamento.
+
+É a alternativa de menor impacto na arquitetura existente, com dados atualizados
+por nova transação e convivência com escritores. Exige runtime corrigido realmente
+carregado, filesystem local confiável, auxiliares saudáveis previamente existentes,
+tratamento fail-closed de indisponibilidade e avaliação da concorrência real. Sua
+manutenção inclui revalidar comportamento quando SQLite/VFS/OS mudar. O authorizer
+não é um firewall de escritas internas no SHM; a instrumentação atual observa bytes,
+não impõe uma allowlist física por offset nem detecta todo reparo interno. A medição
+de read-marks não aprova genericamente reconstrução/recovery do WAL-index. Esses
+limites precisam ser aceitos ou resolvidos antes da habilitação. A proposta B não
+concede agora permissão para alterar SHM operacional.
+
+### C — leitura de snapshot independente
+
+Descrever, sem implementar, um snapshot consistente preparado por procedimento
+explicitamente autorizado. Se obtido sob contrato adequado e tornado estável, permite
+isolar o banco de origem e avaliar leitura fisicamente imutável da cópia. Não equivale
+a copiar somente o arquivo principal de um WAL ativo. Exige comprovar consistência,
+proveniência, titularidade, proteção/retensão/descarte e freshness do snapshot, com
+custos de I/O, espaço, atualização e operação. A identidade de arquivo muda: não se
+pode reutilizar silenciosamente o certificado do banco de origem para autorizá-lo.
+Há maior complexidade e defasagem temporal, mas menor acoplamento aos escritores
+durante a consulta. Nenhum backup, cópia, sincronização ou novo mecanismo certificado
+foi implementado nesta tarefa.
+
+### Recomendação condicional e decisão pendente
+
+Preferir B como direção de produto, somente após testar a distribuição corrigida e
+decisão expressa sobre seus efeitos auxiliares e limites de enforcement. Se o
+proprietário exigir A, escolher a avaliação específica de C, mantendo leitura direta
+negada. Nenhuma alternativa foi aprovada/aplicada. A política efetiva permanece
+bloqueio operacional com guards descartáveis e flag default false. Certificado,
+revisão vigente e extensão limitada dos guards continuam decisões independentes.
+
+Base técnica: [WAL-index e read-marks](https://www.sqlite.org/walformat.html),
+[read-only WAL e WAL-reset](https://www.sqlite.org/wal.html). Na medição isolada
+atual, somente o primeiro SELECT alterou byte 104 (read-mark[1], 0 para 1); isso não
+alterou registros financeiros sintéticos. Abertura, BEGIN, fechamento e três novas
+sessões não produziram mudança adicional observada. O ensaio separado de writer/
+checkpoint demonstra mudanças diferentes, sem atribuí-las ao leitor. Não houve
+tracing dos locks do kernel nem prova de que todo cenário futuro altera só esse byte.
+
 ## 2026-11-10 — WAL read-only Health em bancos descartáveis
 
 Autorização limitada à remediação técnica e testes descartáveis. O leitor aceita

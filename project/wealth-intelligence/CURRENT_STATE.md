@@ -1,5 +1,24 @@
 # Current Repository State
 
+## 2026-11-10 — runtime SQLite e política SHM: resultado PARCIAL
+
+Inspeção técnica sem conexão ao banco operacional confirmou Python 3.14.0 x64 e
+SQLite 3.50.4 tanto no launcher padrão como no .venv. SQLAlchemy difere: 2.0.44 no
+launcher, 2.0.51 no .venv; aiosqlite 0.22.1 em ambos. A DLL efetivamente carregada
+é a do Python314 base, conferida pelo Windows, não pela versão de um pacote.
+
+SQLite oficial 3.54.1 x64 foi selecionado como candidato com checksum publicado,
+mas não foi obtido/carregado: download bloqueado no sandbox e execução autorizada
+subsequente recusada. Não há aprovação de compatibilidade com SQLite corrigido.
+Nenhuma instalação existente, DLL ou dependência foi substituída.
+
+64 testes de WAL/read-only/SHM passaram em cada ambiente atual. A instrumentação
+por fase identificou mudança no read-mark[1] durante SELECT, sem alteração de banco
+ou WAL no ensaio isolado. Proposta A/B/C está em SECURITY_AND_GOVERNANCE.md, com
+recomendação B condicional, ainda NÃO APROVADA. O runtime corrigido, política SHM e
+demais gates operacionais permanecem pendentes. Nenhuma mudança funcional produtiva,
+acesso financeiro real, certificado privado, ativação, LIVE, permits, push ou deploy.
+
 ## 2026-11-10 — compatibilidade WAL Health somente descartável
 
 Leitor existente estendido para WAL com auxiliares previamente existentes,
