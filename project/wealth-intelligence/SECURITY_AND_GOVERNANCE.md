@@ -1,5 +1,31 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — gates da execução coordenada SQLite
+
+Autorização do proprietário cobre preflight e preparação lado a lado. Parada de
+processos, proteção financeira, alteração de seletores e retomada dependem da janela
+expressamente confirmada. A confirmação da janela foi solicitada e está pendente.
+O procedimento verificável de proteção DB/WAL/SHM usado anteriormente também foi
+solicitado. O registro histórico de backup frio, isoladamente, é insuficiente para
+declarar concluída a verificação do procedimento exigido pela autorização atual.
+
+Preflight usou metadados de processos/módulos, serviços, tarefas e recursos de arquivo
+via RmStartSession/RmRegisterResources/RmGetList/RmEndSession. A consulta de Restart
+Manager foi encerrada sem acionar suas funções de parada/reinício. A observação
+temporal de zero usuários identificados exige rechecagem antes de intervenção.
+O processo de inspeção resolveu o caminho configurado sem abrir conexão SQLite.
+
+O candidato completo possui base Python e DLL próprias em diretório novo e está
+preparado para seleção posterior. Artefato 3.54.1 teve SHA3-256 novamente verificado.
+Hashes de python.exe, _sqlite3.pyd e sqlite3.dll da base de origem foram comparados
+antes/depois da preparação e permaneceram iguais. As bibliotecas copiadas para o
+candidato foram validadas com pip check, consultas e testes descartáveis. Essa
+preparação representa o gate técnico do candidato, com adoção operacional pendente.
+
+A Política B aprovada continua com os controles da seção abaixo. A atualização
+Health real depende ainda de certificado, revisão vigente, titularidade/universo,
+guards e autorização própria. Relatório detalhado em IMPLEMENTATION_ROADMAP.md.
+
 ## 2026-11-11 — POLÍTICA B — APROVADA para Health/Planning
 
 O proprietário aprovou expressamente a leitura financeira estritamente read-only,

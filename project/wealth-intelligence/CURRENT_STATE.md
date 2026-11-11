@@ -1,5 +1,39 @@
 # Current Repository State
 
+## 2026-11-11 — atualização coordenada, candidato completo preparado
+
+Estado PARTIAL / CANDIDATE PREPARED AND TESTED / MAINTENANCE WINDOW PENDING /
+STATE PROTECTION PROCEDURE PENDING. Baseline develop
+78de299b650ae7a8b66e73c5e6df6ae7aaccb935. O proprietário autorizou preparação e
+atualização operacional coordenada, condicionando a intervenção à confirmação
+expressa da janela de manutenção. A confirmação foi solicitada e segue pendente
+nesta entrega.
+
+Preflight de processos/serviços/tarefas/seletores e Windows Restart Manager,
+observado em 2026-11-11 18:48 America/Bahia, encontrou zero processos relacionados,
+zero serviços/tarefas correspondentes aos critérios pesquisados, zero listeners
+nas portas do projeto examinadas e zero usuários identificados dos três recursos
+DB/WAL/SHM registrados. A API consultada identifica usuários de arquivo e possui
+esse limite de cobertura. A amostra temporal demanda nova confirmação na janela.
+
+Runtime completo criado lado a lado em
+%LOCALAPPDATA%/FinAnalytics/runtimes/sqlite3541-py314-20261111T221135Z, com base Python
+própria e env/Scripts/python.exe. Python 3.14.0 x64, SQLite 3.54.1, SQLAlchemy 2.0.44
+e aiosqlite 0.22.1 confirmados no novo processo. DLL efetiva sob base/DLLs do candidato,
+com consultas reais por sqlite3/Core/aiosqlite/leitor Health em dados descartáveis.
+65 testes passaram, pip check passou e smoke descartável retornou 200 em openapi/docs,
+com Health desligado retornando 503. O candidato está PREPARED_NOT_SELECTED.
+
+A proteção do estado depende de localizar o procedimento verificável de backup
+aprovado. O registro histórico de backup frio DB/WAL/SHM foi localizado na memória
+de continuidade, mas sua referência de execução anterior ficou indisponível e o
+repositório examinado oferece somente requisitos gerais. O caminho do procedimento
+foi solicitado ao proprietário. Os gates estão detalhados em IMPLEMENTATION_ROADMAP.md.
+
+Seletores ativos e flag Health conservam o estado anterior de preparação. Nesta
+execução houve inspeção de metadados/processos e criação do candidato, com testes
+descartáveis. Proteção operacional, troca, retomada e reversão têm execução pendente.
+
 ## 2026-11-11 — Política B aprovada e atualização SQLite planejada
 
 Decisão expressa do proprietário registrada em SECURITY_AND_GOVERNANCE.md,

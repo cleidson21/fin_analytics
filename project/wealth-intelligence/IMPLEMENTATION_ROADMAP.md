@@ -1,5 +1,125 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — execução coordenada, prontidão parcial antes da janela
+
+Estado PARTIAL / FULL CANDIDATE READY / WINDOW AND STATE-PROTECTION GATES PENDING.
+Baseline develop 78de299b650ae7a8b66e73c5e6df6ae7aaccb935, sem alterações versionadas
+preexistentes. A autorização recebida contempla atualização coordenada, exigindo
+confirmação expressa da janela antes da intervenção. A solicitação de confirmação
+foi apresentada com processos afetados, disponibilidade, runtimes, proteção,
+critérios de interrupção e reversão. Nesta entrega a confirmação está pendente.
+
+### Preflight efetivamente observado
+
+Observação em 2026-11-11 18:48 America/Bahia, por Get-CimInstance, Get-ScheduledTask,
+módulos de processos selecionados e listeners nas portas 8080/8082/8083/8000 e
+3000/3002/3003. Os critérios incluíram Python, ferramentas SQLite e processos Node
+com referência ao repositório, serviços associados e ações de tarefas que apontem
+para Python/Uvicorn/SQLite/Node ou para FinAnalytics/Pierre. Resultado sanitizado
+com zero processos relacionados, zero serviços/tarefas correspondentes aos critérios
+e zero listeners nessas portas. Isso caracteriza a amostra consultada.
+
+Windows Restart Manager registrou os três caminhos existentes DB/WAL/SHM e retornou
+zero usuários de arquivo identificados. Foram usadas apenas operações de consulta
+de recursos, encerrando a sessão de inspeção. Essa API fornece uma visão de usuários
+identificáveis dos arquivos, sem enumerar universalmente direitos de escrita de
+todos os handles ou impedir novos processos. A quiescência necessária à implantação
+continua condicionada à janela, à rechecagem e ao controle de reinicialização.
+
+FINANALYTICS_PYTHON estava ausente nos escopos Process/User/Machine. PYTHONHOME e
+PYTHONPATH estavam ausentes no processo de inspeção. .vscode/settings.json existe,
+sem python.defaultInterpreterPath/python.pythonPath nas chaves examinadas.
+.vscode/launch.json e o caminho padrão Antigravity/User/settings.json pesquisado
+estavam ausentes. Perfis alternativos/terminais externos permanecem parte da
+confirmação do proprietário na janela. O launcher padrão segue como seletor
+documentado do runtime anterior. O inventário estático da seção seguinte continua
+aplicável aos possíveis leitores/escritores e ferramentas avulsas.
+
+### Runtime completo preparado, ainda sem seleção operacional
+
+Novo diretório
+%LOCALAPPDATA%/FinAnalytics/runtimes/sqlite3541-py314-20261111T221135Z.
+Estrutura base/ com Python 3.14.0 x64 e sua biblioteca padrão/DLLs e env/ com ambiente
+próprio e dependências copiadas do runtime validado do launcher. Site-packages
+globais e scripts globais foram excluídos da cópia da base. O ambiente foi criado
+por base/python.exe -m venv --without-pip e recebeu o conjunto de dependências
+existente em seu próprio Lib/site-packages. A validação de .pth encontrou zero
+entradas absolutas de redirecionamento nas condições verificadas.
+
+O ZIP oficial previamente obtido foi novamente conferido antes de extrair a DLL
+para o candidato offline. SHA3-256 do ZIP
+c2d09c8babb9399277055c057c97a53f1ffd7c5f11d0c1f2118ffdfa39f2daa4.
+PE x64 confirmado e SHA-256 da DLL
+4b59d3cded9dc1608544160f3b4b10ac974c6ac0d6ffc23064e5f4c8dbd05aea.
+A cópia/extração afetou somente o diretório novo. Hashes dos arquivos de origem
+python.exe, DLLs/_sqlite3.pyd e DLLs/sqlite3.dll foram preservados na comparação
+antes/depois. Nenhum pacote foi instalado no runtime anterior.
+
+No candidato, sys.executable aponta para env/Scripts/python.exe, sys.prefix para
+env e sys.base_prefix para base. O Windows identificou a biblioteca efetiva em
+base/DLLs/sqlite3.dll. SELECT sqlite_version() retornou 3.54.1 em sqlite3, Core
+SQLAlchemy, aiosqlite e health_read_only_session, com WAL real descartável. Source_id
+2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76.
+SQLAlchemy 2.0.44 e aiosqlite 0.22.1 foram carregados do env do candidato.
+O processo dispensou preload da DLL experimental e possui base independente.
+Estado registrado PREPARED_NOT_SELECTED, com manifesto privado de preparação no
+diretório candidato. Seletores da aplicação têm alteração pendente da janela.
+
+### Verificações desta preparação
+
+pip check retornou No broken requirements found. Os 65 casos de
+test_sqlite_runtime_interfaces, test_health_shm_phases, test_health_read_only_wal e
+test_health_read_only passaram no runtime completo, com versão esperada 3.54.1.
+Incluem interfaces reais, snapshot, concorrência/checkpoint sintéticos, proibições
+de escrita, inexistência/inacessibilidade de arquivos, autenticação sem escrita,
+escopo certificado sintético e desligamento. Avisos JWT/Starlette preexistentes.
+
+Smoke da aplicação completa em TestClient usou DATABASE_URL descartável, credenciais
+e flags sintéticas. GET /openapi.json e /docs retornaram 200 e o endpoint Health
+desligado retornou 503. O código de inicialização examinado oferece esses endpoints
+públicos de documentação. Um endpoint dedicado /health não foi identificado.
+Esse smoke comprova a inicialização no ambiente descartável. Backend operacional
+e verificações sobre seu banco permanecem na etapa de intervenção autorizada.
+Frontend e Playwright anteriores foram reutilizados como evidência pertinente.
+Somente a regressão ligada à montagem do runtime foi executada nesta preparação.
+
+### Proteção do estado e gates da intervenção
+
+A busca pontual localizou requisitos gerais de proteção nos documentos canônicos
+e registro histórico de backup frio DB/WAL/SHM na continuidade de 2026-10-31. A
+referência ao histórico de execução desse registro estava indisponível no caminho
+registrado. O repositório examinado ofereceu requisitos, mas nenhum roteiro de
+backup operacional verificável correspondente foi localizado. O caminho do
+procedimento aprovado foi solicitado ao proprietário. Esta lacuna é um bloqueio
+material da Etapa D, conforme a autorização recebida. O backup operacional de
+manutenção segue pendente, sem implementação de mecanismo substituto nesta entrega.
+
+Também permanece pendente a confirmação da janela. A amostra de processos atual
+serve ao preflight, com nova consulta obrigatória imediatamente antes da intervenção.
+O estado de aplicação selecionada, fechamento de escritores, proteção, troca,
+retomada e reversão requer os gates acima. A reversão planejada permanece na seção
+seguinte, com tratamento distinto para o cenário anterior a novas escritas e o
+cenário de possíveis escritas posteriores. Restauração de dados exige autorização
+específica. O candidato preparado fica disponível para a próxima sessão controlada.
+
+### Estado final desta entrega
+
+Preflight parcial e candidato técnico preparado. Janela ausente e procedimento
+de proteção verificável pendente. Backend operacional não foi iniciado/encerrado
+pela tarefa, e o preflight apresentou ausência de processos correspondentes na
+amostra. Runtime padrão anterior tem última versão verificada 3.50.4. Candidato
+completo tem 3.54.1 comprovado e está sem seleção operacional. Flag Health desligada,
+guards e certificados sem alteração. Nenhum banco financeiro operacional foi aberto
+por conexão SQLite, nem houve leitura de tabelas financeiras, backup, manutenção,
+checkpoint manual, migração, importação, LIVE, permits, troca de seletor ou reversão.
+Consultas operacionais limitaram-se a metadados/processos/recursos de arquivos.
+
+Revisão documental e git diff --check integram a entrega. Scripts e relatórios
+temporários de inspeção/preparação/teste são privados e ficam fora do commit,
+assim como executáveis, DLLs, banco e certificados. Próxima ação mínima é confirmar
+a janela e fornecer a referência verificável do procedimento de proteção já
+aprovado. Após isso, retomar da rechecagem operacional, conforme o plano coordenado.
+
 ## 2026-11-11 — Política B aprovada e plano de atualização coordenada SQLite
 
 Estado POLICY B APPROVED / COORDINATED UPDATE PLANNED / EXECUTION REQUIRES OWNER
