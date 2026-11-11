@@ -1,5 +1,45 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — manutenção SQLite autorizada e concluída
+
+O proprietário confirmou a janela de manutenção iniciada em 11/11/2026 para esta
+execução contínua, incluindo a adaptação mínima da proteção fria e a seleção
+reversível do candidato. Os gates históricos de janela e proteção abaixo foram
+satisfeitos nesta execução. O resultado técnico e as referências estão em
+IMPLEMENTATION_ROADMAP.md.
+
+A dependência maintenance_common foi recuperada com hash de proveniência válido.
+Sua composição inclui reconciliação financeira histórica. A execução atual reutilizou
+somente primitivas físicas verificadas de evidence_format.py em roteiro específico,
+preservado no pacote privado. Um audit hook recusa conexões SQLite fora da cópia
+de verificação. A origem operacional foi acessada como arquivos sob handles de
+leitura Windows que recusam abertura concorrente para escrita ou exclusão.
+DB/WAL/SHM foram preservados conjuntamente, com ACL restrita ao proprietário/SYSTEM,
+criação exclusiva, hashes SHA-256 e verificação estrutural independente da cópia.
+
+Os handles permaneceram ativos até concluir seleção e smoke público. A comparação
+final confirmou a preservação física da origem, exceto metadados de acesso excluídos
+expressamente da comparação. Nenhum SQL financeiro foi executado na origem.
+Nenhum checkpoint, truncamento, remoção de auxiliares, migração, seed ou restauração
+operacional foi executado. O guard temporário foi liberado após validação.
+As amostras de processos e Restart Manager têm cobertura temporal. Os handles
+foram a proteção efetiva contra escritores durante a intervenção.
+
+O runtime independente SQLite 3.54.1 foi selecionado após proteção COMPLETE /
+VERIFIED. A base anterior permaneceu intacta. O launcher exige a versão validada,
+inclusive em overrides, e a configuração padrão do editor foi alinhada. PATH global e
+variáveis persistentes ficaram inalterados. Reversão financeira ou restauração
+continua dependente de avaliação e autorização específica. Após possíveis escritas,
+o retorno automático a SQLite 3.50.4 permanece proibido.
+
+A Política B mantém seus limites. Health continua desligado e respondeu 503 antes
+das fontes. Certificado health.goal_budget.read, revisão atual, titularidade/universo
+e restrições descartáveis permanecem gates separados para futura habilitação.
+Esta atualização permite o uso normal da aplicação com runtime corrigido.
+Ativação Health real continua fora da entrega. Certificados, revisão, Engines e
+credenciais foram preservados, com zero LIVE, dispatch, permits, importação,
+push e deploy.
+
 ## 2026-11-11 — referência histórica da proteção localizada
 
 O proprietário indicou dois pacotes privados de backup. A conferência dos registros

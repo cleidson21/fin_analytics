@@ -20,7 +20,7 @@ if ($env:FINANALYTICS_PYTHON) {
     $PythonExe = $env:FINANALYTICS_PYTHON
     Write-Host "Using interpreter override FINANALYTICS_PYTHON: $PythonExe"
 } else {
-    $PythonExe = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sec-dep-c-py314-0803511\Scripts\python.exe'
+    $PythonExe = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
 }
 
 if (-not (Test-Path -LiteralPath $PythonExe -PathType Leaf)) {
@@ -32,6 +32,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
 } catch {
     [Console]::Error.WriteLine("Python interpreter could not be executed: $PythonExe ($_)")
+    exit 1
+}
+
+# Keep explicit overrides on the coordinated, WAL-reset-corrected SQLite runtime.
+$SQLiteVersion = & $PythonExe -c 'import sqlite3; print(sqlite3.sqlite_version)' 2>&1
+if ($LASTEXITCODE -ne 0 -or "$SQLiteVersion".Trim() -ne '3.54.1') {
+    [Console]::Error.WriteLine("SQLite 3.54.1 is required by this launcher. Verify FINANALYTICS_PYTHON and the loaded SQLite library before starting services.")
     exit 1
 }
 
@@ -49,7 +56,7 @@ if ($listeners.Count -gt 0) {
 }
 
 Write-Host "Starting FIN Analytics Dev Environment..."
-Write-Host "Interpreter: $PythonExe ($PythonVersion)"
+Write-Host "Interpreter: $PythonExe ($PythonVersion, SQLite $SQLiteVersion)"
 
 # --- Backend ---
 $backend = Start-Process -NoNewWindow -PassThru -WorkingDirectory $ProjectRoot -FilePath $PythonExe `

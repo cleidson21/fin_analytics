@@ -10,5 +10,6 @@
                 "Authorization: Bearer ${env:PIERRE_API_KEY}"
             ]
         }
-    }
+    },
+    "python.defaultInterpreterPath": "${env:LOCALAPPDATA}\\FinAnalytics\\runtimes\\sqlite3541-py314-20261111T221135Z\\env\\Scripts\\python.exe"
 }

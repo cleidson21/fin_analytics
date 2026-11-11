@@ -1,5 +1,49 @@
 # Current Repository State
 
+## 2026-11-11 — atualização coordenada SQLite concluída
+
+Estado COORDINATED UPDATE COMPLETE / FINANALYTICS LIBERADO PARA USO.
+O proprietário confirmou a janela desta execução contínua e autorizou resolver
+as dependências da proteção antes da troca. Baseline develop
+9baab6a59a005b77349ef3eda6d9760c21693e39. Este registro atualiza os gates pendentes
+das entregas históricas abaixo.
+
+maintenance_common foi localizado e seu SHA-256 conferiu com a proveniência
+arquivada. Suas rotinas de reconciliação antiga ficaram fora da execução.
+Os utilitários físicos de evidence_format.py, também conferidos contra o manifesto
+histórico, sustentaram um roteiro específico de manutenção. Sete casos descartáveis
+passaram antes da proteção operacional. A cópia fria atual DB/WAL/SHM concluiu
+COMPLETE / VERIFIED, com hashes/tamanhos iguais, integrity_check ok e foreign_key_check
+sem violações exclusivamente na cópia separada. Referência privada e método em
+IMPLEMENTATION_ROADMAP.md.
+
+Preflight em 20:17 America/Bahia encontrou zero processos, serviços, tarefas,
+listeners e usuários identificados dos recursos DB/WAL/SHM. Handles Windows
+FILE_SHARE_READ impediram escritores durante proteção, seleção e smoke. A comparação
+final confirmou bytes, identidades e metadados relevantes da origem preservados,
+desconsiderando somente tempos de acesso. O guard foi liberado em 20:29 após os gates.
+
+O launcher Windows e a configuração padrão do editor agora apontam para
+%LOCALAPPDATA%/FinAnalytics/runtimes/sqlite3541-py314-20261111T221135Z/env/Scripts/python.exe.
+Python 3.14.0 x64, SQLite 3.54.1, SQLAlchemy 2.0.44 e aiosqlite 0.22.1 confirmados.
+O processo real do backend carregou base/DLLs/sqlite3.dll desse candidato e retornou
+3.54.1 em conexões em memória por sqlite3/Core/aiosqlite. O leitor Health também foi
+revalidado em banco descartável. O launcher recusa override com SQLite 3.50.4.
+Runtimes anteriores e seus hashes centrais permaneceram preservados.
+
+Backend 127.0.0.1:8080 e frontend 127.0.0.1:3000 iniciados. OpenAPI, docs e página
+pública de login responderam 200. Health desabilitado respondeu 503. O inventário
+pós-inicialização identificou somente o backend e o guard usando a DLL 3.54.1,
+além dos processos Next sem DLL SQLite carregada. O guard encerrou ao final.
+Serviços anteriores estavam ausentes e nenhuma parada forçada foi necessária.
+
+Health operacional continua desligado. Certificado sem capacidade Health, revisão
+financeira vigente, titularidade/universo e guards descartáveis conservam seus gates
+próprios. A atualização preservou Engines, certificados e revisão privada. Houve
+acesso físico autorizado para proteção, com SQL limitado a memória, dados
+descartáveis e verificações estruturais da cópia. Nenhuma consulta de fatos financeiros
+na origem, migração, importação, restauração, LIVE, dispatch, permits, push ou deploy.
+
 ## 2026-11-11 — precedente de proteção recuperado, execução ainda bloqueada
 
 Nos dois diretórios de backup indicados pelo proprietário foram recuperados

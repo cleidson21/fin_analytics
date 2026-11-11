@@ -107,7 +107,7 @@ inputs, not current vision or roadmap authorities.
 The validated Python 3.14 runtime lives outside the repository:
 
 ```powershell
-$Py = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sec-dep-c-py314-0803511\Scripts\python.exe'
+$Py = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
 ```
 
 Backend, from the repository root (127.0.0.1:8080, no reload):
@@ -123,8 +123,9 @@ port 8080 is taken, and also starts the frontend:
 .\scripts\start_dev.ps1
 ```
 
-Set `FINANALYTICS_PYTHON` to override the interpreter explicitly. The script
-never falls back to `.venv`. Add `--reload` manually to the command above only
+Set `FINANALYTICS_PYTHON` to override the interpreter explicitly. The launcher
+verifies SQLite 3.54.1 before starting services. The selected runtime has its own
+Python base and SQLite DLL. Add `--reload` manually to the command above only
 when you need it.
 
 Check the port (read-only):
@@ -136,20 +137,17 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen | Select-Object LocalAddress,
 Stop a backend you started manually: press `Ctrl+C` in its terminal, or, after
 confirming the PID belongs to it, `Stop-Process -Id <PID>`.
 
-Rollback to the legacy environment (temporary, explicit):
+The previous runtime and `.venv` remain preserved. Runtime reversal requires
+stopping the corrected process tree and assessing any operational writes first,
+following the coordinated procedure in
+[IMPLEMENTATION_ROADMAP.md](project/wealth-intelligence/IMPLEMENTATION_ROADMAP.md).
+After possible operational writes, returning to SQLite 3.50.4 requires an explicit
+safety decision. Data restoration requires separate authorization.
 
-```powershell
-$env:FINANALYTICS_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
-.\scripts\start_dev.ps1
-```
-
-The legacy `.venv` is no longer the recommended default: it predates the
-dependency remediation (SEC-DEP) and does not match the validated runtime.
-It is kept only for rollback.
-
-In Antigravity, run `Python: Select Interpreter` and pick (or enter manually)
-the runtime `python.exe` above. This is a local `.vscode/` preference, not
-versioned, and does not change commands that name the interpreter explicitly.
+In Antigravity, run `Python: Select Interpreter` to select the runtime above
+when a workspace interpreter selection already exists. The versioned workspace
+default uses `${env:LOCALAPPDATA}`. Commands naming an interpreter explicitly
+continue to use that path.
 
 Frontend:
 

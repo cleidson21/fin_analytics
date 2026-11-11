@@ -1,5 +1,141 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — atualização operacional SQLite 3.54.1 concluída
+
+Estado COORDINATED UPDATE COMPLETE / FINANALYTICS LIBERADO PARA USO.
+Baseline develop 9baab6a59a005b77349ef3eda6d9760c21693e39, sem alterações versionadas
+preexistentes. O proprietário confirmou a janela contínua desta manutenção e
+autorizou resolver as pendências do backup, testar o procedimento, proteger o estado
+e trocar os seletores quando os gates fossem satisfeitos. As pendências de janela,
+proteção e seleção registradas nas seções históricas abaixo foram resolvidas.
+
+### Dependências recuperadas e delimitação do procedimento
+
+O REFERENCE_HELPER_PATH de create_backup.py levou ao maintenance_common.py existente.
+Seu SHA-256 conferiu com source_module_sha256 de methodology-provenance.json. A
+inspeção textual/AST identificou preflight ligado a evidências, reconciliação e
+baseline financeiros antigos. Esse módulo permaneceu sem importação ou execução.
+
+O evidence_format.py do pacote 20261101 teve hash conferido contra seu manifesto.
+Foram reutilizadas exclusivamente suas funções de caminhos canônicos, handles
+FILE_SHARE_READ, identidade/tamanho/SHA-256, estabilidade de metadados, criação
+exclusiva e ACL privada owner/SYSTEM. O novo roteiro específico dispensou HEAD,
+contagens, fingerprints e identidades de revisão antigos. Código, configuração
+atual e resultados foram preservados no pacote privado desta manutenção. O roteiro
+recusa rede e conexões sqlite3 fora da URI exata da cópia separada de verificação.
+Sua execução não depende dos módulos de reconciliação histórica.
+
+### Proteção atual e evidência privada
+
+Referência sob %LOCALAPPDATA%/FinAnalytics/backups
+
+- sqlite3541-maintenance-20261111T231713Z contém configuração própria, scripts,
+  preflight, provas do runtime, smoke e resultado final sanitizável.
+- protection/original preserva DB/WAL/SHM do ponto frio e protection/verification-copy
+  contém uma cópia independente da mesma tríade. Os backups históricos permaneceram
+  intactos. Arquivos privados adicionais de certificados, tokens ou credenciais
+  ficaram fora da cópia.
+- protection/manifest.json registrou COMPLETE / VERIFIED. SHA-256 do manifesto
+  21d61f0eae3ba958cf2681d2fa882237efb11b2e0327f9e3789ef6d50d053cde.
+  Manifesto e artefatos foram novamente conferidos antes da liberação.
+
+O procedimento adquiriu handles de leitura com compartilhamento somente de leitura
+sobre todos os arquivos existentes da origem. Isso recusou escritores concorrentes
+e substituição/exclusão enquanto os handles estavam ativos. Cópias foram criadas
+exclusivamente em destino novo privado e comparadas por SHA-256/tamanho.
+A verificação independente abriu somente verification-copy em SQLite 3.54.1,
+mode=ro/query_only, e executou integrity_check=ok e foreign_key_check sem violações.
+O original preservado e a cópia de verificação mantiveram seus hashes.
+
+Um guard externo manteve a origem protegida durante proteção, seleção e smoke.
+A comparação final confirmou bytes, identidades, tamanhos e metadados relevantes
+estáveis, excluindo tempos de acesso. Nenhuma conexão SQLite foi aberta na origem
+pelo roteiro de manutenção. Nenhum checkpoint ou manipulação de WAL/SHM foi usado.
+O SHM foi preservado como artefato do ponto frio. A garantia de consistência deriva
+da estabilização conjunta DB/WAL, das proteções e das verificações da cópia.
+
+### Testes do procedimento antes do acesso operacional
+
+SQLite 3.54.1, sete casos descartáveis aprovados
+
+1. Cópia fria WAL, hashes, checks estruturais e preservação da origem sintética.
+2. Recusa de destino existente.
+3. Handles Windows recusando abertura concorrente para escrita.
+4. Escritor SQLite ativo recusando a proteção antes da cópia.
+5. Cópia corrupta recusada sem selo COMPLETE e sem alterar a origem.
+6. Violação FK recusada sem selo COMPLETE e sem alterar a origem.
+7. Verificação reproduzida com código/configuração arquivados no próprio pacote.
+
+Esses testes usam apenas registros sintéticos. A cópia operacional recebeu somente
+checks estruturais, sem consultas de reconciliação, exportação ou registro de fatos
+financeiros. Restauração permanece sem execução e exige autorização própria.
+
+### Janela, processos e troca
+
+Preflight atualizado em 20:17 America/Bahia encontrou zero processos Python/SQLite
+relacionados, zero serviços/tarefas correspondentes, zero listeners nas portas
+examinadas e zero usuários identificados de DB/WAL/SHM por Restart Manager. Não houve
+serviço anterior a drenar ou encerrar. Os handles foram adquiridos na mesma janela
+e mantidos até 20:29. A ausência observada de processos é uma amostra temporal.
+
+Seleção anterior sec-dep-c-py314-0803511/Scripts/python.exe com SQLite 3.50.4.
+Nova seleção sqlite3541-py314-20261111T221135Z/env/Scripts/python.exe, base própria,
+Python 3.14.0 x64, SQLAlchemy 2.0.44 e aiosqlite 0.22.1. DLL efetiva do processo
+backend em base/DLLs/sqlite3.dll, SQLite 3.54.1, SHA-256
+4b59d3cded9dc1608544160f3b4b10ac974c6ac0d6ffc23064e5f4c8dbd05aea.
+Origem oficial e SHA3-256 do ZIP continuam vinculados à preparação já validada.
+
+scripts/start_dev.ps1 agora seleciona o candidato e verifica SQLite 3.54.1 antes
+de iniciar serviços, inclusive em overrides. README.md foi atualizado. O seletor
+python.defaultInterpreterPath em .vscode/settings.json foi alinhado, preservando
+as demais opções. Esse arquivo já era versionado, apesar da regra geral .vscode/
+no gitignore, e usa a variável LOCALAPPDATA para evitar caminho pessoal absoluto.
+Nenhum PATH ou
+override persistente foi alterado. Runtime anterior, .venv e base global foram
+preservados. Hashes de python.exe, _sqlite3.pyd e SQLite DLL da base anterior
+conferiram com a preparação.
+
+Backend iniciado em 127.0.0.1:8080, PID 37852, com redirector Python PID 43940.
+O bootstrap privado registra sys.executable, DLL e probes em memória no mesmo processo
+antes de executar a aplicação normal. Uma sinalização privada stop-backend permite
+encerramento gracioso dessa árvore de manutenção, se necessário. Frontend Next
+iniciado em 127.0.0.1:3000. O inventário após inicialização encontrou apenas backend
+e guard com SQLite 3.54.1, além de Next sem DLL SQLite carregada. O guard encerrou
+depois de validar a origem. Serviços permanecem disponíveis.
+
+### Validação final e reversão
+
+- Versão 3.54.1 confirmada em sqlite3, SQLAlchemy Core e aiosqlite em memória,
+  também no processo real do backend. Leitor Health revalidado em WAL descartável.
+- pip check aprovado. Três verificações do launcher aprovadas, cobrindo sintaxe,
+  seleção corrigida e recusa de override antigo, sem iniciar serviços nesses testes.
+- Smoke descartável retornou OpenAPI/docs 200 e Health desligado 503. Smoke dos
+  serviços locais retornou OpenAPI/docs/login público 200 e Health desligado 503.
+  OpenAPI e login público continuaram 200 após liberar o guard.
+- Checks de compilação dos scripts de manutenção e git diff --check executados.
+  As 65 regressões do candidato preparado continuam como evidência anterior.
+  Suítes financeiras, frontend, Playwright e build Next ficaram sem reexecução,
+  pois o comportamento visual e o contrato financeiro permaneceram intactos.
+- Proteção e hashes validados. Origem física preservada até a liberação do guard.
+  Nenhuma parada forçada, reversão, restauração, migration, seed ou escrita de teste
+  no banco operacional ocorreu. O roteiro não consultou fatos financeiros na origem.
+
+Reversão permanece possível por referência ao seletor anterior e instalação
+preservada. Antes de qualquer retorno, encerrar a árvore candidata e avaliar escritas
+posteriores à liberação. Havendo possibilidade de escrita operacional, conter e
+diagnosticar antes da decisão expressa. Rollback de runtime não restaura dados.
+Restauração de backup exige autorização específica. Nenhuma reversão foi necessária.
+
+### Estado final e próximo gate
+
+FINANALYTICS LIBERADO PARA USO com SQLite 3.54.1. Health permanece desligado,
+confirmado por 503 antes das fontes. Certificado operacional sem health.goal_budget.read,
+atualidade da revisão privada, titularidade/universo e guards restritos ao descartável
+permanecem pendências da habilitação Health. A próxima decisão mínima é autorizar
+o tratamento desses gates específicos. A presente execução não iniciou essa etapa.
+Zero alterações de Engines, importações Pierre, LIVE, dispatch remoto, permits,
+push ou deploy. Certificados, revisão e credenciais permaneceram intactos.
+
 ## 2026-11-11 — recuperação documental do procedimento de proteção
 
 Escopo autorizado de investigação dos dois backups privados indicados pelo
