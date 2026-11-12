@@ -20,17 +20,28 @@ PlanningReadSession = Annotated[Session, Depends(get_db)]
 
 
 def require_disposable_budget_context(request: Request = None):
-    """This consumer is authorized only for isolated development data."""
+    """Admit disposable data or the explicit local application's finite session."""
     from fastapi import HTTPException
     from backend.core.config import settings
     from backend.database.engine import engine
     from backend.database.disposable import require_disposable_sqlite_url
+    from backend.application.services.local_ledger_scope import LedgerScopeDenied
     if request is not None and (request.client is None or request.client.host not in {'127.0.0.1', '::1'}):
         raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"})
     try:
         if settings.ENVIRONMENT != "development" or not settings.PLANNING_HEALTH_READ_ONLY_ENABLED:
             raise RuntimeError("Development required")
-        require_disposable_sqlite_url(engine.url, allow_memory=False)
+        authorization = getattr(request.app.state, 'health_operational_session', None) if request else None
+        if authorization is None:
+            require_disposable_sqlite_url(engine.url, allow_memory=False)
+        else:
+            from backend.application.services.health_operational_session import HealthOperationalSession
+            if not isinstance(authorization, HealthOperationalSession):
+                raise RuntimeError('Invalid Health authorization')
+            authorization.validate(engine.url)
+        return authorization
+    except LedgerScopeDenied:
+        raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
     except Exception:
         raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_DISABLED"}) from None
 
@@ -40,15 +51,18 @@ def get_goal_budget_context_service():
     return GoalBudgetContextService()
 
 
-async def get_budget_read_only_session():
+async def get_budget_read_only_session(request: Request):
     from fastapi import HTTPException
     from sqlalchemy.exc import SQLAlchemyError
     from backend.database.engine import engine
     from backend.database.health_read_only import health_read_only_session
-    require_disposable_budget_context()
+    from backend.application.services.local_ledger_scope import LedgerScopeDenied
+    authorization = require_disposable_budget_context(request)
     try:
-        async with health_read_only_session(engine.url) as db:
+        async with health_read_only_session(engine.url, authorization=authorization) as db:
             yield db
+    except LedgerScopeDenied:
+        raise HTTPException(403, detail={"code": "BUDGET_CONTEXT_FORBIDDEN"}) from None
     except (RuntimeError, OSError, SQLAlchemyError):
         raise HTTPException(503, detail={"code": "BUDGET_CONTEXT_UNAVAILABLE"}) from None
 
@@ -62,7 +76,9 @@ async def get_budget_current_user(
 ):
     from backend.api.dependencies.auth import authenticate_access_token
     from backend.application.services.local_ledger_scope import HEALTH_GOAL_BUDGET_READ
-    return await authenticate_access_token(token, db, allowed_scope=HEALTH_GOAL_BUDGET_READ)
+    authorization = db.info.get('health_operational_session')
+    return await authenticate_access_token(token, db, allowed_scope=HEALTH_GOAL_BUDGET_READ,
+        required_session_id=authorization.session_id if authorization else None)
 
 
 BudgetCurrentUser = Annotated[UserResponseDTO, Depends(get_budget_current_user)]

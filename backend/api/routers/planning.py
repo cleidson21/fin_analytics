@@ -103,10 +103,12 @@ router = APIRouter(prefix="/planning", tags=["Planning"])
 @router.get("/goals/budget-context", response_model=GoalBudgetContextResponseDTO,
             dependencies=[Depends(require_disposable_budget_context)])
 async def goal_budget_context(request: Request, current_user: BudgetCurrentUser,
-                        db: CertifiedBudgetContextSession, as_of_date: date,
+                        db: CertifiedBudgetContextSession, as_of_date: date, response: Response,
                         service=Depends(get_goal_budget_context_service)):
     if set(request.query_params) != {"as_of_date"} or len(request.query_params.getlist("as_of_date")) != 1:
         raise HTTPException(422, detail={"code": "BUDGET_CONTEXT_INVALID_REQUEST"})
+    response.headers['Cache-Control'] = 'no-store'
+    response.headers['Pragma'] = 'no-cache'
     try:
         return await db.run_sync(lambda session: service.read(session, current_user.id, as_of_date))
     except (SmartContextOwnershipUnavailableError, SmartContextOwnershipInconsistentError):
@@ -128,9 +130,11 @@ async def health_read_only_login(request: LoginRequest, response: Response, db: 
     from backend.application.exceptions.user_not_found_error import UserNotFoundError
     from backend.application.exceptions.unauthorized_error import UnauthorizedError
     try:
+        authorization = db.info.get('health_operational_session')
         result = await get_authenticate_user_use_case(db).execute(
             AuthenticateUserCommand(email=request.email, password=request.password),
             read_only_scope=HEALTH_GOAL_BUDGET_READ,
+            read_only_session_id=authorization.session_id if authorization else None,
         )
         await db.run_sync(lambda session: resolve_scope(session, result.user.id, HEALTH_GOAL_BUDGET_READ))
         response.headers['Cache-Control'] = 'no-store'

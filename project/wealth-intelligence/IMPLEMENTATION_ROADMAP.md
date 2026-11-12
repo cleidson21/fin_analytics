@@ -1,5 +1,65 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — guards e sessão Health preparados para autorização futura
+
+Estado GUARDS HEALTH PREPARADOS E VALIDADOS — ATIVAÇÃO OPERACIONAL DESLIGADA.
+Baseline develop ee4b2ab259b5d57285dc5eee5486e384f0af89d8. A preparação dos guards,
+seleção privada e desligamento foi expressamente autorizada. A demonstração
+utilizou somente bancos, identidades e certificados descartáveis.
+CURRENT_STATE.md registra 176 testes backend, 26 verificações Playwright desktop/mobile,
+compilação e estado final. SECURITY_AND_GOVERNANCE.md contém as condições de segurança.
+
+O factory Health é explicitamente opt-in, separado do startup normal. Um objeto
+finito por aplicação autoriza somente o consumidor certificado, com snapshot
+read-only, assinatura/escopo atuais e runtime corrigido. A seleção por processo
+preserva Pierre. Desligamento e token restrito de sessão anterior foram testados
+com o mesmo JWT ainda dentro da validade. O endpoint mantém GOAL e allowlist
+HEALTH_SAVINGS_AMOUNT. Campos indisponíveis, zero e proveniência seguem seus contratos.
+
+### Procedimento mínimo futuro, condicionado a autorização específica
+
+Esta entrega não executou o procedimento abaixo com dados reais. Antes de qualquer
+sessão futura, obter autorização da janela e confirmar que o certificado continua
+válido. O certificado existente expira em 19/11/2026 às 11:49:44.984631 America/Bahia.
+Uma expiração exige decisão própria para nova emissão, sem renovação automática.
+
+Em processo próprio, na raiz do repositório, usar o runtime corrigido e o caminho
+privado aprovado. O comando somente poderá ser executado após essa autorização.
+
+```powershell
+$healthPython = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
+$healthCertificate = Join-Path $env:LOCALAPPDATA 'FinAnalytics\security\personal-ledger\health-issuance-20261112T144941Z-03694f47\health-certificate-v1.json'
+& $healthPython -m scripts.start_health_read_only --authorize-operational-health-session --certificate-file $healthCertificate --minutes 15 --port 8084
+```
+
+1. Preservar o backend normal e sua configuração. A sessão dedicada escuta somente
+   127.0.0.1:8084 e expõe os dois endpoints Health existentes.
+2. Autenticar pelo POST /api/v1/planning/goals/budget-context/session, em cliente HTTP
+   local autorizado, com credenciais somente no corpo privado da requisição.
+   Não registrar senha ou token em logs, scripts versionados ou evidências públicas.
+3. Usar a sessão restrita para GET /api/v1/planning/goals/budget-context com as_of_date
+   explícita, dentro do escopo autorizado. A cópia de referência e cálculo R6.5
+   continuam ações do usuário. O JWT Health não autoriza APIs convencionais/R6.5.
+4. Encerrar com Ctrl+C exclusivamente o processo temporário. Confirmar término do
+   processo/listener. Nova consulta deve sofrer recusa de conexão. Se a janela
+   apenas expirou e o processo permanece vivo, os endpoints retornam 503.
+5. Confirmar os defaults no backend normal e a ausência do processo temporário.
+   Remover variável do terminal isoladamente não muda Settings já carregado.
+
+O frontend atual conserva sua URL de API. A instância dedicada não substitui a API
+convencional usada por metas e R6.5. O E2E validou a interface com roteamento de
+transporte exclusivamente descartável e R6.5 em sessão convencional sintética
+separada. Nenhum redirecionamento operacional do navegador foi instalado. Uma
+futura demonstração visual real deve delimitar o transporte Health dedicado sem
+redirecionar as demais APIs ou ampliar o JWT restrito.
+
+Continuam pendentes a autorização específica do piloto e sua janela, e a seleção
+temporária do transporte para eventual demonstração visual real. Nesta entrega,
+flags reais permaneceram false, caminho Health persistente ausente, certificados
+preservados e zero endpoint Health operacional executado. Nenhuma emissão real,
+escrita financeira, importação, Engine, migração, seed, LIVE, dispatch, permits,
+push ou deploy. Os registros abaixo preservam os estados históricos anteriores.
+
 ## 2026-11-12 — certificação Health concluída, ativação ainda pendente
 
 Estado CERTIFICADO HEALTH EMITIDO E VALIDADO — HEALTH DESABILITADO.

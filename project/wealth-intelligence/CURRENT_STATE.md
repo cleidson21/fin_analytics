@@ -1,5 +1,76 @@
 # Current Repository State
 
+## 2026-11-12 — guards Health preparados, ativação operacional desligada
+
+GUARDS HEALTH PREPARADOS E VALIDADOS — ATIVAÇÃO OPERACIONAL DESLIGADA.
+Baseline develop ee4b2ab259b5d57285dc5eee5486e384f0af89d8. A autorização desta
+entrega abrangeu implementação e demonstração exclusivamente descartável dos
+guards, seleção privada e sessão temporária. Nenhum endpoint Health operacional
+ou leitura financeira real foi executado nesta etapa.
+
+O caminho descartável existente permanece disponível. Um banco operacional exige
+agora autorização finita explícita em app.state, própria da aplicação temporária,
+além da flag Health. O leitor e resolve_scope recebem a mesma autorização na sessão
+da requisição. Flags de development/localhost isoladas continuam insuficientes.
+Certificado, runtime corrigido e identidade física são verificados antes de abrir
+a conexão. Titularidade, universo e capacidade são validados no mesmo snapshot da
+autenticação e das fontes. GOAL e HEALTH_SAVINGS_AMOUNT preservam seus contratos.
+
+HealthOperationalSession limita a janela a 1–15 minutos e à validade do certificado,
+com verificações UTC e monotônica. Revalida configuração, assinatura, vínculo físico
+e certificado selecionado em cada requisição. close, expiração ou flag desligada
+recusam novas consultas. O encerramento do lifespan fecha a autorização. Sessões
+restritas recebem session_id no JWT existente, sem refresh e com até 15 minutos.
+Uma nova sessão recusa o token restrito anterior. JWTs convencionais conservam a
+compatibilidade já existente, sujeitos aos mesmos guards certificados Health.
+
+O comando manual scripts.start_health_read_only exige confirmação operacional
+explícita, certificado absoluto e prazo finito. Define somente configuração de
+processo, serve em 127.0.0.1:8084 por padrão, com um worker e sem access log.
+A aplicação temporária expõe somente os dois endpoints Health existentes. Não há
+endpoint administrativo de ativação. O backend normal e seu startup permanecem
+independentes. O frontend mantém seu código e sua configuração de API atuais.
+O procedimento futuro e a separação de transporte pertencem ao roadmap.
+
+Seleção Health continua exclusiva por LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE, sem
+fallback. Caminhos compartilhados, inclusive aliases físicos detectáveis, são
+recusados. A expectativa antiga que permitia Health quando Pierre apontava para
+o mesmo arquivo foi ajustada à proibição explícita desta tarefa. Pierre conserva
+suas capacidades e sua seleção. Nenhum certificado real foi aberto, emitido,
+renovado, modificado ou revogado nesta entrega. A inspeção final confirmou apenas
+a existência dos dois arquivos e o tamanho de 5692 bytes do Health já emitido.
+
+Validação final no Python 3.14.0 / SQLite 3.54.1
+
+- 176 testes backend direcionados aprovados, zero falhas na seleção final.
+- 26 verificações Playwright aprovadas em 798×676 e 390×844, com backend WAL real
+  descartável, certificados sintéticos e bloqueio de rede externa do harness.
+- Login sem escrita, token restrito, recusa em outras APIs, disponibilidade/null,
+  cópia/edição, R6.5 em sessão convencional sintética separada, logout, Pierre,
+  desligamento com token válido e recusa em nova sessão foram demonstrados.
+- Snapshot WAL operacional simulado preservou a visão anterior ao commit do
+  escritor sintético, e nova conexão observou a atualização. Escrita pelo leitor
+  foi recusada. O pytest manteve seu audit hook de isolamento SQLite descartável.
+- Compilação de 14 arquivos Python, sintaxe do CJS e git diff --check aprovados.
+- Frontend sem alterações, com TypeScript/ESLint/build dispensados nesta entrega.
+
+Evidências sintéticas em %LOCALAPPDATA%/Temp/finanalytics-disposable-tcj50c87,
+com results.json e capturas. Permanecem avisos preexistentes de depreciação de
+datetime, Pydantic e Starlette. As falhas intermediárias de compatibilidade de
+fixture e controle E2E foram corrigidas antes das execuções finais aprovadas.
+
+Estado final confirmado em processo novo
+
+- PLANNING_HEALTH_READ_ONLY_ENABLED=false.
+- LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false.
+- LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE ausente da configuração persistente.
+- Zero processos conhecidos dos servidores descartáveis criados nesta entrega.
+- .env, certificados reais, geração, revisão privada e runtime operacional intactos.
+- Nenhum reinício solicitado do backend operacional, importação real, Engine,
+  migração, seed, LIVE, dispatch, permits, push ou deploy.
+
+Os registros abaixo preservam os estados históricos anteriores.
+
 ## 2026-11-12 — certificado operacional Health emitido e validado
 
 CERTIFICADO HEALTH EMITIDO E VALIDADO — HEALTH DESABILITADO.

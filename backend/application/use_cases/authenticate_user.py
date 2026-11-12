@@ -27,7 +27,8 @@ class AuthenticateUserUseCase:
         self._password_hasher = password_hasher
         self._jwt_service = jwt_service
 
-    async def execute(self, command: AuthenticateUserCommand, *, read_only_scope: str | None = None) -> AuthTokenDTO:
+    async def execute(self, command: AuthenticateUserCommand, *, read_only_scope: str | None = None,
+                      read_only_session_id: str | None = None) -> AuthTokenDTO:
         # Buscar usuário pelo email
         user = await self._user_repository.get_by_email(command.email)
         if not user:
@@ -54,8 +55,11 @@ class AuthenticateUserUseCase:
         # Gerar Access Token utilizando IJWTService
         if read_only_scope is None:
             access_token = self._jwt_service.create_access_token(user_id=str(user.id))
-        else:
+        elif read_only_session_id is None:
             access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope)
+        else:
+            access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope,
+                                                               session_id=read_only_session_id)
 
         # Gerar Refresh Token
         refresh_token = self._jwt_service.create_refresh_token(user_id=str(user.id)) if read_only_scope is None else ''

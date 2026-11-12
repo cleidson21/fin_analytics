@@ -14,6 +14,7 @@ const mode = value => fs.writeFileSync(path.join(directory, 'certificate-mode'),
 const source = value => fs.writeFileSync(path.join(directory, 'source-mode'), value);
 const results = [];
 const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
+const operational = process.env.HEALTH_CONTEXT_OPERATIONAL_SESSION === 'true';
 
 (async () => {
   const browser = await chromium.launch({ headless: true,
@@ -47,6 +48,13 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
         }
       });
       const pass = scenario => results.push({ viewport:label,scenario,status:'PASS' });
+      if (operational) {
+        mode('disabled');
+        const disabled = await page.request.get(api+'/api/v1/planning/goals/budget-context?as_of_date=2026-10-31');
+        expect(disabled.status()).toBe(503);
+        pass('temporary session starts disabled and denies before authentication');
+        mode('new-session');
+      }
       async function login(password='PlanningDemoOnly-2026!') {
         await page.goto(base+'/login');
         await page.locator('input[type=text]').fill('planning-demo@example.test');
@@ -69,7 +77,7 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
       }
       const reference = page.getByRole('region',{name:'Referência de poupança mensal'});
       const copy = page.getByRole('button',{name:'Usar como referência no orçamento',exact:true});
-      mode('valid'); source('ready');
+      mode(operational ? 'new-session' : 'valid'); source('ready');
       await login('WrongSyntheticPassword');
       await expect(page.getByText('Credenciais inválidas',{exact:false})).toBeVisible();
       pass('invalid read-only login');
@@ -94,6 +102,16 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
       pass('restricted token does not authorize R6.5 or other APIs');
       await reference.screenshot({path:path.join(directory,`wal-reference-${label}.png`)});
       if (!smoke) {
+      if (operational) {
+        source('missing');
+        const unavailable = await refreshDate('30/10/2026');
+        expect((await unavailable.json()).value).toBeNull();
+        await expect(copy).toHaveCount(0);
+        await expect(reference.getByText('R$ 150,00',{exact:true})).toHaveCount(0);
+        source('ready'); await refreshDate('31/10/2026');
+        await expect(copy).toBeVisible();
+        pass('unavailable reference preserves null and removes copy');
+      }
       mode('insufficient');
       await refreshDate('30/10/2026');
       await expect(reference.getByText('Acesso à referência não autorizado.',{exact:false})).toBeVisible();
@@ -114,6 +132,22 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
       await expect(reference.getByText('Não foi possível consultar a referência mensal.',{exact:false})).toBeVisible();
       await expect(copy).toHaveCount(0);
       pass('shutdown denies before context');
+      if (operational) {
+        const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+        expect(claims.exp * 1000).toBeGreaterThan(Date.now());
+        mode('valid');
+        const stillClosed = await page.request.get(api+'/api/v1/planning/goals/budget-context?as_of_date=2026-10-31', {
+          headers:{ Authorization:`Bearer ${token}` } });
+        expect(stillClosed.status()).toBe(503);
+        mode('new-session');
+        const staleSession = await page.request.get(api+'/api/v1/planning/goals/budget-context?as_of_date=2026-10-31', {
+          headers:{ Authorization:`Bearer ${token}` } });
+        expect(staleSession.status()).toBe(403);
+        await page.locator('button').filter({has:page.locator('svg.lucide-chevron-down')}).click();
+        await page.getByRole('button',{name:'Sair da conta',exact:true}).click();
+        await login(); await page.waitForURL(base+'/'); await planning();
+        pass('unexpired token denied after shutdown and in new temporary session');
+      }
       // Restore valid state before proving logout clears visible financial data.
       mode('valid'); await refreshDate('31/10/2026');
       }

@@ -104,11 +104,25 @@ def isolated_server(app, **options):
 
     sys.addaudithook(allow_loopback_only)
 
+    last_control_mode = None
+
     @app.middleware('http')
     async def controlled_latency(request, call_next):
+        nonlocal last_control_mode
         control = os.environ.get('HEALTH_CONTEXT_CERTIFICATE_MODE_FILE')
         mode = Path(control).read_text(encoding='utf8').strip() if control and Path(control).exists() else 'valid'
         settings.PLANNING_HEALTH_READ_ONLY_ENABLED = mode != 'disabled'
+        if os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
+            # Private disposable control only. Never available in the operator app.
+            from backend.application.services.health_operational_session import HealthOperationalSession
+            if mode == 'disabled':
+                app.state.health_operational_session.close()
+            elif mode == 'new-session' and last_control_mode != mode:
+                app.state.health_operational_session.close()
+                certificate_path.write_text(json.dumps(envelope(certificate)), encoding='utf8')
+                app.state.health_operational_session = HealthOperationalSession.authorize(
+                    engine.url, operator_authorized=True)
+            last_control_mode = mode
         if (request.url.path == '/api/v1/auth/login'
                 and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'
                 and mode != 'conventional'):
@@ -148,9 +162,16 @@ def isolated_server(app, **options):
         writer.commit()
         print('DISPOSABLE HEALTH WAL BACKEND; EXISTING WAL/SHM; NO LIVE', flush=True)
     options["port"] = 8083
+    if os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
+        from backend.application.services.health_operational_session import HealthOperationalSession
+        settings.LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED = False
+        app.state.health_operational_session = HealthOperationalSession.authorize(
+            engine.url, operator_authorized=True)
     try:
         return run_server(app, **options)
     finally:
+        if os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
+            app.state.health_operational_session.close()
         if writer is not None:
             writer.close()
 

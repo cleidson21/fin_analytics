@@ -21,7 +21,8 @@ class JWTService(IJWTService):
         self._refresh_expire_days = refresh_expire_days
         self._algorithm = "HS256"
 
-    def create_access_token(self, user_id: str, *, scope: str | None = None) -> str:
+    def create_access_token(self, user_id: str, *, scope: str | None = None,
+                            session_id: str | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
         Claims obrigatórias conforme docs/48_SECURITY.md: sub, exp, iat, jti.
@@ -37,6 +38,10 @@ class JWTService(IJWTService):
         }
         if scope is not None:
             claims['scope'] = scope
+        if session_id is not None:
+            if scope is None:
+                raise ValueError('A session binding requires a restricted scope')
+            claims['session_id'] = session_id
         return jwt.encode(claims, self._secret, algorithm=self._algorithm)
 
     def create_refresh_token(self, user_id: str) -> str:

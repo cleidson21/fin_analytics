@@ -1,6 +1,7 @@
-"""Request-local disposable SQLite reader; WAL requires existing sidecars.
+"""Request-local SQLite reader; WAL requires existing sidecars.
 
-Read-only SQL is not a guarantee of immutable SHM bytes. No operational authority.
+Read-only SQL is not a guarantee of immutable SHM bytes. Operational authority is
+provided separately by the explicit finite session, before file inspection.
 """
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,11 +13,11 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from backend.database.disposable import require_disposable_sqlite_path, require_disposable_sqlite_url
+from backend.database.disposable import require_disposable_sqlite_url
 
 
 def _read_file_identity(path: Path) -> tuple:
-    # Inspect only verified disposable files. Never let SQLite create missing WAL
+    # Inspect only paths admitted by the caller's explicit boundary. Never create WAL
     # sidecars as a fallback. Checks are defensive, not an atomic filesystem lock.
     if Path(str(path) + '-journal').exists():
         raise RuntimeError('Read-only Health refuses recovery journals')
@@ -31,7 +32,9 @@ def _read_file_identity(path: Path) -> tuple:
             raise RuntimeError('Unexpected sidecars for rollback-journal database')
         return identity
     for suffix, minimum in (('-wal', 32), ('-shm', 32768)):
-        sidecar = require_disposable_sqlite_path(str(path) + suffix, allow_memory=False)
+        sidecar = Path(str(path) + suffix).resolve(strict=True)
+        if sidecar != Path(str(path) + suffix):
+            raise RuntimeError('Read-only WAL sidecar redirects outside its expected path')
         with sidecar.open('rb') as source:
             prefix = source.read(4)
         info = sidecar.stat()
@@ -54,20 +57,28 @@ def _authorize_read(action, first, second, database, trigger):
 
 
 @asynccontextmanager
-async def health_read_only_session(database_url):
+async def health_read_only_session(database_url, *, authorization=None):
     """Own one read transaction and dispose its engine on every exit path.
 
     Trusted filesystem and stable journal/sidecar identities are prerequisites.
     WAL readers may update shared-memory bookkeeping, but cannot write SQL data.
     Pre/post checks are not an atomic filesystem/SQLite open lock. Missing sidecars
     are refused; checkpoint/truncation can cause a controlled, non-retried failure.
-    Operational paths remain prohibited by the disposable-root boundary.
+    Operational paths require an explicit finite, application-local authorization.
     """
-    path = require_disposable_sqlite_url(database_url, allow_memory=False)
+    def checked_path():
+        if authorization is not None:
+            from backend.application.services.health_operational_session import HealthOperationalSession
+            if not isinstance(authorization, HealthOperationalSession):
+                raise RuntimeError('Invalid Health session authorization')
+            return authorization.validate(database_url)
+        return require_disposable_sqlite_url(database_url, allow_memory=False)
+
+    path = checked_path()
     identity = _read_file_identity(path)
 
     async def connect():
-        checked = require_disposable_sqlite_url(database_url, allow_memory=False)
+        checked = checked_path()
         if checked != path or _read_file_identity(path) != identity:
             raise RuntimeError('Read-only database identity changed')
         connection = await aiosqlite.connect(path.as_uri() + '?mode=ro', uri=True)
@@ -88,6 +99,8 @@ async def health_read_only_session(database_url):
     try:
         async with async_sessionmaker(engine, expire_on_commit=False)() as session:
             await session.execute(text('BEGIN'))
+            if authorization is not None:
+                session.info['health_operational_session'] = authorization
             yield session
     finally:
         await engine.dispose()

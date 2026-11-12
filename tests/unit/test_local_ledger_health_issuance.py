@@ -155,13 +155,14 @@ def test_consumer_selection_has_no_fallback_or_cross_purpose_authority(certified
     with fixture.sessions() as db:
         if case=='pierre-points-to-health':
             with pytest.raises(scope.LedgerScopeDenied): scope.resolve_scope(db,OWNER,'read')
-            assert scope.resolve_scope(db,OWNER,scope.HEALTH_GOAL_BUDGET_READ)==fixture.cert
+            # Shared configuration is now explicitly refused by both consumers.
+            with pytest.raises(scope.LedgerScopeDenied):
+                scope.resolve_scope(db,OWNER,scope.HEALTH_GOAL_BUDGET_READ)
         else:
             assert scope.resolve_scope(db,OWNER,'read')==anchor
             with pytest.raises(scope.LedgerScopeDenied): scope.resolve_scope(db,OWNER,scope.HEALTH_GOAL_BUDGET_READ)
-    if case!='pierre-points-to-health':
-        assert fixture.client.get(PATH,headers=fixture.headers).status_code==403
-        assert fixture.calls==[]
+    assert fixture.client.get(PATH,headers=fixture.headers).status_code==403
+    assert fixture.calls==[]
 
 
 @pytest.mark.parametrize('sql',['SELECT amount FROM transactions','SELECT hashed_password FROM users',

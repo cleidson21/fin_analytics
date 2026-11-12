@@ -158,6 +158,11 @@ def read_certificate(capability: str | None = None) -> LedgerCertificate:
             raise LedgerScopeDenied(DENIED)
         selected = (settings.LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE
                     if capability == HEALTH_GOAL_BUDGET_READ else settings.LOCAL_LEDGER_CERTIFICATE_FILE)
+        if (capability == HEALTH_GOAL_BUDGET_READ and settings.LOCAL_LEDGER_CERTIFICATE_FILE
+                and (Path(selected).resolve() == Path(settings.LOCAL_LEDGER_CERTIFICATE_FILE).resolve()
+                     or (Path(settings.LOCAL_LEDGER_CERTIFICATE_FILE).exists()
+                         and Path(selected).samefile(settings.LOCAL_LEDGER_CERTIFICATE_FILE)))):
+            raise LedgerScopeDenied(DENIED)
         envelope = json.loads(configured_path(selected).read_text(encoding="utf-8"))
         if set(envelope) != {"payload", "signature"} or not hmac.compare_digest(
             envelope["signature"], fingerprint("local-ledger-certificate-v1", envelope["payload"])
@@ -189,18 +194,27 @@ def read_certificate(capability: str | None = None) -> LedgerCertificate:
 
 
 def resolve_scope(db: Session, user_id: UUID, capability: str) -> LedgerCertificate:
+    authorization = None
     if (not settings.LOCAL_LEDGER_ENABLED or settings.ENVIRONMENT != "development"
             or capability not in CAPABILITIES):
         raise LedgerScopeDenied(DENIED)
     if capability == HEALTH_GOAL_BUDGET_READ:
-        # This extension has authorization only for disposable data. Check before
-        # touching any certificate file or financial inventory.
+        # A flag alone cannot widen the disposable boundary.
         from backend.database.disposable import require_disposable_sqlite_url
         try:
-            require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
+            authorization = getattr(db, 'info', {}).get('health_operational_session')
+            if authorization is None:
+                require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
+            else:
+                from backend.application.services.health_operational_session import HealthOperationalSession
+                if not isinstance(authorization, HealthOperationalSession):
+                    raise RuntimeError('Invalid Health authorization')
+                authorization.validate(db.get_bind().url)
         except RuntimeError:
             raise LedgerScopeDenied(DENIED) from None
     cert = read_certificate(capability)
+    if authorization is not None and cert != authorization.certificate:
+        raise LedgerScopeDenied(DENIED)
     try:
         owner = SingleTenantUserScopeGuard().resolve(db, user_id)
     except Exception as error:

@@ -1,5 +1,69 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — autorização temporária do consumidor Health preparada
+
+O proprietário autorizou preparar os guards operacionais e a seleção privada,
+com validação exclusivamente descartável. Ativação real, consulta Health
+operacional, emissão, revisão privada e geração ficaram fora desta entrega.
+O estado real final e as evidências de testes pertencem a CURRENT_STATE.md.
+
+### Fronteiras de autorização
+
+A aplicação normal conserva o default Health desligado e o caminho descartável.
+Para admitir um banco operacional, a requisição precisa da HealthOperationalSession
+instalada explicitamente na aplicação temporária pelo operador local. Esse objeto
+fica em app.state e acompanha a mesma sessão SQL por session.info. Não pode ser
+fornecido por JSON, header, query string ou variável de development isolada.
+O factory padrão recusa criação sem confirmação explícita. Não existe endpoint
+administrativo de ativação nem instalação automática do objeto no backend normal.
+
+A autorização exige development, ledger/Health habilitados no processo, emissão
+desabilitada, SQLite 3.54.1, certificado V1 exclusivo, seleção separada do Pierre,
+prazo finito e identidade física do banco correspondente. O verificador V1 mantém
+assinatura, expiração, revogação, instalação, geração e conexão. A validação ocorre
+antes de abrir o SQLite. O guard existente mantém titular ativo, usuário certificado
+e universo exato antes de Smart Context/Health. Não altera capacidades anteriores.
+
+O leitor conserva mode=ro, query_only=ON, authorizer e BEGIN por requisição,
+NullPool e fechamento controlado. WAL/SHM existentes e válidos continuam obrigatórios,
+com recusa de redirecionamento de auxiliares para outro caminho. A Política B
+conserva o alcance de efeitos auxiliares legítimos e os limites de filesystem
+confiável. Os checks de arquivo continuam sem equivaler a um lock atômico externo.
+
+### Seleção, autenticação e desligamento
+
+LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE é a única seleção Health. Destino ausente,
+relativo, inacessível, compartilhado ou certificado inválido recusa acesso, sem
+fallback. O comando temporário define o caminho somente em seu processo. A seleção
+Pierre mantém seu campo e suas capacidades. O certificado Health não concede read,
+import, governance.write ou history. GOAL e HEALTH_SAVINGS_AMOUNT continuam restritos
+pelo consumidor existente. Respostas de referência bem-sucedidas recebem no-store.
+
+O POST de sessão reutiliza validação de senha, usuário ativo/verificado e o emissor
+JWT existente, sem atualizar last_login_at nem criar refresh token. O token restrito
+inclui session_id da autorização temporária e tem até 15 minutos. Outra finalidade,
+expiração ou session_id anterior é recusado. As APIs convencionais continuam
+recusando o scope Health. JWTs convencionais preservam a compatibilidade do endpoint
+existente e dependem integralmente da autorização e do escopo certificado Health.
+
+A janela dura no máximo 15 minutos e termina também na expiração do certificado.
+Clock UTC e monotônico limitam sua validade. Cada requisição verifica o estado,
+e o timer fecha a autorização. close, perda da flag e encerramento do lifespan
+invalidam novas consultas mesmo com JWT ainda válido. Requisições já admitidas
+podem concluir seu snapshot de leitura. O encerramento do processo dedicado fecha
+o listener. Uma sessão posterior usa outra identidade e recusa os tokens restritos
+anteriores. Os objetos de autorização ficam separados por aplicação.
+
+Settings é carregado e mantido em memória. Remover uma variável do terminal de
+origem não desliga um processo já iniciado. O procedimento operacional é encerrar
+o processo dedicado, conferir seu término e testar recusa. Enquanto houver processo
+com autorização fechada/expirada, a recusa é 503. Após seu término, a conexão é
+recusada. Nenhuma alteração persistente de .env ou scheduler é necessária.
+
+O CLI serve somente GET/POST dos endpoints Health existentes em loopback, um worker,
+sem reload, sem access log e sem endpoints convencionais de escrita. A implementação
+preparada continua dependendo de autorização específica para qualquer uso real.
+
 ## 2026-11-12 — emissão Health autorizada e concluída, consumidor desligado
 
 O proprietário confirmou expressamente a revisão
