@@ -1,5 +1,55 @@
 # Current Repository State
 
+## 2026-11-11 — preparação da certificação Health com vínculos atuais conferidos
+
+Estado PREPARAÇÃO CONCLUÍDA / EMISSÃO OPERACIONAL BLOQUEADA. Baseline develop
+a66c4791e37edd10eb2a963a6b1e3f8a978210ba. O proprietário autorizou leituras operacionais
+mínimas de pré-certificação, preservando Health desligado e arquivos privados.
+Nenhum certificado foi emitido, renovado, substituído ou revogado.
+
+Inspeção de operador offline com verificações V1, separada do consumidor Health.
+Verificador existente confirmou assinatura, validade, geração, instalação e vínculo
+criptográfico da conexão do certificado configurado. O binding físico do banco
+conferiu antes do primeiro acesso SQL e após a inspeção. SingleTenantUserScopeGuard
+confirmou o único usuário armazenado igual ao titular certificado, também ativo.
+Essa conclusão combina certificado, revisão declaratória e vínculos atuais do
+modelo personal-local. Nenhum login HTTP, senha, hash de senha ou token integrou
+a inspeção.
+
+Seis contas correspondem às identidades compostas e nomes previstos pelo certificado
+e pela revisão. Zero adições e zero remoções. Namespaces e declarações de colisões
+foram preservados. A revisão final confere com o digest assinado e com as declarações
+do certificado. A revisão preparatória tem o mesmo digest base, mas declarações
+diferentes, e foi distinguida. Conteúdos privados permaneceram iguais por SHA-256.
+
+Revisão classificada B — DESATUALIZADA. A comparação completa pelo reviewed_inventory
+V1, somente com identidades, referências e contagens necessárias à revisão,
+comprovou divergência em transaction_count, audit_count e legacy_identity_digest.
+As contas continuam correspondentes. Uma nova revisão privada será necessária
+para nova emissão, sujeita a autorização e confirmação do proprietário. A revisão
+existente e o certificado vigente permaneceram preservados.
+
+Certificado V1 configurado está válido de 01/11/2026 16:31 até 01/12/2026 16:31,
+America/Bahia, sem revogação segundo flag assinada/geração vigente. Capacidades
+read, import, governance.write e history. health.goal_budget.read está ausente.
+O emissor reconhece essa capacidade, mas recusa sua emissão para banco operacional
+pelo guard de destino descartável. Os guards do consumidor também permanecem.
+Nenhuma dessas restrições foi modificada.
+
+SQLite 3.54.1 efetivo no runtime selecionado. Leitura mode=ro/query_only, authorizer
+limitado às colunas de identidade do inventário V1 e ao estado ativo do usuário,
+snapshot único, total_changes=0 e fechamento seguro. Valores, descrições e payloads
+de auditoria ficaram bloqueados. Política B preservada para auxiliares normais
+do wal-index. Foram aprovados 52 casos em testes descartáveis direcionados.
+Health permaneceu desligado e seu endpoint operacional ficou fora da execução.
+
+Próxima decisão é autorizar a preparação de nova revisão e uma extensão estrita
+do emissor para emissão operacional Health, com padrão descartável preservado e
+sessão read-only consistente. A emissão exige autorização própria posterior e
+revisão comprovadamente atual. Certificados, revisão, geração, configuração, Engines e
+serviços permaneceram preservados, com zero escrita financeira, LIVE, dispatch,
+permits, importação, migração, seed, push ou deploy.
+
 ## 2026-11-11 — atualização coordenada SQLite concluída
 
 Estado COORDINATED UPDATE COMPLETE / FINANALYTICS LIBERADO PARA USO.

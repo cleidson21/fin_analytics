@@ -1,5 +1,62 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-11 — pré-certificação operacional Health, inspeção autorizada e limitada
+
+O proprietário autorizou as leituras mínimas necessárias para validar vínculos,
+universo de contas e compatibilidade da revisão na preparação da certificação Health.
+Emissão, renovação, revogação, alteração da geração/revisão, ativação Health e execução do endpoint
+operacional permaneceram fora da autorização. Esta inspeção conserva a aprovação
+da Política B e a liberação da aplicação com SQLite 3.54.1.
+
+A inspeção usou a autoridade explícita do operador offline V1. read_certificate
+validou HMAC, datas, capacidades reconhecidas, flag revoked, instalação/geração,
+declarações e fingerprint da conexão configurada. database_identity conferiu o
+banco antes de abrir a conexão. SingleTenantUserScopeGuard confirmou o titular
+certificado contra o único usuário armazenado, com verificação adicional de ativo.
+O resultado combina vínculos certificados e revisão declaratória, preservando a
+distinção entre titularidade, autenticação HTTP e autoria de importação. Nenhum
+token, login ou identidade autenticada artificial foi produzido.
+
+Um roteiro temporário de operador, separado do consumidor Health, abriu uma conexão
+mode=ro com query_only=ON, authorizer existente reforçado por allowlist de colunas,
+transação explícita e descarte da conexão. Foram permitidos users.id/is_active,
+accounts.provider/external_id/name e os metadados exatos de identidade/referência
+de transactions, categories e governance_audit_log exigidos pelo inventário V1.
+Senhas, hashes, emails, last_login_at, valores, descrições, classificações financeiras
+e payloads de auditoria ficaram bloqueados no authorizer.
+Identidades físicas de DB/WAL/SHM foram conferidas antes/depois da abertura e ao
+final, sem fallback de criação. Total_changes foi zero no mesmo snapshot.
+Essa evidência se refere à sessão de inspeção. A Política B mantém sua permissão
+para bookkeeping normal do SHM pelo SQLite. Não houve manipulação de auxiliares.
+
+Os seis vínculos de contas conferiram com certificado e revisão, sem expansão de
+universo. Comparações de identificadores, nomes e digests ocorreram em memória.
+O digest base coincide nas revisões final e preparatória. Apenas a final corresponde
+também às declarações assinadas atuais. Certificado, instalação e revisões mantiveram
+seus hashes, com resultados versionados limitados a correspondência e contagem.
+
+A revisão foi classificada B — DESATUALIZADA após comparação completa pelo
+reviewed_inventory existente, no mesmo snapshot. Foram constatadas divergências
+de contagens de transações/auditorias e do digest de identidades, sem divulgar
+contagens financeiras ou digests. A coincidência documental entre revisão e
+certificado foi distinguida da comparação com o estado atual. Uma nova revisão
+confirmada é necessária antes da próxima emissão. Nenhuma causa das mudanças
+ou alteração de valor financeiro foi inferida.
+
+O guard do emissor issue_certificate recusa health.goal_budget.read fora de banco
+descartável antes de reviewed_inventory. A extensão operacional desse guard exige
+autorização técnica delimitada, preservando o padrão de recusa e as proteções de
+leitura consistente. Os guards do endpoint, leitor e resolve_scope permanecem
+intactos. GOAL e HEALTH_SAVINGS_AMOUNT são restrições
+do consumidor. V1 representa a autorização Health pela capacidade específica.
+
+O caminho de certificado configurado é compartilhado pelos consumidores V1.
+Uma seleção futura de certificado exclusivo Health nesse caminho reduziria as capacidades
+Pierre disponíveis. O plano em IMPLEMENTATION_ROADMAP.md preserva o certificado
+anterior e exige decisão explícita antes de qualquer seleção ou combinação de
+capacidades. O comando de revogação atual gira a geração e afeta todos os certificados
+da instalação. Não houve rotação, revogação ou mudança de configuração nesta tarefa.
+
 ## 2026-11-11 — manutenção SQLite autorizada e concluída
 
 O proprietário confirmou a janela de manutenção iniciada em 11/11/2026 para esta

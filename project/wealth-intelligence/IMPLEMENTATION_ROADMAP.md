@@ -1,5 +1,155 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-11 — preparação da certificação operacional Health/Planning
+
+Estado PREPARAÇÃO CONCLUÍDA / EMISSÃO OPERACIONAL BLOQUEADA. Baseline develop
+a66c4791e37edd10eb2a963a6b1e3f8a978210ba, sem alterações versionadas preexistentes.
+Autorização do proprietário limitou a leitura operacional a vínculos, universo de
+contas e metadados necessários à comparação da revisão V1. Nenhuma emissão, renovação, revogação,
+alteração de geração/revisão, ativação Health ou chamada do endpoint operacional
+foi executada. Esta entrega atualiza os gates Health registrados após a troca SQLite.
+
+### Método efetivamente utilizado
+
+O runtime sqlite3541-py314-20261111T221135Z/env/Scripts/python.exe carregou Python
+3.14.0 e SQLite 3.54.1 da DLL própria base/DLLs/sqlite3.dll. A inspeção ocorreu pelo
+caminho de operador offline V1, separado do consumidor Health desabilitado.
+read_certificate verificou assinatura HMAC e restrições atuais do sidecar configurado.
+O vínculo database_identity foi comparado antes de qualquer conexão SQL. O usuário
+do certificado foi submetido ao SingleTenantUserScopeGuard e à verificação de ativo.
+Nenhum login convencional, acesso a senha/hash, token ou chamada de provedor ocorreu.
+
+Conexão sqlite3 mode=ro, query_only=ON, SQLAlchemy Core/Session com NullPool,
+authorizer restritivo reutilizado e allowlist adicional de colunas. Única transação
+BEGIN com snapshot compartilhado entre titularidade e contas. As colunas permitidas
+foram users.id/is_active, accounts.provider/external_id/name e os metadados exatos
+de transactions, categories e governance_audit_log descritos abaixo. A comparação
+usou reviewed_inventory/inventory existentes no mesmo snapshot. Outros campos e
+tabelas, escritas, DDL, TEMP, ATTACH e alterações de PRAGMA ficaram recusados.
+Valores, descrições e payloads de auditoria permaneceram bloqueados. resolve_scope
+Health e issue_certificate ficaram sem execução operacional. Seus guards
+descartáveis permaneceram intactos.
+
+A abertura exigiu banco existente e, para WAL, auxiliares existentes válidos.
+Identidades técnicas dos arquivos foram conferidas antes/depois da abertura e ao
+encerrar. A identidade certificada do banco foi revalidada. Total_changes=0,
+query_only=1 e transação ativa foram conferidos antes do fechamento controlado.
+Não houve conexão de escrita, checkpoint, manutenção SQLite, parada de serviços,
+manipulação de auxiliares ou configuração operacional. Efeitos normais de wal-index
+seguem os limites da Política B. Essa evidência delimita a sessão inspecionada.
+
+### Resultado operacional sanitizado
+
+- Titular certificado corresponde ao único usuário armazenado, ativo. Instalação,
+  geração, identidade física do banco e fingerprint da conexão conferiram.
+- Universo de seis contas elegíveis no modelo personal-local V1, com identidades
+  compostas exatas e nomes correspondentes ao certificado/revisão. Zero adições e
+  zero remoções. Nenhum identificador, nome bancário, saldo ou valor foi publicado.
+- Certificado configurado V1 com assinatura/validade reconhecidas, sem revogação
+  segundo flag assinada e geração vigente. Emitido em 01/11/2026 16:31 e válido até
+  01/12/2026 16:31 America/Bahia. Capacidades read, import, governance.write e history.
+  health.goal_budget.read ausente. Esses dados foram revalidados nesta execução.
+- review.json corresponde ao digest base assinado e às declarações de contas,
+  colisões e conexão do certificado. review.pre-transfer.json tem o mesmo digest
+  base, mas declarações diferentes. A seleção inicial recusou a ambiguidade antes
+  de abrir SQLite. A seleção foi refinada por correspondência exata das declarações,
+  testada e então usada na inspeção. As duas revisões permaneceram preservadas.
+- Certificado, instalação e revisões foram comparados por SHA-256 antes/depois,
+  com conteúdo preservado. Hashes privados e inventário integral ficaram em memória.
+- Revisão classificada B — DESATUALIZADA. Os vínculos e metadados de contas conferem.
+  O inventário atual completo diverge em inventory.transaction_count,
+  inventory.audit_count e inventory.legacy_identity_digest. Contagens e digests
+  privados foram comparados somente em memória. Nenhum valor financeiro ou causa
+  das alterações foi inferido. Nova revisão confirmada é necessária à próxima emissão.
+- A inspeção inicial limitada a contas ficou inconclusiva quanto à revisão completa.
+  A comparação foi concluída com os metadados V1 necessários já abrangidos pela
+  autorização de compatibilidade. O resultado final acima substitui essa avaliação
+  preliminar. Nenhuma nova autorização ou ampliação financeira foi presumida.
+
+### Dependências materiais identificadas
+
+1. O emissor reviewed_inventory inclui metadados de transações
+   (provider/external_id/account_provider/account_external_id), categorias
+   (provider/name) e auditorias (id/provider/external_id), suas contagens e digest.
+   issue_certificate exige igualdade exata com a revisão, excetuando os três campos
+   declaratórios. A comparação completa atual comprovou a desatualização da revisão.
+   Preparar outra revisão privada requer autorização específica, preservação da
+   anterior e confirmação humana das evidências. Valores monetários e textos de
+   transações permanecem desnecessários a esse inventário.
+2. issue_certificate reconhece health.goal_budget.read, mas exige development e
+   require_disposable_sqlite_url antes da leitura do inventário. O comando operacional
+   atual recusa emissão Health. É necessária uma extensão estrita e autorizada desse
+   guard para a instalação/banco definidos, preservando deny-by-default e a emissão
+   descartável existente. O CLI atual configura mode=ro. A futura conciliação deve
+   preservar query_only, authorizer e snapshot consistente no caminho de emissão,
+   como demonstrado nesta inspeção. Nenhum guard foi alterado nesta preparação.
+3. LOCAL_LEDGER_CERTIFICATE_FILE é compartilhado pelos consumidores V1. Emitir em
+   destino novo preserva o certificado atual. Selecionar futuramente um certificado exclusivo Health
+   nesse caminho retiraria as quatro capacidades Pierre da configuração ativa.
+   Uma combinação de capacidades ou alteração de seleção exige decisão explícita.
+   A emissão de um arquivo ainda sem seleção pode ser tratada separadamente da
+   ativação do consumidor. Nenhuma nova arquitetura ou configuração foi implementada.
+
+### Procedimento futuro de emissão controlada, sem execução
+
+1. Obter autorização para preparar uma nova revisão privada e para a extensão
+   delimitada do guard do emissor. Demonstrar em descartável
+   revisão atual/obsoleta, vínculos corretos/divergentes e preservação de certificados.
+2. Usar prepare existente em novo arquivo privado, preservando a revisão desatualizada,
+   instalação e geração. O procedimento V1 exige aplicação parada para essa etapa.
+   Submeter contas, colisões e conexão à confirmação humana. Transferência de evidência
+   declaratória exige correspondência exata e autorização. Exigir igualdade integral
+   com o inventário do mesmo snapshot antes de emitir, revalidando qualquer mudança
+   ocorrida entre a preparação e a emissão.
+3. Para emissão propriamente dita, obter autorização específica e janela para parar
+   a aplicação conforme o procedimento V1 existente. Confirmar runtime corrigido,
+   arquivos privados e ACLs, usuário, instalação/geração, conexão e banco. A autoridade
+   continua sendo o operador local com a configuração server-side existente de HMAC.
+4. Usar scripts.certify_local_ledger, ação certify, --review apontando à revisão
+   comprovada, --days explícito entre 1 e 30, --capability health.goal_budget.read,
+   --confirm-reviewed-accounts e --confirm-reviewed-connection. Esses são argumentos
+   do emissor existente. O guard operacional precisa estar previamente conciliado.
+   Esta sequência é proposta para autorização posterior.
+5. Definir um destino privado absoluto novo por configuração somente do processo
+   emissor. A criação exclusiva deve recusar sobrescrita. Preservar o arquivo e a
+   seleção do certificado atual. O emissor cria certificate_id e connection_id novos,
+   mantendo os vínculos da instalação/geração, banco, usuário e fingerprint existente.
+   A emissão não modifica a conexão no banco ou a flag Health.
+6. Validar o novo envelope pelo verificador V1 em contexto isolado, sem ativação,
+   preservando o certificado anterior. Nenhuma capacidade adicional é implícita.
+   GOAL e HEALTH_SAVINGS_AMOUNT continuam impostos pelo consumidor. O modelo V1
+   representa essa autorização por health.goal_budget.read e recusa campos extras.
+7. Manter Health desligado após a emissão. Futura seleção e ativação exigem escopo
+   próprio, validação dos guards do endpoint/leitor/resolve_scope e decisão sobre o
+   certificado compartilhado. A emissão isolada não habilita o consumidor atual.
+
+Revogação existente usa flag assinada no verificador e o comando revoke, que gira
+a geração e invalida todos os certificados da instalação. Não há comando de revogação
+individual preservando a geração. Desligamento da funcionalidade tem alcance próprio.
+Qualquer revogação/rotação futura exige autorização e avaliação do certificado anterior.
+
+### Testes e preservação
+
+52 testes da seleção final aprovados exclusivamente com usuários, contas, certificados
+e revisões sintéticos, com zero falhas e 55 avisos de depreciação de dependências/JWT.
+Incluem assinatura,
+expiração, revogação/geração, capacidade ausente/presente/insuficiente, titular/banco
+divergentes, negativa antes das fontes, desligamento, restrição de colunas e escrita,
+revisão preliminar com digest igual, universo alterado e fechamento por exceção.
+Uma alteração sintética de identidade de transação com contas iguais produziu
+classificação B no leitor e foi recusada pelo emissor com a revisão antiga.
+
+Os testes não utilizaram o banco operacional. Os scripts temporários foram compilados
+e preservados com a saída sanitizada em
+%LOCALAPPDATA%/Temp/finanalytics-disposable-u5lq9gty. Essa evidência descartável contém
+somente código, resultados sanitizados e hashes desses artefatos. Certificados,
+revisões e inventário privado permaneceram fora dela. git diff --check foi executado.
+Código produtivo, frontend e contratos ficaram intactos. Suítes WAL/SQLite,
+Playwright e build permaneceram como evidência anterior.
+Health ficou desligado e seu endpoint operacional permaneceu sem execução. Nenhuma
+emissão, revogação, alteração privada/configuração, escrita financeira, Engine,
+importação Pierre, migração, seed, LIVE, dispatch, permits, push ou deploy.
+
 ## 2026-11-11 — atualização operacional SQLite 3.54.1 concluída
 
 Estado COORDINATED UPDATE COMPLETE / FINANALYTICS LIBERADO PARA USO.
