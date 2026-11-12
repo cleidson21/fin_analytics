@@ -1,5 +1,35 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — piloto autorizado, execução pendente de credenciais locais
+
+Estado PILOTO HEALTH REAL BLOQUEADO ANTES DA ATIVAÇÃO / SESSÃO NÃO INICIADA.
+O proprietário autorizou uma sessão local de até cinco minutos em 127.0.0.1:8084
+e uma única consulta para as_of_date=2026-11-12. Não existe nova pendência genérica
+de autorização para esses parâmetros. O preflight técnico e do certificado passou.
+CURRENT_STATE.md registra a tentativa e o encerramento confirmado.
+
+A entrada local de credenciais não foi concluída. Foram realizadas zero
+autenticações e zero consultas financeiras. O controlador de entrada foi encerrado
+pelo agente, sem deixar servidor ou ativação pendente. Flags reais permanecem false,
+caminho Health persistente ausente e certificados/seleção Pierre preservados.
+Não há resultado operacional de disponibilidade, competência, valor ou proveniência
+a interpretar nesta tentativa. O smoke dos observadores utilizou somente dados
+descartáveis e não substitui a autenticação nem a consulta real autorizada.
+
+### Próxima ação mínima
+
+Retomar a entrada local segura quando o proprietário estiver disponível para
+preenchê-la. Revalidar somente as condições temporais do preflight e executar a
+única sessão pelo comando existente, com --minutes 5 e --port 8084, após a entrada
+ser concluída. O certificado existente continua sujeito à expiração registrada
+em 19/11/2026 às 11:49:44.984631 America/Bahia. Divergência ou expiração recusa
+execução, sem emissão/revisão automática. Preservar autenticação read-only, uma
+consulta, ausência de retry financeiro e encerramento imediato.
+
+A demonstração visual permanece posterior ao piloto backend. Sua preparação deve
+delimitar o transporte Health dedicado, preservando a API convencional de metas e
+R6.5. Nenhuma alteração de frontend, CORS ou proxy foi executada nesta tentativa.
+
 ## 2026-11-12 — guards e sessão Health preparados para autorização futura
 
 Estado GUARDS HEALTH PREPARADOS E VALIDADOS — ATIVAÇÃO OPERACIONAL DESLIGADA.

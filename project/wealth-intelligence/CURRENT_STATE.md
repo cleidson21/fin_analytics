@@ -1,5 +1,61 @@
 # Current Repository State
 
+## 2026-11-12 — primeiro piloto real bloqueado antes da ativação
+
+PILOTO HEALTH REAL BLOQUEADO — ENTRADA LOCAL DE CREDENCIAIS NÃO CONCLUÍDA.
+Baseline develop 11bcdaa0037ce89b3ba426017a77df8313ec60ee. O proprietário autorizou
+uma sessão em 127.0.0.1:8084 por até cinco minutos, uma autenticação read-only e
+exatamente uma consulta GOAL/HEALTH_SAVINGS_AMOUNT para 12/11/2026, com encerramento
+obrigatório. Essa autorização foi registrada, sem ativação permanente.
+
+O preflight passou. SQLite 3.54.1 efetivo, certificado Health exclusivo existente,
+assinatura/validade/revogação verificadas pelo V1, instalação/geração/conexão válidas
+e identidade física do banco correspondente. O binding físico foi verificado por
+metadados com engine/session sem abrir conexão SQLite. Porta 8084 livre, nenhuma
+sessão Health anterior identificada, flags convencionais desligadas e caminho
+Health persistente ausente. O comando existente foi preservado com --minutes 5
+e --port 8084. Não houve execução de outro período ou endpoint financeiro.
+
+Uma janela local de entrada segura foi aberta antes de iniciar o servidor. O
+controlador aguardou as credenciais em memória. A entrada não foi concluída e
+nenhuma requisição de autenticação foi enviada. O agente encerrou o controlador
+pendente para deixar a instalação sem ativação futura pendente nesta execução.
+Ctrl+C não encerrou o input bloqueado. Foram então encerrados exclusivamente os
+dois processos identificados desse controlador, ainda sem autenticação, consulta
+ou servidor iniciado. Nenhum serviço convencional foi interrompido.
+
+Estado efetivo da tentativa
+
+- Sessão Health não iniciada, sem horário de ativação e com duração ativa de 0 s.
+- Zero tentativas de autenticação, zero consultas financeiras e nenhum status HTTP.
+- Disponibilidade, valor, competência, proveniência e elegibilidade não consultados.
+- Titularidade e universo atuais não revalidados em sessão autenticada nesta etapa.
+- last_login_at não lido nem atualizado. Nenhuma conexão SQL operacional criada
+  pelo piloto. total_changes operacional não foi medido, pois o servidor não iniciou.
+- Encerramento confirmado em 12/11/2026 13:50:44.9467775 America/Bahia,
+  equivalente a 2026-11-12T16:50:44.9467775Z.
+- Zero processos do piloto e zero listeners em 8084. A nova conexão TCP local não
+  foi estabelecida, com TimeoutError. Essa evidência é acompanhada da ausência de
+  listener/processo, sem atribuir ao timeout isolado prova de fechamento.
+
+Um smoke exclusivamente descartável validou os observadores passivos de integridade,
+com duas conexões read-only, total_changes=[0,0], zero SQL de escrita e igualdade
+do last_login sintético entre leituras. Esse smoke não representa consulta real.
+As suítes anteriores não foram repetidas. Código produtivo, frontend e CORS
+permaneceram sem alterações. Os auxiliares temporários de supervisão foram removidos
+do workspace após o encerramento. Evidências sanitizadas sob
+%LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-first-pilot-20261112T163428Z-c2bfbf90, em status.json e postflight.json.
+Não existem recibos de ativação ou leitura do servidor nessa pasta.
+
+Flags finais confirmadas em processo novo
+PLANNING_HEALTH_READ_ONLY_ENABLED=false, LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false
+e LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE ausente na configuração persistente.
+Certificados, seleção Pierre, instalação/geração e .env permaneceram sem intervenção.
+Zero escrita financeira, importação, R6.5 operacional, Engine, migração, seed,
+LIVE, dispatch, permits, push ou deploy. A entrada local de credenciais é a
+dependência concreta para retomar o primeiro piloto ainda não executado.
+
 ## 2026-11-12 — guards Health preparados, ativação operacional desligada
 
 GUARDS HEALTH PREPARADOS E VALIDADOS — ATIVAÇÃO OPERACIONAL DESLIGADA.

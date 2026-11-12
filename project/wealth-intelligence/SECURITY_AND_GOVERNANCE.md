@@ -1,5 +1,38 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — autorização do primeiro piloto e bloqueio por entrada pendente
+
+O proprietário autorizou o primeiro piloto real exclusivamente em 127.0.0.1:8084,
+com duração máxima de cinco minutos, uma autenticação read-only e uma consulta
+GOAL/HEALTH_SAVINGS_AMOUNT para 12/11/2026. A autorização mantém todas as proibições
+de escrita financeira, emissão, geração, importação, Engines, LIVE e ativação
+persistente. Não concede outros endpoints, períodos ou tentativas financeiras.
+
+O preflight verificou o certificado Health existente pelo V1 e o vínculo físico
+por metadados, sem conexão SQL operacional. Não houve fallback Pierre. A seleção
+Health existiu somente no processo de preflight, encerrado, com flags convencionais
+desligadas. A validade do certificado foi aceita sem emissão, renovação ou alteração.
+
+Foi preparada entrada local de senha oculta antes de iniciar a janela Health.
+A entrada de credenciais não foi concluída e nenhuma autenticação foi enviada. O agente
+encerrou o controlador pendente. A tentativa terminou sem criar autorização
+temporária Health, sem servidor, sem JWT e sem consulta financeira. O encerramento
+dos dois processos de entrada ocorreu após Ctrl+C não finalizar o input, com
+identidade dos processos e estado sem autenticação/consulta conferidos. Nenhum
+processo convencional ou financeiro foi alvo dessa limpeza.
+
+Observadores temporários passivos foram validados apenas em SQLite descartável,
+sem substituir guards, emissor JWT ou mecanismo V1. Nenhuma medição operacional
+de total_changes ou last_login_at foi produzida, pois não houve conexão de sessão.
+Isso limita o resultado a preflight aprovado e execução bloqueada por credenciais,
+sem caracterizar disponibilidade financeira ou aprovação do piloto.
+
+Pós-verificação confirmou ausência de processos/listeners do piloto em 8084,
+conexão TCP não estabelecida e defaults convencionais desligados. Certificados,
+.env e geração permaneceram sem alteração por esta execução. Evidências e horários
+pertencem a CURRENT_STATE.md. Nenhuma credencial, token ou resposta financeira
+integral foi gravada nas evidências ou documentos versionados.
+
 ## 2026-11-12 — autorização temporária do consumidor Health preparada
 
 O proprietário autorizou preparar os guards operacionais e a seleção privada,
