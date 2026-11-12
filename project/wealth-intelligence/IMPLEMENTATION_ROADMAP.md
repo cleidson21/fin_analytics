@@ -1,5 +1,35 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — piloto real interrompido no login, sem consulta Health
+
+Estado PILOTO HEALTH REAL BLOQUEADO — AUTENTICAÇÃO HTTP 401 — SESSÃO ENCERRADA.
+O proprietário executou manualmente a entrada segura em PowerShell visível.
+O certificado Health e os metadados do preflight foram aceitos, e a sessão dedicada
+durou 2,535910 segundos. Houve uma autenticação, recusada com HTTP 401, e zero
+consultas financeiras. CURRENT_STATE.md registra horários, recibos e verificações.
+
+O procedimento respeitou a interrupção imediata. Não repetiu senha, login ou GET.
+O observador registrou uma conexão mode=ro, total_changes=0 e zero SQL de escrita.
+Autorização fechada, processo terminado, nenhum listener em 8084 e flags reais false.
+Pierre, certificado Health, geração e .env conservaram seus hashes privados.
+
+### Próxima decisão mínima
+
+Confirmar localmente o identificador cadastrado usado pelo login do FinAnalytics,
+sem enviar credenciais pelo chat. A resposta 401 não distingue identificador
+inexistente e senha inválida. Esta execução não realizou consultas complementares
+para descobrir o identificador nem testar alternativas.
+
+Quando estiver pronto, o proprietário deverá autorizar especificamente uma nova
+tentativa única de autenticação e, em caso de sucesso, uma consulta Health para a
+data delimitada. O limite de uma sessão desta tentativa já foi utilizado. A recusa
+401 não autoriza retry automático. Reutilizar o certificado existente somente
+dentro de sua validade, com preflight temporal e sem emissão/revisão automática.
+
+A demonstração visual real permanece posterior à consulta backend bem-sucedida.
+O transporte dedicado Health continua separado da API convencional de metas/R6.5.
+Nenhuma integração frontend ou alteração de CORS foi realizada nesta tentativa.
+
 ## 2026-11-12 — piloto autorizado, execução pendente de credenciais locais
 
 Estado PILOTO HEALTH REAL BLOQUEADO ANTES DA ATIVAÇÃO / SESSÃO NÃO INICIADA.

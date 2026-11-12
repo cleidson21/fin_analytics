@@ -1,5 +1,68 @@
 # Current Repository State
 
+## 2026-11-12 — sessão Health real encerrada após autenticação HTTP 401
+
+PILOTO HEALTH REAL BLOQUEADO — AUTENTICAÇÃO RECUSADA HTTP 401 — SESSÃO ENCERRADA.
+Baseline develop 0bdb9532035b17c3979871f8e58f9204c14cf07b. Após informar que não via
+a janela anterior, o proprietário executou manualmente o controlador temporário
+em seu PowerShell visível, com e-mail e senha ocultos. A autorização continuou
+restrita a uma sessão local de até cinco minutos e uma consulta para 12/11/2026.
+O transcript da execução manual foi fornecido pelo proprietário. Os recibos
+sanitizados e o pós-encerramento foram inspecionados diretamente pelo agente.
+
+O preflight do controlador aceitou SQLite 3.54.1, certificado Health exclusivo
+válido pelo V1, assinatura/validade/revogação, instalação, geração, conexão e
+identidade física do banco. A aplicação temporária foi iniciada pelo comando
+existente, em 127.0.0.1:8084 com --minutes 5. O certificado Pierre permaneceu
+independente. Nenhuma configuração persistente foi modificada.
+
+Horários efetivos da sessão
+
+- Início em 12/11/2026 19:44:38.654237 America/Bahia,
+  equivalente a 2026-11-12T22:44:38.654237Z.
+- Término em 12/11/2026 19:44:41.190147 America/Bahia,
+  equivalente a 2026-11-12T22:44:41.190147Z.
+- Duração de 2,535910 segundos, dentro do máximo autorizado de 300 segundos.
+
+Foi enviada exatamente uma autenticação read-only. O endpoint retornou HTTP 401,
+e o controlador encerrou imediatamente. Nenhum JWT foi obtido e nenhuma requisição
+GET financeira foi enviada. O observador registrou context_reads=0. Disponibilidade,
+competência, valor, proveniência, fechamento e elegibilidade não foram consultados.
+Titularidade e universo atuais não chegaram à validação autenticada de resolve_scope.
+
+O router existente agrupa InvalidCredentialsError e UserNotFoundError na mesma
+resposta 401. A evidência não desambigua identificador inexistente e senha inválida.
+Nenhuma busca adicional de usuário, consulta financeira, teste de senha alternativa
+ou nova autenticação foi executado para investigar a causa.
+
+Uma conexão SQLite operacional foi observada, aberta com mode=ro. Seu fechamento
+registrou total_changes=[0], zero comandos SQL de escrita e zero erros de observação.
+Não houve carregamento ORM de UserModel observado. last_login_snapshots=0 torna
+a comparação de last_login_and_owner_match indisponível. O false armazenado nesse
+campo não constitui evidência de mudança de titular ou last_login_at. A ausência
+de atualização pelo piloto é sustentada pela conexão read-only, total_changes=0
+e zero SQL de escrita, sem leitura complementar do banco.
+
+O lifespan fechou a autorização, o processo nativo terminou e a porta foi fechada.
+O agente confirmou zero processos do piloto, zero listeners em 8084 e nova conexão
+TCP não estabelecida, com TimeoutError acompanhado da ausência de listener/processo.
+A evidência se limita ao consumidor, sem afirmar imutabilidade global do banco
+na presença de possíveis escritores externos.
+
+Hashes privados de .env, certificados Health/Pierre e marcador de instalação/geração
+permaneceram iguais. Flags finais confirmadas em processo novo
+PLANNING_HEALTH_READ_ONLY_ENABLED=false, LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false
+e caminho Health persistente ausente. Backend convencional e frontend não foram
+reiniciados. Código produtivo, CORS e Engines permaneceram sem alterações.
+
+Evidências privadas sanitizadas sob %LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-manual-pilot-20261112T223720Z-8747de20, em status.json, activation.json e observer.json.
+Nenhuma credencial, JWT ou resposta financeira foi registrada. O controlador de uso
+único foi encerrado e seus auxiliares removidos do workspace. Não houve emissão,
+renovação, revogação, escrita financeira, importação, R6.5 operacional, migração,
+seed, LIVE, dispatch, permits, push ou deploy. As suítes anteriores não foram repetidas.
+Próxima ação pertence ao roadmap, mantendo a recusa sem retry automático.
+
 ## 2026-11-12 — primeiro piloto real bloqueado antes da ativação
 
 PILOTO HEALTH REAL BLOQUEADO — ENTRADA LOCAL DE CREDENCIAIS NÃO CONCLUÍDA.

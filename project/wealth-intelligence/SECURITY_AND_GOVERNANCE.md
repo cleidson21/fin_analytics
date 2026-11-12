@@ -1,5 +1,40 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — primeira sessão real encerrada na recusa de autenticação
+
+A autorização do piloto foi aplicada em uma sessão temporária localhost, iniciada
+manualmente pelo proprietário após entrada local oculta das credenciais. O mecanismo
+V1 aceitou o certificado Health exclusivo e os vínculos técnicos do preflight.
+O processo utilizou a inicialização existente com --minutes 5 e --port 8084.
+
+O único POST de autenticação retornou HTTP 401. A sessão foi encerrada imediatamente
+em 2,535910 segundos, com zero GETs financeiros e zero chamadas ao serviço de contexto
+Health. A condição de erro não desencadeou tentativa alternativa, busca operacional
+de usuário, renovação de certificado, mudança de guard ou correção de código.
+
+A mesma resposta pública cobre identificador não encontrado e senha inválida.
+Sua interpretação permanece limitada a autenticação recusada. O login não emitiu
+JWT utilizável. Titularidade e universo não chegaram à validação autenticada da
+requisição, e nenhuma fonte Health foi acessada.
+
+Os eventos passivos do processo registraram uma conexão mode=ro, total_changes=0
+no fechamento e zero SQL de escrita. Não houve snapshots ORM de usuário para
+comparar last_login_at. A comparação indisponível não foi tratada como divergência.
+A ausência de escrita atribuível ao consumidor não equivale a imutabilidade
+física global do banco, especialmente com escritores externos fora do piloto.
+
+O encerramento do lifespan fechou a autorização. Processo nativo terminado,
+ausência de processos/listeners e conexão TCP não estabelecida em 8084 foram
+conferidos. Hashes de certificados, .env e instalação/geração permaneceram iguais.
+Flags convencionais e de emissão continuam false, caminho Health persistente
+ausente. Nenhuma credencial, token, conta, valor ou resposta integral foi registrado
+em evidências públicas ou Git. Recibos e horários pertencem a CURRENT_STATE.md.
+
+Retomada exige decisão específica de nova tentativa única após conferir localmente
+o identificador de login. Esta autorização não permite retry automático nem
+consultas adicionais de diagnóstico. A leitura financeira e a demonstração visual
+real continuam pendentes, com o consumidor desligado por padrão.
+
 ## 2026-11-12 — autorização do primeiro piloto e bloqueio por entrada pendente
 
 O proprietário autorizou o primeiro piloto real exclusivamente em 127.0.0.1:8084,
