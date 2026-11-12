@@ -1,5 +1,74 @@
 # Current Repository State
 
+## 2026-11-12 — primeira consulta Health real concluída com referência indisponível
+
+PILOTO HEALTH REAL APROVADO COM REFERÊNCIA INDISPONÍVEL — SESSÃO ENCERRADA.
+Baseline develop ec9d50347d82547ca7a334576eb2ee4dddb2e135. Após esclarecer que
+o login solicitado era o da conta local FinAnalytics, o proprietário solicitou
+explicitamente uma nova tentativa única e executou o controlador em PowerShell
+visível. Essa autorização manteve os limites de cinco minutos, uma autenticação,
+uma consulta para 12/11/2026 e encerramento imediato. A tentativa anterior HTTP 401,
+com zero consultas financeiras, permanece registrada abaixo como histórico.
+
+O preflight aceitou Python 3.14.0 / SQLite 3.54.1 e o certificado V1 existente,
+exclusivo health.goal_budget.read, com assinatura, validade, instalação, geração,
+conexão e identidade física correspondentes. A sessão temporária utilizou o comando
+existente, em 127.0.0.1:8084, com --minutes 5. Não houve emissão ou alteração de
+certificado. As credenciais foram digitadas localmente e permaneceram ocultas.
+
+Horários efetivos, no fuso America/Bahia
+
+- Início em 12/11/2026 19:59:43.151610, UTC 2026-11-12T22:59:43.151610Z.
+- Término em 12/11/2026 19:59:46.536239, UTC 2026-11-12T22:59:46.536239Z.
+- Duração de 3,384629 segundos, dentro do máximo autorizado de 300 segundos.
+
+O POST read-only retornou HTTP 200 em uma única tentativa. O controlador verificou
+assinatura JWT, scope exclusivo, vínculo à sessão, prazo de até 15 minutos e refresh
+token vazio. Os guards aceitaram titularidade e universo certificados no snapshot
+de cada requisição. Foi enviado exatamente um GET financeiro com
+as_of_date=2026-11-12. Houve HTTP 200 e context_reads=1 no observador passivo.
+
+Resultado sanitizado do contrato existente
+
+- reference_type HEALTH_SAVINGS_AMOUNT, finalidade GOAL.
+- reference_period 2026-11, source FINANCIAL_HEALTH, semantic_type DERIVED,
+  scope CONSOLIDATED_HEALTH.
+- availability INCOMPLETE_OR_UNAVAILABLE, value=null e eligible=false.
+- ineligibility_reason INVALID_AMOUNT, freshness=null.
+
+O serviço recusou o valor de origem para a referência de orçamento segundo sua
+regra existente INVALID_AMOUNT. O valor exato e a condição interna específica
+não foram divulgados nem investigados por consultas adicionais. O null foi
+preservado. O fechamento temporal não foi informado pela resposta e não fundamenta
+afirmação de competência fechada ou conciliação. Nenhuma referência foi copiada,
+nenhum orçamento/meta foi alterado e nenhum cálculo R6.5 operacional foi executado.
+
+Duas conexões mode=ro foram observadas. No fechamento, total_changes=[0,0],
+write_statements=0 e observer_errors=0. Dois snapshots ORM de usuário coincidiram
+em identidade e last_login_at. A evidência demonstra ausência de escrita atribuível
+ao piloto, mantendo a Política B e sem afirmar imutabilidade física global de
+DB/WAL/SHM perante escritores externos. Certificados Health/Pierre, .env e marcador
+de instalação/geração conservaram seus hashes privados.
+
+O lifespan fechou a autorização e o processo nativo terminou. O agente confirmou
+zero processos do piloto e zero listeners em 8084. Uma nova conexão TCP local não
+foi estabelecida, com TimeoutError acompanhado da ausência de listener/processo.
+Settings novo confirmou PLANNING_HEALTH_READ_ONLY_ENABLED=false,
+LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false e caminho Health persistente ausente.
+Backend convencional e frontend permaneceram sem reinício por esta execução.
+
+O transcript de execução foi fornecido pelo proprietário. Recibos sanitizados e
+pós-verificação foram inspecionados diretamente pelo agente. Evidências privadas em
+%LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-manual-retry-20261112T225627Z-6f25862a, com status.json, activation.json,
+observer.json e postflight.json. Não contêm senha, identificadores de contas,
+tokens ou valores financeiros pessoais. Auxiliares temporários foram removidos.
+Somente os três documentos canônicos foram alterados. git diff --check aprovado,
+sem repetir suítes backend/frontend/Playwright já aprovadas. Zero escrita financeira,
+Engine, importação, emissão, migração, seed, LIVE, dispatch, permits, push ou deploy.
+Esta aprovação técnica do piloto backend mantém a ativação permanente e a
+demonstração visual real fora do escopo executado.
+
 ## 2026-11-12 — sessão Health real encerrada após autenticação HTTP 401
 
 PILOTO HEALTH REAL BLOQUEADO — AUTENTICAÇÃO RECUSADA HTTP 401 — SESSÃO ENCERRADA.

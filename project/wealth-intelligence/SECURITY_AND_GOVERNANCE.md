@@ -1,5 +1,42 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — consulta Health real única aprovada com indisponibilidade legítima
+
+O proprietário solicitou explicitamente nova tentativa após a autenticação 401
+anterior. A execução manual reutilizou o certificado Health V1 exclusivo e o
+emissor JWT existente. O POST read-only retornou HTTP 200, com scope específico,
+vínculo à sessão temporária, prazo restrito e ausência de refresh. Os guards
+certificados aceitaram a identidade, titularidade e universo nas requisições,
+antes das fontes de contexto. Não houve fallback Pierre ou ampliação de capacidades.
+
+Foi executado exatamente um GET Health em 127.0.0.1:8084, para as_of_date=2026-11-12,
+finalidade GOAL e fato HEALTH_SAVINGS_AMOUNT. O retorno HTTP 200 apresentou a
+referência como INCOMPLETE_OR_UNAVAILABLE, value=null, motivo INVALID_AMOUNT e
+eligible=false. O contrato preservou a indisponibilidade e indicou cópia inelegível.
+freshness=null não foi interpretado como fechamento temporal ou conciliação.
+Não houve consulta adicional, substituição por zero, cópia de orçamento ou R6.5.
+
+Observação passiva registrou context_reads=1, duas conexões mode=ro com
+total_changes=[0,0], zero SQL de escrita e zero erros de observação. Dois snapshots
+de usuário e last_login_at corresponderam. Esses dados demonstram ausência de
+escrita pelo consumidor e mantêm a distinção da Política B para efeitos auxiliares
+legítimos de SHM, sem garantir imutabilidade física perante escritores externos.
+Hashes de certificados, instalação/geração e .env permaneceram iguais.
+
+A sessão terminou em 3,384629 segundos, dentro dos cinco minutos autorizados.
+Autorização fechada, processo nativo encerrado, ausência de processos/listeners
+e conexão TCP não estabelecida após o término foram conferidos. Defaults Health
+e emissão permanecem false e o caminho Health persistente permanece ausente.
+Nenhum processo convencional foi reiniciado ou configuração de CORS alterada.
+
+O valor financeiro exato permaneceu fora dos relatórios e das evidências persistidas.
+Nenhuma senha, token ou conta foi registrada. Os horários e referências privadas
+dos recibos pertencem a CURRENT_STATE.md. Esta é aprovação técnica do piloto
+backend com referência indisponível. A consulta única foi consumida. Ativação
+permanente, nova leitura real, diagnóstico financeiro adicional e integração
+visual exigem decisões próprias. Não houve emissão, renovação, revogação,
+alteração de Engine, importação, LIVE, dispatch, permits, push ou deploy.
+
 ## 2026-11-12 — primeira sessão real encerrada na recusa de autenticação
 
 A autorização do piloto foi aplicada em uma sessão temporária localhost, iniciada

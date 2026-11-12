@@ -1,5 +1,39 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — piloto backend aprovado com referência indisponível
+
+Estado PILOTO HEALTH REAL APROVADO COM REFERÊNCIA INDISPONÍVEL — SESSÃO ENCERRADA.
+O proprietário solicitou nova tentativa única após esclarecer o identificador da
+conta local FinAnalytics. O login read-only retornou HTTP 200, seguido de uma
+única consulta Health autorizada, também HTTP 200, para 12/11/2026. A sessão
+durou 3,384629 segundos. CURRENT_STATE.md contém os horários e as evidências.
+
+Competência 2026-11, origem FINANCIAL_HEALTH/DERIVED/CONSOLIDATED_HEALTH.
+A resposta preservou value=null, availability=INCOMPLETE_OR_UNAVAILABLE,
+eligible=false, motivo INVALID_AMOUNT e freshness=null. O fechamento não foi
+confirmado pela resposta. O resultado sustenta consulta funcional com referência
+indisponível. Não houve nova consulta para investigar o valor de origem.
+
+Dois snapshots de usuário/last_login_at coincidiram. As duas conexões mode=ro
+fecharam com total_changes=0 e zero SQL de escrita. Certificados, geração e .env
+conservaram seus hashes privados. Autorização fechada, processo terminado, zero
+listeners em 8084 e defaults desligados foram conferidos. Não houve cópia,
+alteração de metas/orçamento ou R6.5 operacional.
+
+### Próxima entrega candidata, sem execução automática
+
+Preparar o transporte visual temporário dos dois endpoints Health dedicados,
+preservando a API convencional usada por metas e R6.5, o login read-only e o
+desligamento. Validar primeiro com dados descartáveis, incluindo exibição clara
+de INVALID_AMOUNT/null e ação de cópia inelegível. A preparação de interface e
+qualquer nova demonstração real dependem de autorização específica do proprietário.
+
+A consulta real única desta execução foi consumida. Novas leituras, outros
+períodos e investigação operacional do valor não estão autorizados automaticamente.
+O certificado existente continua sujeito à expiração em 19/11/2026 às
+11:49:44.984631 America/Bahia. Não há renovação automática. O piloto backend
+aprovado mantém Health desligado por padrão e não libera produção ou IA LIVE.
+
 ## 2026-11-12 — piloto real interrompido no login, sem consulta Health
 
 Estado PILOTO HEALTH REAL BLOQUEADO — AUTENTICAÇÃO HTTP 401 — SESSÃO ENCERRADA.
