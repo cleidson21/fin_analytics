@@ -1,5 +1,55 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — emissão Health autorizada e concluída, consumidor desligado
+
+O proprietário confirmou expressamente a revisão
+health-review-20261112T025305Z-0590bb3f, incluindo conexão, seis contas e colisões,
+e autorizou exatamente um certificado V1 exclusivo health.goal_budget.read por
+sete dias. O inventário atual, a prova HMAC de preparação e todos os vínculos
+foram revalidados pelo leitor V1 read-only antes da emissão. A autorização desta
+operação não concede ativação do consumidor. Validade e referência privada do
+resultado pertencem à entrada correspondente de CURRENT_STATE.md.
+
+### Registro da confirmação e preservação das evidências
+
+O rascunho histórico aprovado foi preservado byte a byte. O V1 utiliza campos
+declaratórios da própria revisão e confirmações CLI para registrar a decisão humana.
+Foi usada uma cópia de trabalho privada com os mesmos fatos e a mesma prova de
+preparação, preenchendo somente declarações humanas. A evidência atribui a frase
+expressa ao proprietário e vincula o SHA-256 do artefato aprovado. As relações
+de colisão já assinadas foram transferidas somente após igualdade exata de chaves,
+nomes e universo, sob a aprovação atual dessas declarações. Esse procedimento
+reutiliza o formato V1 e preserva a revisão original e os certificados históricos.
+
+### Limites da emissão executada
+
+Foi utilizado scripts.certify_local_ledger com --authorize-operational-health-issuance,
+--confirm-reviewed-accounts, --confirm-reviewed-connection, --days 7 e capacidade
+exclusiva Health. A aplicação já estava parada nas amostras imediatamente anteriores.
+O opt-in LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=true existiu somente no subprocesso
+emissor. O processo terminou e a configuração persistente permaneceu false.
+O destino novo teve criação exclusiva e ACL proprietário/SYSTEM conferida antes
+e depois da gravação. O verificador V1 foi executado em processo independente,
+com emissão desabilitada, e confirmou assinatura, sete dias exatos, vínculos,
+universo, revisão e estado não revogado.
+
+read, import, governance.write e history permanecem exclusivos do certificado
+Pierre selecionado anteriormente. A seleção Health foi usada apenas nos processos
+encerrados de emissão e verificação. Não houve fallback entre consumidores, alteração
+da configuração Pierre, rotação de geração ou revogação. Os hashes dos artefatos
+anteriores e da configuração local permaneceram iguais.
+
+O payload V1 conserva seu formato e a capacidade exclusiva Health. A finalidade
+GOAL e a allowlist HEALTH_SAVINGS_AMOUNT pertencem ao contrato do consumidor,
+que permanece desabilitado e protegido pelos guards descartáveis existentes.
+Qualquer futura seleção persistente, adequação desses guards ou consulta real
+exige autorização específica. A validade emitida permanece finita, sem renovação
+automática. A Política B conserva os limites já aprovados para efeitos auxiliares
+legítimos do SQLite WAL. Nesta operação, hashes do banco principal e WAL ficaram
+iguais e as sessões de inventário mantiveram total_changes=0.
+
+Os registros abaixo documentam estados históricos anteriores a esta emissão.
+
 ## 2026-11-12 — revisão privada e emissão Health V1 preparada, sem emissão real
 
 Autorização restrita à criação de nova revisão e remediação do emissor/seleção.

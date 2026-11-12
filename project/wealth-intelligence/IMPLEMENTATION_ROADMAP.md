@@ -1,5 +1,42 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — certificação Health concluída, ativação ainda pendente
+
+Estado CERTIFICADO HEALTH EMITIDO E VALIDADO — HEALTH DESABILITADO.
+Baseline develop 310de6f14fe66bda3bfce4415d4f77da263465da. O proprietário aprovou
+a revisão health-review-20261112T025305Z-0590bb3f e autorizou uma emissão exclusiva
+Health por sete dias. Inventário, titularidade, seis contas, preparação HMAC e
+vínculos atuais corresponderam integralmente. O emissor V1 existente produziu
+exatamente um certificado com health.goal_budget.read e o verificador independente
+confirmou assinatura, prazo e escopo. A operação utilizou aplicação já parada,
+diretório novo privado e opt-in restrito ao subprocesso emissor, encerrado ao final.
+
+CURRENT_STATE.md contém destino e horários efetivos. SECURITY_AND_GOVERNANCE.md
+registra os controles e o uso de cópia declaratória privada da revisão aprovada,
+preservando o original e sua prova. Certificado Pierre, capacidades anteriores,
+geração, revisões e .env permaneceram intactos. A evidência privada inclui hashes,
+proveniência e validação independente. Verificações direcionadas foram aprovadas.
+Código, frontend e contratos financeiros permaneceram sem alterações nesta entrega.
+As suítes de 292 casos backend e 20 fluxos E2E anteriores conservam seu caráter histórico.
+
+### Próxima decisão mínima, sem execução automática
+
+Autorizar separadamente a preparação dos guards do consumidor para uma janela local
+de consulta Health restrita e seu procedimento de desligamento. O certificado é uma
+pré-condição atendida dentro de sua validade de sete dias. Continuam pendentes
+
+- Seleção privada reversível do arquivo Health. LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE
+  permanece ausente na configuração persistente, sem fallback para Pierre.
+- Adequação explicitamente autorizada dos guards Health que ainda exigem banco
+  descartável, mantendo finalidade GOAL, allowlist HEALTH_SAVINGS_AMOUNT, titularidade,
+  certificado específico e conexão read-only sob Política B.
+- Autorização própria da futura janela de ativação/consulta e prova de desligamento.
+  PLANNING_HEALTH_READ_ONLY_ENABLED e LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED permanecem false.
+
+Esta entrega encerra a emissão solicitada. Nenhum endpoint Health operacional foi
+executado. Expiração exige nova decisão para qualquer emissão posterior, sem
+renovação automática. Os registros abaixo preservam a fila histórica anterior.
+
 ## 2026-11-12 — nova revisão Health e remediação delimitada V1
 
 Estado REVISÃO GERADA E VERIFICADA — PENDENTE DE CONFIRMAÇÃO HUMANA / EMISSOR

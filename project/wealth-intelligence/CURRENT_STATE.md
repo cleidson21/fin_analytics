@@ -1,5 +1,74 @@
 # Current Repository State
 
+## 2026-11-12 — certificado operacional Health emitido e validado
+
+CERTIFICADO HEALTH EMITIDO E VALIDADO — HEALTH DESABILITADO.
+Baseline develop 310de6f14fe66bda3bfce4415d4f77da263465da. O proprietário aprovou
+expressamente a revisão health-review-20261112T025305Z-0590bb3f, incluindo conexão,
+seis contas e declarações de colisão, e autorizou uma emissão exclusiva Health
+por sete dias. A confirmação humana desta conversa foi registrada com atribuição
+ao proprietário pelo mecanismo declaratório V1 existente.
+
+Revalidação operacional pelo runtime Python 3.14.0 / SQLite 3.54.1 e
+ledger_review_session confirmou igualdade exata entre inventário atual e fatos
+da revisão aprovada. Titularidade ativa, instalação, geração, identidade física
+do banco, conexão e universo de seis contas corresponderam à âncora V1 vigente.
+Contagens e digest V1 corresponderam integralmente. A prova de preparação HMAC
+foi verificada. mode=ro, query_only=ON, authorizer limitado ao inventário e BEGIN
+mantiveram snapshot consistente e total_changes=0.
+
+O arquivo review.json aprovado permaneceu intacto. Uma cópia de trabalho privada
+conservou seus fatos e preparation exatos, completando os campos declaratórios
+com a confirmação expressa do proprietário e referência SHA-256 ao original.
+As relações de colisão previamente assinadas foram preservadas após correspondência
+exata das seis chaves/nomes e chaves de colisão. Esse registro utiliza os campos
+V1 existentes. Nenhuma assinatura do proprietário foi criada.
+
+O emissor scripts.certify_local_ledger executou uma única ação certify, com
+--days 7, capacidade exclusiva health.goal_budget.read e as três confirmações CLI
+exigidas. A configuração de emissão foi habilitada exclusivamente no subprocesso
+emissor, já encerrado. As amostras imediatamente anteriores encontraram a aplicação
+parada, sem processos FinAnalytics identificados ou listeners nas portas 8080/3000.
+Nenhum serviço precisou ser interrompido ou reiniciado.
+
+Destino privado exclusivo sob
+%LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-issuance-20261112T144941Z-03694f47/health-certificate-v1.json.
+A pasta foi criada nova e recebeu ACL protegida para proprietário/SYSTEM antes
+de qualquer artefato. As permissões da pasta e de todos os arquivos foram conferidas.
+Proveniência, cópia declaratória e recibos de emissão/validação ficam nessa pasta.
+
+Validade efetiva exata de 604800 segundos
+
+- issued_at 2026-11-12T14:49:44.984631+00:00.
+- expires_at 2026-11-19T14:49:44.984631+00:00.
+- America/Bahia de 12/11/2026 11:49:44.984631 a 19/11/2026 11:49:44.984631, UTC−03:00.
+
+Um processo independente utilizou read_certificate(health.goal_budget.read),
+com emissão desabilitada. Confirmou assinatura V1, prazo, capacidade única,
+ausência de revogação, todos os vínculos, universo, declarações e digest da revisão.
+A identidade física foi novamente conferida por metadados, sem abrir conexão SQL.
+O certificado Pierre conservou assinatura válida e read/import/governance.write/history.
+Hashes do certificado Pierre, instalação, revisão aprovada, revisões históricas e
+.env permaneceram iguais. Hashes do banco principal e WAL também permaneceram iguais
+durante a operação isolada. A Política B mantém o tratamento auxiliar legítimo do SHM.
+
+Estado final verificado em processo novo
+
+- LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false.
+- PLANNING_HEALTH_READ_ONLY_ENABLED=false.
+- LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE=None na configuração persistente.
+- Seleção do novo caminho limitada aos processos de emissão e verificação encerrados.
+- Geração e seleção Pierre preservadas. Nenhum endpoint Health operacional executado.
+
+Verificações direcionadas de revisão/inventário, emissão única, validação independente,
+ACL e preservação foram aprovadas. Sem alterações de código ou frontend nesta entrega,
+as suítes backend/frontend/Playwright anteriores foram reutilizadas como histórico.
+Nenhum valor Health foi consultado, nem escrita financeira, importação, Engine,
+migração, seed, LIVE, dispatch, permits, push ou deploy executado.
+Próxima decisão e bloqueios do consumidor pertencem à nova entrada do roadmap.
+Os registros abaixo preservam os estados históricos anteriores à emissão.
+
 ## 2026-11-12 — revisão Health gerada e emissor V1 preparado
 
 REVISÃO GERADA E VERIFICADA — PENDENTE DE CONFIRMAÇÃO HUMANA.
