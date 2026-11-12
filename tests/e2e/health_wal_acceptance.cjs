@@ -21,11 +21,19 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
   try {
     for (const viewport of [{ width:798,height:676 }, { width:390,height:844 }]) {
       const label = `${viewport.width}x${viewport.height}`;
-      const context = await browser.newContext({ viewport });
+      const context = await browser.newContext({ viewport, serviceWorkers:'block' });
       const external = [];
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
+        // The UI can be served by an already-running local frontend. Every API
+        // request is routed to the disposable backend before network dispatch.
+        if (['127.0.0.1','localhost'].includes(url.hostname) && url.pathname.startsWith('/api/v1/')) {
+          return route.continue({url:api+url.pathname+url.search});
+        }
         if (['http:','https:'].includes(url.protocol) && !['127.0.0.1','localhost'].includes(url.hostname)) {
+          external.push(url.origin); return route.abort();
+        }
+        if (['http:','https:'].includes(url.protocol) && ![new URL(base).origin,api].includes(url.origin)) {
           external.push(url.origin); return route.abort();
         }
         return route.continue();
@@ -129,6 +137,14 @@ const smoke = process.env.HEALTH_E2E_SMOKE === 'true';
       await page.getByRole('button',{name:'Comparar cenários',exact:true}).click();
       await expect(page.getByRole('article',{name:'Resultado de Meta sintética de demonstração'})).toBeVisible();
       pass('existing R6.5 A/B works in separate conventional synthetic session');
+      mode('missing');
+      await refreshDate('30/10/2026');
+      await expect(copy).toHaveCount(0);
+      const pierre = await page.request.get(api+'/api/v1/accounts', {
+        headers:{ Authorization:`Bearer ${token}` } });
+      expect(pierre.status()).toBe(200);
+      pass('missing Health certificate cannot fall back and preserves Pierre read');
+      mode('valid'); await refreshDate('31/10/2026');
       const dimensions = await page.evaluate(() => ({scroll:document.documentElement.scrollWidth,width:innerWidth}));
       expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
       expect(external).toEqual([]);

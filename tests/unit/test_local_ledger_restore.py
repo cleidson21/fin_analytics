@@ -87,7 +87,7 @@ def ledger(tmp_path, monkeypatch):
         review["connection_evidence"] = "Owner explicitly reviewed synthetic connection"
         review["account_confirmations"] = [{**a, "evidence": "Owner explicitly reviewed synthetic account"}
                                             for a in review["inventory"]["accounts"]]
-        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES))
+        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"})
 
     def save_cert(value=cert):
         cert_path.write_text(json.dumps(envelope(value)), encoding="utf-8")
@@ -373,7 +373,7 @@ def test_uppercase_legacy_adapter_namespace_is_preserved_without_duplicate_trans
         review = reviewed_inventory(db)
         review["connection_evidence"] = "Explicit synthetic connection review"
         review["account_confirmations"] = [{**a, "evidence": "Explicit synthetic account review"} for a in review["inventory"]["accounts"]]
-        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES))
+        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"})
     ledger.save_cert(cert)
     assert import_request(ledger, IMPORTS[0]).status_code == 200
     assert import_request(ledger, IMPORTS[1]).json()["skipped"] == 2
@@ -553,7 +553,7 @@ def collision_ledger(ledger):
                                     ("account-b", "SAME_FINANCIAL_ACCOUNT"),
                                     ("account-c", "DISTINCT_FINANCIAL_ACCOUNTS"))
         ]
-        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES))
+        cert = issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"})
     ledger.review, ledger.cert = review, cert
     ledger.save_cert(cert)
     return ledger
@@ -610,7 +610,7 @@ def test_collision_certify_requires_every_individual_and_pair_decision(collision
         review["account_collision_confirmations"][0]["import_provider"] = None
     before = ledger.snapshot()
     with ledger.sessions() as db, pytest.raises(ValueError):
-        issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES))
+        issue_certificate(db, review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"})
     assert ledger.snapshot() == before
 
 
@@ -666,7 +666,7 @@ def test_collision_new_import_uses_only_signed_route(collision_ledger, relations
         if collision["external_id"] == relationship_id:
             collision["import_provider"] = namespace
     with ledger.sessions() as db:
-        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES)))
+        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"}))
     # An arbitrary payload namespace is not authorization; the signed binding is.
     ledger.state.payload["data"] = [{**raw("brand-new"), "account_id": relationship_id,
                                       "account_provider": "untrusted", "account_name": "Explicit RAW update"}]
@@ -684,7 +684,7 @@ def test_equivalence_never_moves_historical_transaction_to_other_namespace(colli
     ledger = collision_ledger
     ledger.review["account_collision_confirmations"][0]["import_provider"] = "PIERRE"
     with ledger.sessions() as db:
-        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES)))
+        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"}))
     before = ledger.snapshot()
     assert import_request(ledger, endpoint).status_code == 403
     assert ledger.snapshot() == before
@@ -971,7 +971,7 @@ def test_date_filter_does_not_hide_existing_namespace_conflict(collision_ledger)
     ledger = collision_ledger
     ledger.review["account_collision_confirmations"][0]["import_provider"] = "PIERRE"
     with ledger.sessions() as db:
-        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES)))
+        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(CAPABILITIES) - {"health.goal_budget.read"}))
     ledger.state.payload["data"] = [{**raw("existing"), "date": "2025-12-31"}]
     before = ledger.snapshot()
     assert import_request(ledger, IMPORTS[0]).status_code == 403

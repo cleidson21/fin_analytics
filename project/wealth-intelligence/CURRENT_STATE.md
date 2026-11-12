@@ -1,5 +1,52 @@
 # Current Repository State
 
+## 2026-11-12 — revisão Health gerada e emissor V1 preparado
+
+REVISÃO GERADA E VERIFICADA — PENDENTE DE CONFIRMAÇÃO HUMANA.
+Baseline develop 965bb3199d09d6a668c4cf6ff6eafce05b634246. O proprietário autorizou
+nova revisão privada e remediação do emissor/seleção, preservando a emissão real
+e Health desabilitados. Esta entrega resolve a geração da revisão anteriormente
+pendente. A revisão histórica permaneceu intacta.
+
+Novo artefato privado sob %LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-review-20261112T025305Z-0590bb3f/review.json. Snapshot preparado em
+11/11/2026 23:53:09 America/Bahia, equivalente a 12/11/2026 02:53:09 UTC.
+Seis contas correspondentes ao escopo certificado. Contagens e digest de identidades
+atuais foram capturados pelo inventário V1 original, em um snapshot read-only.
+O novo inventário diverge do histórico em transaction_count, audit_count e
+legacy_identity_digest. Nenhuma definição de digest foi alterada.
+
+mode=ro, query_only=ON, authorizer limitado ao inventário, BEGIN explícito,
+identidade física validada e total_changes=0. Artefato criado exclusivamente em
+diretório novo com ACL owner/SYSTEM, verificado após persistência e por processo
+independente. Instalação, geração, certificado Pierre e revisões anteriores
+mantiveram seus hashes. O certificado existente conserva suas quatro capacidades.
+
+A revisão V1 ganhou preparation opcional, com referência temporal e prova HMAC
+dos fatos/proveniência, separada das declarações humanas. Essas declarações foram
+geradas como PENDING OWNER REVIEW. O digest V1 base e o formato do certificado
+permanecem iguais. Revisões antigas seguem compatíveis com os consumidores legados.
+
+O emissor ganhou via operacional Health por opt-in, exclusiva para
+health.goal_budget.read, com confirmação CLI, revisão atual e evidências humanas,
+âncora V1 existente, sessão read-only e destino novo. A configuração
+LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED permanece false. Health seleciona somente
+LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE, sem fallback. Essa configuração permanece
+ausente. Pierre conserva LOCAL_LEDGER_CERTIFICATE_FILE e read/import/governance.write/history.
+Guards descartáveis do consumidor Health permanecem intactos.
+
+292 testes backend direcionados aprovados e 20 fluxos Playwright com backend
+descartável em 798×676 e 390×844. Ausência do certificado Health preservou leitura
+Pierre e removeu a referência copiável. Compilação Python e git diff --check aprovados.
+Sem alteração frontend. Nenhum serviço operacional foi reiniciado. A nova seleção
+será carregada pelo backend na próxima inicialização; o CLI já utiliza a implementação.
+
+Health real continua desligado, sem execução de seu endpoint. Nenhum certificado
+operacional foi emitido, renovado, substituído ou revogado. Zero escrita financeira,
+rotação de geração, Engine, importação, migração, seed, LIVE, dispatch, permits,
+push ou deploy. Próxima decisão é confirmar a revisão privada e autorizar, em
+escopo próprio, emissão exclusiva Health com validade definida e destino privado novo.
+
 ## 2026-11-11 — preparação da certificação Health com vínculos atuais conferidos
 
 Estado PREPARAÇÃO CONCLUÍDA / EMISSÃO OPERACIONAL BLOQUEADA. Baseline develop

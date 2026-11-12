@@ -1,5 +1,154 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — nova revisão Health e remediação delimitada V1
+
+Estado REVISÃO GERADA E VERIFICADA — PENDENTE DE CONFIRMAÇÃO HUMANA / EMISSOR
+PREPARADO POR OPT-IN / EMISSÃO REAL BLOQUEADA / HEALTH DESLIGADO. Baseline develop
+965bb3199d09d6a668c4cf6ff6eafce05b634246, sem mudanças versionadas preexistentes.
+O proprietário autorizou nova revisão privada, leituras mínimas V1 e alterações
+de emissor/seleção, com testes exclusivamente descartáveis. Emissão real, alterações
+em certificados/geração e ativação do consumidor continuam fora desta entrega.
+
+### Nova revisão operacional
+
+Artefato sob %LOCALAPPDATA%/FinAnalytics/security/personal-ledger/
+health-review-20261112T025305Z-0590bb3f/review.json. Preparado em
+11/11/2026 23:53:09 America/Bahia, 12/11/2026 02:53:09 UTC. A origem foi o banco
+operacional certificado, pelo runtime corrigido sqlite3541-py314-20261111T221135Z.
+Seis contas permaneceram correspondentes ao certificado/revisão anterior. Contagens
+e digest atuais diferem do histórico em transaction_count, audit_count e
+legacy_identity_digest. Os valores dessas comparações permaneceram privados.
+
+scripts.certify_local_ledger prepare reutilizou reviewed_inventory/inventory V1.
+O novo ledger_review_session abre mode=ro com query_only/authorizer, BEGIN explícito,
+NullPool e fechamento controlado. O modo de preparo Health, selecionado por
+--capability health.goal_budget.read, exige âncora V1, identidade física e titular
+ativo antes do inventário. A revisão efetivamente criada teve esses vínculos
+conferidos. O preparo legado conserva o bootstrap de revisão pendente sem certificado
+prévio, com titular único, sem conceder capacidade ou autorização Health.
+As colunas permitem apenas users.id/is_active,
+accounts.provider/external_id/name e os metadados exatos de identidade/referência
+de transactions/categories/governance_audit_log já exigidos pelo inventário V1.
+Os demais campos, funções, DML, DDL, TEMP, ATTACH e PRAGMAs mutáveis ficam recusados.
+Uma transação mantém coerência entre titularidade, contas, contagens e digests.
+
+Snapshot coerente permite preparar rascunho enquanto serviços continuam ativos.
+O horário registra essa observação e não promete atualidade indefinida. Alteração
+de identidade/auxiliares ou perda da transação provoca recusa controlada. Emissão
+futura exige revalidar revisão contra inventário atual. A regra de parada da
+aplicação para emitir/revogar permanece. Nenhum serviço operacional foi encerrado.
+
+Destino novo criado com ACL owner/SYSTEM antes da gravação, abertura exclusiva e
+verificação do JSON persistido. Um segundo processo executou verify-review, sem
+reconsulta financeira. A prova de preparação, os vínculos com certificado/instalação,
+as seis contas e as declarações pendentes foram conferidos. Certificado Pierre,
+instalação e revisões anteriores mantiveram SHA-256. Total_changes=0 na sessão.
+Nenhum banco foi copiado ou modificado por SQL. Bookkeeping SQLite segue a Política B.
+
+### Formato e confirmação humana
+
+Revisão V1 mantém os fatos e três campos declaratórios existentes. A extensão
+opcional preparation registra version=1, prepared_at, inventory_digest original
+e prova de integridade sobre os fatos e horário. Essa prova usa fingerprint/HMAC
+existente em domínio próprio, sem alterar o digest financeiro ou o certificado V1.
+reviewed_facts exclui declarações e preparation ao comparar com inventário atual.
+Revisões antigas continuam utilizáveis pelo fluxo legado, sujeitas aos mesmos checks.
+
+connection_evidence, cada account_confirmations.evidence e os registros de colisões
+foram gerados como PENDING OWNER REVIEW. Não houve transferência automática das
+evidências antigas, approved=true ou declaração de aprovação. O proprietário deve
+confirmar titular/conexão, cada conta e relações de colisão indicadas no documento.
+Mudanças nesses campos humanos não alteram a prova dos fatos capturados. A emissão
+valida separadamente todas as declarações e a igualdade com o snapshot corrente.
+
+### Emissor preparado, mantendo emissão operacional desabilitada
+
+LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED foi acrescentada com default false. A via
+operacional exige essa configuração e --authorize-operational-health-issuance,
+além de --confirm-reviewed-accounts/--confirm-reviewed-connection, revisão com
+preparação válida/evidências completas e inventário atual exatamente igual.
+Também exige development, ledger habilitado, SQLite 3.54.1, âncora V1 válida,
+titular ativo, vínculos/universo preservados, sessão query_only com transação ativa
+e prazo finito de 1 a 30 dias. Capacidade única permitida health.goal_budget.read.
+Capacidade mista/desconhecida ou confirmação Health para init/revoke/Pierre é recusada.
+
+Sem confirmação operacional explícita, Health conserva a exigência de banco
+descartável. A flag isolada não muda isso. O destino Health deve ser absoluto,
+novo e diferente do certificado Pierre. write_new recusa sobrescrita. Nenhuma
+flag foi habilitada na instalação real e nenhuma ação certify foi executada nela.
+
+### Seleção Health/Pierre
+
+LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE foi acrescentada com default None. resolve_scope
+passa a capacidade ao verificador V1 existente. Health seleciona somente esse caminho,
+com certificado exclusivo de sua capacidade. Não há fallback para Pierre.
+Pierre conserva LOCAL_LEDGER_CERTIFICATE_FILE, read/import/governance.write/history
+e seus contratos. O caminho antigo e seu arquivo real permaneceram intactos.
+Não há mutação de configuração entre requisições ou segundo ledger/verificador.
+
+O CLI seleciona o destino da capacidade emitida. Assim a futura emissão em processo
+isolado pode definir seu arquivo Health novo sem alterar a seleção Pierre do backend.
+Essa configuração real permanece ausente. Guards de endpoint/reader/resolve_scope
+Health continuam restritos ao descartável. Preparar o emissor não habilita leitura
+operacional. O backend operacional não foi reiniciado, portanto carregará as mudanças
+na próxima inicialização autorizada. O CLI em processo novo já usa a implementação.
+
+### Testes e E2E
+
+292 casos backend distintos aprovados nas seleções pertinentes, com zero falhas
+
+- 39 de preparação/proveniência, guard de emissão operacional e seleção por consumidor.
+- 24 do contrato de escopo certificado Health.
+- 229 de compatibilidade Pierre/V1 e autenticação read-only.
+
+Cobertura inclui revisão atual/obsoleta, vínculo/digest/universo divergentes, pendência
+humana, recusa de sobrescrita, preservação de artefatos, emissão sintética exclusiva,
+ausência de autorização/flag, capacidades indevidas, geração e isolamento entre
+consumidores. Falha na validação final do snapshot impediu publicar revisão ou
+certificado. Um escritor sintético confirmou uma conta durante a leitura WAL. A
+revisão manteve o snapshot original e uma sessão seguinte observou a alteração.
+Nenhum teste utilizou banco, identidade, chave ou certificado operacional.
+
+Playwright aprovou 20 fluxos com backend descartável real em 798×676 e 390×844.
+O frontend local existente foi reutilizado somente como interface. Antes da rede,
+todas as rotas API do navegador foram direcionadas a 127.0.0.1:8083, com service
+workers bloqueados e demais origens recusadas. O backend aplica proteção de caminhos
+descartáveis antes de SQLite. Nenhum endpoint Health operacional foi executado.
+Foram verificados login restrito/recusa, referência/cópia/edição, R6.5 em sessão
+convencional sintética, certificado ausente/insuficiente, desligamento, logout,
+limpeza, ausência de overflow/requisições externas e leitura Pierre preservada
+após ausência do certificado Health. Capturas sintéticas desktop/mobile foram
+inspecionadas. O backend de teste foi encerrado e os serviços reais preservados.
+
+Evidências E2E descartáveis em %LOCALAPPDATA%/Temp/finanalytics-disposable-1jxlkezd,
+com results.json e capturas sintéticas. Playwright usou Chromium instalado 1228,
+selecionado explicitamente, após o pacote solicitar um binário 1234 ausente. Nenhum
+navegador foi instalado/atualizado. Compilação Python e git diff --check aprovados.
+Frontend permaneceu sem alterações, com build dispensado. Avisos de depreciação
+existentes foram registrados pelos testes, sem falhas.
+
+### Última decisão de certificação, sem execução automática
+
+1. O proprietário deve conferir a revisão privada indicada, incluindo conexão,
+   seis contas e colisões, e confirmar sua aprovação. O documento permanece pendente.
+2. Definir e autorizar explicitamente uma emissão exclusiva Health, seu prazo e
+   destino privado novo. Usar o runtime corrigido e o procedimento V1 com a aplicação
+   parada na janela própria de emissão. A janela de atualização SQLite anterior
+   foi encerrada e não cobre essa futura operação.
+3. No processo emissor autorizado, definir temporariamente a configuração de emissão
+   e o caminho Health exclusivo. Revalidar fatos/proveniência, evidências humanas,
+   vínculos, inventário atual e ausência do destino. Emitir com as três confirmações
+   CLI, mantendo o certificado Pierre e sua configuração preservados.
+4. Validar o novo certificado sem ativação. Health permanece desligado até autorização
+   própria para seus guards operacionais e consulta real. Nenhuma dessas operações
+   posteriores foi executada nesta entrega.
+
+Estado final real confirmado por Settings novo em processo independente
+PLANNING_HEALTH_READ_ONLY_ENABLED=false, LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false,
+LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE=None. Zero certificado operacional emitido,
+renovado, substituído ou revogado, rotação de geração, escrita financeira, Engine,
+importação, migração, seed, LIVE, dispatch, permits, push ou deploy.
+
 ## 2026-11-11 — preparação da certificação operacional Health/Planning
 
 Estado PREPARAÇÃO CONCLUÍDA / EMISSÃO OPERACIONAL BLOQUEADA. Baseline develop

@@ -58,7 +58,9 @@ def certified_context(tmp_path, monkeypatch):
     certificate = tmp_path / 'certificate.json'
     for key, value in dict(JWT_SECRET='synthetic-certificate-test-secret', PIERRE_API_KEY='synthetic-only',
         ENVIRONMENT='development', LOCAL_LEDGER_ENABLED=True, PLANNING_HEALTH_READ_ONLY_ENABLED=True,
-        LOCAL_LEDGER_INSTALLATION_FILE=str(marker), LOCAL_LEDGER_CERTIFICATE_FILE=str(certificate)).items():
+        LOCAL_LEDGER_INSTALLATION_FILE=str(marker),
+        LOCAL_LEDGER_CERTIFICATE_FILE=str(tmp_path/'pierre-certificate.json'),
+        LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE=str(certificate)).items():
         monkeypatch.setattr(settings, key, value)
     with sessions() as db:
         review = reviewed_inventory(db)
@@ -205,13 +207,11 @@ def test_issuer_rejects_unknown_capability_and_generic_read_stays_separate(certi
             scope.resolve_scope(db, OWNER, 'read')
 
 
-def test_explicit_combination_grants_only_the_named_capabilities(certified_context):
+def test_health_issuer_rejects_mixed_consumer_capabilities(certified_context):
     with certified_context.sessions() as db:
-        combined = issue_certificate(db, certified_context.review, days=1,
-            capabilities={'read', scope.HEALTH_GOAL_BUDGET_READ})
-    certified_context.save(combined)
-    assert certified_context.client.get(PATH, headers=certified_context.headers).status_code == 200
-    with certified_context.sessions() as db:
+        with pytest.raises(ValueError):
+            issue_certificate(db, certified_context.review, days=1,
+                capabilities={'read', scope.HEALTH_GOAL_BUDGET_READ})
         with pytest.raises(scope.LedgerScopeDenied):
             scope.resolve_scope(db, OWNER, 'import')
 

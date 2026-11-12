@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     # Explicit personal-local opt-in; certificates live outside the financial DB.
     LOCAL_LEDGER_ENABLED: bool = False
     LOCAL_LEDGER_CERTIFICATE_FILE: Optional[str] = None
+    LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE: Optional[str] = None
+    LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED: bool = False
     LOCAL_LEDGER_INSTALLATION_FILE: Optional[str] = None
     PLANNING_HEALTH_READ_ONLY_ENABLED: bool = False
     GEMINI_API_KEY: Optional[str] = None

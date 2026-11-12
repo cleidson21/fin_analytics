@@ -1,5 +1,76 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — revisão privada e emissão Health V1 preparada, sem emissão real
+
+Autorização restrita à criação de nova revisão e remediação do emissor/seleção.
+O novo artefato está gerado/verificado, com confirmação humana pendente. Sua
+referência privada e horário pertencem a CURRENT_STATE.md. Certificado Pierre,
+instalação, geração e revisões históricas foram preservados, com comparação de hashes.
+Nenhuma autorização de emissão operacional ou ativação Health decorre desta entrega.
+
+### Revisão e integridade
+
+O operador V1 prepara o rascunho com inventário existente, URI mode=ro,
+query_only=ON, authorizer de colunas e uma transação BEGIN. O reader específico
+de revisão reutiliza a política SQL restritiva e mantém a URL V1 para o binding
+físico. Valores, descrições, senhas e payloads financeiros ficam bloqueados.
+DB/WAL/SHM exigem identidades estáveis e auxiliares válidos, com fechamento por
+requisição do operador. A Política B mantém seu alcance auxiliar legítimo.
+O modo de preparo Health exige âncora certificada existente. O fluxo legado de
+primeira revisão conserva a autoridade do operador para gerar somente rascunho
+pendente antes do primeiro certificado. Esse bootstrap não autoriza emissão Health.
+
+A extensão opcional preparation da revisão V1 contém versão, referência temporal,
+digest original do inventário e prova HMAC de fatos/proveniência, sob domínio
+local-ledger-review-preparation-v1. O segredo e o mecanismo fingerprint existentes
+são reutilizados. Isso registra preparação, sem conceder capacidade ou aprovação.
+Os campos declaratórios continuam separados e editáveis pelo proprietário.
+O digest usado no certificado permanece calculado sobre o inventário V1 original.
+Revisões legadas sem preparation continuam aceitas no fluxo Pierre.
+
+Criar revisão usa destino exclusivo, preserva arquivos anteriores e verifica o
+documento persistido. A publicação ocorre após validar e fechar o snapshot, impedindo
+arquivo de revisão/certificado em caso de falha final da leitura. verify-review valida a prova em processo independente, sem
+consulta financeira. Revisão íntegra ainda exige confirmação humana e comparação
+com inventário atual no instante de emitir. PENDING OWNER REVIEW recusa emissão.
+A nova pasta real recebeu ACL restrita ao proprietário/SYSTEM antes da gravação.
+
+### Guard de emissão operacional
+
+Health exige capacidade exclusiva health.goal_budget.read. O fluxo descartável
+permanece disponível para testes. A via operacional exige cumulativamente
+
+- Development, ledger habilitado e SQLite 3.54.1 efetivo.
+- LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=true e confirmação CLI explícita
+  --authorize-operational-health-issuance, exclusiva da ação certify e dessa capacidade.
+- Certificado V1 anterior válido como âncora de vínculos, titular ativo e mesmo
+  banco/instalação/geração/conexão/universo. Essa âncora preserva a titularidade.
+  A autorização Health resulta da decisão operacional específica e da nova revisão.
+- Revisão com preparação íntegra, igualdade exata com o inventário atual, evidências
+  humanas completas de contas/colisões/conexão e ambas as confirmações CLI existentes.
+- Sessão query_only com snapshot ativo, prazo entre 1 e 30 dias e destino Health
+  absoluto novo, diferente do certificado Pierre. Escrita exclusiva recusa sobrescrita.
+
+A flag isolada mantém a exigência do destino descartável. A confirmação isolada
+com flag desabilitada também recusa emissão. Capacidades mistas, desconhecidas,
+revisão pendente/obsoleta e vínculos divergentes são recusados. A confirmação Health
+não autoriza init/revoke ou capacidades Pierre. Não existe endpoint de emissão.
+A configuração real permanece false e nenhum certificado Health real foi produzido.
+
+### Seleção por consumidor
+
+read_certificate recebe a capacidade do resolvedor. Health consulta exclusivamente
+LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE e exige certificado apenas com sua capacidade.
+Ausência, validade insuficiente ou escopo errado recusa, sem recorrer ao certificado
+Pierre. Os consumidores antigos conservam LOCAL_LEDGER_CERTIFICATE_FILE e seus
+controles existentes. A seleção não modifica settings ou certificados por requisição.
+O verificador, HMAC, modelo V1 e revogação permanecem compartilhados.
+
+Configuração Health específica permanece ausente. Flag do consumidor continua false.
+Guards operacionais descartáveis de endpoint/reader/resolve_scope foram preservados.
+Não houve alteração de certificados, geração, configuração real ou Engines, nem
+escrita financeira, importação, LIVE, dispatch, permits, push ou deploy.
+
 ## 2026-11-11 — pré-certificação operacional Health, inspeção autorizada e limitada
 
 O proprietário autorizou as leituras mínimas necessárias para validar vínculos,

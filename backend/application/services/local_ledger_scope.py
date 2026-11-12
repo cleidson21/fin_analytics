@@ -152,14 +152,22 @@ def inventory(db: Session) -> dict:
     }
 
 
-def read_certificate() -> LedgerCertificate:
+def read_certificate(capability: str | None = None) -> LedgerCertificate:
     try:
-        envelope = json.loads(configured_path(settings.LOCAL_LEDGER_CERTIFICATE_FILE).read_text(encoding="utf-8"))
+        if capability is not None and capability not in CAPABILITIES:
+            raise LedgerScopeDenied(DENIED)
+        selected = (settings.LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE
+                    if capability == HEALTH_GOAL_BUDGET_READ else settings.LOCAL_LEDGER_CERTIFICATE_FILE)
+        envelope = json.loads(configured_path(selected).read_text(encoding="utf-8"))
         if set(envelope) != {"payload", "signature"} or not hmac.compare_digest(
             envelope["signature"], fingerprint("local-ledger-certificate-v1", envelope["payload"])
         ):
             raise LedgerScopeDenied(DENIED)
         cert = LedgerCertificate.model_validate(envelope["payload"])
+        if capability is not None and capability not in cert.capabilities:
+            raise LedgerScopeDenied(DENIED)
+        if capability == HEALTH_GOAL_BUDGET_READ and cert.capabilities != {HEALTH_GOAL_BUDGET_READ}:
+            raise LedgerScopeDenied(DENIED)
         validate_collision_reviews(cert.accounts, cert.account_collision_confirmations)
         if "import" in cert.capabilities and any(c.import_provider is None for c in cert.account_collision_confirmations):
             raise LedgerScopeDenied(DENIED)
@@ -192,7 +200,7 @@ def resolve_scope(db: Session, user_id: UUID, capability: str) -> LedgerCertific
             require_disposable_sqlite_url(db.get_bind().url, allow_memory=False)
         except RuntimeError:
             raise LedgerScopeDenied(DENIED) from None
-    cert = read_certificate()
+    cert = read_certificate(capability)
     try:
         owner = SingleTenantUserScopeGuard().resolve(db, user_id)
     except Exception as error:

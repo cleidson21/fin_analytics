@@ -55,7 +55,8 @@ def isolated_server(app, **options):
     # The existing harness has already allocated and enforced this disposable root.
     private = Path(engine.url.database).parent
     settings.LOCAL_LEDGER_INSTALLATION_FILE = str(private / 'installation.json')
-    settings.LOCAL_LEDGER_CERTIFICATE_FILE = str(private / 'health-certificate.json')
+    settings.LOCAL_LEDGER_CERTIFICATE_FILE = str(private / 'pierre-certificate.json')
+    settings.LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE = str(private / 'health-certificate.json')
     settings.LOCAL_LEDGER_ENABLED = True
     settings.PLANNING_HEALTH_READ_ONLY_ENABLED = True
     settings.PIERRE_API_KEY = 'synthetic-connection-only'
@@ -68,7 +69,10 @@ def isolated_server(app, **options):
             for account in review['inventory']['accounts']]
         certificate = issue_certificate(session, review, days=1, capabilities={HEALTH_GOAL_BUDGET_READ})
         insufficient = issue_certificate(session, review, days=1, capabilities={'read'})
-    certificate_path = Path(settings.LOCAL_LEDGER_CERTIFICATE_FILE)
+        pierre_certificate = issue_certificate(session, review, days=1,
+            capabilities={'read', 'import', 'governance.write', 'history'})
+    Path(settings.LOCAL_LEDGER_CERTIFICATE_FILE).write_text(json.dumps(envelope(pierre_certificate)),encoding='utf8')
+    certificate_path = Path(settings.LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE)
     certificate_path.write_text(json.dumps(envelope(certificate)), encoding='utf8')
     original_read = HealthSmartContextSource.read_month
 
