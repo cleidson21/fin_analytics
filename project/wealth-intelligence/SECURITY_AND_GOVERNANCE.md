@@ -1,5 +1,22 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-13 — transferência transitória de cenário declarado Planning → FIRE
+
+Autorização expressa limitada à repriorização determinística de 10.R6 e testes
+sintéticos. O contexto reutiliza o provider React comum, associado ao usuário e
+ao token da sessão. Troca de identidade/token, logout e expiração descartam a
+proposta. O formulário FIRE é recriado por identidade e removido na expiração.
+Refresh perde o estado. Sair do FIRE descarta proposta pendente.
+
+A transferência exige origem USER_PROVIDED_SCENARIO e confirmação antes de aplicar.
+A revisão informa substituições e modalidade de destino. Não há gravação backend,
+valores na URL, armazenamento browser da transferência ou cálculo automático.
+O backend mantém toda validação financeira e autenticação existentes.
+Certificados Health/Pierre, ledger, configurações operacionais, Engines, R4,
+LIVE, dispatch, permits, importações, push e deploy permaneceram fora da execução.
+O E2E utiliza harness com SQLite restrito à raiz descartável e navegador isolado,
+com destinos permitidos apenas no frontend3004/backend8082 sintéticos.
+
 ## 2026-11-13 — nova janela autorizada com um único GET financeiro
 
 O proprietário confirmou ausência de clique na janela anterior e autorizou uma

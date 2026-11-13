@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-13 — exceção delimitada 10.R6 Planning → FIRE
+
+O proprietário repriorizou expressamente esta continuidade determinística antes
+do fechamento operacional R4-C/F. O consumidor implementado propõe somente
+premissas USER_PROVIDED_SCENARIO, em memória, com revisão e confirmação no FIRE.
+CURRENT_STATE.md registra o contrato de campos, validação e limitações.
+O status funcional é implementado, com aceitação visual humana pendente.
+
+Esta exceção conserva a ordem e os gates restantes. R4-C/F operacional continua
+pendente, R7 permanece sem liberação e 10.5-B permanece pausado. A próxima tarefa
+oficial continua vinculada aos pré-requisitos R4-C/F e sua autorização específica.
+Nenhuma fase ou identificador novo foi criado. Avaliação humana do fluxo entregue
+é o próximo passo de aceitação, com cenários sintéticos.
+
 ## 2026-11-13 — consulta visual real concluída e aceita pelo proprietário
 
 Com nova autorização após a janela anterior sem interação, o observador existente

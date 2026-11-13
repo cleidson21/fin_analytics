@@ -8,7 +8,9 @@
 
 **Scope:** Retirement & Financial Independence deterministic MVP
 
-**Implementation status:** NOT STARTED
+**Implementation status:** IMPLEMENTED — existing FIRE service, endpoint and three-mode UI.
+Planning → FIRE declared-scenario continuity added under the bounded 10.R6 authorization of 2026-11-13.
+Current validation and acceptance evidence is owned by CURRENT_STATE.md.
 
 This document is the canonical implementation contract for the Phase 10.4 FIRE MVP. It authorizes later implementation decomposition only after user review. It does not itself authorize production changes.
 

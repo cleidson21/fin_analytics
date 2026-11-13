@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+import { useAuth } from "@/contexts/AuthContext";
+import { useTransientAnalysis } from "../TransientAnalysisContext";
+import { transferLabels } from "../planningFireTransfer";
+
 import { PageLayout } from "@/components/layout/PageLayout";
 import { analyzeFire, type FireAnalysisType } from "@/lib/fire";
 
@@ -17,6 +21,14 @@ import {
 } from "./components/FireResults";
 
 export default function FirePage() {
+  const { user, token, isLoading } = useAuth();
+  const { fireSessionExpired } = useTransientAnalysis();
+  if (isLoading || !user || !token || fireSessionExpired) return <p>Entre na sua conta para analisar FIRE.</p>;
+  return <FireSession key={`${user.id}:${token}`} />;
+}
+
+function FireSession() {
+  const { fireProposal, clearFireProposal } = useTransientAnalysis();
   const [form, setForm] = useState(createFireForm);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [resultState, setResultState] = useState(createFireResultState);
@@ -63,6 +75,23 @@ export default function FirePage() {
     <PageLayout title="Independência Financeira" subtitle="" hideTitle>
       <main className="mx-auto w-full max-w-5xl py-2">
         <h1 className="sr-only">Independência Financeira</h1>
+        {fireProposal && <section aria-label="Revisar premissas do Planning" className="mb-4 rounded-2xl border border-border p-4 space-y-3">
+          <h2 className="font-semibold">Revisar premissas do Planning</h2>
+          <p>Cenário declarado · USER_PROVIDED_SCENARIO. Aplicação na modalidade Previsão de alcance.</p>
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {(Object.keys(transferLabels) as Array<keyof typeof transferLabels>).map(field => <div key={field}>
+              <dt className="text-sm text-muted-foreground">{transferLabels[field]}</dt>
+              <dd className="break-words">{fireProposal[field] || "Preenchimento manual pendente"}</dd>
+              {form[field] !== "" && form[field] !== fireProposal[field] && <p className="text-sm">Substituirá a entrada atual {form[field]}.</p>}
+            </div>)}
+          </dl>
+          <p>Informe gastos de aposentadoria e taxa de retirada. Inflação é obrigatória para retorno nominal. O horizonte representa meses de projeção.</p>
+          <button type="button" className="min-h-11 rounded-xl border border-border px-4" onClick={() => {
+            setForm(current => ({ ...current, ...fireProposal, source: "USER_PROVIDED_SCENARIO", mode: "PROJECTED_DATE" }));
+            setErrors({}); setResultState(createFireResultState()); clearFireProposal();
+          }}>Confirmar e aplicar premissas</button>
+          <button type="button" className="ml-2 min-h-11 px-4" onClick={clearFireProposal}>Cancelar transferência</button>
+        </section>}
         <form onSubmit={submit} className="rounded-2xl border border-border bg-muted/30 p-4 sm:p-5">
           <FireInputs value={form} errors={errors} onChange={patch} onMode={changeMode} />
           <div className="mt-5 flex justify-end border-t border-border pt-4">

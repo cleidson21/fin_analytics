@@ -3,6 +3,10 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Calculator, LoaderCircle } from "lucide-react";
 
+import { useRouter } from "next/navigation";
+import { useTransientAnalysis } from "../../TransientAnalysisContext";
+import { proposePlanningFire } from "../../planningFireTransfer";
+
 import type { Goal } from "@/app/goals/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { ShowOnWealthHomeButton } from "@/app/wealth-intelligence/components/ShowOnWealthHomeButton";
@@ -29,6 +33,8 @@ export function ProjectionCapability({ goals }: { goals: Goal[] }) {
 }
 
 function ProjectionSession({ goals }: { goals: Goal[] }) {
+  const router = useRouter();
+  const { proposeFire } = useTransientAnalysis();
   const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
   const [result, setResult] = useState<ForwardProjectionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,6 +106,13 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
         </button>
         </div>
       </form>
+      <button type="button" disabled={input.source !== "USER_PROVIDED_SCENARIO" || loading}
+        className="my-3 min-h-11 rounded-xl border border-border px-4 text-sm disabled:opacity-50"
+        onClick={() => {
+          try {
+            if (proposeFire(proposePlanningFire(input))) router.push("/wealth-intelligence/fire");
+          } catch (caught) { setError(caught instanceof Error ? caught.message : "Revise as premissas."); }
+        }}>Continuar análise no FIRE</button>
       {error ? <CapabilityError message={error} onDismiss={() => setError(null)} /> : null}
       <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Calculando projeção" empty={<CapabilityEmpty>Informe as premissas para visualizar a trajetória.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "PROJECTION", result: { ...result, explanation_reference: undefined } }} /> : null}>
         {result ? <ProjectionResult result={result} /> : null}

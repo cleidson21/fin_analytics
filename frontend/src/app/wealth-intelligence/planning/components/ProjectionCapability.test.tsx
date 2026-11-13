@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ForwardProjectionResponse, PlanningExplanationResponse } from "@/lib/planning";
 import fixture from "./planningExplanationFixture.json";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire: vi.fn() }) }));
 const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "session" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {

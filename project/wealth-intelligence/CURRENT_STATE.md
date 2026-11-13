@@ -1,5 +1,61 @@
 # Current Repository State
 
+## 2026-11-13 — continuidade determinística Planning → FIRE implementada
+
+O proprietário autorizou a repriorização delimitada de 10.R6 e a implementação
+neste incremento, sobre develop fce9ae7e5868fa44662f8233f0d9021badedcd55.
+A ação Continuar análise no FIRE valida o cenário declarado atual e navega
+com uma proposta tipada, mantida apenas no TransientAnalysisContext existente.
+Nenhum resultado projetado participa da construção da proposta.
+
+Contrato de transferência deste consumidor
+
+- Origem exclusiva USER_PROVIDED_SCENARIO. Patrimônio inicial e aporte mantêm
+  as strings decimais validadas pelos parsers atuais, sem aritmética financeira JS.
+- Aporte mensal, END_OF_MONTH; retorno EFFECTIVE_ANNUAL, preservando REAL/NOMINAL;
+  horizonte de projeção entre 1 e 1200 meses; data-base explícita ou resolvida
+  no instante da proposta. O horizonte conserva significado de projeção.
+- Inflação só acompanha retorno nominal quando explicitamente presente na
+  combinação NOMINAL/REAL do Planning. Caso ausente, FIRE exige entrada manual.
+  A aplicação mantém a saída REAL do FIRE e sua conversão financeira existente.
+- Patrimônio final, taxas derivadas, Goal, carteira e Health ficam fora da proposta.
+  Gastos de aposentadoria e taxa de retirada continuam entradas exclusivas FIRE.
+
+No FIRE a revisão mostra campos, unidades, ausências e entradas atuais que serão
+substituídas. Confirmar aplica uma vez na modalidade Previsão de alcance, preserva
+os campos exclusivos e permite edição manual. Cancelar descarta a proposta.
+O cálculo exige clique próprio. As três modalidades e seus validadores permanecem.
+Identidade/token diferentes, logout e expiração descartam contexto e formulário
+FIRE da sessão. Refresh/reinício perde a proposta; sair do FIRE descarta a revisão
+pendente. Valores não entram em URL, storage, cookies ou persistência backend.
+
+A extensão reutiliza React Context já instalado no layout comum. Query strings
+exporiam dados, variável de ambiente não representa sessão e Zustand/Redux
+acrescentariam infraestrutura para um fluxo transitório já atendido pelo Context.
+A data-base participa de ProjectionSession, proposta, revisão FIRE e fireForm;
+permanece independente do mês do contexto patrimonial. O endpoint reutilizado é
+POST /api/v1/fire/analysis. Não houve mudança de endpoints financeiros ou Engine.
+
+Validação final do incremento
+
+- 62 testes Vitest direcionados passaram em oito arquivos, incluindo contrato,
+  revisão, cancelamento, substituição, edição, troca de identidade, logout,
+  expiração e remount, além das regressões Planning/FIRE afetadas.
+- E2E em 798×676 e 390×844 passou contra backend real descartável8082 e frontend3004.
+  Cada fluxo recebeu exatamente um POST FIRE após o clique de cálculo. Navegação,
+  revisão, confirmação, edição, refresh, proposta inválida e cancelamento não
+  acrescentaram cálculo. Substituição de entrada preenchida e ausência de overflow
+  foram verificadas. Os serviços exclusivos de teste foram encerrados.
+- TypeScript, ESLint direcionado, build Next e git diff --check passaram.
+  O aviso Recharts de dimensões no prerender continua não fatal.
+- Backend, contratos financeiros e Engines não tiveram alterações. O endpoint
+  FIRE real foi exercitado pelo E2E somente com cenário declarado sintético.
+  Não foram repetidas suítes backend de Health, SQLite ou certificação.
+- Durante a implementação foram corrigidos tipos nullable, mocks dos novos hooks,
+  codificação dos textos e seletores de teste; as verificações finais passaram.
+A implementação e o E2E usam exclusivamente identidades e valores sintéticos.
+Aceitação visual humana deste novo fluxo permanece pendente.
+
 ## 2026-11-13 — demonstração Health real com consulta única e encerramento
 
 Baseline develop 714be69dd6d0cf26106ad9331840f48dcda44249. O proprietário esclareceu
