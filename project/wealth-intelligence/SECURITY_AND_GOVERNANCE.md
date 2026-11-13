@@ -1,5 +1,30 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-13 — supervisão temporária com configuração anterior aos imports
+
+A autorização cobre correção do observador, prova sintética com socket real e
+uma única tentativa operacional condicionada ao gate humano. O procedimento
+separa supervisor externo e filho dedicado. O pai usa biblioteca padrão e define
+o ambiente transitório antes de iniciar Python. O filho chama o CLI oficial, sem
+substituir autenticação, verificador, guards ou configuração persistente.
+
+Certificado é selecionado por ambiente. Senhas, JWTs e conteúdo de certificados
+não entram em argumentos ou recibos. A camada de contagem não lê corpos HTTP ou
+headers privados. Conta todo GET recebido ao endpoint, inclusive negativas,
+e interrompe duplicidade ou data diferente de 2026-11-12. HEAD/OPTIONS não são GET.
+
+O prazo é supervisionado fora do processo HTTP e pelo próprio filho. Parada
+graciosa ocorre com margem antes do limite. A contingência de término de árvore
+é exclusiva do processo criado e só se aplica se a parada graciosa falhar. Os
+testes com socket real demonstraram encerramento automático sem essa contingência.
+
+Em testes, a prova de raiz descartável é herdada e toda abertura SQLite é
+restrita a essa raiz. Identidade, certificado, autenticação e janela foram reais
+no mecanismo V1, com dados exclusivamente fictícios. O HEAD não abriu SQLite,
+POST não fez GET, e uma consulta explícita produziu apenas um GET. A configuração
+persistente permaneceu preservada. Os gates operacionais e a avaliação humana
+continuam descritos em CURRENT_STATE.md, sem ativação automática por esta correção.
+
 ## 2026-11-12 — recusa de startup preservada na tentativa visual manual
 
 O proprietário autorizou nova tentativa com navegação e senha manuais, sem

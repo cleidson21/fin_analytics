@@ -1,5 +1,27 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-13 — observador com ambiente pré-configurado e socket sintético aprovado
+
+O procedimento de observação foi corrigido em scripts/observe_health_read_only.py.
+O supervisor define o ambiente antes de iniciar Python e delega ao CLI oficial.
+Não altera Settings depois do import, guards, certificação ou backend financeiro.
+CURRENT_STATE.md registra os três testes direcionados e os gates atuais.
+
+A validação usou processo independente, WAL e certificado sintéticos, socket
+loopback real, HEAD/POST/um GET, contador de recebimento e timeout sem interação.
+O encerramento automático liberou a porta sem força. GET 401 também foi contado
+em cenário independente. As fases de correção e validação sintética estão aprovadas.
+
+O certificado operacional passou no preflight documental V1, com flags persistentes
+desligadas. Frontend e backend convencionais foram restabelecidos. A demonstração
+real aguarda conferência manual da data 12/11/2026 e prontidão após esse restabelecimento.
+Nenhuma sessão real foi iniciada até este registro. A aceitação visual continua
+dependente de manifestação expressa do proprietário.
+
+A preparação terminou sem iniciar Health, com zero segundos e zero GETs reais.
+O próximo passo é a conferência manual da tela restabelecida com data explícita
+12/11/2026, antes de consumir a única tentativa operacional autorizada.
+
 ## 2026-11-12 — tentativa visual manual encerrada no startup
 
 A nova autorização permitiu preparar os serviços sem Computer Use e executar

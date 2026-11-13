@@ -1,5 +1,77 @@
 # Current Repository State
 
+## 2026-11-13 — observador corrigido e startup completo validado em ambiente descartável
+
+Baseline develop 11a42baa6ac71b6936ee465d7ff329d2313f53aa. O proprietário autorizou
+corrigir o observador, validar um processo sintético com socket real e, somente
+após os gates técnico e humano, executar uma única demonstração Health real.
+Computer Use e automação do navegador permanecem fora do procedimento.
+
+A causa anterior foi confirmada em backend.core.config, que instancia Settings
+ao importar o módulo. O observador em memória havia antecipado essa importação
+antes das flags do CLI. scripts/observe_health_read_only.py agora utiliza um
+supervisor de biblioteca padrão, sem importar configuração financeira no pai.
+O ambiente do filho já recebe Health=true, emissão=false e o caminho Health
+selecionado antes da criação do processo Python. O filho delega ao script oficial,
+mantendo seus argumentos, guards e verificador V1. Não há limpeza de cache ou
+modificação tardia de Settings. O certificado é selecionado pelo ambiente, sem
+conteúdo de certificado ou credenciais na linha de comando.
+
+O supervisor externo controla o prazo e o processo criado. Solicita encerramento
+gracioso com margem antes do limite. O filho também monitora o prazo da autorização
+e o sinal de parada. Existe recurso emergencial, restrito à árvore do processo
+criado, caso o encerramento gracioso falhe. Esse recurso não foi necessário nos
+testes aprovados. O script oficial e o backend financeiro permaneceram intactos.
+
+Uma camada ASGI transitória conta requisições recebidas antes dos guards, inclusive
+GETs recusados. Registra somente métodos, status, ciclo de vida e disponibilidade.
+Não inspeciona corpos de autenticação/resposta, JWTs, headers privados ou valores.
+O contador recusa um segundo GET ou outra data e encerra o processo. Esse controle
+pertence ao procedimento temporário desta demonstração e não altera o ledger.
+
+Validação sintética concluída com três testes direcionados
+
+- Processo independente, banco WAL descartável, usuário e certificado V1 sintéticos.
+  Ambiente recebido antes dos imports, guard real e socket loopback efetivamente aberto.
+- HEAD 204 sem conexão SQLite; POST 200 sem GET; um GET explícito 200; HEAD posterior
+  sem conexão SQLite adicional e contador mantido em um. JWT vinculado à mesma janela,
+  sem refresh. Nenhum corpo ou segredo entrou nos recibos.
+- Janela sintética de um minuto terminou automaticamente, sem nova interação.
+  Processo encerrado, autorização fechada, porta livre e ausência de encerramento
+  forçado. O teste completo final terminou com três aprovações em 67,69 segundos.
+- Cenário independente GET sem token retornou 401, foi contado e encerrou a janela
+  sem consultar fontes. Teste adicional verificou exigência de autorização explícita.
+- Compilação Python e git diff --check aprovados. Avisos de depreciação existentes
+  permanecem nos testes. Suítes financeiras, frontend e Playwright anteriores não
+  foram repetidas, pois não houve mudança nessas funcionalidades.
+
+O preflight real aceitou Python 3.14.0 / SQLite 3.54.1 e o certificado V1 Health
+exclusivo, válido até 19/11/2026 às 11:49:44.984631 America/Bahia, sem conexão SQLite
+nessa verificação. Flags persistentes Health e emissão false, caminho Health ausente.
+Serviços convencionais foram preparados pelos comandos do launcher existente.
+Após a continuidade em 13/11, estavam sem listeners e foram restabelecidos em
+127.0.0.1:3000 e 127.0.0.1:8080, com login público e OpenAPI HTTP 200.
+
+A prontidão manual anterior foi recebida. Após restabelecer os serviços e a mudança
+de data local para 13/11, foi solicitada conferência da seleção explícita 12/11/2026
+e da sessão convencional. A fase real permanece aguardando essa confirmação.
+Até este registro, Health não foi iniciado e nenhum GET operacional foi enviado.
+
+Estado ao fechar a preparação desta etapa
+
+- Fases A e B aprovadas. Fase C preparada e pendente da conferência manual atualizada.
+- Início/término Health não aplicáveis, duração operacional de zero segundos,
+  zero POSTs Health e zero GETs financeiros reais. Nenhuma resposta ou referência
+  financeira nova foi obtida, copiada ou utilizada em R6.5.
+- Serviços convencionais disponíveis em 3000/8080 na última conferência. Porta 8084
+  sem listener. Flags persistentes Health/emissão false e caminho Health ausente.
+- Nenhum código de Engine, backend financeiro ou script oficial foi modificado.
+  Certificados, revisão, geração, configuração persistente e runtime preservados.
+- Sem escrita financeira pelo Health, emissão, importação Pierre, LIVE, dispatch,
+  permits, push ou deploy. Avaliação visual e limpeza após consulta real pendentes.
+- A ativação continua condicionada à confirmação manual da tela restabelecida.
+  Nenhuma sessão Health ficou programada ou ativa em segundo plano.
+
 ## 2026-11-12 — demonstração manual interrompida antes da ativação Health
 
 Baseline develop f12be0e7df9aaf55543886c46eca736e0a051a89, sem alterações
