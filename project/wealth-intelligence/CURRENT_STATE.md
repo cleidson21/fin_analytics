@@ -1,5 +1,56 @@
 # Current Repository State
 
+## 2026-11-13 — demonstração Health real com consulta única e encerramento
+
+Baseline develop 714be69dd6d0cf26106ad9331840f48dcda44249. O proprietário esclareceu
+que não clicou dentro da janela anterior e autorizou expressamente uma nova
+ativação imediata. Planning estava disponível, com navegação manual e data-base
+12/11/2026. Preflight sem conexão SQLite confirmou Python 3.14.0, SQLite 3.54.1,
+certificados V1 Health/Pierre válidos, flags persistentes desligadas e 8084 livre.
+
+O observador existente iniciou uma única janela em 13/11/2026 às
+12:32:21.295636 America/Bahia, UTC-03, com socket pronto às 12:32:21.512967.
+O proprietário conectou e autenticou manualmente no navegador. O servidor
+recebeu um POST 200 e exatamente um GET 200 para as_of_date=2026-11-12.
+Os recibos finais contabilizaram 14 HEADs, um OPTIONS, um POST e um GET.
+Treze HEADs retornaram 204 e um HEAD de encerramento retornou 503.
+As sondagens não produziram GET adicional.
+
+O proprietário transcreveu o cartão apresentado pela interface, sem valores
+pessoais. Referência indisponível, competência 11/2026, proveniência
+FINANCIAL_HEALTH / DERIVED / CONSOLIDATED_HEALTH, disponibilidade
+INCOMPLETE_OR_UNAVAILABLE e motivo INVALID_AMOUNT. A mensagem explicou a falha
+de validação, ofereceu preenchimento manual e informou fechamento temporal e
+freshness ausentes. O texto transcrito não exibiu valor zero ou ação de cópia.
+Essas observações são relato manual do proprietário. A resposta financeira
+integral não foi capturada. O contrato da interface exige null em INVALID_AMOUNT.
+
+Após receber a observação, o agente sinalizou parada pelo mecanismo existente.
+Janela encerrada às 12:34:21.773746, duração de 120,478110 segundos. Supervisor
+terminou às 12:34:22.716310, ciclo total de 123,673749 segundos, código zero e
+sem término forçado. Autorização fechada, processo encerrado, 8084 sem listener
+e TCP recusado. Não houve segundo GET. Serviços convencionais 3000/8080 preservados.
+
+Hashes anteriores/posteriores de Health, Pierre, instalação e configuração local
+coincidiram. O verificador V1 continuou aceitando ambos os certificados. Flags
+persistentes PLANNING_HEALTH_READ_ONLY_ENABLED e LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED
+false, LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE ausente. Os recibos ficaram fora do Git.
+
+Autenticação e consulta utilizaram o leitor existente mode=ro, query_only e
+authorizer, com snapshot por requisição. O caminho read_only_scope não executa
+update_last_login e não emite refresh. Não foi acrescentada instrumentação de
+total_changes ou comparação operacional de last_login_at. A evidência de ausência
+de escrita pelo consumidor combina essas proteções com os testes já aprovados.
+Não se afirma imutabilidade física do banco diante de outros escritores.
+
+Nenhum código produtivo foi alterado nesta tentativa, nem Engines, certificados,
+geração ou configuração persistente. Não houve cópia, R6.5, gravação financeira
+pelo Health, importação, emissão, LIVE, dispatch, permits, push ou deploy.
+Preflight, recibos, hashes, recusa TCP e git diff --check foram verificados.
+Suítes anteriores não foram repetidas. Confirmação manual da limpeza visual e
+aceitação humana expressa foram solicitadas e permanecem pendentes neste registro.
+Health permanece desligado. Nenhuma nova sessão está programada.
+
 ## 2026-11-13 — janela real encerrada automaticamente sem requisições Health
 
 Continuidade autorizada sobre develop af15d08bde7fc55cb8feeb38a91e1d038969cecb.

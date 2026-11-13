@@ -1,5 +1,26 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-13 — nova janela autorizada com um único GET financeiro
+
+O proprietário confirmou ausência de clique na janela anterior e autorizou uma
+nova ativação imediata, sob os mesmos limites. O preflight V1 bloqueou conexão
+SQLite por audit hook. A sessão usou o CLI e o observador existentes, com ambiente
+temporário antes dos imports, autenticação manual e certificado exclusivo Health.
+
+Um POST 200 e um GET 200 foram recebidos. Quatorze HEADs e um OPTIONS não
+acrescentaram GET financeiro. A referência transcrita pelo proprietário ficou
+indisponível por INVALID_AMOUNT. Não foram capturados credenciais, JWT, valores
+pessoais ou corpo financeiro. CURRENT_STATE.md registra duração e proveniência.
+
+Após a observação, parada graciosa encerrou o processo e fechou a autorização
+em menos de cinco minutos. HEAD 503 foi observado durante o encerramento e TCP
+foi recusado após a saída. Certificados Health/Pierre, instalação e configuração
+mantiveram hashes. Flags persistentes Health/emissão false e seleção Health ausente.
+Mode=ro, query_only, authorizer e autenticação sem update_last_login preservados.
+Total_changes e last_login_at não receberam medição operacional adicional.
+Limpeza visual e aceitação humana expressa continuam pendentes de relato.
+Nenhuma configuração persistente, certificado ou geração foi alterado.
+
 ## 2026-11-13 — encerramento da única janela autorizada sem tráfego Health
 
 A confirmação manual de interface e data precedeu a única ativação operacional
