@@ -11,6 +11,8 @@ import os
 import sqlite3
 from pathlib import Path
 import sys
+import threading
+import time
 from uuid import UUID, uuid4
 
 import uvicorn
@@ -83,10 +85,11 @@ def isolated_server(app, **options):
             return None
         if mode == 'error':
             raise RuntimeError('Controlled synthetic source failure')
-        if mode != 'zero':
+        if mode not in {'zero', 'invalid-amount'}:
             return original_read(self, db, as_of_date=as_of_date)
         return HistoricalFinancialMetricsService().build([
-            MonthlyCashflowPeriodDTO(as_of_date.strftime('%Y-%m'), Decimal('1000.00'), Decimal('1000.00'))
+            MonthlyCashflowPeriodDTO(as_of_date.strftime('%Y-%m'), Decimal('1000.00'),
+                                    Decimal('1200.00') if mode == 'invalid-amount' else Decimal('1000.00'))
         ])[0]
 
     HealthSmartContextSource.read_month = read_synthetic_month
@@ -105,6 +108,8 @@ def isolated_server(app, **options):
     sys.addaudithook(allow_loopback_only)
 
     last_control_mode = None
+    visual = os.environ.get('HEALTH_CONTEXT_VISUAL_TRANSPORT') == 'true'
+    dedicated = None
 
     @app.middleware('http')
     async def controlled_latency(request, call_next):
@@ -112,16 +117,21 @@ def isolated_server(app, **options):
         control = os.environ.get('HEALTH_CONTEXT_CERTIFICATE_MODE_FILE')
         mode = Path(control).read_text(encoding='utf8').strip() if control and Path(control).exists() else 'valid'
         settings.PLANNING_HEALTH_READ_ONLY_ENABLED = mode != 'disabled'
-        if os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
+        session_app = dedicated if visual else app
+        if visual or os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
             # Private disposable control only. Never available in the operator app.
             from backend.application.services.health_operational_session import HealthOperationalSession
             if mode == 'disabled':
-                app.state.health_operational_session.close()
+                session_app.state.health_operational_session.close()
             elif mode == 'new-session' and last_control_mode != mode:
-                app.state.health_operational_session.close()
+                session_app.state.health_operational_session.close()
                 certificate_path.write_text(json.dumps(envelope(certificate)), encoding='utf8')
-                app.state.health_operational_session = HealthOperationalSession.authorize(
+                session_app.state.health_operational_session = HealthOperationalSession.authorize(
                     engine.url, operator_authorized=True)
+            elif mode == 'short' and last_control_mode != mode:
+                from datetime import timedelta, timezone
+                session_app.state.health_operational_session.expires_at = datetime.now(timezone.utc) + timedelta(seconds=3)
+                session_app.state.health_operational_session.monotonic_deadline = time.monotonic() + 3
             last_control_mode = mode
         if (request.url.path == '/api/v1/auth/login'
                 and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'
@@ -167,9 +177,24 @@ def isolated_server(app, **options):
         settings.LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED = False
         app.state.health_operational_session = HealthOperationalSession.authorize(
             engine.url, operator_authorized=True)
+    dedicated_server = None
+    dedicated_thread = None
+    if visual:
+        from backend.api.health_read_only import create_health_session_app
+        settings.LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED = False
+        dedicated = create_health_session_app(operator_authorized=True)
+        dedicated.middleware('http')(controlled_latency)
+        dedicated_server = uvicorn.Server(uvicorn.Config(dedicated, host='127.0.0.1', port=8084,
+            log_level='warning', access_log=False))
+        dedicated_thread = threading.Thread(target=dedicated_server.run, daemon=True)
+        dedicated_thread.start()
     try:
         return run_server(app, **options)
     finally:
+        if dedicated_server is not None:
+            dedicated_server.should_exit = True
+            dedicated_thread.join(timeout=10)
+            dedicated.state.health_operational_session.close()
         if os.environ.get('HEALTH_CONTEXT_OPERATIONAL_SESSION') == 'true':
             app.state.health_operational_session.close()
         if writer is not None:

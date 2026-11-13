@@ -9,6 +9,8 @@ import fixture from "./goalBudgetFixture.json";
 import zeroFixture from "./goalBudgetZeroFixture.json";
 
 const context = vi.hoisted(() => vi.fn());
+const probe = vi.hoisted(() => vi.fn());
+const healthLogin = vi.hoisted(() => vi.fn());
 const preview = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "token" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {
@@ -17,11 +19,17 @@ const errors = vi.hoisted(() => {
   return { AuthError, APIRequestError };
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
-vi.mock("@/lib/planning", () => ({ previewGoalBudget: preview, getGoalBudgetContext: context }));
+vi.mock("@/lib/planning", () => ({ previewGoalBudget: preview }));
+vi.mock("@/lib/healthBudget", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/healthBudget")>();
+  return { ...actual, probeHealthBudget: probe, openHealthBudgetSession: healthLogin,
+    readHealthBudget: (_session: unknown, day: string, signal: AbortSignal) => context(day, signal) };
+});
 vi.mock("@/lib/api", () => errors);
 vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioComparisonChart: () => null }));
 
 import { GoalBudgetCapability } from "./GoalBudgetCapability";
+import { HealthBudgetError } from "@/lib/healthBudget";
 
 const goals: Goal[] = fixture.results.map((item) => ({
   id: item.goal_id, user_id: "owner", name: item.name, status: "ACTIVE", goal_type: "WEALTH_TARGET",
@@ -36,10 +44,12 @@ beforeEach(() => {
   auth.user = { id: "owner" }; auth.token = "token"; auth.isLoading = false;
   preview.mockReset().mockResolvedValue(structuredClone(fixture));
   refresh.mockReset();
-  context.mockReset().mockRejectedValue(Object.assign(new errors.APIRequestError(503),{code:"BUDGET_CONTEXT_DISABLED"}));
+  context.mockReset().mockRejectedValue(new HealthBudgetError("disabled"));
+  probe.mockReset().mockResolvedValue(undefined);
+  healthLogin.mockReset().mockImplementation(async () => ({ token: "health-only-memory", ownerId: "owner", expiresAt: Date.now() + 60000 }));
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(callback, 0));
 });
-afterEach(() => { cleanup(); document.documentElement.className = ""; });
+afterEach(() => { cleanup(); vi.useRealTimers(); document.documentElement.className = ""; });
 
 function change(label: string | RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -299,17 +309,29 @@ describe("Goal budget journey", () => {
 });
 
 function healthReference(asOfDate="2026-10-28",value:string|null="150.00",eligible=true){
- return {reference_type:"HEALTH_SAVINGS_AMOUNT",value,currency:"BRL",reference_period:asOfDate.slice(0,7),as_of_date:asOfDate,source_as_of_date:"2026-10-31",source:"FINANCIAL_HEALTH",semantic_type:"DERIVED",scope:"CONSOLIDATED_HEALTH",availability:value===null?"INCOMPLETE_OR_UNAVAILABLE":"SUGGESTED_REFERENCE",freshness:eligible?"CLOSED_PERIOD":"PARTIAL_PERIOD",eligible,ineligibility_reason:eligible?null:"PERIOD_OPEN"};
+ const [year, month] = asOfDate.slice(0,7).split("-").map(Number);
+ const end = `${asOfDate.slice(0,7)}-${new Date(year,month,0).getDate()}`;
+ return {reference_type:"HEALTH_SAVINGS_AMOUNT",value,currency:"BRL",reference_period:asOfDate.slice(0,7),as_of_date:asOfDate,source_as_of_date:end,source:"FINANCIAL_HEALTH",semantic_type:"DERIVED",scope:"CONSOLIDATED_HEALTH",availability:value===null?"INCOMPLETE_OR_UNAVAILABLE":"SUGGESTED_REFERENCE",freshness:eligible?"CLOSED_PERIOD":"PARTIAL_PERIOD",eligible,ineligibility_reason:eligible?null:"PERIOD_OPEN"};
+}
+async function connectHealth() {
+ fireEvent.click(screen.getByRole("button",{name:"Conectar Health local"}));
+ await screen.findByRole("button",{name:"Autenticar Health"});
+ change("Identificador do login FinAnalytics","synthetic@example.test");
+ change("Senha da conta local FinAnalytics","SyntheticOnly!");
+ fireEvent.click(screen.getByRole("button",{name:"Autenticar Health"}));
 }
 it("copies only explicitly, preserves manual edits and submits the existing R6.5 request",async()=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
  render(<GoalBudgetCapability {...props}/>);fill();
+ await connectHealth();
  const copy=await screen.findByRole("button",{name:"Usar como referência no orçamento"});
  expect(screen.getByText(/mês encerrado no calendário, elegível para cópia/)).toBeTruthy();
  expect(screen.getByText(/O fechamento é temporal/)).toHaveProperty("textContent",expect.stringContaining("conciliação dos registros"));
  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
  expect(preview).not.toHaveBeenCalled();fireEvent.click(copy);
- expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("150,00");
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+ fireEvent.click(screen.getByRole("button",{name:"Confirmar substituição do orçamento"}));
+ await waitFor(()=>expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("150,00"));
  expect(screen.getByText(/Orçamento copiado explicitamente/)).toBeTruthy();
  change("Orçamento mensal","175,00");expect(screen.getByText(/USER_OVERRIDE/)).toBeTruthy();
  expect(preview).not.toHaveBeenCalled();submit();
@@ -319,6 +341,7 @@ it("copies only explicitly, preserves manual edits and submits the existing R6.5
 it.each([["0.00",true],[null,false],["150.00",false]] as const)("distinguishes reference %s eligible %s",async(value,eligible)=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day,value,eligible)));
  render(<GoalBudgetCapability {...props}/>);
+ change("Data-base (opcional)","28/10/2026");await connectHealth();
  await screen.findByText(/Competência \d/);
  expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})!==null).toBe(eligible);
  if(value==="0.00")expect(screen.getByText("R$ 0,00")).toBeTruthy();
@@ -327,17 +350,21 @@ it.each([["0.00",true],[null,false],["150.00",false]] as const)("distinguishes r
 it("clears eligibility on date change and ignores a late reference",async()=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
  render(<GoalBudgetCapability {...props}/>);fill();
+ await connectHealth();
  await screen.findByRole("button",{name:"Usar como referência no orçamento"});
  let resolve!:(value:ReturnType<typeof healthReference>)=>void;
  context.mockReturnValueOnce(new Promise(r=>{resolve=r;}));change("Data-base (opcional)","29/10/2026");
  expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ await connectHealth(); await waitFor(()=>expect(context).toHaveBeenCalledTimes(2));
  context.mockResolvedValueOnce(healthReference("2026-09-30","20.00"));change("Data-base (opcional)","30/09/2026");
+ await connectHealth();
  await screen.findByText("R$ 20,00");await act(async()=>resolve(healthReference("2026-10-29","999.00")));
  expect(screen.queryByText("R$ 999,00")).toBeNull();
 });
 it("removes contextual financial state on user switch",async()=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
  const view=render(<GoalBudgetCapability {...props}/>);fill();
+ await connectHealth();
  fireEvent.click(await screen.findByRole("button",{name:"Usar como referência no orçamento"}));
  context.mockReturnValue(new Promise(()=>{}));auth.user={id:"other"};view.rerender(<GoalBudgetCapability {...props}/>);
  expect(screen.queryByText(/Origem inicial da hipótese/)).toBeNull();
@@ -346,29 +373,111 @@ it("removes contextual financial state on user switch",async()=>{
 });
 
 it.each([401,403,500])("handles reference error %s without stale eligibility",async(status)=>{
- context.mockRejectedValue(new errors.APIRequestError(status));
+ context.mockRejectedValue(new HealthBudgetError(status===401?"expired":status===403?"denied":"error"));
  render(<GoalBudgetCapability {...props}/>);
- await screen.findByRole("alert");
+ await connectHealth();
+ if(status===401)await screen.findByText(/Sessão Health expirada/);else await screen.findByRole("alert");
  expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("");
 });
 it("retries a controlled reference failure without automatic calculation",async()=>{
  context.mockRejectedValue(new Error("private"));render(<GoalBudgetCapability {...props}/>);
- const retry=await screen.findByRole("button",{name:"Consultar referência novamente"});
+ change("Data-base (opcional)","28/10/2026");await connectHealth();
+ await screen.findByRole("alert");
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
- fireEvent.click(retry);await screen.findByRole("button",{name:"Usar como referência no orçamento"});
+ await connectHealth();await screen.findByRole("button",{name:"Usar como referência no orçamento"});
  expect(preview).not.toHaveBeenCalled();expect(screen.queryByText("private")).toBeNull();
 });
 
 it("removes an approved reference and copy action when renewed authorization is denied",async()=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
  render(<GoalBudgetCapability {...props}/>);fill();
+ await connectHealth();
  await screen.findByRole("button",{name:"Usar como referência no orçamento"});
- context.mockRejectedValue(new errors.APIRequestError(403));
+ context.mockRejectedValue(new HealthBudgetError("denied"));
  change("Data-base (opcional)","29/10/2026");
+ await connectHealth();
  await screen.findByText(/Acesso à referência não autorizado/);
  expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
  expect(screen.queryByText("R$ 150,00")).toBeNull();
  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
  expect(preview).not.toHaveBeenCalled();
+});
+
+it("does not connect or request credentials before an explicit action",()=>{
+ render(<GoalBudgetCapability {...props}/>);
+ expect(probe).not.toHaveBeenCalled();expect(context).not.toHaveBeenCalled();
+ expect(screen.queryByLabelText("Senha da conta local FinAnalytics")).toBeNull();
+});
+
+it("shows INVALID_AMOUNT as null with no inferred temporal cause",async()=>{
+ context.mockImplementation(async(day:string)=>({...healthReference(day,null,false),freshness:null,ineligibility_reason:"INVALID_AMOUNT"}));
+ render(<GoalBudgetCapability {...props}/>);await connectHealth();
+ await screen.findByText(/valor retornado pela fonte não passou na validação/);
+ expect(screen.getByText("Indisponível")).toBeTruthy();
+ expect(screen.getByText("Fechamento temporal não informado pela fonte.")).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Usar como referência no orçamento"})).toBeNull();
+ expect(screen.queryByText("R$ 0,00")).toBeNull();
+});
+
+it("clears the reference and copy when disconnecting while preserving the manual budget",async()=>{
+ context.mockImplementation(async(day:string)=>healthReference(day));
+ render(<GoalBudgetCapability {...props}/>);fill();await connectHealth();
+ await screen.findByText("R$ 150,00");
+ fireEvent.click(screen.getByRole("button",{name:"Desconectar Health"}));
+ expect(screen.queryByText("R$ 150,00")).toBeNull();
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+});
+
+it("clears a stopped session on the first unauthenticated liveness failure",async()=>{
+ context.mockImplementation(async(day:string)=>healthReference(day));
+ render(<GoalBudgetCapability {...props}/>);fill();await connectHealth();
+ await screen.findByText("R$ 150,00");
+ probe.mockRejectedValue(new HealthBudgetError("disabled"));
+ vi.useFakeTimers();
+ // The effect's existing interval remains real, so invoke copy's live check explicitly.
+ fireEvent.click(screen.getByRole("button",{name:"Usar como referência no orçamento"}));
+ fireEvent.click(screen.getByRole("button",{name:"Confirmar substituição do orçamento"}));
+ await act(async()=>{});
+ expect(screen.queryByText("R$ 150,00")).toBeNull();
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+});
+
+it("preserves an edit made while the copy liveness check is pending",async()=>{
+ context.mockImplementation(async(day:string)=>healthReference(day));
+ render(<GoalBudgetCapability {...props}/>);fill();await connectHealth();
+ fireEvent.click(await screen.findByRole("button",{name:"Usar como referência no orçamento"}));
+ let resolve!:()=>void;
+ probe.mockReturnValueOnce(new Promise<void>(r=>{resolve=r;}));
+ fireEvent.click(screen.getByRole("button",{name:"Confirmar substituição do orçamento"}));
+ change("Orçamento mensal","177,00");await act(async()=>resolve());
+ expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("177,00");
+});
+
+it("discards the reference at the actual Health deadline without reconnecting", async () => {
+  context.mockImplementation(async (day: string) => healthReference(day));
+  healthLogin.mockImplementation(async () => ({ token: "memory-only", ownerId: "owner", expiresAt: Date.now() + 250 }));
+  render(<GoalBudgetCapability {...props} />);
+  fill();
+  await connectHealth();
+  await screen.findByText("R$ 150,00");
+  await screen.findByText(/Sessão Health expirada ou encerrada/);
+  expect(screen.queryByText("R$ 150,00")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Usar como referência no orçamento" })).toBeNull();
+  expect(healthLogin).toHaveBeenCalledTimes(1);
+  expect(context).toHaveBeenCalledTimes(1);
+});
+
+it("discards Health when leaving the page without changing the manual budget", async () => {
+  context.mockImplementation(async (day: string) => healthReference(day));
+  render(<GoalBudgetCapability {...props} />);
+  fill();
+  await connectHealth();
+  await screen.findByText("R$ 150,00");
+  fireEvent(window, new Event("pagehide"));
+  expect(screen.queryByText("R$ 150,00")).toBeNull();
+  expect((screen.getByLabelText("Orçamento mensal") as HTMLInputElement).value).toBe("100");
+  fireEvent.click(screen.getByRole("button", { name: "Conectar Health local" }));
+  await screen.findByLabelText("Senha da conta local FinAnalytics");
+  expect(healthLogin).toHaveBeenCalledTimes(1);
 });

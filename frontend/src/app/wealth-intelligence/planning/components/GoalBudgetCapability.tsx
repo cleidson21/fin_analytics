@@ -162,7 +162,7 @@ function GoalBudgetSession({ goals, loadingGoals, goalsError, onRefreshGoals, ow
 
   return <CapabilityPanel title="Distribuir orçamento">
     <p id={`${prefix}-premises`} className="text-xs leading-5 text-muted-foreground">Simulação com premissas escolhidas por você. Valores nominais, sem descontar inflação. Distribua o mesmo total mensal em A e B; o orçamento pode ser excedido.</p>
-    {!authFailed && <GoalBudgetReference key={form.asOfDate} dateInput={form.asOfDate} budgetFilled={form.monthlyBudget.trim()!==""} onCopy={reference=>{
+    {!authFailed && <GoalBudgetReference key={form.asOfDate} ownerId={ownerId} dateInput={form.asOfDate} budgetValue={form.monthlyBudget} onCopy={reference=>{
       edit({ ...form, monthlyBudget:reference.value!.replace(".",",") });
       setBudgetOrigin({period:reference.reference_period,value:reference.value!,edited:false});
     }} />}

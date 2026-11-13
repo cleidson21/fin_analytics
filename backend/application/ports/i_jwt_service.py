@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 from typing import Any, Dict
 
 
@@ -10,7 +11,7 @@ class IJWTService(ABC):
 
     @abstractmethod
     def create_access_token(self, user_id: str, *, scope: str | None = None,
-                            session_id: str | None = None) -> str:
+                            session_id: str | None = None, expires_at: datetime | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
 

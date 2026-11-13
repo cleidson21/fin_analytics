@@ -36,7 +36,20 @@ def create_health_session_app(*, operator_authorized: bool = False, minutes: int
     app.state.health_operational_session = authorization
     app.add_middleware(CORSMiddleware, allow_origins=[
         'http://127.0.0.1:3000', 'http://localhost:3000'],
-        allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'])
+        allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'],
+        expose_headers=['X-Health-Session'])
+
+    @app.middleware('http')
+    async def session_availability(request, call_next):
+        # A public, non-secret window identifier lets the browser discard an old
+        # JWT after a dedicated process restart without reading financial facts.
+        current = request.app.state.health_operational_session
+        response = await call_next(request)
+        response.headers['Cache-Control'] = 'no-store'
+        if (request.method == 'GET' and request.url.path == '/api/v1/planning/goals/budget-context'
+                and response.status_code == 401 and not current.closed):
+            response.headers['X-Health-Session'] = current.session_id
+        return response
     from backend.api.routers.planning import router
     allowed = {'/planning/goals/budget-context', '/planning/goals/budget-context/session'}
     app.include_router(APIRouter(routes=[route for route in router.routes if route.path in allowed]),

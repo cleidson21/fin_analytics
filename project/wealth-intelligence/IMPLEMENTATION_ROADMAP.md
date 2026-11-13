@@ -1,5 +1,36 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — transporte visual Health entregue, operação real desligada
+
+A autorização específica de integração visual foi executada com bancos,
+identidades e certificados descartáveis. Evidências e resultados exatos estão
+em CURRENT_STATE.md. Os limites do transporte e da sessão pertencem a
+SECURITY_AND_GOVERNANCE.md.
+
+O fluxo Planning → Objetivo → Meta cadastrada → Distribuir orçamento oferece
+Conectar Health local, autenticação separada e referência contextual. Reutiliza
+diretamente os dois endpoints dedicados em 127.0.0.1:8084. A conexão depende de
+sessão temporária previamente autorizada e iniciada pelo operador. O navegador
+não inicia servidor nem concede capacidade financeira.
+
+Estados desligado, autenticação, carregamento, acesso negado, expiração,
+referência elegível, zero e indisponibilidade são distintos. INVALID_AMOUNT
+preserva null e explica a validação recusada pela fonte. Não presume causa
+temporal. Cópia é explícita e exige confirmação quando substitui orçamento.
+O usuário pode editar a hipótese, com USER_OVERRIDE, e solicitar R6.5 normalmente.
+Nenhuma consulta, cópia ou cálculo é disparado ao montar o cartão.
+
+O transporte não usa proxy, persistência de JWT Health ou fallback Pierre.
+Sondagens sem token conferem a mesma janela sem repetir fontes financeiras.
+Logout, troca de contexto, expiração, fechamento e negativa descartam o estado.
+O encerramento efetivo continua a cargo do processo dedicado, com recusa de
+JWT anterior em nova janela. Defaults e certificados operacionais foram preservados.
+
+Próxima entrega candidata é a demonstração visual real, sujeita a autorização
+expressa própria e certificado válido. Sua aceitação humana permanece pendente.
+Nenhuma nova consulta financeira real foi realizada nesta etapa. A indisponibilidade
+do piloto anterior continua sem diagnóstico financeiro adicional autorizado.
+
 ## 2026-11-12 — piloto backend aprovado com referência indisponível
 
 Estado PILOTO HEALTH REAL APROVADO COM REFERÊNCIA INDISPONÍVEL — SESSÃO ENCERRADA.

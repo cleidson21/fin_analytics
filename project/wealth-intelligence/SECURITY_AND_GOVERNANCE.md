@@ -1,5 +1,69 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — transporte visual Health e sessão em memória
+
+O proprietário autorizou exclusivamente implementar e testar a integração visual
+com armazenamento, identidades e certificados descartáveis. Nova leitura Health
+operacional, emissão, revisão privada, geração e ativação persistente permanecem
+fora desta autorização. Resultados e verificações pertencem a CURRENT_STATE.md.
+
+### Fronteira do navegador
+
+O cliente Health usa destino fixo http://127.0.0.1:8084 e expõe somente funções
+para POST /api/v1/planning/goals/budget-context/session e GET
+/api/v1/planning/goals/budget-context com data validada. Não aceita URL do cliente,
+não segue redirects, não encaminha cookies nem o JWT convencional. A página deve
+estar em http://127.0.0.1:3000 ou http://localhost:3000. A allowlist CORS do servidor
+dedicado continua limitada às mesmas origens, métodos GET/POST e headers
+Authorization/Content-Type. Não foi criado proxy ou endpoint administrativo.
+
+Senha é solicitada somente após ação de conexão e sondagem disponível. FormData
+e campos são limpos ao enviar. O JWT Health fica em ref local, nunca em persistência
+do navegador, cache global ou AuthContext. A resposta exige usuário correspondente,
+refresh vazio, prazo máximo e claims de finalidade/sessão. A assinatura é autoridade
+do backend. Requests usam credentials=omit, cache=no-store e redirect=error.
+O servidor dedicado aplica no-store também às negativas.
+
+### Vínculo da janela e autorização
+
+O servidor dedicado exige o scope health.goal_budget.read e session_id exato.
+JWT convencional é recusado nessa aplicação antes das fontes. A API convencional
+mantém seu contrato fora da aplicação dedicada. O JWT restrito recebe expiração
+limitada também pela janela real, sem refresh, preservando a autenticação de senha
+e a ausência de atualização de last_login_at. Certificado V1, titularidade,
+instalação, geração, conexão, identidade física e universo continuam nos guards
+existentes, antes de Smart Context GOAL e HEALTH_SAVINGS_AMOUNT. Pierre mantém
+certificado, configuração e capacidades separados.
+
+A resposta 401 de disponibilidade expõe X-Health-Session, derivado do session_id
+existente. Esse identificador público não concede autenticação. Ele permite
+detectar a substituição da janela sem enviar JWT e sem ler fontes financeiras.
+A sondagem conectada exige marcador correspondente, com recusa se ausente.
+Somente esse header foi acrescentado aos headers de resposta expostos por CORS.
+Não há campo financeiro novo, ampliação da allowlist ou relaxamento de certificado.
+
+Uma sondagem a cada cinco segundos verifica disponibilidade enquanto conectado.
+Na primeira negativa, token, referência e cópia são descartados. Timeout é de dez
+segundos. Detecção externa depende de rede e agendamento do navegador. Cada cópia
+exige nova sondagem da mesma janela. O prazo conhecido é validado por timer e no
+clique. Alteração de identidade/data, logout, pagehide e ocultação da aba limpam
+o contexto e cancelam respostas antigas. Fechar o cartão limpa somente o navegador.
+Revogação efetiva da janela e fechamento do listener continuam responsabilidade
+do processo dedicado. Um token limpo do navegador não é declarado revogado.
+
+INVALID_AMOUNT mantém valor null e não fundamenta causa temporal presumida.
+Zero legítimo, proveniência, competência e elegibilidade continuam contratuais.
+Cópia exige ação expressa e confirmação de substituição, sem cálculo automático.
+Uma hipótese já copiada voluntariamente preserva rastreabilidade e edição manual.
+Não foram alterados Engines, Read Models ou regras de fechamento.
+
+Testes sintéticos demonstram isolamento de tokens, CORS, recusa antes das fontes,
+troca de janela, expiração, Pierre e R6.5. Não representam nova aceitação humana
+ou demonstração operacional. Configurações persistentes, certificados privados e
+SQLite operacional permaneceram fora das operações desta entrega. As duas flags
+continuam false, a seleção Health persistente continua ausente e os servidores
+descartáveis foram encerrados. Nova demonstração real exige autorização própria.
+
 ## 2026-11-12 — consulta Health real única aprovada com indisponibilidade legítima
 
 O proprietário solicitou explicitamente nova tentativa após a autenticação 401
@@ -148,8 +212,9 @@ O POST de sessão reutiliza validação de senha, usuário ativo/verificado e o 
 JWT existente, sem atualizar last_login_at nem criar refresh token. O token restrito
 inclui session_id da autorização temporária e tem até 15 minutos. Outra finalidade,
 expiração ou session_id anterior é recusado. As APIs convencionais continuam
-recusando o scope Health. JWTs convencionais preservam a compatibilidade do endpoint
-existente e dependem integralmente da autorização e do escopo certificado Health.
+recusando o scope Health. A integração visual registrada em 12/11/2026 restringiu
+a aplicação dedicada ao JWT Health vinculado à janela. O endpoint convencional
+fora dessa aplicação conserva sua compatibilidade e o escopo certificado exigido.
 
 A janela dura no máximo 15 minutos e termina também na expiração do certificado.
 Clock UTC e monotônico limitam sua validade. Cada requisição verifica o estado,

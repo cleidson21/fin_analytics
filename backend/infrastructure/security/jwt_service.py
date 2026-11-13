@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
 
 from jose import JWTError, jwt
@@ -22,13 +22,19 @@ class JWTService(IJWTService):
         self._algorithm = "HS256"
 
     def create_access_token(self, user_id: str, *, scope: str | None = None,
-                            session_id: str | None = None) -> str:
+                            session_id: str | None = None, expires_at: datetime | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
         Claims obrigatórias conforme docs/48_SECURITY.md: sub, exp, iat, jti.
         """
         now = datetime.utcnow()
         expire = now + timedelta(minutes=min(self._expire_minutes, 15) if scope else self._expire_minutes)
+        if expires_at is not None:
+            if scope is None or expires_at.tzinfo is None:
+                raise ValueError('A finite session deadline requires an aware restricted scope')
+            expire = min(expire, expires_at.astimezone(timezone.utc).replace(tzinfo=None))
+            if expire <= now:
+                raise ValueError('Restricted session has expired')
         claims = {
             "sub": str(user_id),
             "exp": expire,

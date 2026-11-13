@@ -62,3 +62,27 @@ def test_generic_verifier_rejects_invalid_tokens(failure):
     token = "not-a-jwt" if failure == "malformed" else jwt.encode(claims, secret, algorithm=algorithm)
     with pytest.raises(ValueError):
         jwt_service.JWTService(SECRET, 60, 7).verify_token(token)
+
+
+@pytest.mark.parametrize('seconds', [30, 1800])
+def test_restricted_deadline_cannot_extend_the_fifteen_minute_limit(seconds):
+    now = datetime.now(timezone.utc)
+    service = jwt_service.JWTService(SECRET, 60, 7)
+    token = service.create_access_token(USER_ID, scope='health.goal_budget.read', session_id='synthetic',
+        expires_at=now + timedelta(seconds=seconds))
+    claims = service.verify_token(token)
+    assert claims['exp'] - claims['iat'] <= min(seconds, 900)
+
+
+@pytest.mark.parametrize('case', ['expired', 'naive', 'unrestricted'])
+def test_invalid_restricted_deadlines_are_refused(case):
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=30)
+    scope = 'health.goal_budget.read'
+    if case == 'expired':
+        deadline -= timedelta(seconds=60)
+    elif case == 'naive':
+        deadline = deadline.replace(tzinfo=None)
+    else:
+        scope = None
+    with pytest.raises(ValueError):
+        jwt_service.JWTService(SECRET, 60, 7).create_access_token(USER_ID, scope=scope, expires_at=deadline)

@@ -135,6 +135,7 @@ async def health_read_only_login(request: LoginRequest, response: Response, db: 
             AuthenticateUserCommand(email=request.email, password=request.password),
             read_only_scope=HEALTH_GOAL_BUDGET_READ,
             read_only_session_id=authorization.session_id if authorization else None,
+            read_only_expires_at=authorization.expires_at if authorization else None,
         )
         await db.run_sync(lambda session: resolve_scope(session, result.user.id, HEALTH_GOAL_BUDGET_READ))
         response.headers['Cache-Control'] = 'no-store'
@@ -144,6 +145,8 @@ async def health_read_only_login(request: LoginRequest, response: Response, db: 
         raise HTTPException(401, detail='Credenciais inválidas') from None
     except (UnauthorizedError, LedgerScopeDenied):
         raise HTTPException(403, detail='Acesso à sessão de leitura não autorizado') from None
+    except ValueError:
+        raise HTTPException(503, detail={'code':'BUDGET_CONTEXT_UNAVAILABLE'}) from None
 
 
 @router.get('/ai-lab/comparison')

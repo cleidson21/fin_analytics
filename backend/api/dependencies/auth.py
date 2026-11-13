@@ -51,8 +51,8 @@ async def authenticate_access_token(token: str, session: AsyncSession, *, allowe
     if 'scope' in payload and (allowed_scope is None or type(payload['scope']) is not str
                                or payload['scope'] != allowed_scope):
         raise HTTPException(status_code=403, detail='Sessão restrita a outra finalidade')
-    if (required_session_id is not None and 'scope' in payload
-            and payload.get('session_id') != required_session_id):
+    if (required_session_id is not None
+            and (payload.get('scope') != allowed_scope or payload.get('session_id') != required_session_id)):
         raise HTTPException(status_code=403, detail='Sessão de leitura encerrada ou divergente')
         
     user_repo = get_user_repository(session)

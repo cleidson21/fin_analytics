@@ -1,5 +1,76 @@
 # Current Repository State
 
+## 2026-11-12 — integração visual Health/Planning validada em ambiente descartável
+
+Baseline develop 0c4cf463ac20c2bc220c855c623850b5699f3101. O proprietário autorizou
+o transporte visual, autenticação e estados do orçamento, com validação sintética.
+A entrega mantém a operação real desligada. A aceitação visual humana desta
+alteração permanece pendente.
+
+GoalBudgetReference agora conecta por ação explícita ao destino fixo
+http://127.0.0.1:8084. Reutiliza exclusivamente POST
+/api/v1/planning/goals/budget-context/session e GET
+/api/v1/planning/goals/budget-context?as_of_date=YYYY-MM-DD. O transporte direto
+usa a allowlist existente http://127.0.0.1:3000 e http://localhost:3000, sem proxy.
+Somente o identificador público da janela foi acrescentado aos headers expostos
+por CORS. Os métodos, origens permitidas e bind loopback permanecem restritos.
+
+A sondagem GET sem Authorization exige HTTP 401 e não consulta as fontes Health.
+Quando conectado, compara X-Health-Session com o session_id do JWT. Mudança de
+janela, ausência do marcador ou primeira falha limpa a sessão visual. O servidor
+dedicado exige scope Health e session_id correspondentes, inclusive quando recebe
+um JWT convencional. A compatibilidade da API convencional fora dessa janela
+dedicada foi preservada. O JWT Health expira até o menor prazo entre a configuração
+JWT, quinze minutos e a janela dedicada, sem refresh ou novo campo no corpo da API.
+
+Senha e JWT Health ficam somente em memória. O formulário é limpo ao enviar,
+as referências de credenciais são descartadas, e o token não entra em AuthContext,
+localStorage, sessionStorage, cookies ou IndexedDB. O transporte omite cookies,
+usa no-store e recusa redirects. A assinatura continua verificada pelo backend.
+Titularidade da autenticação Health deve coincidir com a identidade do Planning.
+
+INVALID_AMOUNT mantém null, mensagem de falha de validação da fonte e orientação
+de preenchimento manual. Freshness ausente permanece sem fechamento confirmado.
+Zero legítimo é apresentado como zero e pode ser copiado quando todo o contrato
+for elegível. Cópia exige clique, contexto correto e sondagem da mesma janela.
+Orçamento preenchido exige confirmação de substituição. Edição manual conserva
+USER_OVERRIDE e R6.5 continua sob comando explícito, pela API convencional.
+
+Troca de identidade/data, logout, pagehide, aba oculta, prazo e negativa descartam
+token/referência e abortam respostas antigas. Desconectar limpa o navegador.
+O processo dedicado continua responsável pelo desligamento servidor. A sondagem
+de disponibilidade ocorre a cada cinco segundos somente enquanto conectado, com
+timeout de dez segundos. Detecção de desligamento externo pode levar até cerca de
+quinze segundos, acrescida de atrasos de agendamento do navegador. A cópia faz
+nova sondagem. Expiração conhecida é aplicada por timer e por validação no clique.
+Uma hipótese já copiada voluntariamente continua editável com sua origem explícita.
+
+Validação direcionada, sempre descartável
+
+- 170 testes backend, incluindo JWT convencional, sessão, escopo certificado,
+  CORS, ausência de fontes em negativas, read-only e preservação de last_login_at.
+- 80 testes frontend, sendo 34 de transporte e 46 do componente de orçamento.
+- 30 cenários Playwright, quinze por viewport 798×676 e 390×844. Backend dedicado
+  real em 8084, API convencional sintética em 8083, WAL e certificados sintéticos.
+  Incluem INVALID_AMOUNT, null, zero, cópia confirmada, edição, R6.5 A/B, expiração,
+  troca de janela, desligamento com JWT válido, logout, Pierre e ausência de overflow
+  e requisições externas. As capturas sintéticas foram inspecionadas.
+- TypeScript, ESLint, compilação Python, build padrão Next/Turbopack com 38 rotas
+  e git diff --check. O build mantém um aviso de dimensões de gráfico no prerender.
+  Pytest mantém avisos de depreciação de dependências e datetime.utcnow.
+
+Os processos de teste foram encerrados e os listeners 3000/8083/8084 liberados.
+A configuração convencional carregada confirmou SQLite 3.54.1,
+PLANNING_HEALTH_READ_ONLY_ENABLED=false, LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false
+e seleção Health ausente. Nenhum SQLite operacional ou certificado privado foi
+aberto nesta entrega. Certificados, revisão, geração, .env e runtime operacional
+foram preservados. Houve zero consulta Health real, emissão, escrita financeira
+operacional, importação, Engine, LIVE, dispatch, permits, push ou deploy.
+
+Próxima decisão mínima é autorizar separadamente uma demonstração visual real
+com janela, período e quantidade de consultas explícitos, após revalidar validade
+do certificado existente. A entrega atual não executa essa demonstração.
+
 ## 2026-11-12 — primeira consulta Health real concluída com referência indisponível
 
 PILOTO HEALTH REAL APROVADO COM REFERÊNCIA INDISPONÍVEL — SESSÃO ENCERRADA.

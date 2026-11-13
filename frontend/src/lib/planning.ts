@@ -439,7 +439,3 @@ export interface GoalBudgetContext {
   eligible: boolean;
   ineligibility_reason: string | null;
 }
-
-export function getGoalBudgetContext(asOfDate: string, signal: AbortSignal) {
-  return requestFromAPI<GoalBudgetContext>("/planning/goals/budget-context?as_of_date=" + encodeURIComponent(asOfDate), { signal });
-}
