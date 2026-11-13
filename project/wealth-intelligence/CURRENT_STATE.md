@@ -1,5 +1,65 @@
 # Current Repository State
 
+## 2026-11-12 — demonstração manual interrompida antes da ativação Health
+
+Baseline develop f12be0e7df9aaf55543886c46eca736e0a051a89, sem alterações
+versionadas iniciais. O proprietário autorizou nova tentativa visual manual,
+com uma sessão de até cinco minutos e no máximo um GET Health para 2026-11-12.
+Computer Use e automação do Chrome ficaram fora desta execução.
+
+O preflight confirmou Python 3.14.0, SQLite 3.54.1, flags convencionais Health e
+emissão false e seleção Health persistente ausente. O verificador V1 aceitou o
+certificado autorizado, exclusivo health.goal_budget.read, com validade até
+19/11/2026 às 11:49:44.984631 America/Bahia, sem conexão SQLite nesse preflight.
+As portas 3000, 8080 e 8084 estavam inicialmente sem listeners.
+
+Foram iniciados frontend 3000 e backend convencional 8080 pelos comandos usados
+no launcher existente, com Health desligado, sem reload, migrations ou seeds.
+Login público e OpenAPI responderam HTTP 200. A origem preparada foi
+http://127.0.0.1:3000, pertencente à allowlist Health.
+
+O proprietário relatou ter realizado login convencional manualmente e confirmou
+o orçamento visível. Esse fluxo pode atualizar last_login_at, segundo sua
+implementação existente. O relato não foi tratado como prova de ausência dessa
+atualização. O agente não enviou login convencional ou coletou credenciais.
+O proprietário confirmou depois a data 12/11/2026 e prontidão para autenticar
+Health. A visualização relatada era do cartão desligado, antes da janela real.
+
+A invocação única do script existente foi recusada antes de criar a janela ou
+abrir o listener Health. A causa foi introduzida no observador temporário em
+memória preparado pelo agente. Ele importou backend.core.config.settings antes
+de start_health_read_only.main definir as variáveis temporárias. Como Settings
+é instanciado no carregamento do módulo, o guard recebeu Health=false em memória
+e recusou a inicialização. A validação V1 anterior havia sido aceita. A recusa
+não demonstra problema de assinatura, titularidade, banco ou universo.
+
+O observador foi ajustado em memória para carregar settings somente após o CLI
+aplicar sua configuração. Dois testes pontuais sintéticos passaram, um de contagem
+ASGI e outro de ordem de configuração, com servidor substituído sem socket e
+arquivos fictícios. Esses testes não acessaram o SQLite ou certificados reais.
+Não houve segunda invocação operacional, alteração de código produtivo ou guard.
+
+Resultado desta tentativa
+
+- Sessão Health não iniciada, início/término não aplicáveis e duração de zero segundos.
+- Zero POSTs de autenticação Health e zero GETs recebidos em 8084. Sem HTTP de
+  consulta ou nova referência financeira. Nenhuma cópia, edição ou R6.5 Health.
+- Não houve JWT ou referência Health para limpar. A limpeza visual posterior
+  não foi observada pelo agente. A aceitação visual humana permanece pendente.
+- Os dois serviços temporários iniciados nesta tarefa foram encerrados. Portas
+  3000, 8080 e 8084 sem listeners ao final. Health permaneceu desligado.
+- Sem conexão SQLite ou escrita financeira atribuível ao consumidor Health.
+  Não houve comparação SQL de last_login_at nesta tentativa. O login convencional
+  manual anterior permanece registrado separadamente, sem auditoria financeira extra.
+- Certificados Health/Pierre, revisão, geração, .env e runtimes foram preservados
+  pelas operações da tarefa. Sem emissão, importação, Engine, LIVE, dispatch,
+  permits, push ou deploy. Apenas documentação versionada alterada.
+
+A tentativa foi encerrada na recusa e sua autorização não foi reutilizada.
+Próxima decisão mínima é autorizar nova execução com o observador respeitando a
+ordem de configuração do CLI, preflight atualizado e sessão convencional válida.
+O procedimento continua usando o script existente e todos os guards aprovados.
+
 ## 2026-11-12 — sondagem HEAD e consulta explícita com GET único validadas
 
 Baseline develop c35afa37f6934593fb388fbe6a697b646414cf46. O proprietário autorizou

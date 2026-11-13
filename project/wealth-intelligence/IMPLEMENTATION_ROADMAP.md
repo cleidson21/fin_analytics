@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — tentativa visual manual encerrada no startup
+
+A nova autorização permitiu preparar os serviços sem Computer Use e executar
+uma sessão Health de até cinco minutos com um único GET. Frontend e backend
+convencionais ficaram disponíveis. O proprietário relatou login convencional
+manual, orçamento visível e data-base 12/11/2026 preenchida.
+
+O startup Health foi recusado antes de abrir 8084 porque o observador temporário
+do agente carregou Settings antes da configuração de processo feita pelo CLI.
+O guard recebeu Health desligado. CURRENT_STATE.md registra preflight, causa,
+limites de evidência e encerramento.
+
+A ordem do observador foi ajustada em memória e verificada em teste sintético
+sem socket. Nenhum código produtivo foi modificado. A tentativa terminou com
+zero segundos de sessão e zero GETs Health, sem repetição operacional. Os serviços
+temporários foram encerrados. A avaliação visual real permanece pendente.
+
+Próxima ação depende de nova autorização de execução, mantendo o script existente,
+carregamento de configuração na ordem correta, preflight atual e sessão convencional
+válida. A autorização encerrada não libera retry automático ou novas consultas.
+
 ## 2026-11-12 — remediação das sondagens concluída em ambiente descartável
 
 A autorização de correção foi executada com HEAD dedicado e consulta financeira

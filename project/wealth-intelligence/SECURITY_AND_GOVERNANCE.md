@@ -1,5 +1,28 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — recusa de startup preservada na tentativa visual manual
+
+O proprietário autorizou nova tentativa com navegação e senha manuais, sem
+Computer Use, uma janela de cinco minutos e um único GET Health. A preparação
+de serviços convencionais foi realizada antes do gate. O login convencional foi
+relatado como ação manual do proprietário e pode ter atualizado last_login_at.
+Sua ausência de escrita não foi presumida ou atribuída ao fluxo Health.
+
+O observador transitório do agente antecipou a importação de Settings, antes de
+o CLI existente definir a habilitação local. O guard recusou o startup com Health
+desligado em memória. Não houve janela Health, listener 8084, autenticação Health,
+JWT ou consulta financeira. A configuração persistente não foi alterada.
+
+O procedimento transitório foi corrigido para respeitar a ordem do CLI e testado
+com configuração fictícia e servidor sem socket. Não houve alteração de emissor,
+guarda, autenticação, certificado, geração ou código produtivo. A recusa encerrou
+a tentativa. Não foi usada nova invocação operacional para testar a correção.
+
+Os serviços temporários iniciados pelo agente foram encerrados. Health e emissão
+convencionais permanecem false e a seleção Health persistente ausente. As evidências
+e os limites da validação pertencem a CURRENT_STATE.md. Nova execução real requer
+autorização própria e preflight atualizado. A aceitação visual humana segue pendente.
+
 ## 2026-11-12 — disponibilidade por HEAD e consulta financeira explícita
 
 O proprietário autorizou corrigir a separação de sondagem e leitura, com código
