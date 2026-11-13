@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal } from "@/app/goals/types";
 import type { GoalBudgetPreviewResponse } from "@/lib/planning";
@@ -313,12 +314,14 @@ function healthReference(asOfDate="2026-10-28",value:string|null="150.00",eligib
  const end = `${asOfDate.slice(0,7)}-${new Date(year,month,0).getDate()}`;
  return {reference_type:"HEALTH_SAVINGS_AMOUNT",value,currency:"BRL",reference_period:asOfDate.slice(0,7),as_of_date:asOfDate,source_as_of_date:end,source:"FINANCIAL_HEALTH",semantic_type:"DERIVED",scope:"CONSOLIDATED_HEALTH",availability:value===null?"INCOMPLETE_OR_UNAVAILABLE":"SUGGESTED_REFERENCE",freshness:eligible?"CLOSED_PERIOD":"PARTIAL_PERIOD",eligible,ineligibility_reason:eligible?null:"PERIOD_OPEN"};
 }
-async function connectHealth() {
+async function connectHealth(query = true) {
  fireEvent.click(screen.getByRole("button",{name:"Conectar Health local"}));
  await screen.findByRole("button",{name:"Autenticar Health"});
  change("Identificador do login FinAnalytics","synthetic@example.test");
  change("Senha da conta local FinAnalytics","SyntheticOnly!");
  fireEvent.click(screen.getByRole("button",{name:"Autenticar Health"}));
+ const consult = await screen.findByRole("button", { name: "Consultar referência Health" });
+ if (query) fireEvent.click(consult);
 }
 it("copies only explicitly, preserves manual edits and submits the existing R6.5 request",async()=>{
  context.mockImplementation((day:string)=>Promise.resolve(healthReference(day)));
@@ -480,4 +483,53 @@ it("discards Health when leaving the page without changing the manual budget", a
   fireEvent.click(screen.getByRole("button", { name: "Conectar Health local" }));
   await screen.findByLabelText("Senha da conta local FinAnalytics");
   expect(healthLogin).toHaveBeenCalledTimes(1);
+});
+
+it("keeps GET at zero through mounting, connection, authentication and HEAD polling", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  render(<StrictMode><GoalBudgetCapability {...props} /></StrictMode>);
+  expect(context).not.toHaveBeenCalled();
+  await connectHealth(false);
+  expect(healthLogin).toHaveBeenCalledTimes(1);
+  expect(context).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  expect(probe.mock.calls.length).toBeGreaterThanOrEqual(4);
+  expect(context).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Consultar referência Health" })).toBeTruthy();
+});
+
+it("executes one explicit GET under StrictMode and ignores duplicate clicks, focus and rerenders", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let resolve!: (value: ReturnType<typeof healthReference>) => void;
+  context.mockReturnValue(new Promise(r => { resolve = r; }));
+  const view = render(<StrictMode><GoalBudgetCapability {...props} /></StrictMode>);
+  fill(); await connectHealth(false);
+  const consult = screen.getByRole("button", { name: "Consultar referência Health" });
+  act(() => { consult.click(); consult.click(); });
+  expect(context).toHaveBeenCalledTimes(1);
+  await act(async () => { resolve(healthReference()); });
+  await screen.findByText("R$ 150,00");
+  fireEvent.focus(window);
+  fireEvent(window, new Event("pageshow"));
+  view.rerender(<StrictMode><GoalBudgetCapability {...props} /></StrictMode>);
+  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  expect(context).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Desconectar Health" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+  expect(context).toHaveBeenCalledTimes(1);
+  view.unmount();
+  render(<StrictMode><GoalBudgetCapability {...props} /></StrictMode>);
+  expect(context).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "Consultar referência Health" })).toBeNull();
+});
+
+it("does not retry a failed explicit GET", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  context.mockRejectedValue(new HealthBudgetError("error"));
+  render(<GoalBudgetCapability {...props} />);
+  await connectHealth();
+  await screen.findByRole("alert");
+  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  expect(context).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "Consultar referência Health" })).toBeNull();
 });

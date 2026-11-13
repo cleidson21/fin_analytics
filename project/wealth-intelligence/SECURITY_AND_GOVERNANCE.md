@@ -1,5 +1,64 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — disponibilidade por HEAD e consulta financeira explícita
+
+O proprietário autorizou corrigir a separação de sondagem e leitura, com código
+e testes descartáveis. Demonstração real, certificados operacionais, dados reais,
+emissão e ativação persistente ficaram fora desta etapa. Resultados exatos e estado
+final pertencem a CURRENT_STATE.md.
+
+### Contrato da disponibilidade
+
+HEAD /api/v1/planning/goals/budget-context possui handler próprio na aplicação
+dedicada. Consulta somente o objeto HealthOperationalSession em memória, seus
+prazos UTC/monotônico e as condições de configuração já existentes. Não abre
+SQLite, lê certificados, autentica usuário, emite JWT, consulta fontes ou renova
+a janela. Não encaminha para o handler GET. POST e GET conservam integralmente
+as verificações financeiras e criptográficas existentes.
+
+O HEAD retorna 204 e X-Health-Session na janela ativa. O identificador público
+mantém sua semântica de janela e não constitui credencial. Inatividade ou pré-condição
+indisponível retorna 503, sem identificador. Cliente fora do loopback ou Origin
+fornecido fora das duas origens locais retorna 403. Todas as respostas HEAD têm
+corpo vazio e no-store. HEAD sem token pode revelar somente disponibilidade e
+identificador da janela. Não confirma a titularidade ou autoriza consulta financeira.
+
+CORS admite HEAD/GET/POST e o middleware trata OPTIONS de preflight. A allowlist
+continua http://127.0.0.1:3000 e http://localhost:3000, com exposição de
+X-Health-Session. O bind permanece loopback. Não foram introduzidos wildcard,
+proxy, cookies de sessão, redirecionamento ou novos destinos.
+
+### Contagem e ação financeira
+
+Conectar, polling e verificação de janela anterior à cópia utilizam HEAD.
+O prazo conhecido é aplicado pelo timer local e a expiração da janela é respeitada
+também pelo handler HEAD.
+A autenticação de senha por POST não dispara GET. O usuário precisa acionar
+Consultar referência Health. Uma ref local impede execução duplicada antes do envio.
+Render e falha não repetem a consulta. GETs não têm retry automático.
+Troca de contexto, encerramento e remontagem exigem conexão/autenticação explícitas
+antes de qualquer nova ação. Nenhum limite global permanente foi criado.
+
+O harness descartável conta HTTPs recebidos antes dos guards, inclusive GET 401/403/503,
+sem filtrar Authorization ou sucesso financeiro. O contador não faz parte do serviço
+operacional. Recibos guardam apenas totais por método e marcos de teste sanitizados.
+Os testes comprovam que HEAD e POST não incrementam GET e que a consulta explícita
+incrementa exatamente uma vez, mantendo o total durante polling e encerramento.
+
+JWT Health continua somente em memória, vinculado à janela, sem refresh e com prazo
+máximo de quinze minutos limitado pela janela ativa. Login convencional e Pierre
+conservam suas fronteiras. INVALID_AMOUNT mantém null, zero legítimo permanece
+distinto, cópia segue elegibilidade e confirmação, e USER_OVERRIDE/R6.5 continuam
+sob comando do usuário. Nenhum Engine ou Read Model foi alterado.
+
+HEAD informa liveness da janela. A autorização completa permanece no POST e GET.
+Detecção externa depende do intervalo de cinco segundos, timeout de dez segundos
+e agendamento do navegador. Primeira negativa descarta token e referência. A limpeza
+do navegador não é apresentada como revogação do JWT ou encerramento do servidor.
+As flags reais continuam false e o caminho Health persistente ausente. Certificados,
+geração e configurações operacionais foram preservados. Nova demonstração real
+depende de autorização própria e preflight, mantendo a avaliação humana pendente.
+
 ## 2026-11-12 — limite HTTP da demonstração visual aplicado no preflight
 
 A autorização específica da primeira demonstração visual real limitou a execução

@@ -1,5 +1,75 @@
 # Current Repository State
 
+## 2026-11-12 — sondagem HEAD e consulta explícita com GET único validadas
+
+Baseline develop c35afa37f6934593fb388fbe6a697b646414cf46. O proprietário autorizou
+a remediação do transporte e testes exclusivamente descartáveis. O bloqueio de
+contagem da demonstração anterior foi corrigido no código. A demonstração real
+continua sem execução nesta etapa e a aceitação visual humana permanece pendente.
+
+O servidor dedicado possui handler próprio HEAD
+/api/v1/planning/goals/budget-context. Retorna 204 com X-Health-Session para janela
+ativa, 503 para janela ausente, fechada, expirada ou configuração incompatível,
+e 403 para cliente externo ao loopback ou Origin fora da allowlist. O corpo é
+vazio e as respostas mantêm Cache-Control no-store. OPTIONS de preflight é tratado
+pelo CORS existente, agora com HEAD entre os métodos permitidos. As origens continuam
+http://127.0.0.1:3000 e http://localhost:3000, com exposição apenas do header de janela.
+
+HealthOperationalSession.require_active reutiliza as condições de validade em
+memória e é compartilhado com validate. HEAD não chama validate, GET, leitor,
+verificador de certificados, JWT ou SQLite. A verificação completa de certificado,
+titularidade, banco e universo continua obrigatória no POST e GET. A disponibilidade
+HEAD não concede acesso a fatos nem atesta novamente o escopo financeiro atual.
+
+Conectar Health local, sondagem periódica e conferência anterior à cópia usam HEAD.
+O POST de senha deixa o cartão autenticado sem consultar contexto. O novo botão
+Consultar referência Health executa o único GET daquela conexão visual. Uma ref
+local é consumida sincronamente antes do envio para impedir cliques duplicados.
+Render, StrictMode, foco, polling, remontagem e falha não disparam nova consulta.
+Nova conexão manual exige nova autenticação e nova ação de consulta. A proteção
+é transitória por conexão visual e não cria quota global no ledger ou na API.
+
+Evidência de ingresso HTTP no backend descartável, antes dos guards
+
+- Em cada viewport, o fluxo principal registrou GETs relativos 0 na montagem,
+  0 após HEAD desligado, 0 após POST recusado, 0 após POST válido, 1 após consulta
+  explícita, 1 após sondagem periódica, 1 após desligamento e 1 após logout.
+- O cenário separado de expiração permaneceu em 1 GET por viewport, inclusive
+  após HEAD retornar 503. O erro de fonte também produziu apenas um GET, sem retry.
+- A bateria completa contou 30 GET, 60 HEAD e 32 POST sintéticos. Esses totais
+  incluem os cenários independentes, reconexões explícitas e GETs negativos.
+  Um GET recusado continua sendo contado. Não representam uma sessão real.
+- O contador existe somente no harness de testes, escreve recibos sem headers,
+  credenciais ou respostas financeiras e conta também requisições sem Authorization.
+
+Validações direcionadas concluídas
+
+- 66 testes backend, incluindo spies que recusam SQLite, validate, certificado,
+  leitor e emissão JWT caso sejam chamados pelo HEAD. Origem, expiração, CORS,
+  janela anterior, negativos antes das fontes, Pierre e ausência de escrita passaram.
+- 84 testes frontend, sendo 35 de transporte e 49 do componente de orçamento.
+- 34 cenários Playwright, dezessete por viewport 798×676 e 390×844, com backend WAL,
+  certificados, identidades e contas descartáveis. Incluem INVALID_AMOUNT/null,
+  zero, cópia, USER_OVERRIDE, R6.5, desligamento, expiração, logout e contagem real.
+- TypeScript, ESLint, compilação Python, build padrão Next/Turbopack com 38 rotas
+  e git diff --check. Permanecem avisos de depreciação no pytest e de dimensões de
+  gráfico durante prerender. A janela curta sintética de expiração usa oito segundos.
+
+Os servidores descartáveis foram encerrados, sem listeners em 3000/8083/8084.
+A configuração convencional carregada confirmou SQLite 3.54.1,
+PLANNING_HEALTH_READ_ONLY_ENABLED=false, LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false
+e caminho Health ausente. Nenhum SQLite operacional, certificado ou credencial
+real foi utilizado. Pierre, certificado Health, revisão, geração, .env e runtime
+operacional foram preservados. Não houve escrita financeira operacional, emissão
+operacional, importação, Engine, LIVE, dispatch, permits, push ou deploy.
+
+O atraso de detecção externa continua limitado pela sondagem de cinco segundos,
+timeout de dez segundos e agendamento do navegador. Prazo conhecido limpa a sessão
+por timer; qualquer negativa limpa token/referência sem GET adicional. O processo
+dedicado mantém a responsabilidade pelo encerramento efetivo. Próxima ação mínima
+é nova demonstração visual real expressamente autorizada, após preflight dos
+serviços locais e do certificado, usando a ação de consulta uma única vez.
+
 ## 2026-11-12 — demonstração visual real bloqueada no limite de GETs
 
 Baseline develop c8a4653ba8dd3f3a961b4415e6c19cc865450601, sem alterações

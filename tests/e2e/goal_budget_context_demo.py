@@ -110,10 +110,22 @@ def isolated_server(app, **options):
     last_control_mode = None
     visual = os.environ.get('HEALTH_CONTEXT_VISUAL_TRANSPORT') == 'true'
     dedicated = None
+    http_counts = {'GET': 0, 'HEAD': 0, 'POST': 0}
 
     @app.middleware('http')
     async def controlled_latency(request, call_next):
         nonlocal last_control_mode
+        if (visual and request.app is dedicated and request.url.path in {
+                '/api/v1/planning/goals/budget-context', '/api/v1/planning/goals/budget-context/session'}):
+            # Count requests before guards, including denied GETs. Never log
+            # Authorization, request bodies, identity, dates or financial data.
+            http_counts[request.method] = http_counts.get(request.method, 0) + 1
+            counts_file = os.environ.get('HEALTH_CONTEXT_HTTP_COUNTS_FILE')
+            if counts_file:
+                destination = Path(counts_file)
+                temporary = destination.with_suffix('.tmp')
+                temporary.write_text(json.dumps(http_counts), encoding='utf8')
+                temporary.replace(destination)
         control = os.environ.get('HEALTH_CONTEXT_CERTIFICATE_MODE_FILE')
         mode = Path(control).read_text(encoding='utf8').strip() if control and Path(control).exists() else 'valid'
         settings.PLANNING_HEALTH_READ_ONLY_ENABLED = mode != 'disabled'
@@ -130,8 +142,8 @@ def isolated_server(app, **options):
                     engine.url, operator_authorized=True)
             elif mode == 'short' and last_control_mode != mode:
                 from datetime import timedelta, timezone
-                session_app.state.health_operational_session.expires_at = datetime.now(timezone.utc) + timedelta(seconds=3)
-                session_app.state.health_operational_session.monotonic_deadline = time.monotonic() + 3
+                session_app.state.health_operational_session.expires_at = datetime.now(timezone.utc) + timedelta(seconds=8)
+                session_app.state.health_operational_session.monotonic_deadline = time.monotonic() + 8
             last_control_mode = mode
         if (request.url.path == '/api/v1/auth/login'
                 and os.environ.get('HEALTH_CONTEXT_READ_ONLY_LOGIN') == 'true'

@@ -3,7 +3,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import time
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.application.services.health_operational_session import HealthOperationalSession
@@ -34,22 +34,32 @@ def create_health_session_app(*, operator_authorized: bool = False, minutes: int
     app = FastAPI(title='Health local read-only session', lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.health_operational_session = authorization
-    app.add_middleware(CORSMiddleware, allow_origins=[
-        'http://127.0.0.1:3000', 'http://localhost:3000'],
-        allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'],
+    local_origins = ['http://127.0.0.1:3000', 'http://localhost:3000']
+    app.add_middleware(CORSMiddleware, allow_origins=local_origins,
+        allow_methods=['HEAD', 'GET', 'POST'], allow_headers=['Authorization', 'Content-Type'],
         expose_headers=['X-Health-Session'])
 
     @app.middleware('http')
     async def session_availability(request, call_next):
-        # A public, non-secret window identifier lets the browser discard an old
-        # JWT after a dedicated process restart without reading financial facts.
-        current = request.app.state.health_operational_session
         response = await call_next(request)
         response.headers['Cache-Control'] = 'no-store'
-        if (request.method == 'GET' and request.url.path == '/api/v1/planning/goals/budget-context'
-                and response.status_code == 401 and not current.closed):
-            response.headers['X-Health-Session'] = current.session_id
         return response
+
+    @app.head('/api/v1/planning/goals/budget-context')
+    async def window_status(request: Request):
+        if (request.client is None or request.client.host not in {'127.0.0.1', '::1'}
+                or (request.headers.get('origin') is not None
+                    and request.headers['origin'] not in local_origins)):
+            return Response(status_code=403)
+        current = getattr(request.app.state, 'health_operational_session', None)
+        if not isinstance(current, HealthOperationalSession):
+            return Response(status_code=503)
+        try:
+            current.require_active()
+        except RuntimeError:
+            return Response(status_code=503)
+        return Response(status_code=204, headers={'X-Health-Session': current.session_id})
+
     from backend.api.routers.planning import router
     allowed = {'/planning/goals/budget-context', '/planning/goals/budget-context/session'}
     app.include_router(APIRouter(routes=[route for route in router.routes if route.path in allowed]),

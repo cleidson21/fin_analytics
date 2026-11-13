@@ -1,5 +1,32 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — remediação das sondagens concluída em ambiente descartável
+
+A autorização de correção foi executada com HEAD dedicado e consulta financeira
+explícita. CURRENT_STATE.md reúne os resultados e os recibos de contagem sanitizados.
+SECURITY_AND_GOVERNANCE.md estabelece o alcance do HEAD e a preservação dos guards.
+
+O fluxo agora segue Conectar Health local → HEAD → Autenticar Health → POST →
+Consultar referência Health → um GET. Polling, detecção de outra janela e verificação
+anterior à cópia usam exclusivamente HEAD. O POST não carrega contexto. Uma proteção
+local síncrona impede duplicação da ação de consulta. Falha não provoca retry.
+
+O backend descartável comprovou zero GET até a ação de consulta e exatamente um
+até o desligamento/logout, em desktop e mobile. Cenários independentes cobriram
+expiração, erro contado, token anterior, indisponibilidade, INVALID_AMOUNT/null,
+zero legítimo, Pierre, edição manual e R6.5. A alteração não reabre os cálculos,
+o modelo de metas ou os contratos de certificação.
+
+O bloqueio técnico específico das sondagens GET está resolvido. Health e emissão
+operacionais permanecem false, com caminho Health persistente ausente. Nenhuma nova
+consulta real ou demonstração operacional foi executada nesta entrega.
+
+Próxima decisão é autorizar a demonstração visual real com preflight atualizado,
+janela e período definidos e uma única ação Consultar referência Health. A existência
+do código validado não autoriza iniciar essa sessão automaticamente. Disponibilidade
+dos serviços e validade do certificado deverão ser conferidas no preflight futuro.
+A aceitação visual humana da demonstração permanece pendente.
+
 ## 2026-11-12 — demonstração visual bloqueada antes da ativação
 
 O proprietário autorizou uma demonstração visual real de até cinco minutos e

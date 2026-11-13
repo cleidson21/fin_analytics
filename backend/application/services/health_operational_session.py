@@ -46,16 +46,21 @@ class HealthOperationalSession:
     def close(self):
         self.closed = True
 
-    def validate(self, database_url) -> Path:
+    def require_active(self):
+        """Check the in-memory window without reading certificates or SQLite."""
         if (self.closed or datetime.now(timezone.utc) >= self.expires_at
                 or time.monotonic() >= self.monotonic_deadline
                 or settings.ENVIRONMENT != 'development'
                 or not settings.LOCAL_LEDGER_ENABLED
                 or not settings.PLANNING_HEALTH_READ_ONLY_ENABLED
                 or settings.LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED
-                or sqlite3.sqlite_version != '3.54.1'
-                or sync_database_url(database_url) != self.database_url):
+                or sqlite3.sqlite_version != '3.54.1'):
             raise RuntimeError('Temporary Health session unavailable')
+
+    def validate(self, database_url) -> Path:
+        self.require_active()
+        if sync_database_url(database_url) != self.database_url:
+            raise RuntimeError('Health database binding mismatch')
         if read_certificate(HEALTH_GOAL_BUDGET_READ) != self.certificate:
             raise RuntimeError('Health certificate changed during the session')
         engine = create_engine(self.database_url)

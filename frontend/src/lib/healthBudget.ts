@@ -59,12 +59,12 @@ async function healthFetch(path: string, signal: AbortSignal, options: RequestIn
   }
 }
 
-/** An unauthenticated 401 confirms availability. It never retrieves financial facts. */
+/** HEAD checks only the temporary window and never retrieves financial facts. */
 export async function probeHealthBudget(asOfDate: string, signal: AbortSignal, session?: HealthBudgetSession) {
   if (session) checkSession(session);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) throw new HealthBudgetError("invalid");
-  const response = await healthFetch(CONTEXT_PATH + "?as_of_date=" + encodeURIComponent(asOfDate), signal, {}, false);
-  if (response.status === 401) {
+  const response = await healthFetch(CONTEXT_PATH, signal, { method: "HEAD" }, false);
+  if (response.status === 204 && response.sessionId) {
     if (session && response.sessionId !== claims(session.token).session_id) throw new HealthBudgetError("expired");
     return;
   }
@@ -96,7 +96,7 @@ export async function readHealthBudget(session: HealthBudgetSession, asOfDate: s
   checkSession(session);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) throw new HealthBudgetError("invalid");
   const response = await healthFetch(CONTEXT_PATH + "?as_of_date=" + encodeURIComponent(asOfDate), signal,
-    { headers: { Authorization: "Bearer " + session.token } });
+    { method: "GET", headers: { Authorization: "Bearer " + session.token } });
   if (!response.ok) throw new HealthBudgetError(response.status === 401 ? "expired" : response.status === 403 ? "denied" : "disabled");
   checkSession(session);
   const value = response.payload as GoalBudgetContext;

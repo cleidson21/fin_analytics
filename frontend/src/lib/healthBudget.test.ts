@@ -26,31 +26,31 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(
 
 describe("fixed dedicated Health browser transport", () => {
   it("probes without credentials, Authorization, JSON parsing, redirect or cache", async () => {
-    const reply = response(401); request.mockResolvedValue(reply);
+    const reply = response(204); request.mockResolvedValue(reply);
     await probeHealthBudget("2026-10-28", signal());
-    expect(request).toHaveBeenCalledWith("http://127.0.0.1:8084/api/v1/planning/goals/budget-context?as_of_date=2026-10-28",
-      expect.objectContaining({ credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer" }));
+    expect(request).toHaveBeenCalledWith("http://127.0.0.1:8084/api/v1/planning/goals/budget-context",
+      expect.objectContaining({ method: "HEAD", credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer" }));
     expect(request.mock.calls[0][1].headers).toBeUndefined();
     expect(reply.json).not.toHaveBeenCalled();
   });
-  it.each([403, 503, 200, 404])("rejects probe status %s without retry", async status => {
+  it.each([401, 403, 503, 200, 404])("rejects probe status %s without retry", async status => {
     request.mockResolvedValue(response(status));
     await expect(probeHealthBudget("2026-10-28", signal())).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
   });
   it("discards the token of a previous dedicated window without an authenticated read", async () => {
-    const reply = response(401);
+    const reply = response(204);
     reply.headers.set("X-Health-Session", "new-window");
     request.mockResolvedValue(reply);
     await expect(probeHealthBudget("2026-10-28", signal(), session())).rejects.toMatchObject({ kind: "expired" });
     expect(request.mock.calls[0][1].headers).toBeUndefined();
   });
   it("accepts only the matching availability marker while connected", async () => {
-    request.mockResolvedValue(response(401));
+    request.mockResolvedValue(response(204));
     await probeHealthBudget("2026-10-28", signal(), session());
-    const missing = response(401); missing.headers.delete("X-Health-Session");
+    const missing = response(204); missing.headers.delete("X-Health-Session");
     request.mockResolvedValue(missing);
-    await expect(probeHealthBudget("2026-10-28", signal(), session())).rejects.toMatchObject({ kind: "expired" });
+    await expect(probeHealthBudget("2026-10-28", signal(), session())).rejects.toThrow();
   });
   it("rejects malformed date injection before fetch", async () => {
     await expect(probeHealthBudget("2026-10-28&url=https://evil.example", signal())).rejects.toThrow();

@@ -38,6 +38,7 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
   const [pendingBudget, setPendingBudget] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const session = useRef<HealthBudgetSession | null>(null);
+  const queryStarted = useRef(false);
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const mounted = useRef(false);
@@ -59,6 +60,7 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
     sequence.current += 1;
     controller.current?.abort();
     session.current = null;
+    queryStarted.current = false;
     form.current?.reset();
     setReference(null);
     setPendingBudget(null);
@@ -82,7 +84,7 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
   }, [disconnect]);
 
   useEffect(() => {
-    if (state !== "ready" || !asOfDate || !session.current) return;
+    if (!["connected", "loading", "ready"].includes(state) || !asOfDate || !session.current) return;
     const current = session.current;
     const signal = new AbortController();
     const expired = setTimeout(() => disconnect("expired"), Math.max(0, current.expiresAt - Date.now()));
@@ -132,7 +134,20 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
       const current = await authenticating;
       if (!mounted.current || request !== sequence.current) return;
       session.current = current;
-      setState("loading");
+      setState("connected");
+    } catch (error) { if (mounted.current && request === sequence.current) fail(error); }
+  }
+
+  async function query() {
+    const current = session.current;
+    if (!current || !asOfDate || state !== "connected" || queryStarted.current) return;
+    queryStarted.current = true;
+    const request = ++sequence.current;
+    const abort = new AbortController();
+    controller.current?.abort();
+    controller.current = abort;
+    setState("loading");
+    try {
       const result = await readHealthBudget(current, asOfDate, abort.signal);
       if (!mounted.current || request !== sequence.current) return;
       if (Date.now() >= current.expiresAt) throw new HealthBudgetError("expired");
@@ -175,13 +190,17 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
     {state === "expired" && <p role="status">Sessão Health expirada ou encerrada. A referência foi descartada.</p>}
     {["invalid", "error"].includes(state) && <p role="alert">Não foi possível validar a referência Health. Você pode continuar preenchendo o orçamento manualmente.</p>}
     {busy && <p role="status">{state === "checking" ? "Verificando conexão Health local…" : state === "authenticating" ? "Autenticando sessão Health…" : "Carregando referência mensal…"}</p>}
-    {asOfDate && !busy && state !== "ready" && state !== "authenticate" && <button type="button" className={control} onClick={() => void connect()}>Conectar Health local</button>}
+    {asOfDate && !busy && !["ready", "authenticate", "connected"].includes(state) && <button type="button" className={control} onClick={() => void connect()}>Conectar Health local</button>}
     {state === "authenticate" && <form ref={form} onSubmit={authenticate} autoComplete="off" className="space-y-3">
       <p>Use o mesmo identificador e a mesma senha da tela de login do FinAnalytics. Esta conexão Health é independente da sessão convencional.</p>
       <label className="block text-sm">Identificador do login FinAnalytics<input name="healthIdentifier" autoComplete="off" required className={`${control} mt-1 w-full bg-background`} /></label>
       <label className="block text-sm">Senha da conta local FinAnalytics<input name="healthPassword" type="password" autoComplete="off" required className={`${control} mt-1 w-full bg-background`} /></label>
       <button type="submit" className={control}>Autenticar Health</button>
     </form>}
+    {state === "connected" && <>
+      <p>Sessão Health autenticada. Consulte a referência para a data-base selecionada.</p>
+      <button type="button" className={control} onClick={() => void query()}>Consultar referência Health</button>
+    </>}
     {state === "ready" && reference && <>
       <p className="font-medium">{reference.value === null ? "Indisponível" : formatBRLDecimalString(reference.value)}</p>
       <p>Competência {reference.reference_period.split("-").reverse().join("/")} · Origem Financial Health · Poupança realizada (DERIVED).</p>
@@ -196,6 +215,6 @@ function HealthReferenceSession({ asOfDate, ownerId, budgetValue, onCopy }: Prop
         <button type="button" className={control} onClick={() => setPendingBudget(null)}>Cancelar substituição</button>
       </div>}
     </>}
-    {(["authenticate", "ready"].includes(state) || busy) && <button type="button" className={control} onClick={() => disconnect()}>Desconectar Health</button>}
+    {(["authenticate", "connected", "ready"].includes(state) || busy) && <button type="button" className={control} onClick={() => disconnect()}>Desconectar Health</button>}
   </section>;
 }
