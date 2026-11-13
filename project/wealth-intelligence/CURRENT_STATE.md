@@ -33,8 +33,12 @@ O proprietário recebeu as instruções durante a janela. Os recibos não permit
 determinar por que nenhuma requisição chegou ao servidor. Tratamento visual de
 INVALID_AMOUNT, cópia, preenchimento manual e limpeza após autenticação continuam
 sem observação nesta tentativa. A avaliação visual humana permanece pendente.
-Nenhum token Health ou referência foi emitido por esta sessão. A confirmação
-humana da tela após o encerramento foi solicitada e continua pendente neste registro.
+Nenhum token Health ou referência foi emitido por esta sessão. Em retorno manual
+posterior, o proprietário transcreveu a mensagem de conexão indisponível ou
+desligada durante e após a janela, com preenchimento manual oferecido. Esse relato
+não confirma se o clique ocorreu durante a janela nem o endereço efetivo da página.
+A confirmação desses dois elementos foi solicitada. Não houve observação direta
+do navegador ou aceitação visual expressa.
 
 Hashes anteriores/posteriores de Health, Pierre, instalação e configuração local
 coincidiram. Os dois certificados continuaram aceitos pelo verificador V1.
