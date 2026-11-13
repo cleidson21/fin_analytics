@@ -1,5 +1,68 @@
 # Current Repository State
 
+## 2026-11-12 — demonstração visual real bloqueada no limite de GETs
+
+Baseline develop c8a4653ba8dd3f3a961b4415e6c19cc865450601, sem alterações
+versionadas no início. O proprietário autorizou uma sessão visual local de até
+cinco minutos, autenticação manual e no máximo um GET ao endpoint real de contexto,
+para 2026-11-12. A regra desta execução conta qualquer GET enviado ao endpoint,
+inclusive negativas e erros. A aceitação visual humana permanece pendente.
+
+O preflight está bloqueado antes da ativação. A inspeção do código confirmou que
+GoalBudgetReference.connect chama probeHealthBudget, que envia GET sem Authorization
+ao próprio /api/v1/planning/goals/budget-context?as_of_date=YYYY-MM-DD e espera 401.
+Após autenticação, authenticate chama readHealthBudget e envia outro GET ao mesmo
+endpoint com o JWT restrito. Enquanto conectado, o efeito de disponibilidade repete
+a sondagem GET a cada cinco segundos. A ação de cópia também usa essa sondagem.
+
+O 401 da sondagem impede acesso às fontes financeiras segundo o contrato existente.
+Entretanto, ele consome o limite HTTP expresso desta demonstração. Assim, o fluxo
+atual exigiria pelo menos dois GETs antes de renderizar a referência. A separação
+anterior entre sondagem sem fontes e leitura financeira efetiva não satisfaz a
+contagem mais restrita desta autorização. A demonstração não foi iniciada.
+
+Verificações parciais realizadas sem conexão SQLite operacional
+
+- Branch develop e HEAD correspondentes, estado versionado inicial sem alterações.
+- Processo do runtime selecionado confirmou SQLite 3.54.1.
+- Verificador V1 aceitou o certificado Health autorizado, com assinatura,
+  capacidade exclusiva, validade, revogação e vínculos privados verificados pelas
+  verificações documentais do próprio verificador. Expiração em
+  19/11/2026 às 11:49:44.984631 America/Bahia. O caminho foi selecionado somente
+  no processo de preflight, sem habilitar Health. Banco, titularidade e universo
+  atuais não foram consultados ou revalidados por SQL nesta execução.
+- Configuração convencional carregada com PLANNING_HEALTH_READ_ONLY_ENABLED=false,
+  LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED=false e caminho Health ausente. O processo
+  temporário de verificação do certificado terminou mantendo as flags false.
+- A inspeção de listeners não encontrou serviços nas portas 3000, 8080 ou 8084.
+  Disponibilidade do frontend e backend convencionais permanece pendente.
+  Nenhum serviço foi iniciado, encerrado ou reiniciado nesta entrega.
+
+Resultado da execução
+
+- Sessão Health não iniciada, duração operacional de zero segundos.
+- Zero POSTs de autenticação e zero GETs ao endpoint Health real, inclusive sondagens.
+- Nenhum HTTP de consulta, referência, cópia, edição ou cálculo R6.5 operacional.
+- Sem observação visual real ou teste de limpeza do cartão nesta execução.
+- Porta 8084 sem listener, Health e emissão desligados. O encerramento aplicado
+  foi do preflight, sem processo Health ativo para interromper.
+- Zero abertura do SQLite operacional e zero escrita financeira atribuível à tarefa.
+  last_login_at não foi acessado ou atualizado. Certificados Health/Pierre,
+  revisão, geração, .env e runtimes foram preservados. Não houve importação,
+  Engine, LIVE, dispatch, permits, push ou deploy.
+- Apenas documentação alterada e git diff --check executado. As suítes anteriores
+  não foram repetidas. Código produtivo e guards permaneceram intactos.
+
+Ajuste mínimo proposto para etapa própria é transportar disponibilidade e
+X-Health-Session por método sem GET financeiro, como HEAD dedicado e protegido,
+mantendo origens locais, validação da janela e ausência de fontes. O frontend
+deverá usar esse mecanismo antes do login, durante liveness e antes de cópia.
+Testes descartáveis deverão contar todos os GETs ao endpoint e demonstrar no máximo
+um GET no fluxo completo. A proposta não foi implementada. Após essa remediação,
+uma execução visual dependerá de autorização própria, certificado válido e
+frontend/backend locais disponíveis. A autorização desta entrega não foi usada
+para contornar o limite ou habilitar a sessão.
+
 ## 2026-11-12 — integração visual Health/Planning validada em ambiente descartável
 
 Baseline develop 0c4cf463ac20c2bc220c855c623850b5699f3101. O proprietário autorizou

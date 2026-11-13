@@ -1,5 +1,32 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-12 — limite HTTP da demonstração visual aplicado no preflight
+
+A autorização específica da primeira demonstração visual real limitou a execução
+a uma sessão de cinco minutos e no máximo um GET ao endpoint Health, contando
+também respostas de erro. O preflight respeitou essa definição antes de ativar
+qualquer processo dedicado. Evidências e resultados pertencem a CURRENT_STATE.md.
+
+O transporte atual usa GET ao endpoint financeiro tanto para sondagem sem JWT,
+esperando 401/X-Health-Session, como para leitura autenticada. A interface também
+repete sondagens enquanto conectada. A ausência de acesso às fontes no 401 está
+preservada, mas não exclui esse HTTP GET da contagem autorizada desta demonstração.
+O fluxo atual ultrapassaria o limite ao tentar obter a referência após a sondagem.
+
+O bloqueio ocorreu antes de autenticação, consulta ou ativação. A verificação V1
+do certificado autorizado aconteceu em processo isolado de preflight, sem abrir
+SQLite ou ligar Health. Não houve envio de credenciais, JWT, acesso a fatos ou
+escrita financeira. Configurações persistentes, certificados, geração e serviços
+foram preservados. Health e emissão permanecem desligados. Não foi feita alteração
+de código para contornar a falha, supressão ad hoc de sondagem no navegador ou
+reclassificação de um GET 401 para escapar do limite expresso.
+
+A remediação proposta para autorização separada é sondagem por método sem GET
+financeiro, como HEAD dedicado, com validação da janela, origens locais e
+X-Health-Session, sem consultas às fontes. Ela exige teste descartável de contagem
+HTTP do fluxo completo antes de nova demonstração. A proposta não altera os guards
+ou contratos vigentes nesta tarefa. Aceitação visual humana permanece pendente.
+
 ## 2026-11-12 — transporte visual Health e sessão em memória
 
 O proprietário autorizou exclusivamente implementar e testar a integração visual

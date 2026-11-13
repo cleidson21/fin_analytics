@@ -1,5 +1,29 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-12 — demonstração visual bloqueada antes da ativação
+
+O proprietário autorizou uma demonstração visual real de até cinco minutos e
+no máximo um GET ao endpoint de contexto, incluindo negativas e erros na contagem.
+O preflight identificou incompatibilidade concreta com as sondagens GET existentes.
+CURRENT_STATE.md registra a evidência e as verificações parciais.
+
+Conectar Health local já envia um GET sem token e recebe 401 antes de pedir senha.
+A autenticação bem-sucedida seria seguida de outro GET para obter a referência.
+O efeito conectado ainda envia sondagens GET periódicas. Embora o 401 não consulte
+fontes, o limite HTTP aprovado conta essa requisição. O gate permanece bloqueado.
+
+Nenhuma sessão foi iniciada, nenhum login foi enviado e nenhum GET real foi
+executado. A aceitação visual humana permanece pendente. As flags continuam false,
+o caminho Health persistente permanece ausente e a porta 8084 está sem listener.
+As portas 3000 e 8080 também estavam sem listeners no preflight.
+
+Próxima entrega candidata é remediação descartável da sondagem de disponibilidade,
+por método sem GET financeiro, preservando X-Health-Session, guards e CORS.
+Sua validação deverá contar todos os GETs ao endpoint e assegurar uma única
+consulta no fluxo visual completo. Essa proposta não foi implementada nesta
+autorização de demonstração. Nova execução real exigirá os gates satisfeitos
+e autorização própria. Certificados e código produtivo permanecem preservados.
+
 ## 2026-11-12 — transporte visual Health entregue, operação real desligada
 
 A autorização específica de integração visual foi executada com bancos,
