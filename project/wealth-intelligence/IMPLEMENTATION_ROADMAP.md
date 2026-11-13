@@ -1,6 +1,6 @@
 # Implementation Roadmap — Wealth OS
 
-## 2026-11-13 — consulta visual real concluída e avaliação humana pendente
+## 2026-11-13 — consulta visual real concluída e aceita pelo proprietário
 
 Com nova autorização após a janela anterior sem interação, o observador existente
 iniciou uma sessão real de 120,478110 segundos. POST 200, exatamente um GET 200
@@ -9,9 +9,11 @@ INCOMPLETE_OR_UNAVAILABLE / INVALID_AMOUNT, competência 11/2026 e preenchimento
 manual disponível. CURRENT_STATE.md contém horários e evidências sanitizadas.
 
 Sessão encerrada sem força, autorização fechada, 8084 livre e TCP recusado.
-Certificados e configuração preservados, flags persistentes desligadas. Próximo
-passo é receber confirmação da limpeza visual após a parada e aceitação expressa
-do proprietário. Nenhuma nova consulta, cálculo ou ativação foi programada.
+Certificados e configuração preservados, flags persistentes desligadas. O
+proprietário confirmou a limpeza do cartão após a parada e aceitou a apresentação
+visual observada. Evidência manual relatada, limitada ao cenário indisponível
+demonstrado. Melhorias estéticas foram mencionadas como possibilidade futura,
+com escopo ainda a definir. Nenhuma nova consulta, cálculo ou ativação foi programada.
 
 ## 2026-11-13 — tentativa real consumida e demonstração visual pendente
 

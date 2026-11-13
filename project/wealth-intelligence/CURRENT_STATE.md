@@ -47,8 +47,12 @@ Nenhum código produtivo foi alterado nesta tentativa, nem Engines, certificados
 geração ou configuração persistente. Não houve cópia, R6.5, gravação financeira
 pelo Health, importação, emissão, LIVE, dispatch, permits, push ou deploy.
 Preflight, recibos, hashes, recusa TCP e git diff --check foram verificados.
-Suítes anteriores não foram repetidas. Confirmação manual da limpeza visual e
-aceitação humana expressa foram solicitadas e permanecem pendentes neste registro.
+Suítes anteriores não foram repetidas. O proprietário confirmou que o cartão
+removeu a referência e voltou ao estado desligado, sem ação de cópia, e aceitou
+a apresentação visual observada. Essa confirmação é evidência manual relatada
+pelo proprietário, sem observação direta do navegador pelo agente. A aceitação
+cobre a demonstração com referência indisponível. O proprietário mencionou
+melhorias estéticas como possibilidade futura, com escopo ainda a definir.
 Health permanece desligado. Nenhuma nova sessão está programada.
 
 ## 2026-11-13 — janela real encerrada automaticamente sem requisições Health

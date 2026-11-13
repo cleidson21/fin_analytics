@@ -18,7 +18,9 @@ foi recusado após a saída. Certificados Health/Pierre, instalação e configur
 mantiveram hashes. Flags persistentes Health/emissão false e seleção Health ausente.
 Mode=ro, query_only, authorizer e autenticação sem update_last_login preservados.
 Total_changes e last_login_at não receberam medição operacional adicional.
-Limpeza visual e aceitação humana expressa continuam pendentes de relato.
+O proprietário confirmou a remoção da referência, o estado desligado sem cópia
+e a aceitação visual desta demonstração. Evidência manual relatada, sem inspeção
+do navegador pelo agente. A aceitação cobre o cenário INVALID_AMOUNT apresentado.
 Nenhuma configuração persistente, certificado ou geração foi alterado.
 
 ## 2026-11-13 — encerramento da única janela autorizada sem tráfego Health
