@@ -1,5 +1,28 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-13 — encerramento da única janela autorizada sem tráfego Health
+
+A confirmação manual de interface e data precedeu a única ativação operacional
+do observador corrigido. O preflight V1 utilizou audit hook proibindo conexão
+SQLite. O filho recebeu flags temporárias antes dos imports e passou pelos guards
+do CLI oficial. CURRENT_STATE.md contém horários e evidências sanitizadas.
+
+O prazo automático encerrou a janela sem força e fechou a autorização. Os recibos
+registraram zero HEAD, POST e GET nos endpoints Health. Não houve JWT, referência,
+consulta financeira ou escrita financeira produzida pelo fluxo desta sessão.
+Não houve nova leitura financeira para provar ausência de escrita. A preservação
+de last_login_at não foi medida, pois não ocorreu autenticação Health.
+
+Hashes de Health, Pierre, instalação e configuração local coincidiram antes/depois.
+Validação V1 posterior permaneceu aceita. Flags persistentes Health/emissão false,
+seleção Health ausente, porta 8084 sem listener e conexão TCP recusada. O conteúdo
+privado e os recibos temporários permaneceram fora do Git. Nenhuma configuração
+persistente foi alterada. A avaliação visual humana continua pendente.
+
+Esta autorização de tentativa terminou com o encerramento. Uma nova ativação real
+exige autorização específica. O relato manual da ausência de tráfego é a próxima
+evidência pendente, sem pressupor falha de CORS, autenticação ou transporte.
+
 ## 2026-11-13 — supervisão temporária com configuração anterior aos imports
 
 A autorização cobre correção do observador, prova sintética com socket real e

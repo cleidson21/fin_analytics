@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-13 — tentativa real consumida e demonstração visual pendente
+
+Após restabelecer Planning de HTTP 404 para 200 pelo reinício do frontend, o
+proprietário confirmou a tela e a data solicitada. O observador aprovado iniciou
+uma única janela operacional real. CURRENT_STATE.md registra preflight e horários.
+
+O servidor encerrou automaticamente em 293,138462 segundos, sem força, com zero
+HEADs, autenticações e GETs recebidos. Porta 8084 livre e TCP recusado depois do
+encerramento. Não houve resposta financeira ou sessão autenticada para avaliar a UI.
+Certificados e configuração preservados, Health e emissão persistentes desligados.
+
+A correção e os testes sintéticos permanecem aprovados. A demonstração visual real
+continua parcial, com aceitação humana pendente. Próximo passo é esclarecer pelo
+relato do proprietário a interação durante a janela. Uma nova execução real exige
+autorização específica. Nenhuma sessão foi reprogramada ou reativada.
+
 ## 2026-11-13 — observador com ambiente pré-configurado e socket sintético aprovado
 
 O procedimento de observação foi corrigido em scripts/observe_health_read_only.py.

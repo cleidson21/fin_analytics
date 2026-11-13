@@ -1,5 +1,59 @@
 # Current Repository State
 
+## 2026-11-13 — janela real encerrada automaticamente sem requisições Health
+
+Continuidade autorizada sobre develop af15d08bde7fc55cb8feeb38a91e1d038969cecb.
+O frontend apresentou 404 em Planning apesar da rota existente. Reiniciar somente
+o processo Next de desenvolvimento restabeleceu HTTP 200. A causa interna desse
+404 não foi determinada. O proprietário confirmou a interface funcionando e a
+data-base preenchida após a orientação explícita de usar 12/11/2026. A navegação
+e a sessão convencional foram informadas pelo proprietário, sem automação do Chrome.
+
+O preflight voltou a confirmar Python 3.14.0, SQLite 3.54.1, assinatura e validade
+dos certificados V1 Health e Pierre. O certificado exclusivo Health expira em
+19/11/2026 às 11:49:44.984631 America/Bahia. Um audit hook bloqueou qualquer
+conexão SQLite durante essa verificação de metadados. Porta 8084 estava livre,
+flags persistentes Health/emissão false e seleção Health persistente ausente.
+
+Uma única invocação do observador corrigido delegou ao CLI oficial com ambiente
+temporário preparado antes dos imports. O startup operacional foi aceito.
+Todos os horários seguintes são de 13/11/2026, America/Bahia, UTC-03.
+
+- Início da janela registrado às 09:49:42.428146, socket pronto às 09:49:42.637226.
+- Encerramento às 09:54:35.566608, duração registrada de 293,138462 segundos.
+  O supervisor terminou às 09:54:36.478228, com ciclo total de 296,349800 segundos.
+- Contagem recebida na camada ASGI permaneceu em zero HEAD, zero POST, zero GET
+  e zero OPTIONS nos endpoints observados. Nenhum status HTTP de autenticação
+  ou consulta foi produzido. Não houve referência financeira nova para apresentar.
+- O prazo do supervisor solicitou a parada automaticamente. Autorização fechada,
+  processo encerrado com código zero e sem término forçado. Verificação TCP
+  posterior recusada e ausência de listener em 8084 confirmada.
+
+O proprietário recebeu as instruções durante a janela. Os recibos não permitem
+determinar por que nenhuma requisição chegou ao servidor. Tratamento visual de
+INVALID_AMOUNT, cópia, preenchimento manual e limpeza após autenticação continuam
+sem observação nesta tentativa. A avaliação visual humana permanece pendente.
+Nenhum token Health ou referência foi emitido por esta sessão. A confirmação
+humana da tela após o encerramento foi solicitada e continua pendente neste registro.
+
+Hashes anteriores/posteriores de Health, Pierre, instalação e configuração local
+coincidiram. Os dois certificados continuaram aceitos pelo verificador V1.
+Geração e configuração preservadas, flags persistentes Health/emissão false e
+caminho Health ausente. Serviços convencionais 3000/8080 permaneceram disponíveis.
+Zero requisições financeiras Health e nenhuma escrita financeira pelo procedimento.
+Não houve medição operacional de total_changes ou last_login_at, pois não ocorreu
+autenticação Health. Não se afirma imutabilidade física de banco com outros processos.
+
+Fases A/B mantêm os três testes sintéticos aprovados no checkpoint anterior.
+Nesta continuidade foram executados preflight, contagem real, encerramento e
+comparação de hashes, sem repetir suítes ou alterar código produtivo. Engines,
+importações, emissão, LIVE, dispatch, permits, push e deploy ficaram fora da execução.
+Recibos técnicos temporários permaneceram fora do Git.
+
+A tentativa operacional autorizada terminou. A demonstração visual está parcial.
+O próximo passo é obter o relato manual da interação e da tela após o encerramento.
+Uma nova janela real dependerá de autorização específica, sem reativação automática.
+
 ## 2026-11-13 — observador corrigido e startup completo validado em ambiente descartável
 
 Baseline develop 11a42baa6ac71b6936ee465d7ff329d2313f53aa. O proprietário autorizou
