@@ -1,5 +1,53 @@
 # Current Repository State
 
+## 2026-11-14 — R4-F / P3 validada em isolamento
+
+Autorização do proprietário implementada sobre develop em
+24bdb17e0bdaba203acbf928be81330580ce5b2f. Baseline continha somente .pytest_tmp
+não versionado, preservado. O contrato canônico de P3 está em AI_AND_LLM.md.
+audit_storage.py valida somente raízes descartáveis Windows, reutiliza P1/P2,
+calcula herança nativamente e integra handles fixados ao sink existente mediante
+composição explícita storage=. O protótipo CF/F1 anterior conserva seu escopo.
+O arquivo é audit.sqlite3, com rollback journal DELETE. Chaves ficam separadas.
+
+Validação final teve 100 testes na seleção conjunta e mais um teste nativo de
+coordenação entre processos. São 101 casos distintos aprovados, compostos por
+50 P3, 25 F1, 25 CF direcionados e um P1/P2 de leitura read-only.
+Python 3.14.0 e SQLite 3.54.1, sem instalação de dependências. O plugin explícito
+gemini_mock_isolation desabilitou .env e transportes de rede. Zero tentativas
+inesperadas, LIVE ou permits operacionais. As suítes históricas completas e
+regressões SDK encerradas anteriormente foram preservadas.
+
+Foram comprovados em NTFS SID/custódia efetiva, herança INHERIT_ONLY e
+CREATOR_OWNER, deny, permissões de criação, junction real, hardlinks, recusa de
+troca de diretório/banco, journal real, HMAC INTENT/RESULT, reabertura, escritores
+concorrentes e bloqueio por outro processo. Dois testes terminaram subprocessos
+abruptamente, preservando INTENT confirmado ou inicialização incompleta sem
+reparo/replay. Falta de espaço, falha de I/O, owner incompatível, API inconclusiva
+e volume não NTFS/remoto foram simulados. Limites de hardware e identidades
+privilegiadas permanecem explícitos no contrato.
+
+A primeira execução nativa dentro do sandbox também recusou o teste P1/P2
+existente ao abrir ancestrais. Os testes nativos passaram na identidade normal
+Windows fora desse sandbox, sem elevação administrativa. Uma corrida reproduzida
+entre inspeção e exclusão do journal levou à coordenação por mutex local da raiz.
+Handles P3 com READ_DATA/LIST_DIRECTORY demonstraram bloqueio de rename mantendo
+share-write para o SQLite. P1/P2 permaneceram intactas.
+
+Limpeza removeu exatamente dez raízes desta tarefa, registradas imediatamente em
+dez manifestos exclusivos e verificadas por marcador/identidade antes da remoção.
+Três pertenciam ao contexto do sandbox e sete aos testes nativos. As 29 raízes
+anteriores sem identificação individual permaneceram intocadas. Nenhum serviço
+operacional foi iniciado. Compilação de quatro arquivos Python e diff --check
+aprovados. Ruff não estava instalado, sem instalação adicional. Os avisos Git
+de normalização LF/CRLF foram separados dos resultados de testes.
+
+O diretório operacional candidato não foi criado ou inspecionado. ACLs, chaves,
+certificados, dados financeiros, Engines e configurações operacionais não foram
+alterados. P3 está implementada em isolamento. Provisionamento real, P4/P5 e
+habilitação operacional exigem decisões e autorizações próprias. R4-F operacional,
+dispatch, R7 e Portfolio Intelligence continuam bloqueados.
+
 ## 2026-11-14 — regressões mockadas Gemini/F1 concluídas
 
 Baseline develop dcd26dac0308eabdf1fde2555275ab588a803b92. O proprietário autorizou

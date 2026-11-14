@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-14 — R4-F / P3 implementada em isolamento
+
+O proprietário autorizou contrato e validação da raiz candidata privada de
+auditoria, com provisionamento exclusivamente sintético. AI_AND_LLM.md contém
+a fronteira e suas limitações. O sink existente recebe composição P3 explícita,
+com P1/P2, diretório exclusivo, chaves separadas e auxiliares DELETE delimitados.
+101 testes distintos direcionados passaram, incluindo NTFS e processos reais.
+CURRENT_STATE.md registra resultados, falhas simuladas e limpeza manifestada.
+
+P3 isolada está concluída. Adoção da localização real continua bloqueada por
+autorização específica, sem diretório operacional provisionado nesta etapa.
+Próximas decisões são P4 de retenção/capacidade e P5 de preservação/recuperação.
+Somente após seus contratos e validações caberá decidir o provisionamento real
+e os demais gates de habilitação. Nenhuma política de retenção, recuperação,
+provider, dispatch, R7 ou Portfolio Intelligence foi liberada.
+
 ## 2026-11-14 — pendência de regressão SDK F1 encerrada
 
 Sobre dcd26dac0308eabdf1fde2555275ab588a803b92, venv Python 3.14.0 descartável com

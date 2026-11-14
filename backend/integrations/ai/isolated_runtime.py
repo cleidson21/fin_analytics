@@ -18,6 +18,7 @@ from backend.application.ports.ai_provider import AIProvider
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode, AIErrorMetadata
 from backend.application.services.ai_execution_guard import AIExecutionGuard
 from backend.integrations.ai.audit_configuration import load_private_audit_configuration
+from backend.integrations.ai.audit_storage import DisposableAuditStorage
 from backend.integrations.ai.fake_provider import DeterministicFakeAIProvider
 from backend.integrations.ai.gemini_provider import GeminiAIProvider
 from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
@@ -45,12 +46,13 @@ class IsolatedAIRuntime:
     def from_private_configuration(cls, *, guard: AIExecutionGuard,
                                    configuration_path: Path, audit_path: Path,
                                    providers: tuple[AIProvider, ...],
-                                   create: bool = False) -> "IsolatedAIRuntime":
+                                   create: bool = False,
+                                   storage: DisposableAuditStorage | None = None) -> "IsolatedAIRuntime":
         """F1 composition: dedicated private configuration, existing sink and runtime."""
         if not providers:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         configuration = load_private_audit_configuration(configuration_path)
-        sink = SQLiteDemoAuditSink(audit_path, configuration=configuration, create=create)
+        sink = SQLiteDemoAuditSink(audit_path, configuration=configuration, create=create, storage=storage)
         return cls(guard=guard, audit_sink=sink, event_factory=configuration.event_factory(),
                    providers=providers)
 

@@ -7,6 +7,7 @@ import hmac
 import json
 import re
 import sqlite3
+from contextlib import ExitStack
 from dataclasses import dataclass, fields, is_dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -31,6 +32,7 @@ from backend.application.services.ai_audit_telemetry import (
 )
 from backend.database.disposable import require_disposable_sqlite_path
 from backend.integrations.ai.audit_configuration import PrivateAuditConfiguration
+from backend.integrations.ai.audit_storage import DisposableAuditStorage
 
 
 def _safe_error() -> RequiredAuditError:
@@ -76,6 +78,21 @@ class AuditInspection:
     unresolved_request_ids: tuple[str, ...]
 
 
+class _StorageConnection(sqlite3.Connection):
+    """Keep validated native directory/database handles until SQLite is closed."""
+
+    storage_stack = None
+    storage_lease = None
+
+    def close(self):
+        try:
+            super().close()
+        finally:
+            stack, self.storage_stack = self.storage_stack, None
+            if stack is not None:
+                stack.close()
+
+
 class SQLiteDemoAuditSink(AIAuditSink):
     """Explicit disposable prototype with per-record key IDs and no purge/replay.
 
@@ -87,10 +104,18 @@ class SQLiteDemoAuditSink(AIAuditSink):
 
     def __init__(self, path: Path, *, keys: dict[str, bytes] | None = None,
                  active_key_id: str | None = None, create: bool = False,
-                 configuration: PrivateAuditConfiguration | None = None) -> None:
+                 configuration: PrivateAuditConfiguration | None = None,
+                 storage: DisposableAuditStorage | None = None) -> None:
         self._path = Path(path)
         self._configuration = configuration
+        self._storage = storage
         try:
+            if storage is not None:
+                if type(storage) is not DisposableAuditStorage or self._path != storage.path:
+                    raise ValueError
+                if configuration is not None and not configuration.path.is_relative_to(storage.key_directory):
+                    raise ValueError
+                storage.validate()
             if configuration is not None:
                 if type(configuration) is not PrivateAuditConfiguration or keys is not None or active_key_id is not None:
                     raise ValueError
@@ -109,9 +134,12 @@ class SQLiteDemoAuditSink(AIAuditSink):
             self._validate_path()
             if create:
                 # Never modify or initialize a preexisting file/schema.
-                with self._path.open("xb"):
-                    pass
-                self._initialize()
+                with ExitStack() as stack:
+                    if storage is not None:
+                        stack.enter_context(storage.hold())
+                    with self._path.open("xb"):
+                        pass
+                    self._initialize()
             elif not self._path.is_file():
                 raise ValueError
             self.verify()
@@ -134,10 +162,20 @@ class SQLiteDemoAuditSink(AIAuditSink):
         if self._configuration is not None:
             self._configuration.assert_current()
         self._validate_path()
-        # mode=rw forbids silent recreation after deletion.
-        connection = sqlite3.connect(self._path.as_uri() + ("?mode=ro" if read_only else "?mode=rw"), uri=True,
-                                     timeout=1, isolation_level=None)
+        stack = ExitStack()
         try:
+            lease = stack.enter_context(self._storage.hold()) if self._storage is not None else None
+            # mode=rw forbids silent recreation after deletion.
+            connection = sqlite3.connect(
+                self._path.as_uri() + ("?mode=ro" if read_only else "?mode=rw"), uri=True,
+                timeout=1, isolation_level=None, factory=_StorageConnection)
+        except BaseException:
+            stack.close()
+            raise
+        connection.storage_stack, connection.storage_lease = stack, lease
+        try:
+            if lease is not None:
+                connection.execute("PRAGMA temp_store=MEMORY")
             if read_only:
                 connection.execute("PRAGMA query_only=ON")
             else:
@@ -184,7 +222,11 @@ class SQLiteDemoAuditSink(AIAuditSink):
     def _commit(self, connection) -> None:
         if self._configuration is not None:
             self._configuration.assert_current()
+        if connection.storage_lease is not None:
+            connection.storage_lease.check()
         connection.commit()
+        if connection.storage_lease is not None:
+            connection.storage_lease.check()
 
     def _verified_rows(self, connection):
         if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:

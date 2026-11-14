@@ -1,5 +1,86 @@
 # AI & LLM Architecture
 
+## R4-F / P3 — contrato de armazenamento privado isolado — 2026-11-14
+
+O proprietário autorizou modelar a localização candidata
+`%LOCALAPPDATA%\FinAnalytics\security\ai-audit\` e validar P3 exclusivamente em
+raízes sintéticas próprias. O caminho real exige autorização posterior de
+provisionamento e uso. A seleção continua subordinada à capacidade descartável
+de `backend.database.disposable`. Nome, existência e variável de ambiente não
+concedem autorização de armazenamento ou dispatch.
+
+### Estrutura e fronteira
+
+A raiz P3 contém exclusivamente `audit.sqlite3` e, durante transações DELETE,
+`audit.sqlite3-journal`. WAL, SHM, subdiretórios e arquivos estranhos são recusados.
+Metadados de auditoria permanecem no schema existente, sem sidecar adicional.
+Chaves HMAC permanecem no carregador privado V1, em diretório disjunto da raiz
+de auditoria. Ledger, bases financeiras, certificados e outros arquivos privados
+ficam separados. Os manifestos de limpeza dos testes ficam fora dessa raiz.
+
+`audit_storage.DisposableAuditStorage` oferece validação read-only tipada e
+escopo de handles para a composição explícita `storage=` do sink existente e de
+`IsolatedAIRuntime.from_private_configuration`. Essa composição exige destino
+igual ao arquivo da fronteira e configuração de chaves dentro do diretório
+de custódia informado. O protótipo CF/F1 anterior continua disponível para seus
+testes descartáveis e conserva seu escopo anterior. A garantia P3 depende da
+composição explícita. Nenhuma composição admite o caminho operacional real.
+Provisionamento de diretórios e ACLs existe somente nas fixtures de testes.
+
+### Custódia Windows e SQLite
+
+- P1/P2 são reutilizadas sem alteração do validador aprovado. SID TokenUser,
+  SYSTEM e Administrators compõem a confiança. Owner, DACL protegida da raiz,
+  direitos efetivos, grupos e deny são avaliados por AuthzAccessCheck.
+- O pai imediato é avaliado contra mutação perigosa. O processo precisa poder
+  listar, criar e excluir filhos, além de ler/escrever os arquivos do sink.
+  Perfil inconclusivo, rede, volume sem NTFS local fixo, ADS, aliases ambíguos,
+  reparse/junction e arquivos com múltiplos links são recusados.
+- A herança para novos arquivos é calculada em memória pela API Windows
+  CreatePrivateObjectSecurityEx e submetida ao mesmo Authz. Isso inclui ACEs
+  INHERIT_ONLY e CREATOR_OWNER antes da criação do journal pelo SQLite.
+  O descritor real de arquivos existentes também é verificado.
+  [Contrato da API Windows](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createprivateobjectsecurityex)
+- Handles da cadeia de diretórios e do banco ficam abertos até o SQLite fechar.
+  P3 acrescenta READ_DATA/LIST_DIRECTORY e share-write, sem share-delete, à
+  verificação de caminho existente. IDs físicos e descritores são rechecados,
+  inclusive antes/depois do commit. Troca entre operações na mesma instância e
+  mudança de quantidade de hardlinks são recusadas.
+- Um mutex Windows por raiz coordena threads e processos P3 cooperantes na mesma
+  sessão local. Ele impede a inspeção do journal durante exclusão por outro
+  escritor P3. Espera limitada a um segundo, abandono e falhas recusam a operação.
+  O mutex constitui coordenação e permanece separado da autorização por custódia.
+- O journal fica deletável pelo VFS do SQLite. Sua herança é validada previamente
+  e objetos existentes são conferidos em cada observação. O sink conserva
+  journal DELETE, synchronous FULL, BEGIN IMMEDIATE, HMAC e verificação fresca da
+  confirmação durável. P3 usa temp_store MEMORY para temporários de consulta.
+
+### Falhas, preservação e limites
+
+Localização, custódia, conteúdo inesperado e identidade alterada produzem códigos
+sanitizados. O sink conserva RequiredAuditError. Falha obrigatória antes da
+confirmação INTENT mantém zero dispatch. RESULT e confirmação posterior continuam
+obrigatórios. Nenhum fallback de pasta, retry de dispatch, reparo, purge, rotação
+por tempo, quota definitiva ou replay foi adicionado.
+
+A fronteira confia nos SIDs aprovados e na segurança dos ancestrais Windows
+superiores, cujos caminhos ficam fixados durante a operação. Administradores,
+processos hostis do mesmo SID, mudanças de ACL seguidas de restauração entre
+observações e drivers estão fora da garantia. O journal transitório não permanece
+fixado durante toda a transação. Escritores que ignoram a coordenação P3 e outras
+sessões Windows podem causar recusa conservadora por contenção ou mudança de
+artefatos. Não há promessa de disponibilidade contínua nessa situação.
+
+Testes de falta de espaço/I/O e volume incompatível usam injeção de falha.
+Queda de energia física, tokens reais de terceiros/SYSTEM/Administrators e
+ataques privilegiados permanecem sem comprovação. HMAC local não detecta rollback
+integral para snapshot antigo. P4 deve definir retenção/capacidade e P5 deve
+definir preservação/recuperação antes de habilitação operacional. INTENT incompleto
+continua evidência pendente, sem autorização para reexecutar.
+
+As evidências P3 e de regressão estão em CURRENT_STATE.md. R4-F operacional,
+dispatch, R7 e Portfolio Intelligence continuam bloqueados.
+
 ## TSK-R4-F1 — regressões SDK mockadas concluídas — 2026-11-14
 
 O SDK google-genai 2.34.0 foi instalado em venv independente e descartável,

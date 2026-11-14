@@ -1,5 +1,32 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-14 — P3, fronteira privada validada em isolamento
+
+O proprietário autorizou modelar %LOCALAPPDATA%\FinAnalytics\security\ai-audit,
+implementar validação read-only e testar provisionamento somente em fixtures.
+AI_AND_LLM.md é o proprietário do contrato de armazenamento, herança, handles,
+journal e limites. P1/P2, SID efetivo, SYSTEM, Administrators e Authz foram
+reutilizados. O carregador privado V1 conserva custódia e chaveamento existentes.
+A raiz P3 é exclusiva para banco de auditoria e seu journal DELETE, com chaves
+em diretório separado. A composição explícita mantém a exigência de capacidade
+descartável e não pode habilitar o caminho real.
+
+101 casos distintos passaram. Testes nativos incluem junction, herança efetiva,
+handles contra rename, hardlinks, journal e coordenação por mutex entre processos.
+Erros de espaço/I/O e alguns estados de owner/filesystem foram injetados.
+INTENT confirmado continua obrigatório antes do dispatch sintético. Nenhum
+fallback de armazenamento, replay ou reparo foi introduzido. HMAC local conserva
+a limitação de rollback integral. Administradores, processos hostis do mesmo SID
+e ataques privilegiados permanecem fora da garantia.
+
+Manifestos exclusivos identificaram dez raízes próprias, removidas com prova
+de identidade e hash de marcador. As 29 raízes anteriores foram preservadas.
+Não houve provisionamento/inspeção do diretório operacional, alteração de ACL
+real, leitura financeira, chamada LIVE ou permit operacional. Health/Pierre,
+certificados, Engines e configuração persistente foram preservados. P4/P5,
+provisionamento real, dispatch operacional, R7 e Portfolio Intelligence mantêm
+os respectivos gates. Esta etapa não encerra R4-F operacional.
+
 ## 2026-11-14 — validação Gemini isolada, sem ativação operacional
 
 O proprietário autorizou instalar o SDK declarado e dependências estritamente
