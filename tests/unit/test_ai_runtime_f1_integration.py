@@ -4,6 +4,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
 import socket
 import sqlite3
 from dataclasses import replace
@@ -44,6 +45,9 @@ def prohibit_network_and_tools(monkeypatch):
 
 @pytest.fixture
 def components(tmp_path):
+    if os.name == 'nt':
+        from test_windows_audit_custody import fixture_dacl
+        fixture_dacl(tmp_path)
     configuration = tmp_path / "private-audit.json"
     write_synthetic_private_configuration(configuration, retention_days=7)
     return synthetic_financial_scenario(), configuration, tmp_path / "isolated-audit.sqlite"
@@ -55,6 +59,24 @@ def compose(parts, *, create=False):
         guard=scenario.guard(), configuration_path=configuration, audit_path=path,
         providers=(scenario.provider,), create=create,
     )
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Native Windows ACL')
+def test_windows_custody_failure_precedes_key_decode_and_dispatch(components, monkeypatch):
+    from test_windows_audit_custody import fixture_dacl
+    from backend.integrations.ai import audit_configuration
+    scenario, configuration, _ = components
+    runtime = compose(components, create=True)
+    user = fixture_dacl(configuration.parent)
+    fixture_dacl(configuration, f'(A;;FA;;;{user})(A;;GR;;;WD)')
+    decoded = Mock(side_effect=AssertionError('Keys must not be decoded'))
+    monkeypatch.setattr(audit_configuration, '_key_ring', decoded)
+    with pytest.raises(RequiredAuditError):
+        compose(components)
+    with pytest.raises(RequiredAuditError):
+        execute(components, runtime)
+    decoded.assert_not_called()
+    assert scenario.provider.generate_calls == 0
 
 
 def execute(parts, runtime, *, request=None, provider_id=None):

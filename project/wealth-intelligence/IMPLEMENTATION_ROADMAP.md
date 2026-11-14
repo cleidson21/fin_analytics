@@ -1,5 +1,18 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-14 — continuação delimitada TSK-R4-F1, custódia Windows
+
+P1/P2 autorizadas e implementadas no carregador privado, usando SID do processo,
+AuthzAccessCheck e leitura com handles fixados. Perfil e limites em AI_AND_LLM.md.
+191 testes nativos/F1/CF/R4 passaram. Duas regressões consumidoras Gemini com
+MockTransport dependem do google-genai==2.34.0 ausente nos ambientes instalados;
+CURRENT_STATE.md registra a limitação. Não houve instalação de dependências.
+
+O incremento mantém o sink descartável, dispatch operacional bloqueado e P3/P4/P5
+pendentes. Concluir a regressão SDK em ambiente isolado precede a próxima decisão
+de localização/custódia operacional, retenção e recuperação. R7 e Portfolio
+Intelligence mantêm os gates. Nenhuma fase ou arquitetura paralela foi criada.
+
 ## 2026-11-13 — exceção delimitada 10.R6 Planning → FIRE
 
 O proprietário repriorizou expressamente esta continuidade determinística antes

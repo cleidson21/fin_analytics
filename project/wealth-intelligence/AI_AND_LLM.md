@@ -1,5 +1,70 @@
 # AI & LLM Architecture
 
+## TSK-R4-F1 — custódia Windows read-only — 2026-11-14
+
+P1/P2 foram expressamente aprovadas pelo proprietário para implementação e testes
+em fixtures temporárias próprias. O SID autorizado é TokenUser do processo atual,
+obtido de OpenProcessToken. A lista de confiança contém esse SID, SYSTEM e
+Administrators. Threads sob impersonation são recusadas neste recorte.
+
+O carregador V1 mantém formato, rotação e assert_current existentes. Em Windows,
+read_private_windows_file executa antes de ler e decodificar as chaves. A mesma
+verificação é repetida em assert_current. Nenhuma API de alteração de ACL faz
+parte do código de produção. A instalação operacional não foi inspecionada.
+
+Perfil admitido
+
+- Volume local fixo NTFS, caminho absoluto, sem UNC, ADS, reparse ou hardlink.
+- Owner do arquivo, diretório privado e seu pai dentro da lista de confiança.
+- Diretório privado com DACL protegida. ACEs allow/deny simples são admitidas,
+  incluindo as herdadas aplicáveis. ACEs condicionais, callback e object-specific
+  são recusadas como perfil inconclusivo. INHERIT_ONLY conserva sua semântica.
+- Direitos efetivos calculados por AuthzAccessCheck com máscaras genéricas
+  traduzidas por MapGenericMask numa cópia em memória do descritor.
+- Contexto real do processo inclui grupos e atributos do token. Para exposição,
+  contextos conservadores representam cada trustee externo e bases Everyone,
+  Authenticated Users e Anonymous, com e sem Authenticated Users. A avaliação
+  preserva deny ACEs e sua ordem. OWNER RIGHTS é relativo ao owner já aprovado.
+  Esses probes não pretendem reproduzir tokens de contas externas reais.
+- Terceiros com leitura de conteúdo ou mutação perigosa no arquivo/diretório
+  privado são recusados. No pai, direitos de delete/delete-child, alteração de
+  DACL e owner também são recusados. READ_CONTROL e metadados de leitura podem
+  permanecer públicos. O processo precisa ter acesso efetivo de leitura.
+
+TOCTOU e limites
+
+Todos os componentes do caminho são abertos com OPEN_REPARSE_POINT e mantidos
+por handles durante a operação. Share-delete é excluído em toda a cadeia;
+share-write também é excluído no arquivo. GetFinalPathNameByHandle valida o
+caminho observado. A leitura utiliza ReadFile no próprio handle validado.
+Após a leitura, identidade, tamanho, tempos de criação/modificação e descritores
+são comparados antes de devolver bytes ao carregador. Last-access pode mudar
+legitimamente e fica fora da comparação. APIs e estados inconclusivos falham
+fechado, com erro sanitizado pelo carregador.
+
+Os ancestrais superiores são fixados contra rename/reparse durante a leitura.
+A política de exposição aplica-se à fronteira privada e seu pai imediato;
+não declara custódia integral dos diretórios compartilhados do Windows.
+ACLs podem mudar sem bloqueio por share-mode, portanto descritores são rechecados.
+Mudança e restauração entre observações por identidade já autorizada, administradores,
+processos hostis do mesmo usuário, drivers e hardware permanecem fora da garantia.
+Não há promessa de atomicidade da segurança do sistema operacional inteiro.
+
+Compatibilidade e testes
+
+Configurações Windows com herança desprotegida precisam de provisionamento
+explícito aprovado antes de uso. O validador não repara permissões automaticamente.
+Fixtures F1/Gemini foram ajustadas somente nos seus diretórios descartáveis.
+Os testes nativos cobrem leitura sem alteração de conteúdo/ACL, acessos de terceiros,
+deny efetivo, grupos, herança, delete-child, troca de ACL, write/rename concorrente,
+hardlinks, arquivo ausente/excessivo e descritor/API inconclusivos. A integração
+recusa antes de decodificar chaves e conserva zero dispatch diante de falha.
+Resultados e limitações de ambiente estão em CURRENT_STATE.md.
+
+O sink permanece restrito à raiz descartável. P3/P4/P5, retenção, recuperação,
+custódia do armazenamento operacional e ativação de provedores seguem pendentes.
+Este incremento não conclui R4-F operacional nem libera R7 ou 10.5-B.
+
 ## 2026-11-09 — aceitação humana do piloto simulado R4-G.1–R4-G.8
 
 O proprietário aprovou a experiência consolidada no escopo demonstrado do

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -83,6 +84,9 @@ def provider(server, **kwargs):
 
 
 async def setup(provider, tmp_path):
+    if os.name == 'nt':
+        from test_windows_audit_custody import fixture_dacl
+        fixture_dacl(tmp_path)
     private = tmp_path / "private.json"
     write_synthetic_private_configuration(private)
     return await laboratory_runtime(provider, model_id=MODEL, private_configuration=private,

@@ -1,5 +1,30 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-14 — P1/P2 e validador Windows read-only
+
+O proprietário aprovou SID efetivo do processo, SYSTEM e Administrators como
+lista de confiança, verificação nativa de direitos efetivos e testes de ACL em
+fixtures temporárias próprias. O carregador passa a exigir custódia antes de ler
+chaves e repete a verificação nas operações existentes de assert_current.
+AuthzAccessCheck avalia direitos, grupos e deny; ACEs de semântica não suportada
+falham fechado. AI_AND_LLM.md é o proprietário do perfil técnico e suas limitações.
+
+A leitura mantém handles sem share-delete, arquivo sem share-write, verifica
+reparse/identidade/caminho e reavalia descritores antes de devolver bytes.
+Não há função de alteração de ACL no código de produção. A preparação de ACL
+fica somente nos testes, protegida pela capacidade de raiz descartável existente.
+Arquivo, diretório privado protegido e pai imediato são avaliados; ancestrais
+superiores permanecem fixados durante a leitura, sem promessa de custódia global.
+Administradores e processos hostis do mesmo SID estão fora da garantia.
+
+191 testes da seleção nativa/F1/CF/R4 passaram. A integração comprovou recusa
+antes de decodificar chaves e zero dispatch quando a ACL deixa de satisfazer o
+perfil, mesmo mantendo o conteúdo. As regressões SDK adicionais continuam
+pendentes por ausência de google-genai, sem rede, LIVE ou instalação de pacotes.
+P3/P4/P5, armazenamento e recuperação operacionais continuam sem aprovação.
+ACLs e artefatos operacionais, certificados, Health/Pierre e Engines preservados.
+R4-F operacional e os gates R7/10.5-B permanecem bloqueados.
+
 ## 2026-11-13 — transferência transitória de cenário declarado Planning → FIRE
 
 Autorização expressa limitada à repriorização determinística de 10.R6 e testes

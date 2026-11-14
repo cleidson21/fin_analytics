@@ -1,5 +1,38 @@
 # Current Repository State
 
+## 2026-11-14 — TSK-R4-F1, custódia Windows implementada
+
+Baseline develop 04da39a05fc891c3dc3f56eadc954a00f878c4f3. O proprietário autorizou
+P1/P2, validador nativo read-only, integração antes das chaves, ACL somente em
+fixtures próprias, regressões e commit local. .pytest_tmp preexistente preservado.
+
+windows_audit_custody.py utiliza token/SID real do processo e AuthzAccessCheck.
+O carregador audit_configuration.py integra a verificação antes da leitura das
+chaves e em assert_current. Handles mantêm a cadeia aberta, recusam reparse,
+bloqueiam rename e escrita do arquivo; leitura ocorre no mesmo handle validado,
+com rechecagem de identidade e segurança. AI_AND_LLM.md contém o perfil e limites.
+Não foi usada inspeção textual de ACE como substituta da decisão nativa de acesso.
+
+A seleção Windows/F1/CF/R4 passou 191 testes, incluindo 17 testes de custódia e
+25 de F1. A seleção adicional Gemini/Planning Gemini foi tentada com MockTransport,
+mas o runtime não possui google-genai, requerido pelo manifesto em 2.34.0.
+A primeira falha isolada foi ImportError de google.genai, anterior ao SDK.
+A bateria adicional foi interrompida. Também foi confirmada ausência do SDK no
+.venv e no runtime Python anterior. Nenhum pacote foi instalado. As adaptações
+dessas duas fixtures foram compiladas, mas suas regressões SDK permanecem pendentes.
+
+Não foram comprovados tokens reais de outros usuários/SYSTEM/Administrators,
+reparse/junction adversarial em teste nativo, contas de domínio, ACEs condicionais,
+volumes remotos, não NTFS, ataque por administrador ou processo hostil do mesmo SID.
+Perfil não suportado é recusado. Não houve inspeção de ACL operacional real.
+
+Sem mudanças de ACL operacional, certificados, credenciais, ledger, Engines,
+Health/Pierre, retenção, recuperação, permits reais, LIVE, push ou deploy.
+As únicas ACLs modificadas pertencem às fixtures verificadas como descartáveis.
+R4-C mantém o encerramento original. R4-F operacional, P3/P4/P5, R7 e 10.5-B
+mantêm seus gates. Próximo passo de validação é disponibilizar o SDK declarado
+em ambiente descartável e concluir as duas regressões mockadas pendentes.
+
 ## 2026-11-13 — continuidade determinística Planning → FIRE implementada
 
 O proprietário autorizou a repriorização delimitada de 10.R6 e a implementação

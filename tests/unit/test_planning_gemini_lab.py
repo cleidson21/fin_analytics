@@ -1,6 +1,7 @@
 """Real SDK/runtime over MockTransport, disposable audit only; no remote quota."""
 import asyncio
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from dataclasses import replace
 from unittest.mock import Mock
@@ -32,6 +33,9 @@ def api(monkeypatch):
     import backend.application.services.approved_lab_responses as cache
     monkeypatch.setattr(cache, 'approved_lab_responses', cache.ApprovedLabResponses())
     root = create_disposable_root().path
+    if os.name == 'nt':
+        from test_windows_audit_custody import fixture_dacl
+        fixture_dacl(root)
     private = root / "audit-private.json"
     write_synthetic_private_configuration(private)
     from backend.integrations.ai.planning_gemini_lab import provision_synthetic_journal

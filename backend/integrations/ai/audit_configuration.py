@@ -39,7 +39,9 @@ def _private_bytes(path: Path) -> bytes:
         raise ValueError
     if os.name != "nt" and (info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077):
         raise ValueError
-    # Windows ACL custody is a pending operational gate, not inferred from chmod.
+    if os.name == 'nt':
+        from backend.integrations.ai.windows_audit_custody import read_private_windows_file
+        return read_private_windows_file(absolute, _MAX_CONFIGURATION_BYTES)
     with absolute.open("rb") as stream:
         opened = os.fstat(stream.fileno())
         if (opened.st_dev, opened.st_ino, opened.st_size) != (info.st_dev, info.st_ino, info.st_size):
