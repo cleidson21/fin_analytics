@@ -54,7 +54,42 @@ Validação final do incremento
 - Durante a implementação foram corrigidos tipos nullable, mocks dos novos hooks,
   codificação dos textos e seletores de teste; as verificações finais passaram.
 A implementação e o E2E usam exclusivamente identidades e valores sintéticos.
-Aceitação visual humana deste novo fluxo permanece pendente.
+### Aceitação visual manual — 2026-11-13
+
+Sobre develop 6bd4c9363a198dc8beb66e744ecb75f14acc658b, o proprietário autorizou
+uma demonstração exclusivamente sintética e navegação manual. Foram iniciados o
+harness planning_explanation_ui_demo em 127.0.0.1:8082 e frontend em 127.0.0.1:3004,
+com configuração de processo. Login, Planning e OpenAPI responderam HTTP 200.
+O harness criou identidade e SQLite descartáveis e bloqueou por audit hook toda
+conexão SQLite fora da raiz reconhecida. Health/emissão foram definidos como false
+antes dos imports, sem uso de certificados ou alteração de configuração persistente.
+
+O proprietário confirmou a revisão recebida do Planning com patrimônio declarado
+100.000,00, aporte mensal 1.000,00, retorno nominal anual 8%, inflação anual 4%,
+240 meses e data-base 13/11/2026. Após a orientação de confirmação e complementação,
+relatou o resultado FIRE com aporte editado para 1.100,00, gastos desejados de
+5.000,00 e retirada anual de 4%. A interface mostrou meta de 1.500.000,00,
+patrimônio inicial de 100.000,00 e meta não alcançada no horizonte analisado.
+Todos esses valores são fictícios. O relato confirma a edição manual prevalente
+e a apresentação do resultado após a sequência orientada de cálculo explícito.
+
+Evidência manual relatada pelo proprietário, sem observação direta ou controle
+do navegador pelo agente. A demonstração não instrumentou contagem HTTP ou SQL;
+a ausência de cálculos automáticos conserva a prova dos testes anteriores.
+Nenhuma suíte automatizada foi repetida. O proprietário declarou expressamente
+ACEITO COM AJUSTES ESTÉTICOS FUTUROS. A mensagem de meta não alcançada apareceu
+repetida no texto transcrito e fica registrada para UX futura. Nenhum defeito
+funcional impeditivo foi relatado e nenhuma correção produtiva foi executada.
+
+Frontend e backend temporários foram encerrados por Ctrl+C. Processos conhecidos
+terminados e portas 3004/8082/8084 sem listener na conferência final. Engines,
+certificados, ledger e configurações persistentes preservados. Sem consulta
+financeira operacional, Health, Pierre, LIVE, imports, push ou deploy.
+Arquivos preexistentes, inclusive .pytest_tmp, foram preservados. Raízes temporárias
+geradas pelo harness não foram excluídas por falta de caminho exclusivo registrado
+nesta execução. Não houve exclusão baseada somente em nome ou data de diretório.
+Próxima tarefa oficial permanece nos pré-requisitos R4-C/F, com R7 e 10.5-B
+mantendo seus gates. A aceitação encerra este incremento funcional delimitado.
 
 ## 2026-11-13 — demonstração Health real com consulta única e encerramento
 

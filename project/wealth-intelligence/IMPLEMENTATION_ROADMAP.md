@@ -6,13 +6,18 @@ O proprietário repriorizou expressamente esta continuidade determinística ante
 do fechamento operacional R4-C/F. O consumidor implementado propõe somente
 premissas USER_PROVIDED_SCENARIO, em memória, com revisão e confirmação no FIRE.
 CURRENT_STATE.md registra o contrato de campos, validação e limitações.
-O status funcional é implementado, com aceitação visual humana pendente.
+O status funcional é implementado e ACEITO COM AJUSTES ESTÉTICOS FUTUROS pelo
+proprietário em demonstração manual sintética de 13/11/2026. Revisão, confirmação,
+edição do aporte e apresentação do resultado foram relatadas. A repetição da
+mensagem de meta não alcançada fica para UX futura. CURRENT_STATE.md registra
+as evidências e o encerramento dos serviços temporários.
 
 Esta exceção conserva a ordem e os gates restantes. R4-C/F operacional continua
 pendente, R7 permanece sem liberação e 10.5-B permanece pausado. A próxima tarefa
 oficial continua vinculada aos pré-requisitos R4-C/F e sua autorização específica.
-Nenhuma fase ou identificador novo foi criado. Avaliação humana do fluxo entregue
-é o próximo passo de aceitação, com cenários sintéticos.
+Nenhuma fase ou identificador novo foi criado. Aceitação humana deste recorte
+concluída. Retorno recomendado à fila oficial R4-C/F, mediante escopo e autorização
+próprios, preservando os gates de R7 e Portfolio Intelligence.
 
 ## 2026-11-13 — consulta visual real concluída e aceita pelo proprietário
 

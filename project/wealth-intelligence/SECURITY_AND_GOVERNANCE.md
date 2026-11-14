@@ -17,6 +17,17 @@ LIVE, dispatch, permits, importações, push e deploy permaneceram fora da execu
 O E2E utiliza harness com SQLite restrito à raiz descartável e navegador isolado,
 com destinos permitidos apenas no frontend3004/backend8082 sintéticos.
 
+Na demonstração manual de 13/11/2026, o mesmo harness existente restringiu SQLite
+à raiz descartável. Identidade e premissas foram exclusivamente sintéticas.
+O proprietário navegou e autenticou manualmente, confirmou a revisão e relatou
+resultado com edição do aporte preservada. Classificação expressa ACEITO COM
+AJUSTES ESTÉTICOS FUTUROS, registrada como evidência manual do proprietário.
+Nenhum navegador pessoal foi controlado ou inspecionado pelo agente.
+Serviços temporários 3004/8082 encerrados e 8084 sem listener. Configuração de
+processo manteve Health/emissão false. Sem alterações produtivas, certificados,
+Engines, banco operacional ou novas permissões. Não houve nova instrumentação
+de contagem HTTP ou SQL. Os gates R4-C/F, R7 e 10.5-B conservam seu estado.
+
 ## 2026-11-13 — nova janela autorizada com um único GET financeiro
 
 O proprietário confirmou ausência de clique na janela anterior e autorizou uma
