@@ -1,5 +1,19 @@
 # AI & LLM Architecture
 
+## TSK-R4-F1 — regressões SDK mockadas concluídas — 2026-11-14
+
+O SDK google-genai 2.34.0 foi instalado em venv independente e descartável,
+com Python 3.14.0. Gemini passou 43 testes e Planning Gemini passou 29;
+um F1 adicional confirmou a recusa antes das chaves e dispatch. Validador nativo,
+P1/P2 e INTENT/RESULT preservados, zero rede inesperada ou LIVE.
+tests/unit/gemini_mock_isolation.py é um plugin explícito de pytest para estes
+testes, com .env desativado e bloqueio de transportes externos.
+Para reproduzir, adicionar raiz do repositório e tests/unit ao PYTHONPATH do
+processo e executar o Python descartável com -m pytest -p gemini_mock_isolation
+tests/unit/test_gemini_provider.py tests/unit/test_planning_gemini_lab.py -q
+-p no:cacheprovider. CURRENT_STATE.md contém versões, fixture corrigida, avisos
+e limpeza. Este fechamento de regressão conserva os bloqueios operacionais R4-F.
+
 ## TSK-R4-F1 — custódia Windows read-only — 2026-11-14
 
 P1/P2 foram expressamente aprovadas pelo proprietário para implementação e testes

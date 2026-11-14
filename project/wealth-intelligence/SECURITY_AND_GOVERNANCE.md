@@ -1,5 +1,24 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-14 — validação Gemini isolada, sem ativação operacional
+
+O proprietário autorizou instalar o SDK declarado e dependências estritamente
+necessárias em venv descartável. Isolamento explícito desabilitou .env e removeu
+credenciais ambientais dos provedores apenas no processo de testes. JWT e dados
+de configuração foram sintéticos. Configurações operacionais permaneceram intactas.
+O plugin opcional de pytest bloqueia HTTPTransport real, DNS e sockets; audit hook
+também recusa conexão que escape dos mocks. Socketpair de wakeup Windows é a única
+exceção local síncrona. Tentativa inesperada torna a execução malsucedida.
+
+43 testes Gemini, 29 Planning Gemini e um F1 direcionado passaram. Os guards
+nativos continuaram ativos, inclusive com recusa de custódia antes das chaves
+e zero dispatch no caso negativo. As ACLs provisionadas pertencem às fixtures.
+Zero chamadas LIVE ou uso de permits operacionais. Nenhuma alteração de produção.
+Limpeza verificada removeu venv e 63 raízes manifestadas. Outras 29 raízes ficaram
+preservadas após perda do primeiro manifesto durante diagnóstico, conforme
+CURRENT_STATE.md. .pytest_tmp e artefatos preexistentes foram preservados.
+P3/P4/P5, dispatch operacional, R7 e Portfolio Intelligence mantêm seus gates.
+
 ## 2026-11-14 — P1/P2 e validador Windows read-only
 
 O proprietário aprovou SID efetivo do processo, SYSTEM e Administrators como

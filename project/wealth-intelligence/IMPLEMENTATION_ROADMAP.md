@@ -1,5 +1,17 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-14 — pendência de regressão SDK F1 encerrada
+
+Sobre dcd26dac0308eabdf1fde2555275ab588a803b92, venv Python 3.14.0 descartável com
+google-genai 2.34.0 permitiu concluir 43 testes Gemini e 29 Planning Gemini,
+mais um F1 direcionado. Zero rede inesperada/LIVE e nenhum permit operacional.
+Fixture Planning passou a manter os dois níveis de custódia dentro da raiz própria.
+Validador Windows e guards preservados. CURRENT_STATE.md registra isolamento,
+versões, avisos e a pendência de limpeza das 29 raízes sem manifesto inicial.
+
+A regressão mockada está concluída. Retornar às decisões operacionais P3/P4/P5
+com escopo e autorização próprios. Dispatch operacional, R7 e 10.5-B mantêm os gates.
+
 ## 2026-11-14 — continuação delimitada TSK-R4-F1, custódia Windows
 
 P1/P2 autorizadas e implementadas no carregador privado, usando SID do processo,

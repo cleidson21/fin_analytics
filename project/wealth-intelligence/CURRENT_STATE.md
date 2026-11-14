@@ -1,5 +1,58 @@
 # Current Repository State
 
+## 2026-11-14 — regressões mockadas Gemini/F1 concluídas
+
+Baseline develop dcd26dac0308eabdf1fde2555275ab588a803b92. O proprietário autorizou
+venv descartável, instalação das dependências necessárias, testes mockados,
+correções mínimas de fixture/isolamento, documentação e commit local.
+Foi criada uma venv independente em uma raiz finanalytics-gemini-regression-*
+sob Temp, fora do checkout e sem system-site-packages. Python 3.14.0 x64 e
+google-genai 2.34.0 efetivos, correspondentes ao SDK declarado em requirements.txt.
+
+Dependências diretas do recorte seguiram os pins existentes de pytest 9.0.3,
+pytest-asyncio 1.4.0, FastAPI 0.139.2, Starlette 1.3.1, SQLAlchemy 2.0.44,
+Pydantic 2.13.4, pydantic-settings 2.14.2, httpx 0.28.1, aiosqlite 0.22.1,
+python-jose 3.5.0, bcrypt 4.0.1, python-multipart 0.0.31, pandas 2.3.3,
+requests 2.34.2 e python-dateutil 2.8.2. pip check passou. Nenhum pin foi alterado.
+
+O plugin explícito tests/unit/gemini_mock_isolation.py desativa leitura de .env,
+usa configuração sintética e bloqueia transportes HTTP reais, DNS e sockets.
+Somente o socketpair síncrono de wakeup do asyncio Windows recebe exceção local.
+MockTransport e ASGI TestClient conservam seus caminhos. Tentativa inesperada de
+rede causa erro e resultado final de falha, mesmo se capturada pelo código testado.
+
+Na primeira execução, 61 testes passaram e dez casos Planning retornaram
+AUDIT_UNAVAILABLE. Diagnóstico pontual identificou recusa na avaliação do pai da
+fronteira privada. A fixture colocava o arquivo diretamente na raiz descartável,
+fazendo o validador examinar o Temp compartilhado como pai. Foi criada uma pasta
+custody interna com ACL própria, conservando ambos os níveis sob a fixture.
+O validador, P1/P2 e os guards de produção permaneceram intactos. Novo teste
+negativo comprova 503 e zero gerações mockadas para custódia inválida.
+
+Resultados finais, sem repetir os 191 testes históricos
+
+- Gemini mockado, 43 aprovados, zero falhas ou bloqueados.
+- Planning Gemini mockado, 29 aprovados, zero falhas ou bloqueados.
+- F1 adicional, um teste de recusa antes das chaves/dispatch aprovado.
+- Zero tentativas inesperadas de rede em ambos os processos de validação.
+  Zero chamadas LIVE e zero permits operacionais. Permits/journals das fixtures
+  permaneceram exclusivamente sintéticos.
+- Compilação dos dois arquivos de teste e git diff --check aprovados.
+- Dois avisos de depreciação do stack Starlette/httpx e do alias AnyIO BlockingPortal.
+
+Processos de teste encerrados. A venv e 63 raízes identificadas por manifestos e
+hashes foram removidas após validar caminhos absolutos, ausência de reparse e de
+processos ativos. O diagnóstico sobrescreveu o primeiro manifesto de limpeza;
+as 29 raízes da primeira execução ficaram sem identificação individual comprovada
+e foram preservadas. Os runners seguintes geraram manifestos exclusivos.
+Nenhuma exclusão foi baseada apenas no nome/data. .pytest_tmp preexistente preservado.
+
+Sem instalação global ou alteração de ambiente operacional, requisitos, ACLs
+operacionais, bancos, certificados, Engines ou Health/Pierre. Dispatch operacional
+continua bloqueado, P3/P4/P5 pendentes, R7 e Portfolio Intelligence mantêm seus gates.
+A pendência de regressão SDK da TSK-R4-F1 está encerrada. Próxima decisão permanece
+no escopo operacional P3/P4/P5, sob autorização específica.
+
 ## 2026-11-14 — TSK-R4-F1, custódia Windows implementada
 
 Baseline develop 04da39a05fc891c3dc3f56eadc954a00f878c4f3. O proprietário autorizou

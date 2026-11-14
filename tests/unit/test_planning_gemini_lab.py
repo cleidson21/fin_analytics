@@ -36,7 +36,13 @@ def api(monkeypatch):
     if os.name == 'nt':
         from test_windows_audit_custody import fixture_dacl
         fixture_dacl(root)
-    private = root / "audit-private.json"
+    # Keep both custody levels inside this fixture. The validator must not rely
+    # on the ACL of the shared system Temp directory above the disposable root.
+    custody = root / "custody"
+    custody.mkdir(mode=0o700)
+    if os.name == 'nt':
+        fixture_dacl(custody)
+    private = custody / "audit-private.json"
     write_synthetic_private_configuration(private)
     from backend.integrations.ai.planning_gemini_lab import provision_synthetic_journal
     provision_synthetic_journal(root)
@@ -65,6 +71,18 @@ def api(monkeypatch):
     app = FastAPI(); app.include_router(router, prefix="/api/v1")
     app.dependency_overrides[get_current_user] = lambda: user
     return TestClient(app), lab, state, app, user
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Native Windows custody')
+def test_invalid_custody_blocks_mocked_generation(api):
+    from test_windows_audit_custody import fixture_dacl
+    client, lab, state, _, _ = api
+    user = fixture_dacl(lab.audit_configuration.parent)
+    fixture_dacl(lab.audit_configuration, f'(A;;FA;;;{user})(A;;GR;;;WD)')
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 503
+    assert response.json()['detail']['code'] == 'AUDIT_UNAVAILABLE'
+    assert state['posts'] == 0
 
 
 def test_success_and_restart_cannot_replay(api):
