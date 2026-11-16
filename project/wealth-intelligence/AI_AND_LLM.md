@@ -1,5 +1,117 @@
 # AI & LLM Architecture
 
+## R4-F / P5 — preservação, backup e recuperação isolados — 2026-11-16
+
+O proprietário autorizou P5 somente com arquivos, identidades, chaves e runtime
+Fake sintéticos. A composição explícita preservation= exige P3 e configuração V2
+P4. Os protótipos anteriores conservam seu escopo. P5 não fornece autorização de
+provisionamento ou execução operacional. Certificados financeiros, ledger e
+Engines permanecem fora deste incremento.
+
+### Checkpoints e referência independente
+
+Formato P5 V1 vincula store_id, chain_id da gênese HMAC, sequência, MAC da ponta,
+key_id HMAC, epoch da autoridade, certificado anterior, instante UTC e fingerprint
+da chave pública de verificação. Ed25519 autentica envelopes com domínio P5,
+formato e finalidade assinados. A biblioteca cryptography já integra a dependência
+JWT do projeto. Checkpoints e manifestos contêm metadados fechados e referências
+de chaves. Material privado, prompts, respostas e contexto financeiro ficam
+excluídos. O manifesto tem allowlist antes da assinatura.
+
+Os domínios são banco ativo, cache de checkpoints, backup/manifestos e autoridade
+de referência. As chaves HMAC ficam na custódia P1/P2 existente. O signer da
+autoridade usa material próprio, separado do banco. AuditPreservation recebe uma
+ReferencePort confiável e sua chave pública fixada fora do arquivo examinado.
+A port deve fornecer estado atual autenticado e fresco. O canal sintético fica
+inutilizável após resposta incerta, sem reutilização de mensagens pendentes.
+Assinatura de um
+checkpoint antigo isolado não comprova atualidade.
+
+A autoridade descartável mantém um high-water mark em memória, grava evidências
+exclusivas com fsync e permite apenas avanço por compare-and-set do checkpoint
+esperado. A âncora do proprietário autentica o inventário de arquivos, chave de
+verificação, checkpoint atual e transição pendente. Reabertura exige essa âncora
+confiável atual. Arquivos divergentes, âncora incompatível ou diretório anterior
+sem âncora recusam inicialização. Não há descoberta automática de uma nova ponta.
+
+Os testes usam uma autoridade em processo separado. O writer recebe um pipe
+restrito, chave pública e certificados. Bootstrap, âncora do proprietário e chave
+privada ficam fora dessa port. Alterar banco/cache ou os próprios arquivos da
+referência não reduz o high-water mark vivo. Esse arranjo demonstra separação
+lógica de autoridade, sob a confiança declarada no processo e no canal de teste.
+Todos os processos usam o mesmo SID Windows. Resistência contra administrador,
+processo hostil do mesmo SID e substituição conjunta de banco, autoridade,
+âncora e chaves está fora da garantia. Custódia e transporte operacionais da
+referência independente continuam sujeitos a decisão e implantação futuras.
+
+### Transição entre SQLite e referência
+
+1. Bootstrap do proprietário ocorre explicitamente sobre a cadeia vazia
+   verificada. A referência e o cache inicial são estabelecidos antes do binding.
+2. Sob o mutex P3, HMAC, P4 e continuidade são verificados. Novo INTENT é recusado
+   enquanto houver INTENT sem RESULT. RESULT conserva a vinculação contratual.
+3. A autoridade persiste PREPARED, vinculado à ponta anterior e à ponta proposta,
+   antes da mutação SQLite. Outra transição é recusada enquanto essa estiver aberta.
+4. O sink executa o append e commit existentes, confirma o evento em conexão
+   fresca, e somente então solicita confirmação à autoridade.
+5. A autoridade persiste o checkpoint confirmado. O cache recebe uma nova cópia
+   exclusiva com fsync. A verificação completa precede a entrega do recibo durável.
+
+O protocolo preserva a ausência de atomicidade distribuída. Falha antes do commit,
+resposta perdida, preparo persistido, commit sem checkpoint ou cache incompleto
+mantêm contenção. A verificação não avança, reduz ou repara a referência.
+Um journal preexistente na composição P5 é recusado antes de abrir SQLite,
+preservando-o para diagnóstico sem recuperação automática.
+
+Estados são VERIFIED, ROLLBACK_DETECTED, DIVERGED, CHECKPOINT_INVALID,
+REFERENCE_UNAVAILABLE, INCOMPLETE e RECOVERY_REQUIRED. Comparação com prefixos
+HMAC verificados detecta histórico menor e forks válidos incompatíveis. Uma
+cadeia adiante da referência fica INCOMPLETE. chain_snapshot e inspect oferecem
+evidência HMAC para diagnóstico. Continuidade P5 depende da referência/cache e
+da verificação específica. INTENT pendente conserva incerteza de efeitos externos.
+O runtime revalida P5 antes do Fake e mantém proibição de provedores reais nessa
+composição. Não há replay ou criação automática de RESULT de recuperação.
+
+### Backup consistente e recuperação em cópia
+
+Connection.backup opera sobre transação de leitura estável, mantendo mutex/handles
+P3 da origem e destino. O destino é novo e exclusivo. Schema fechado,
+integrity_check SQLite e cadeia HMAC são verificados antes/depois da cópia.
+Falhas BUSY/LOCKED recusam o backup. DELETE, synchronous FULL e flush do arquivo
+são preservados. SHA-256 é calculado por leitura em chunks do handle validado.
+[API de backup Python](https://docs.python.org/3.14/library/sqlite3.html#sqlite3.Connection.backup)
+
+Manifesto assinado vincula ID do backup, ponto da origem, hash/tamanho do arquivo,
+checkpoint correspondente, IDs de chaves chain/scope, UTC e estado de validação.
+O verificador confere arquivo, schema, HMAC, manifesto e histórico conhecido da
+autoridade. Backup antigo íntegro é preservável, com RECOVERY_REQUIRED diante
+da ponta atual. Divergência, chave histórica ausente ou manifesto inválido recusam
+o candidato. Um backup atual com INTENT pendente mantém INCOMPLETE.
+Backup com journal remanescente também é recusado antes de abrir SQLite.
+
+simulate_restore cria apenas uma cópia nova, sem alterar origem ou evidências.
+O retorno mantém RECOVERY_REQUIRED e não carrega autorização de runtime. O binding
+P5 existente fica preso à identidade do diretório ativo e recusa promover a nova
+raiz. Reconciliação de efeitos externos e aprovação de promoção são decisões
+específicas futuras. Recuperar bytes SQLite não resolve INTENT sem RESULT.
+
+O limite P4 de 1 GiB continua exclusivo do sink. Checkpoints, manifestos e backups
+usam domínios separados, sem nova quota operacional. Cada escrita confere espaço
+atual. O plano de cópia exige margem de duas extensões lógicas do banco e 4 MiB,
+com recusa quando a disponibilidade não for verificável. Novos orçamentos,
+armazenamento independente durável, retenção desses artefatos e custódia das
+chaves de assinatura precisam de aprovação operacional.
+
+### Limites e gates
+
+Fsync, SQLite e a referência confiável são pressupostos de durabilidade. Não
+foi provada resistência a perda física de energia ou comprometimento do host.
+Sem âncora independente atual e verificável, continuidade permanece bloqueada.
+P4 conserva 24 meses civis e preservação de dados/chaves. Arquivamento e descarte
+verificável ainda exigem autorização própria, sem purge, truncamento ou destruição
+de chaves neste incremento. P5 está validada em isolamento. R4-F operacional,
+provisionamento real, dispatch LIVE, R7 e Portfolio Intelligence mantêm seus gates.
+
 ## R4-F / P4 — retenção e admissão de escritas — 2026-11-16
 
 O proprietário aprovou retenção-alvo de 24 meses civis, capacidade de

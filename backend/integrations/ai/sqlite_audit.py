@@ -38,6 +38,9 @@ from backend.integrations.ai.audit_capacity import (
     admission, calendar_anniversary, growth_pages, measure,
 )
 
+AUDIT_SCHEMA_OBJECTS = frozenset({('table', 'header'), ('table', 'events'),
+    ('index', 'sqlite_autoindex_events_1'), ('index', 'sqlite_autoindex_events_2')})
+
 
 def _safe_error() -> RequiredAuditError:
     return RequiredAuditError(AuditEmissionErrorCode.REQUIRED_AUDIT_EMISSION_FAILED)
@@ -82,6 +85,22 @@ class AuditInspection:
     unresolved_request_ids: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class AuditChainSnapshot:
+    store_id: str
+    chain_id: str
+    sequence: int
+    chain_mac: str
+    key_id: str
+    chain_keys: tuple[str, ...]
+    scope_keys: tuple[str, ...]
+    prefix_macs: tuple[str, ...]
+    unresolved_count: int
+
+    def point(self):
+        return {name: getattr(self, name) for name in ('store_id', 'chain_id', 'sequence', 'chain_mac', 'key_id')}
+
+
 class _StorageConnection(sqlite3.Connection):
     """Keep validated native directory/database handles until SQLite is closed."""
 
@@ -109,12 +128,13 @@ class SQLiteDemoAuditSink(AIAuditSink):
     def __init__(self, path: Path, *, keys: dict[str, bytes] | None = None,
                  active_key_id: str | None = None, create: bool = False,
                  configuration: PrivateAuditConfiguration | None = None,
-                 storage: DisposableAuditStorage | None = None) -> None:
+                 storage: DisposableAuditStorage | None = None, preservation=None) -> None:
         self._path = Path(path)
         self._configuration = configuration
         self._storage = storage
         self._policy = None
         self.last_capacity_diagnostic = None
+        self.preservation = preservation
         try:
             if configuration is not None:
                 if type(configuration) is not PrivateAuditConfiguration:
@@ -122,6 +142,11 @@ class SQLiteDemoAuditSink(AIAuditSink):
                 self._policy = configuration.storage_policy
             if self._policy is not None and storage is None:
                 raise ValueError
+            if preservation is not None:
+                from backend.integrations.ai.audit_preservation import AuditPreservation
+                if type(preservation) is not AuditPreservation or self._policy is None or create:
+                    raise ValueError
+                preservation.check_separation(storage)
             if storage is not None:
                 if type(storage) is not DisposableAuditStorage or self._path != storage.path:
                     raise ValueError
@@ -177,6 +202,8 @@ class SQLiteDemoAuditSink(AIAuditSink):
         stack = ExitStack()
         try:
             lease = stack.enter_context(self._storage.hold()) if self._storage is not None else None
+            if self.preservation is not None and self._path.with_name(self._path.name + '-journal').exists():
+                raise _safe_error()
             # mode=rw forbids silent recreation after deletion.
             connection = sqlite3.connect(
                 self._path.as_uri() + ("?mode=ro" if read_only else "?mode=rw"), uri=True,
@@ -368,7 +395,30 @@ class SQLiteDemoAuditSink(AIAuditSink):
             connection = self._connect(read_only=True)
             try:
                 connection.execute("BEGIN")
-                return self._verified_rows(connection)[2]
+                header, rows, unresolved = self._verified_rows(connection)
+                if self.preservation is not None:
+                    self.preservation.require_verified(self._snapshot(header, rows, unresolved))
+                return unresolved
+            finally:
+                connection.close()
+        except Exception:
+            raise _safe_error() from None
+
+    def _snapshot(self, header, rows, unresolved):
+        store_id, genesis_key, genesis, sequence, chain_mac, seal = header
+        head_key = genesis_key if re.fullmatch(r'[a-f0-9]{64}', seal) else json.loads(seal)['key_id']
+        return AuditChainSnapshot(store_id, genesis, sequence, chain_mac, head_key,
+            tuple(sorted({genesis_key, head_key, *(row[4] for row in rows)})),
+            tuple(sorted({json.loads(row[6])['scope']['key_id'] for row in rows})),
+            (genesis, *(row[7] for row in rows)), len(unresolved))
+
+    def chain_snapshot(self) -> AuditChainSnapshot:
+        """Raw HMAC-verified evidence for diagnosis, including contained P5 states."""
+        try:
+            connection = self._connect(read_only=True)
+            try:
+                connection.execute('BEGIN')
+                return self._snapshot(*self._verified_rows(connection))
             finally:
                 connection.close()
         except Exception:
@@ -395,6 +445,15 @@ class SQLiteDemoAuditSink(AIAuditSink):
         self.record_confirmed(event)
 
     def record_confirmed(self, event: AIAuditEvent) -> DurableAuditReceipt:
+        try:
+            with ExitStack() as stack:
+                if self.preservation is not None:
+                    stack.enter_context(self._storage.hold())
+                return self._record_confirmed(event)
+        except Exception:
+            raise _safe_error() from None
+
+    def _record_confirmed(self, event: AIAuditEvent) -> DurableAuditReceipt:
         if self._policy is not None:
             self.last_capacity_diagnostic = self._unavailable_capacity()
         try:
@@ -412,9 +471,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
                 connection.execute("BEGIN IMMEDIATE")
                 header, _, unresolved = self._verified_rows(connection)
                 if self._policy is not None:
-                    expected_schema = {('table', 'header'), ('table', 'events'),
-                        ('index', 'sqlite_autoindex_events_1'), ('index', 'sqlite_autoindex_events_2')}
-                    if set(connection.execute('SELECT type,name FROM sqlite_schema')) != expected_schema:
+                    if set(connection.execute('SELECT type,name FROM sqlite_schema')) != AUDIT_SCHEMA_OBJECTS:
                         raise _safe_error()
                     pending = len(unresolved) + 1
                     if event.stage is AuditStage.RESULT:
@@ -427,6 +484,14 @@ class SQLiteDemoAuditSink(AIAuditSink):
                 values = (seq, event.event_id, event.request_id, event.stage.value,
                           self._active, previous, payload)
                 mac = self._mac(self._active, "event", [store_id, *values])
+                transition = None
+                if self.preservation is not None:
+                    before = self._snapshot(header, (), ()) if not head_seq else self._snapshot(*self._verified_rows(connection))
+                    self.preservation.require_verified(before)
+                    if event.stage is AuditStage.INTENT and unresolved:
+                        raise _safe_error()
+                    target = dict(before.point(), sequence=seq, chain_mac=mac, key_id=self._active)
+                    transition = self.preservation.prepare(before, target)
                 connection.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?)", (*values, mac))
                 connection.execute("UPDATE header SET head_seq=?,head_mac=?,seal=? WHERE id=1",
                                    (seq, mac, self._seal_head(store_id, seq, mac)))
@@ -435,6 +500,8 @@ class SQLiteDemoAuditSink(AIAuditSink):
             finally:
                 connection.close()  # Uncommitted transactions roll back atomically.
             self._confirm(event, seq, mac, payload)
+            if self.preservation is not None:
+                self.preservation.finish(transition, self.chain_snapshot())
             return DurableAuditReceipt(event.event_id, event.request_id, event.stage, seq, mac)
         except Exception:
             diagnostic = self.last_capacity_diagnostic

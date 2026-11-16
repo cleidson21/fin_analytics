@@ -1,5 +1,37 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-16 — P5, preservação e recuperação sintéticas
+
+O proprietário autorizou P5 em armazenamento descartável, com checkpoints,
+manifestos, backup consistente e diagnóstico. AI_AND_LLM.md detém o contrato.
+O signer e a âncora da autoridade ficam separados do writer por uma port restrita
+e chave pública fixada. Os testes usam outro processo e domínios de diretório
+distintos. O inventário autenticado da âncora inclui ponta e PREPARED.
+
+Uma cópia local de certificado não concede continuidade. Comparação com a
+referência confiável detecta rollback e divergência. A confirmação externa,
+cache durável e revalidação precedem o recibo. Falha de transição, referência,
+custódia ou confirmação impede dispatch. P5 recusa journal preexistente antes
+da abertura SQLite e preserva evidências. Não existe reparação ou replay automático.
+
+56 testes distintos passaram. SQLite backup, integrity_check, HMAC, SHA-256 por handle e
+manifesto Ed25519 foram exercitados. Backup antigo íntegro não autoriza retorno
+à posição anterior. Restauração cria uma cópia contida, mantendo INCOMPLETE ou
+RECOVERY_REQUIRED e a necessidade de reconciliação/promoção explícita.
+Nenhuma rotina remove histórico, material HMAC ou registros por idade.
+
+Limpeza restrita às nove raízes sintéticas comprovadas por manifestos exclusivos,
+identidade e hash do marcador, mais o runner desta execução. As 29 raízes antigas,
+.pytest_tmp e artefatos preexistentes foram preservados.
+
+A independência demonstrada é lógica, com autoridade viva em outro processo.
+Mesmo SID, host comprometido, perda da âncora atual e substituição de toda a
+autoridade permanecem limitações. Custódia, transporte e durabilidade operacionais
+dependem de decisão específica. Zero LIVE, permits operacionais, dados financeiros
+reais ou alterações de ACL operacional. Certificados e Engines foram preservados.
+Provisionamento real, R4-F operacional, R7 e Portfolio Intelligence continuam
+bloqueados. Esta autorização não aprovou arquivamento/descarte operacional.
+
 ## 2026-11-16 — P4, retenção e capacidade em armazenamento sintético
 
 O proprietário aprovou retenção-alvo de 24 meses civis, limite de 1 GiB e alerta

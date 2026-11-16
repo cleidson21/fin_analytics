@@ -1,5 +1,20 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-16 — R4-F / P5 implementada em isolamento
+
+P5 foi expressamente autorizada para checkpoints, backup e diagnóstico de
+recuperação sintéticos. A composição P3/P4/Fake agora confirma a transição
+independente antes do recibo durável. Backup SQLite, manifesto autenticado,
+contenção e restauração em cópia conservam a ausência de replay e purge.
+Contrato em AI_AND_LLM.md, evidências dos 56 testes em CURRENT_STATE.md.
+
+P5 isolada está concluída dentro da fronteira declarada de referência confiável.
+O próximo gate exige decisão sobre custódia operacional da autoridade/âncora,
+persistência após reinício, canal autenticado e chaves de assinatura. Orçamentos
+de backup/evidências e qualquer provisionamento real exigem autorização própria.
+R4-F operacional continua bloqueada. R7 e Portfolio Intelligence mantêm os gates.
+Nenhum provedor, dispatch, diretório real ou descarte foi liberado.
+
 ## 2026-11-16 — R4-F / P4 implementada em isolamento
 
 Decisões P4-A/B do proprietário implementadas para composição P3 sintética.

@@ -35,6 +35,8 @@ class IsolatedAIRuntime:
         self.factory = event_factory
         snapshot = {}
         for provider in providers:
+            if getattr(audit_sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
             if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
             if provider.identity.provider_id in snapshot:
@@ -47,12 +49,13 @@ class IsolatedAIRuntime:
                                    configuration_path: Path, audit_path: Path,
                                    providers: tuple[AIProvider, ...],
                                    create: bool = False,
-                                   storage: DisposableAuditStorage | None = None) -> "IsolatedAIRuntime":
+                                   storage: DisposableAuditStorage | None = None, preservation=None) -> "IsolatedAIRuntime":
         """F1 composition: dedicated private configuration, existing sink and runtime."""
         if not providers:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         configuration = load_private_audit_configuration(configuration_path)
-        sink = SQLiteDemoAuditSink(audit_path, configuration=configuration, create=create, storage=storage)
+        sink = SQLiteDemoAuditSink(audit_path, configuration=configuration, create=create, storage=storage,
+                                  preservation=preservation)
         return cls(guard=guard, audit_sink=sink, event_factory=configuration.event_factory(),
                    providers=providers)
 
@@ -69,6 +72,8 @@ class IsolatedAIRuntime:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
             provider = selected
         if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
+            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        if getattr(self.sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         if self._providers and self._providers.get(provider.identity.provider_id) is not provider:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
@@ -98,6 +103,8 @@ class IsolatedAIRuntime:
         # a recoverable unresolved intention. Nothing may bypass this block.
         try:
             seconds = self.guard.remaining_seconds(request)
+            if getattr(self.sink, 'preservation', None) is not None:
+                self.sink.verify()
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
             if isinstance(provider, GeminiAIProvider):

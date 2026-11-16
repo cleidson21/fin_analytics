@@ -1,5 +1,71 @@
 # Current Repository State
 
+## 2026-11-16 — R4-F / P5 validada em isolamento
+
+Autorização do proprietário implementada sobre develop em
+f7c870c6b2c41f59e828b2b4dbee9a5a9a192cab. Baseline tinha somente .pytest_tmp
+preexistente não versionado, preservado. AI_AND_LLM.md é o proprietário do
+contrato P5. O sink e runtime existentes recebem composição preservation=
+explícita, com P3/P4 e Fake. R4-C, HMAC, schema e regras P1/P2/P3/P4 foram mantidos.
+O conjunto de objetos do schema P4 foi extraído como constante compartilhada
+para permitir validação fechada também no backup.
+
+Seleção principal passou 53 casos, com mais três casos adicionais focados.
+São 56 casos distintos aprovados, com 40 P5, três P4, um P3, quatro F1
+e oito CF. Dois casos já contados foram reforçados e passaram novamente para
+chave pública ausente e substituição por outro SQLite íntegro. O primeiro lote
+identificou erro P3 atravessando a fronteira pública de restauração. A API P5
+foi ajustada para emitir EvidenceUnavailable sanitizado, preservando P3.
+Os casos adicionais recusaram journal remanescente em backup e reutilização de
+canal sintético após resposta incerta, impedindo tratar resposta antiga como fresca,
+e comprovaram nativamente a recusa de junction na fronteira de evidências P5.
+
+Foi comprovado rollback de banco antigo íntegro, inclusive com troca do cache
+local, diante da referência independente mais recente. Um fork HMAC válido e
+uma referência autenticada com key_id incompatível foram recusados. Rollback
+dos arquivos da autoridade também recusou continuidade enquanto a âncora viva
+permaneceu em outro processo. Âncora antiga/incompatível foi recusada na reabertura.
+O pipe sintético restringe métodos e não entrega a chave privada ao writer.
+
+Dois processos writer foram encerrados abruptamente antes/depois do commit.
+O primeiro preservou journal e PREPARED com RECOVERY_REQUIRED, sem abrir SQLite
+para repará-lo. O segundo preservou INTENT confirmado e PREPARED com INCOMPLETE.
+Falhas antes do commit, entre commit/checkpoint, respostas perdidas e cache
+indisponível mantiveram zero Fake dispatch. Falha após o Fake conservou a
+incerteza, recusou sucesso e não repetiu a execução.
+
+Backups reais pela API SQLite passaram schema, integrity_check, HMAC, hash de
+arquivo e manifesto Ed25519. Backup antigo íntegro permaneceu histórico com
+RECOVERY_REQUIRED. Cópias corrompidas, truncadas, de outro armazenamento ou sem
+chave histórica foram recusadas. Recuperação ocorreu somente em nova raiz,
+preservando a origem e sem promover o binding de runtime. INTENT incompleto
+permaneceu incompleto na cópia.
+
+Windows nativo exercitou SID/ACL herdados dos componentes existentes, hashes por
+handle, negação de criação, hardlink, substituição de banco e concorrência de
+writers e backup. Falhas de espaço, I/O e perda de resposta foram injetadas.
+Os testes distinguiram a fronteira lógica de autoridade da segurança do host.
+Todos os processos rodaram sob o mesmo SID. Isolamento contra administrador,
+processo hostil do mesmo SID e perda física de energia permanecem sem comprovação.
+
+Python 3.14.0, SQLite 3.54.1 e cryptography 50.0.2 já instalado. Compilação de
+sete arquivos Python e diff --check passaram. Ruff/mypy ausentes, sem instalação.
+Transportes externos e .env foram bloqueados pelo plugin explícito existente.
+Zero tentativas inesperadas, LIVE, permits operacionais ou consulta financeira
+real. As suítes históricas completas ficaram fora desta seleção proporcional.
+
+Nove manifestos exclusivos identificaram nove raízes desta execução por descritor,
+identidade física e hash do marcador. As nove raízes e o runner temporário foram
+removidos após encerrar os processos e verificar ausência de reparse points.
+As 29 raízes antigas e .pytest_tmp permaneceram intocadas.
+
+O diretório operacional não foi provisionado ou inspecionado. Chaves HMAC,
+certificados, ACLs reais, bancos financeiros, Engines e Health/Pierre foram
+preservados. P5 está concluída em isolamento, condicionada à referência confiável
+definida no contrato. Próxima decisão é a custódia operacional independente,
+durabilidade/frescor da âncora, canal e chaves de assinatura. Provisionamento real,
+dispatch operacional, R4-F operacional, R7 e Portfolio Intelligence mantêm os gates.
+
 ## 2026-11-16 — R4-F / P4 validada em isolamento
 
 O proprietário aprovou 24 meses civis, 1 GiB e alerta de 80%. Implementação
