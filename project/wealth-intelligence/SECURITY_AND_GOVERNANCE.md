@@ -1,5 +1,31 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-16 — P4, retenção e capacidade em armazenamento sintético
+
+O proprietário aprovou retenção-alvo de 24 meses civis, limite de 1 GiB e alerta
+de 80%, com preservação de eventos/chaves e tratamento posterior em P5.
+AI_AND_LLM.md possui o contrato de configuração V2, admissão, reserva e limites.
+Configurações V1 conservam o contrato anterior. P4 exige P3 explícita e continua
+restrita às capacidades descartáveis. Nenhuma existência de pasta habilita IA.
+
+O controle mede arquivos/alocação/volume, aplica a janela SQLite e reserva
+RESULTs sob o mesmo mutex/transação. Reservas derivam de INTENTs HMAC pendentes.
+Falha anterior à confirmação conserva zero Fake dispatch. Falha final após
+execução sintética conserva o INTENT e recusa sucesso confirmado. Nenhum fallback,
+replay, remoção de evidência ou descarte de chave foi introduzido. O alerta
+de ocupação é independente da autorização e não contorna insuficiência de reserva.
+
+59 testes distintos passaram. A restauração excessiva de mocks numa fixture foi
+corrigida, com bloqueio do socketpair local pelo audit hook na tentativa inicial.
+Execuções finais tiveram zero rede inesperada. Os testes usaram chaves fictícias,
+sem LIVE, permits operacionais, leitura financeira ou alteração de ACL real.
+Nove raízes desta execução foram verificadas e removidas por manifestos exclusivos,
+com preservação das 29 raízes históricas e .pytest_tmp. Material de rotação foi
+gerado aleatoriamente nas fixtures, sem chave constante acrescentada ao repositório.
+P1/P2, P3, certificados, Health/Pierre, Engines e configuração operacional foram
+preservados. O diretório real permaneceu sem provisionamento por esta execução.
+P5, habilitação operacional, R7 e Portfolio Intelligence mantêm os gates.
+
 ## 2026-11-14 — P3, fronteira privada validada em isolamento
 
 O proprietário autorizou modelar %LOCALAPPDATA%\FinAnalytics\security\ai-audit,

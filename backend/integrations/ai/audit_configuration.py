@@ -14,6 +14,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from backend.application.ai_runtime.audit import AIAuditEventFactory
+from backend.integrations.ai.audit_capacity import AuditStoragePolicy, GIB
 from backend.application.ai_runtime.contracts import require_identifier
 from backend.application.services.ai_audit_telemetry import (
     AuditEmissionErrorCode, RequiredAuditError,
@@ -106,6 +107,7 @@ class PrivateAuditConfiguration:
     scope_keys: Mapping[str, bytes] = field(repr=False)
     active_scope_key_id: str
     retention_days: int | None
+    storage_policy: AuditStoragePolicy | None = None
 
     def assert_current(self) -> None:
         try:
@@ -125,13 +127,22 @@ def load_private_audit_configuration(path: Path) -> PrivateAuditConfiguration:
     try:
         content = _private_bytes(Path(path))
         data = json.loads(content, object_pairs_hook=_unique_object)
-        if type(data) is not dict or set(data) != {
+        common = {
             "version", "chain_keys", "active_chain_key_id", "scope_keys",
-            "active_scope_key_id", "retention_days",
-        } or type(data["version"]) is not int or data["version"] != 1:
+            "active_scope_key_id",
+        }
+        if type(data) is not dict or type(data.get('version')) is not int:
             raise ValueError
-        days = data["retention_days"]
-        if days is not None and (type(days) is not int or days <= 0):
+        days, policy = None, None
+        if data['version'] == 1 and set(data) == common | {'retention_days'}:
+            days = data['retention_days']
+            if days is not None and (type(days) is not int or days <= 0):
+                raise ValueError
+        elif data['version'] == 2 and set(data) == common | {'retention_months', 'capacity_bytes', 'warning_percent'}:
+            policy = AuditStoragePolicy(data['retention_months'], data['capacity_bytes'], data['warning_percent'])
+            if policy.capacity_bytes != GIB:
+                raise ValueError
+        else:
             raise ValueError
         chain = _key_ring(data["chain_keys"], data["active_chain_key_id"])
         scope = _key_ring(data["scope_keys"], data["active_scope_key_id"])
@@ -141,7 +152,7 @@ def load_private_audit_configuration(path: Path) -> PrivateAuditConfiguration:
             raise ValueError
         return PrivateAuditConfiguration(
             Path(os.path.abspath(path)), hashlib.sha256(content).digest(), chain,
-            data["active_chain_key_id"], scope, data["active_scope_key_id"], days,
+            data["active_chain_key_id"], scope, data["active_scope_key_id"], days, policy,
         )
     except Exception:
         raise _denied() from None

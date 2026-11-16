@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-16 — R4-F / P4 implementada em isolamento
+
+Decisões P4-A/B do proprietário implementadas para composição P3 sintética.
+Retenção-alvo de 24 meses civis sinaliza revisão e preserva histórico/chaves.
+Capacidade de 1 GiB e alerta de 80% usam bytes inteiros e admissão conservadora
+com reserva de RESULT. Contrato em AI_AND_LLM.md, evidências em CURRENT_STATE.md.
+59 testes direcionados passaram, incluindo medição e concorrência Windows.
+
+P4 isolada está concluída dentro do envelope documentado. Próxima decisão é P5
+de preservação, arquivamento/descarte verificável e recuperação. Ainda será
+necessária autorização específica de provisionamento real e aprovação dos demais
+pré-requisitos operacionais. R4-F operacional, dispatch, R7 e 10.5-B continuam
+bloqueados. Nenhuma política de backup, purge ou recuperação foi antecipada.
+
 ## 2026-11-14 — R4-F / P3 implementada em isolamento
 
 O proprietário autorizou contrato e validação da raiz candidata privada de

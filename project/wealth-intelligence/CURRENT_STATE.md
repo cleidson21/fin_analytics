@@ -1,5 +1,61 @@
 # Current Repository State
 
+## 2026-11-16 — R4-F / P4 validada em isolamento
+
+O proprietário aprovou 24 meses civis, 1 GiB e alerta de 80%. Implementação
+sobre develop em 99536d2a5bcd97e65135c2c54ec48bd035669770, com somente .pytest_tmp
+preexistente não versionado. Contrato e limites são de AI_AND_LLM.md.
+audit_capacity.py e o sink existente oferecem medição NTFS, diagnóstico local e
+admissão sob P3/BEGIN IMMEDIATE, incluindo reserva para RESULTs pendentes.
+Configuração privada V2 representa os meses e os valores aprovados. V1 permanece
+compatível, sem conversão implícita de retention_days ou aquisição automática P4.
+
+Seleção final passou 59 casos distintos, com 39 P4, dez F1, oito CF e dois P3
+diretamente afetados. Cinco casos de fronteira inteira foram conferidos novamente
+após a revisão de capacidade totalmente ocupada e volume sem espaço. Dois casos
+de retenção foram conferidos novamente com datas próximas ao limite datetime,
+evitando overflow para eventos que ainda não completaram dois anos. Python
+3.14.0 x64 e SQLite 3.54.1. Compilação dos quatro arquivos Python e diff --check
+aprovados. Ruff e mypy ausentes, sem instalação adicional. Avisos LF/CRLF do Git
+foram separados de falhas. As suítes históricas completas foram preservadas.
+
+Testes nativos exercitaram EOF/AllocationSize, espaço do volume, journal real,
+alerta exatamente em 80%, admissão/commit, HMAC, preservação de VERIFY_ONLY,
+troca de processo, reabertura e concorrência entre duas threads e dois processos.
+O orçamento sintético de 120 MiB admitiu apenas um INTENT simultâneo e preservou
+a reserva após reabertura. Ele não gerou arquivo desse tamanho. O envelope de
+páginas produziu SQLITE_FULL real e rollback. Falhas de tamanho/espaço consultado,
+I/O e sincronização foram injetadas. Perda de capacidade após INTENT deixou a
+evidência pendente, recusou sucesso e manteve ausência de replay. Um subprocesso
+encerrado abruptamente após confirmação preservou a reserva derivada da cadeia.
+
+Uma fixture inicialmente restaurou também os mocks do socketpair interno do
+asyncio. O audit hook bloqueou essa tentativa local antes da conexão. A correção
+limitou a restauração ao monkeypatch.context próprio. Execuções finais registraram
+zero tentativas inesperadas, com .env e transportes externos desabilitados.
+Zero chamadas LIVE, permits operacionais ou consultas financeiras reais.
+
+Limpeza confirmou identidade e hash dos marcadores de nove raízes próprias,
+registradas em nove manifestos exclusivos. Todas foram removidas, junto dos três
+runners e bytecodes temporários. A última conferência de rotação usou chaves
+aleatórias descartáveis e passou. As 29 raízes antigas e .pytest_tmp permaneceram
+intocadas. Nenhum servidor operacional foi iniciado. O token Windows verificado
+estava sem elevação administrativa.
+
+Oito casos já contados na seleção foram conferidos após revisão concorrente do
+diagnóstico. Um monitor pode atualizar o último snapshot informacional enquanto
+outra operação falha. O erro mantém sanitização mesmo com snapshot ausente, e o
+método de consulta devolve seu diagnóstico local, sem reutilizar estado de outra
+operação. Admissão continua baseada na medição local dentro do mutex.
+
+P4 não exclui eventos ou chaves. O envelope de journal é pessimista e pode bloquear
+novos ciclos bem abaixo de 80% de ocupação observada. O limite é admissão da
+aplicação com crescimento por transação imposto pelo SQLite. Ausência de quota
+física, competição externa por volume, eventos acima do envelope e falhas físicas
+permanecem limites explícitos. P1/P2, P3, Engines e Health/Pierre foram preservados.
+O diretório operacional não foi provisionado ou inspecionado. P5, provisionamento
+real, dispatch operacional, R7 e Portfolio Intelligence continuam bloqueados.
+
 ## 2026-11-14 — R4-F / P3 validada em isolamento
 
 Autorização do proprietário implementada sobre develop em

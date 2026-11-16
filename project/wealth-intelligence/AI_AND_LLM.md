@@ -1,5 +1,91 @@
 # AI & LLM Architecture
 
+## R4-F / P4 — retenção e admissão de escritas — 2026-11-16
+
+O proprietário aprovou retenção-alvo de 24 meses civis, capacidade de
+1.073.741.824 bytes e alerta de 80%, com validação exclusivamente descartável.
+O carregador privado aceita uma configuração V2 com os campos de chaveamento V1
+e retention_months=24, capacity_bytes=1073741824, warning_percent=80. V2 substitui
+retention_days por esses campos e exige composição P3 explícita. V1 conserva
+seu formato, retention_days e escopo anterior. Uma configuração V1 não adquire
+garantias P4 automaticamente. O caminho operacional continua inadmissível.
+
+### Retenção e preservação
+
+Os 24 meses são adicionados ao completed_at UTC de cada evento, conservando hora
+e minutos. Dia inexistente no mês de destino é limitado ao último dia desse mês.
+Após o aniversário, o diagnóstico sinaliza revisão. No instante exato do
+aniversário o evento ainda não ultrapassou o prazo. Não há conversão em dias.
+retention_diagnostic retorna apenas contagens e política, depois da verificação
+HMAC. Idade não invalida leitura, remove eventos ou altera as chaves históricas.
+ACTIVE, VERIFY_ONLY e REVOKED conservam a semântica anterior. Arquivamento,
+descarte, backups e recuperação continuam subordinados a P5.
+
+### Medição e estados
+
+audit_capacity.py mede, sob handles e mutex P3, page_count vezes page_size,
+EOF do banco e journal, AllocationSize nativo NTFS e espaço disponível para
+o processo por GetDiskFreeSpaceExW. Geometria de alocação é verificada por
+GetDiskFreeSpaceW. A ocupação considera o maior entre bytes de arquivos,
+alocação observada e extensão lógica com journal. Chaves ficam fora do orçamento.
+Freelist não é descontada como espaço livre do volume.
+
+NORMAL indica ocupação abaixo do alerta no contexto medido. WARNING identifica
+ocupação de pelo menos 80% sem bloqueio desse contexto. Comparações usam bytes
+inteiros e multiplicação cruzada. BLOCKED indica insuficiência para a reserva
+requerida, limite atingido ou volume sem espaço. UNAVAILABLE indica medição,
+custódia ou integridade inconclusiva. capacity_diagnostic observa o estado e as
+reservas de INTENTs já pendentes. O próximo INTENT tem admissão própria, com
+reserva adicional. Um diagnóstico NORMAL não autoriza uma escrita ou dispatch.
+last_capacity_diagnostic registra o último diagnóstico local da instância.
+Nenhum endpoint, dashboard, log de eventos ou telemetria remota foi adicionado.
+
+### Envelope e reserva do ciclo
+
+O perfil P4 aceita payload canônico de evento até 65.536 bytes. A linha com
+colunas duplicadas e HMAC cabe no envelope de 131.072 bytes. O schema de append
+fica restrito às duas tabelas e dois índices existentes. Não há mudança de schema.
+O orçamento de crescimento por append soma overflow da linha, quatro páginas
+de balanceamento por nível para cada uma das quatro árvores e dezesseis páginas
+de margem estrutural. A profundidade usa o limite binário de páginas do orçamento.
+PRAGMA max_page_count impõe a janela de crescimento em cada transação. Exceder
+o envelope produz falha fechada e rollback, preservando a evidência anterior.
+
+A admissão exige espaço para o append corrente e um RESULT para cada INTENT que
+permanecerá pendente. A reserva é reconstruída da cadeia HMAC em cada operação,
+incluindo após reinício. Cada escrita futura recebe a mesma janela de crescimento.
+O journal é orçado pessimisticamente sobre todas as páginas futuras, oito bytes
+por registro, duas margens de setor de até 65.536 bytes por página e margem final.
+Há ainda margem de arredondamento por unidades de alocação para banco/journal.
+Esse envelope pode recusar uma operação muito antes de o banco alcançar 1 GiB.
+O limite cobre banco, auxiliares e reserva, sem promessa de 1 GiB útil de eventos.
+O journal transitório conserva o protocolo DELETE existente.
+[Formato SQLite](https://sqlite.org/fileformat2.html)
+
+Admissão, aplicação da janela e append ocorrem no mesmo mutex P3 e BEGIN IMMEDIATE.
+Antes e depois do commit e na confirmação fresca são repetidas as verificações
+de capacidade. O mutex e SQLite continuam sendo os mecanismos de coordenação.
+Cooperantes precisam compartilhar a mesma configuração P4. Não há reserva em
+memória que se perca com a morte de um processo, nem segundo serviço de locking.
+Overrides menores de capacidade são usados somente nas fixtures registradas.
+[Limite de páginas SQLite](https://sqlite.org/pragma.html#pragma_max_page_count)
+
+### Falhas e limites
+
+O orçamento é controle de admissão da aplicação. Alocação física, uso do volume
+por outros processos e falhas de I/O podem mudar após uma observação. Tamanho
+ou alocação inesperados bloqueiam confirmação. Uma falha posterior a INTENT,
+inclusive RESULT fora do envelope, preserva intenção pendente e impede sucesso
+confirmado. Ela não provoca repetição de dispatch, descarte ou RESULT inventado.
+Não há atomicidade entre execução do provedor e a persistência final.
+
+P4 conserva synchronous FULL, HMAC, chaves históricas, confirmação durável e
+reabertura. Não há quota física NTFS, exclusão por idade, purge, VACUUM, checkpoint,
+fallback de pasta ou liberação operacional. Processos hostis/não cooperantes,
+outros escritores do volume e falhas físicas permanecem limites explícitos.
+Resultados e limpeza são registrados em CURRENT_STATE.md. P5, provisionamento
+real, dispatch operacional, R7 e Portfolio Intelligence continuam bloqueados.
+
 ## R4-F / P3 — contrato de armazenamento privado isolado — 2026-11-14
 
 O proprietário autorizou modelar a localização candidata

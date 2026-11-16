@@ -9,7 +9,7 @@ import re
 import sqlite3
 from contextlib import ExitStack
 from dataclasses import dataclass, fields, is_dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from enum import Enum
 from pathlib import Path
@@ -33,6 +33,10 @@ from backend.application.services.ai_audit_telemetry import (
 from backend.database.disposable import require_disposable_sqlite_path
 from backend.integrations.ai.audit_configuration import PrivateAuditConfiguration
 from backend.integrations.ai.audit_storage import DisposableAuditStorage
+from backend.integrations.ai.audit_capacity import (
+    MAX_EVENT_BYTES, CapacityDiagnostic, CapacityState, RetentionDiagnostic,
+    admission, calendar_anniversary, growth_pages, measure,
+)
 
 
 def _safe_error() -> RequiredAuditError:
@@ -109,7 +113,15 @@ class SQLiteDemoAuditSink(AIAuditSink):
         self._path = Path(path)
         self._configuration = configuration
         self._storage = storage
+        self._policy = None
+        self.last_capacity_diagnostic = None
         try:
+            if configuration is not None:
+                if type(configuration) is not PrivateAuditConfiguration:
+                    raise ValueError
+                self._policy = configuration.storage_policy
+            if self._policy is not None and storage is None:
+                raise ValueError
             if storage is not None:
                 if type(storage) is not DisposableAuditStorage or self._path != storage.path:
                     raise ValueError
@@ -203,6 +215,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
         connection = self._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
+            self._admit_write(connection, pending_results=0)
             connection.execute("CREATE TABLE header (id INTEGER PRIMARY KEY CHECK(id=1), "
                                "store_id TEXT NOT NULL, key_id TEXT NOT NULL, genesis TEXT NOT NULL, "
                                "head_seq INTEGER NOT NULL, head_mac TEXT NOT NULL, seal TEXT NOT NULL)")
@@ -224,9 +237,73 @@ class SQLiteDemoAuditSink(AIAuditSink):
             self._configuration.assert_current()
         if connection.storage_lease is not None:
             connection.storage_lease.check()
+        if self._policy is not None:
+            self._capacity(connection, pending_results=connection.p4_pending_results, current_writes=0)
         connection.commit()
         if connection.storage_lease is not None:
             connection.storage_lease.check()
+        if self._policy is not None:
+            self._capacity(connection, pending_results=connection.p4_pending_results, current_writes=0)
+
+    def _capacity(self, connection, *, pending_results, current_writes=1, refuse_blocked=True):
+        try:
+            snapshot = measure(connection, self._policy)
+            diagnostic = admission(snapshot, self._policy,
+                page_size=connection.execute('PRAGMA page_size').fetchone()[0],
+                pending_results=pending_results, current_writes=current_writes)
+            self.last_capacity_diagnostic = diagnostic
+            if diagnostic.state is CapacityState.BLOCKED and refuse_blocked:
+                raise _safe_error()
+            return diagnostic
+        except RequiredAuditError:
+            raise
+        except Exception:
+            self.last_capacity_diagnostic = self._unavailable_capacity()
+            raise _safe_error() from None
+
+    def _unavailable_capacity(self):
+        return CapacityDiagnostic(datetime.now(timezone.utc), self._policy.capacity_bytes,
+                                  CapacityState.UNAVAILABLE, 'STORAGE_UNVERIFIABLE')
+
+    def _admit_write(self, connection, *, pending_results):
+        if self._policy is None:
+            return
+        self._capacity(connection, pending_results=pending_results)
+        pages = connection.execute('PRAGMA page_count').fetchone()[0]
+        page_size = connection.execute('PRAGMA page_size').fetchone()[0]
+        maximum = pages + growth_pages(page_size, self._policy.capacity_bytes)
+        if connection.execute(f'PRAGMA max_page_count={maximum}').fetchone()[0] != maximum:
+            raise _safe_error()
+        connection.p4_pending_results = pending_results
+
+    def capacity_diagnostic(self) -> CapacityDiagnostic:
+        """Local metadata-only observation. Failed measurement never grants admission."""
+        if self._policy is None:
+            raise _safe_error()
+        self.last_capacity_diagnostic = None
+        try:
+            connection = self._connect(read_only=True)
+            try:
+                connection.execute('BEGIN')
+                _, _, unresolved = self._verified_rows(connection)
+                return self._capacity(connection, pending_results=len(unresolved), current_writes=0, refuse_blocked=False)
+            finally:
+                connection.close()
+        except Exception:
+            diagnostic = self._unavailable_capacity()
+            self.last_capacity_diagnostic = diagnostic
+            return diagnostic
+
+    def retention_diagnostic(self, *, as_of: datetime) -> RetentionDiagnostic:
+        """Calendar anniversaries signal review. Historical records and keys stay intact."""
+        if self._policy is None or type(as_of) is not datetime or as_of.utcoffset() != timedelta(0):
+            raise _safe_error()
+        inspection = self.inspect()
+        completed = (datetime.fromisoformat(record.metadata['completed_at']) for record in inspection.records)
+        overdue = sum(value.year <= as_of.year - 2 and calendar_anniversary(value) < as_of
+                      for value in completed)
+        return RetentionDiagnostic(as_of, self._policy.retention_months, len(inspection.records),
+                                   overdue, len(self._keys))
 
     def _verified_rows(self, connection):
         if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
@@ -318,16 +395,33 @@ class SQLiteDemoAuditSink(AIAuditSink):
         self.record_confirmed(event)
 
     def record_confirmed(self, event: AIAuditEvent) -> DurableAuditReceipt:
+        if self._policy is not None:
+            self.last_capacity_diagnostic = self._unavailable_capacity()
         try:
             if type(event) is not AIAuditEvent:
                 raise TypeError
             if not re.fullmatch(r"scope\.hmac-sha256\.[a-f0-9]{64}", event.scope.scope_id):
                 raise ValueError
             payload = _json(_canonical(event))
+            if self._policy is not None and len(payload.encode('ascii')) > MAX_EVENT_BYTES:
+                self.last_capacity_diagnostic = CapacityDiagnostic(datetime.now(timezone.utc),
+                    self._policy.capacity_bytes, CapacityState.BLOCKED, 'EVENT_ENVELOPE_EXCEEDED')
+                raise _safe_error()
             connection = self._connect()
             try:
                 connection.execute("BEGIN IMMEDIATE")
-                header, _, _ = self._verified_rows(connection)
+                header, _, unresolved = self._verified_rows(connection)
+                if self._policy is not None:
+                    expected_schema = {('table', 'header'), ('table', 'events'),
+                        ('index', 'sqlite_autoindex_events_1'), ('index', 'sqlite_autoindex_events_2')}
+                    if set(connection.execute('SELECT type,name FROM sqlite_schema')) != expected_schema:
+                        raise _safe_error()
+                    pending = len(unresolved) + 1
+                    if event.stage is AuditStage.RESULT:
+                        if event.request_id not in unresolved:
+                            raise _safe_error()
+                        pending = len(unresolved) - 1
+                    self._admit_write(connection, pending_results=pending)
                 store_id, _, _, head_seq, previous, _ = header
                 seq = head_seq + 1
                 values = (seq, event.event_id, event.request_id, event.stage.value,
@@ -343,6 +437,9 @@ class SQLiteDemoAuditSink(AIAuditSink):
             self._confirm(event, seq, mac, payload)
             return DurableAuditReceipt(event.event_id, event.request_id, event.stage, seq, mac)
         except Exception:
+            diagnostic = self.last_capacity_diagnostic
+            if self._policy is not None and (diagnostic is None or diagnostic.state is not CapacityState.BLOCKED):
+                self.last_capacity_diagnostic = self._unavailable_capacity()
             raise _safe_error() from None
 
     def _confirm(self, event, sequence, mac, payload) -> None:
@@ -353,5 +450,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
             row = rows[sequence - 1]
             if (row[1], row[6], row[7]) != (event.event_id, payload, mac):
                 raise ValueError
+            if self._policy is not None:
+                self._capacity(connection, pending_results=len(self._verified_rows(connection)[2]), current_writes=0)
         finally:
             connection.close()
