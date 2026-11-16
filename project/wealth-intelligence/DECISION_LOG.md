@@ -1,6 +1,6 @@
 # Architecture Decision Records — Lote 10.0
 **Document:** Decision Log
-**Updated:** 2026-10-31
+**Updated:** 2026-11-16 — proposal-status clarification
 
 ---
 
@@ -9,7 +9,7 @@
 | ADR | Title | Status | Phase |
 |-----|-------|--------|-------|
 | ADR-001 | Deterministic Calculations First | APPROVED | All |
-| ADR-002 | Ollama Runs Natively on Host | PROPOSED → CONFIRMED | 10.8 |
+| ADR-002 | Ollama Runs Natively on Host | PROPOSED — audit recommendation confirmed, owner approval not recorded here | 10.8 |
 | ADR-003 | Single Documentation Source | APPROVED | 10.0 |
 | ADR-004 | Agent Frameworks Deferred | APPROVED | 10.10 conditional |
 | ADR-005 | External Consensus is NOT Proprietary | APPROVED | 10.7 |
@@ -52,6 +52,14 @@
 
 ## ADR-002: Ollama Runs Natively on Host
 **Status:** PROPOSED (audit confirmed this is correct)
+
+**2026-11-16 clarification.** The index previously conflated audit confirmation
+with approval. This entry remains a deployment proposal for the Windows host
+option. O1–O5 are also unapproved operational proposals. Windows services, SID,
+DPAPI and named pipes have not become mandatory product architecture. Current
+single-user/local operation, portability objectives and phase 10.11 scheduling
+are reconciled in ARCHITECTURE.md and INFRASTRUCTURE.md. Accepted ADR-030 and
+existing financial/security decisions retain their scope.
 **Context:** Docker GPU passthrough on Windows requires WSL2 + NVIDIA Container Toolkit. This adds setup complexity and fragility.
 **Decision:** Ollama installs natively on Windows. Dockerized backend connects to Ollama via `http://host.docker.internal:11434`. Models persist in `%USERPROFILE%\.ollama\models\`.
 **Alternatives considered:** Option B (Docker GPU container) — deferred as future option if host-native proves inconvenient.

@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-16 — estados reconciliados e fronteira de priorização
+
+R4-F é a fase proprietária de F1/P1–P5. A fila de 28/10 já previa auditoria
+durável, HMAC, custódia, retenção e recuperação como pré-requisitos de ativação.
+Os mecanismos concretos foram aprofundados por autorizações sucessivas, com
+validação isolada e checkpoints registrados em CURRENT_STATE.md. R4-C original
+permanece encerrada. R4-F operacional permanece parcial e bloqueada.
+
+Os registros datados preservam o estado de cada entrega. A fila e os cartões
+abaixo foram reconciliados para refletir P1–P5 e os recortes R6 aceitos, sem
+alterar a ordem aprovada. O1–O5 são propostas, incluindo a alternativa de serviço
+Windows. Windows/Linux são objetivos de implantação do produto mono-usuário
+local. Docker continua em 10.11, com entrada após estabilidade das fases backend.
+
+A recomendação desta revisão é contratar um recorte determinístico da Jornada B
+R6 para apresentar a prévia da fonte patrimonial já elegível na Projeção, antes
+do cálculo. Há resolver ADR-023 e seleção de fonte na UI. Falta a prévia do fato.
+Essa recomendação depende de aprovação de repriorização delimitada e contrato
+do consumidor. Não constitui item executável novo nem libera Portfolio Intelligence,
+expansão de fontes, Health, IA ou gates R7. A fila oficial continua em R4-C/F.
+
 ## 2026-11-16 — R4-F / P5 implementada em isolamento
 
 P5 foi expressamente autorizada para checkpoints, backup e diagnóstico de
@@ -2424,7 +2445,7 @@ time; an unmet gate stops that task rather than silently selecting another phase
 | 1 | R6.5-A — contract definition | D1–D3 approved; exact equal-total A/B nominal budget contract in `GOAL_BUDGET_PREVIEW_CONTRACT.md` | `CONTRACT APPROVED`; documentary gate complete; backend subsequently implemented and published |
 | 2 | R6.5-B — backend | One transient orchestration of owned Goals, explicit equal-total allocations, budget accounting, and certified per-Goal scenario effects | `IMPLEMENTED / FOCUSED TESTS PASSED / COMMITTED / PUSHED` at `b59e2af63fbc6a093bafa4a50a375571a1877ab6`; 192 new / 946 relevant regression tests were passed before publication; no deploy |
 | 3 | R6.5-C — product integration | Select Goals → distribute budget → compare effects → review transient result in Objetivo → Meta cadastrada | `IMPLEMENTED / AUTOMATED GATES PASSED / USER ACCEPTED / COMMITTED / PUSHED` at `0ac08c11ba4a05342641c0c9365977c9d2c727e6`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`; 69 focused and 292 complete frontend tests, TypeScript/ESLint/build passed previously |
-| 4 | R4-C/F activation prerequisites + R4-G pilot specification | Resolve durable audit/retention/HMAC and pre-dispatch guard contract; fix the equivalent synthetic local/online fixture set, budgets, stop rules, and provider permissions | TSK-R4-F1: `GUARDED EXECUTION INTEGRATED / TESTED`; shared provider-neutral service, private key configuration and read-only inspection; 173 synthetic tests passed. Operational retention/key custody/recovery and R4-G specification remain pending; no application activation or real provider call |
+| 4 | R4-C/F activation prerequisites + R4-G pilot specification | Complete the bounded operational contract and applicable provider/pilot gates over the existing audit mechanisms | R4-C `CLOSED`; F1/P1–P5 `IMPLEMENTED / VALIDATED IN ISOLATION`, including approved P4 retention/capacity and P5 preservation; commits and historical tests in CURRENT_STATE.md. Operational custody/reference/deployment, O1–O5 decisions and applicable R4-G gates remain pending; operational AI blocked |
 | 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched warmup, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; R2 compact call completed but failed exact-value validation; full call skipped, round closed, no automatic retry |
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
@@ -2494,7 +2515,7 @@ blanket authorization. Repository paths are relative to the repository root.
 | FIRE: understand independence conditions | 10.4 | R5 + R6 | Summary, projected date, required contribution; transient Home result | `backend/api/routers/fire.py`; `frontend/src/app/wealth-intelligence/fire/page.tsx`; `FIRE_CONTRACT.md` | No approved Goal wealth linkage or Health-inferred retirement spending | ADR-025; explicit separate amendment before financial linkage | Core `VALIDATED/CLOSED` | B / contextual navigation and explicit assumptions only |
 | Smart Context: reuse known facts | Later realignment; not an original numbered 10.x capability | R2 → R6/R4 | B5/B7 purpose-limited composition and consumer methods | `backend/application/services/smart_financial_context_service.py`, `smart_context_consumer_foundation.py`; related unit tests | Consumer foundations do not create effective solver inputs | ADR-028; consumer-specific contract | R2 `CLOSED` | B / source-aware context, no generic context API |
 | External Context: sourced economic references | 10.7 foundation | R3 → R6/Market | BCB/SGS ingestion/store and point-in-time reference service | `backend/domains/external_context/`; `backend/application/services/external_reference_context.py`; `tests/unit/test_external_reference_context.py` | No activated Market consumer; Focus deferred; yfinance remediation gated | ADR-029 purpose matrix; R3-G before yfinance admission | Foundation independently approved; later scope gated | E / approved Market consumer, never auto-return input |
-| IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; compact synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; R2 execution record in `AI_AND_LLM.md` | Slow loaded-model prefill and compact exact-value failure; operational guard/audit absent | ADR-030; R4-F guard and durable audit | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`, no operational dispatch | C / isolated R4-C/F prerequisites; Qwen backlog, no automatic rerun |
+| IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; compact synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; R2 execution record in `AI_AND_LLM.md` | Slow prefill and compact exact-value failure; guard/audit mechanisms exist in isolation, operational composition remains blocked | ADR-030; operational R4-F contract and applicable provider gates | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`, no operational dispatch | C / bound the operational contract; Qwen backlog, no automatic rerun |
 | IA online: governed remote option | 10.8 | R4-E/F/G | Single google-genai adapter and existing guard/audit; owner-confirmed key/project and Free Tier | `gemini_provider.py`; U1 minimized evidence; 40 affected tests passed | U1: 3 real synthetic attempts, 2 WORKING, 3.8 HTTP 503; one call/model | Scoped lab permit only; operational audit/key/recovery and real-data policy remain gated | `BOUNDED LIVE SYNTHETIC VALIDATION COMPLETED; OPERATIONAL AI DISABLED` | C / define the first certified read-only use case and its operational gates under a separate task |
 | Portfolio Intelligence: understand composition/concentration | 10.5-A/B | R7 prerequisite, then 10.5-B | Operational Investments, certified aggregate investment wealth | `PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md`; `backend/application/services/planning_portfolio_source_resolver.py` | Position valuation completeness/reconciliation; no certified portfolio-analysis service | R7 closure; preserved `total_atual` decision | 10.5-A resolved; 10.5-B `PAUSED` | D / 10.5-B, not another audit |
 | Watchlist: track chosen assets | 10.6 | Post-R7/10.5, no new Rn assigned | Asset detail/market infrastructure only | `frontend/src/app/wealth/`; current-state absence record | No governed watchlist lifecycle/CRUD | 10.5 completion; ownership/persistence contract | `NOT STARTED` | E / 10.6 contract |
@@ -2548,8 +2569,10 @@ evidence, not tests rerun by this realignment.
   missing data, source switching, explicit Use/override, two identities; verify
   that a reference is never represented as guaranteed forward affordability.
 - **Acceptance / AI / state / next:** provenance and assumptions remain distinct;
-  no AI required; `CONTRACT REQUIRED`; approve one bounded consumer task, not a
-  sustainable-capacity formula by implication.
+  no AI required; `PARTIALLY IMPLEMENTED / BOUNDED SLICES USER ACCEPTED` for the
+  dedicated Health reference and declared Planning → FIRE. Current evidence and
+  limits are in CURRENT_STATE.md. Further consumers require bounded approval;
+  sustainable capacity and Goal → FIRE financial linkage remain separately gated.
 
 #### R4-C/F prerequisite — Journey C / operational safety contract
 
@@ -2559,12 +2582,15 @@ evidence, not tests rerun by this realignment.
 - **Prerequisites / source / contract:** closed R4-A/B/C and ADR-030;
   `MAT-R4C-01` and `INF-R4C-01`; separate persistence approval if needed. A
   volatile test sink and legacy `ai_runs` are not an approved durable design.
-- **Implementation / tests:** later R4-F guard uses the existing audit port;
-  fault-inject sink outage, authorization failure, key failure and cancellation,
-  proving zero provider/tool dispatch when required audit cannot be guaranteed.
-- **Manual / acceptance / AI / state / next:** inspect redacted evidence and
-  refusal before any live operational call; no secrets/raw financial payloads;
-  prerequisite for operational AI; `CONTRACT REQUIRED`; obtain bounded approval.
+- **Implementation / tests:** the isolated R4-F guard uses the existing audit
+  port. Historical failure tests cover sink outage, authorization/key failure
+  and cancellation. Operational composition still requires its own approval.
+- **Manual / acceptance / AI / state / next:** R4-C original is closed;
+  F1/P1–P5 contracts and mechanisms are implemented/validated in isolation.
+  Operational storage/reference custody and composition remain unapproved.
+  Inspect sanitized refusal evidence before live operational use. O1–O5 options
+  require a deployment/threat-model decision, with no inherited Windows-service
+  requirement. See AI_AND_LLM.md and CURRENT_STATE.md.
 
 #### R4-D and D.3 — Journey C / local runtime candidate
 
@@ -3121,10 +3147,10 @@ without retries. R4-G/H and the operational R4-F router remain unimplemented.
 |---|---|---|---|
 | R4-A | Provider-Neutral Contracts | `CLOSED / PUSHED` | checkpoint `bea92edb18872bd3e3603dc10ebc62bed8de8100`; internal application service and deterministic fake only |
 | R4-B | Authorization, Tools & Minimal Context | `CLOSED / PUSHED` | checkpoint `8149e3d27a75c76ed6cc7f46fab60aabebd96396`; exact five-tool read-only registry over R2; `84 passed`; 0 new blocking/material/minor findings |
-| R4-C | Audit & Telemetry Boundary | `CLOSED / PUSHED` | checkpoint `14cb65db1cddd5466523eefdca54c78affb3eca7`; `77 passed`; `0 BLOCKING`/`0 MATERIAL` active; `MAT-R4C-01` historical designation adjudicated `INFORMATIONAL / FUTURE ACTIVATION BLOCKER`; persistence, definitive retention, `ai_runs`, and migration not authorized |
+| R4-C | Audit & Telemetry Boundary | `CLOSED / PUSHED` | checkpoint `14cb65db1cddd5466523eefdca54c78affb3eca7`. Original scope excluded persistence/retention implementation. Later F1/P1–P5 authorizations belong to R4-F. The pre-dispatch activation gate remains distinct from R4-C closure |
 | R4-D | Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED` | R2: Ollama 0.40.13 LOCAL_ONLY after external restart, unchanged Qwen digest; compact call JSON/schema/source PASS, exact-value FAIL; no operational dispatch or model certification |
 | R4-E | Gemini Resilient Adapter | `IMPLEMENTED / TESTED; LIVE-U1 BOUNDED ROUND COMPLETED` | Official SDK, existing guard/audit, ephemeral owner-attested permit; 3 synthetic calls, 2 WORKING and 3.8 HTTP 503; no paid authorization or real financial transmission; see AI_AND_LLM.md |
-| R4-F | Evidence-Based Hybrid Router | `R4-F1 GUARDED EXECUTION INTEGRATED / TESTED; OPERATIONAL ROUTER NOT AUTHORIZED` | F1 reuses CF durable confirmations with the shared provider-neutral service, private key rings and read-only recovery inspection; R4-D/R4-E evidence, operational retention/key/recovery approval and guarded product integration remain pending; `LOCAL_ONLY` default |
+| R4-F | Evidence-Based Hybrid Router | `F1/P1–P5 IMPLEMENTED / VALIDATED IN ISOLATION; OPERATIONAL ROUTER NOT AUTHORIZED` | Approved P4 retention/capacity and P5 preservation retain isolated scope; operational custody/reference/deployment, provider eligibility and guarded product integration remain pending; O1–O5 unapproved; `LOCAL_ONLY` default |
 | R4-G | Benchmark Harness | `PLANNED / EXECUTION NOT AUTHORIZED` | eligible model catalog; synthetic reference set; separate quota, schedule, download, provider-call, and budget approval |
 | R4-H | Personalization & Memory Contract | `PLANNED / NOT AUTHORIZED` | authorized preferences and certified retrieval first; any persistence or training requires a separate gate |
 

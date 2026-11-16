@@ -1,5 +1,21 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-16 — fronteira de implantação e propostas O1–O5
+
+O proprietário reafirmou aplicação mono-usuário/local, com portabilidade futura
+Windows/Linux. P1/P2 permanecem aprovadas para o backend Windows existente.
+Serviço dedicado, SID adicional, ProgramData, named pipe, DPAPI e novos orçamentos
+O1–O5 continuam propostas. A recomendação anterior não é aprovação de implantação.
+AI_AND_LLM.md registra as lacunas concretas de portabilidade e os gates de IA.
+
+Monousuário conserva autenticação, titularidade, auditoria durável e falha fechada.
+P5 continua condicionada à referência independente confiável. Alterar o modelo
+de ameaça ou reduzir essa garantia exige decisão explícita. O amadurecimento de
+adaptadores Windows não cria dependência geral de serviço Windows para as
+funcionalidades determinísticas. Docker permanece no escopo futuro de 10.11.
+R4-F operacional, R7 e Portfolio Intelligence conservam seus gates. Nesta revisão,
+as mudanças são exclusivamente documentais, sem testes ou ações operacionais.
+
 ## 2026-11-16 — P5, preservação e recuperação sintéticas
 
 O proprietário autorizou P5 em armazenamento descartável, com checkpoints,

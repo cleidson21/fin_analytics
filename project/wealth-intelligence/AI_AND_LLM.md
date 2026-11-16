@@ -1,5 +1,41 @@
 # AI & LLM Architecture
 
+## 2026-11-16 — escopo operacional e portabilidade reconciliados
+
+R4-C permanece encerrada em seu escopo original. F1 e P1–P5 pertencem a R4-F
+e detalham, por autorizações sucessivas, custódia, armazenamento, capacidade e
+preservação. A validação isolada conserva o bloqueio operacional registrado em
+CURRENT_STATE.md. A sequência não estabelece Windows como arquitetura do produto.
+
+O1–O5 são propostas sem aprovação operacional. Serviço Windows dedicado,
+ProgramData, named pipe, DPAPI, novos orçamentos e frequências de backup não
+constituem requisitos adotados. A escolha depende de modelo de ameaça e contrato
+de implantação, considerando uso mono-usuário local e portabilidade Windows/Linux.
+Uma identidade adicional protege contra parte da manipulação pelo SID da aplicação.
+essa garantia adicional continua sujeita a decisão específica.
+
+Contratos de eventos/recibos e AIAuditSink são portáveis. ReferencePort separa
+semanticamente a autoridade, mas a fixture usa pipes de processos confiáveis.
+audit_configuration mantém um ramo POSIX de leitura privada. P3 usa NTFS/handles
+e mutex Windows. P4 mistura política pura e medição nativa. P5 depende concretamente
+de DisposableEvidenceDirectory/DisposableAuditStorage, hash por handle Windows e
+SQLiteDemoAuditSink. Persistência de evidências, custódia e medição ainda não têm
+ports completos. O perfil P3/P4/P5 não está validado em Linux ou contêiner.
+
+O menor trabalho futuro de portabilidade é separar política/verificação das
+operações de custódia, lease/lock, medição, evidências e snapshot, reutilizando
+AIAuditSink e ReferencePort. Mantêm-se P1/P2 no backend Windows e a restrição
+descartável atual. Uma implementação Linux exigirá garantias próprias verificadas.
+Essa extração não foi autorizada nem executada nesta revisão documental.
+
+P5 sintética permite continuar desenvolvimento e testes isolados. Antes de IA
+operacional permanecem obrigatórios autorização/finalidade, política de provedor,
+auditoria durável, custódia, capacidade, preservação/reabertura e falha fechada.
+Garantias de rollback dependem da referência confiável declarada. Docker ou uso
+mono-usuário não eliminam esses gates. Sua operacionalização não exige aprovar
+automaticamente as opções Windows de O1–O5. Funcionalidades determinísticas
+possuem dependências próprias, conforme a fila única em IMPLEMENTATION_ROADMAP.md.
+
 ## R4-F / P5 — preservação, backup e recuperação isolados — 2026-11-16
 
 O proprietário autorizou P5 somente com arquivos, identidades, chaves e runtime

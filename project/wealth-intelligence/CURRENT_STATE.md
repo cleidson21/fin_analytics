@@ -1,5 +1,35 @@
 # Current Repository State
 
+## 2026-11-16 — reconciliação de roadmap e portabilidade
+
+Inspeção documental e pontual de código sobre develop em
+dd5ff1fb6a1888fccebccf6ccac9d76ac237fdea, com somente .pytest_tmp preexistente.
+Esta revisão não executou testes ou serviços, nem acessou dados financeiros ou
+raízes temporárias antigas. As evidências de testes abaixo permanecem históricas.
+
+Checkpoints locais existentes foram confirmados no Git
+
+- dcd26dac0308eabdf1fde2555275ab588a803b92 implementa custódia Windows P1/P2.
+- 24bdb17e0bdaba203acbf928be81330580ce5b2f encerra as regressões mockadas SDK.
+- 99536d2a5bcd97e65135c2c54ec48bd035669770 implementa P3 em isolamento.
+- f7c870c6b2c41f59e828b2b4dbee9a5a9a192cab implementa P4 em isolamento.
+- dd5ff1fb6a1888fccebccf6ccac9d76ac237fdea implementa P5 em isolamento.
+- 04da39a05fc891c3dc3f56eadc954a00f878c4f3 registra aceitação manual sintética
+  de Planning → FIRE, implementada em 6bd4c9363a198dc8beb66e744ecb75f14acc658b.
+
+R4-C está encerrada no escopo original. R4-F e sua composição operacional
+continuam parciais. P1–P5 são detalhamentos autorizados dos pré-requisitos R4-F.
+O1–O5 continuam propostas. Não houve aprovação de serviço Windows dedicado,
+DPAPI, named pipe, novos orçamentos ou política operacional de backups.
+
+MASTER_PLAN/ARCHITECTURE reconciliam estados antigos dos adapters e o uso atual
+mono-usuário/local. AI_AND_LLM registra as dependências Windows concretas e a
+lacuna de substituição por backend Linux. INFRASTRUCTURE distingue propostas
+históricas de implementação, com Docker ainda previsto para 10.11. A fila única
+foi atualizada em seus estados factuais. A ordem aprovada permanece preservada.
+Uma eventual prioridade determinística R6 antes de R4-F exige nova decisão
+delimitada. R7 e Portfolio Intelligence mantêm os gates.
+
 ## 2026-11-16 — R4-F / P5 validada em isolamento
 
 Autorização do proprietário implementada sobre develop em

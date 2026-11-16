@@ -1,13 +1,23 @@
 # Infrastructure — Docker, Deployment, Ollama
-**Status:** PROPOSED (based on VERIFIED audit — no Docker currently exists)
-**Date:** 2026-09-08
+**Status:** PROPOSED — Docker 10.11 deferred; current runtime remains native
+**Date:** 2026-11-16 — targeted status and portability reconciliation
+
+The product is currently single-user and local-first. Windows is its development
+environment. Windows/Linux and compatible future containers remain deployment
+objectives. Docker implementation retains the roadmap's 10.11 entry criteria.
+This document records deployment options. O1–O5, including a Windows authority
+service, named pipe and DPAPI, remain unapproved proposals. The current P3/P4/P5
+profile is Windows-specific and synthetic-only, as detailed in AI_AND_LLM.md.
+The container sketches and setup notes below are historical proposals requiring
+fresh phase-specific validation. They do not authorize installations or startup.
 
 ---
 
 ## 1. Current State [VERIFIED]
 - No Dockerfile found in repository
 - No docker-compose.yml found
-- No Ollama installation
+- R4-D records an Ollama installation and controlled synthetic execution.
+  Current process/installation state was not inspected in this documentary review.
 - Application runs natively: `uvicorn backend.main:app` (backend) + `npm run dev` (frontend)
 - Database: local SQLite file at `database/fin_analytics.db`
 - `settings.DATABASE_URL` is the single runtime database authority; the sync and
@@ -32,7 +42,7 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=sqlite+aiosqlite:///./database/fin_analytics.db
-      - AI_PROVIDER=${AI_PROVIDER:-gemini}
+      # AI settings require the ADR-030 contract and explicit activation.
       - AI_OLLAMA_BASE_URL=http://host.docker.internal:11434
     volumes:
       - ./database:/app/database
@@ -42,8 +52,7 @@ services:
     build: ./frontend
     ports:
       - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL=http://backend:8000
+    # Browser-facing API origin must be resolved at the 10.11 deployment gate.
     depends_on:
       - backend
 ```
@@ -64,7 +73,9 @@ services:
 
 **Recommendation: ADR-002 (EXISTING) — Ollama native on host, dockerized backend connects to host**
 
-This is already recorded as ADR-002 (PROPOSED). This document confirms the recommendation.
+ADR-002 remains PROPOSED. The earlier audit confirmed a recommendation for the
+Windows deployment option. Architecture review did not constitute owner approval
+or make Windows a product-wide requirement.
 
 ### Alternative: Full Containerization (Option B)
 If desired in the future:
@@ -88,6 +99,18 @@ volumes:
 This requires WSL2 NVIDIA Container Toolkit setup. Document as Phase 10.11 decision once Docker phase begins.
 
 ---
+
+### Portability requirements for the future 10.11 contract
+
+Linux containers require a Linux custody/locking/capacity backend behind the
+portable audit contracts. Persistent audit, reference and financial data need
+explicit volume lifecycles, identities and permissions. Secrets should be mounted
+only into their authorized consumer, with source custody also verified. Separate
+services and volumes provide independence only under an approved threat model.
+SQLite backups must remain consistent and be verified after restoration in a
+new root. Restart must verify existing state and contain incomplete transitions.
+These are deployment-contract considerations, with no Docker implementation or
+automatic provisioning approved by this reconciliation.
 
 ## 3. Online/Local Architecture [PROPOSED]
 
@@ -127,7 +150,10 @@ Browser → Cloud Frontend → Cloud Backend → [needs path to local Ollama]
 - Complex: requires stable tunnel to home machine
 - Tailscale is the most elegant solution for this
 
-**Option 4: Hybrid — Cloud for data, local for AI**
+**Option 4: Hybrid — historical deployment sketch**
+
+Any remote selection or fallback requires the explicit ADR-030 policy and
+authorization. LOCAL_ONLY retains typed unavailability when local AI is absent.
 ```
 Browser → Local App → Local/Cloud Backend → Local Ollama
                     → Cloud LLM as fallback when local unavailable
@@ -137,7 +163,7 @@ Browser → Local App → Local/Cloud Backend → Local Ollama
 For a **personal finance application** where privacy is important:
 
 **Short/medium term:** Fully local (Option 1)
-- `docker compose up` starts frontend + backend
+- A future approved 10.11 composition would start frontend + backend
 - Ollama runs natively on the same machine
 - SQLite DB on local disk
 - No cloud exposure of financial data or AI context
@@ -152,7 +178,9 @@ For a **personal finance application** where privacy is important:
 
 ## 4. SQLite vs PostgreSQL [PROPOSED]
 
-Current: SQLite (single file, WAL mode)
+SQLite remains the configured persistence. Journal mode is component-specific.
+the P3 audit sink uses DELETE and refuses WAL/SHM. The application database and
+the isolated audit sink have separate contracts.
 
 For production with Docker and potential multi-container setup:
 - SQLite with WAL works fine for single-container local use

@@ -2,7 +2,7 @@
 
 **Status:** `10.R1 ARCHITECTURE LOCKED / 10.R2-A CONTEXT BOUNDARY LOCKED`
 
-**Date:** 2026-10-29 — current implementation status reconciliation; locked boundaries unchanged
+**Date:** 2026-11-16 — implementation and deployment-scope reconciliation
 
 **Canonical responsibility:** cross-cutting system architecture, target product
 information architecture, capability placement, and migration boundaries.
@@ -36,10 +36,27 @@ Verified current facts:
   Layer.
 - R2 Smart Context, R3 BCB/reference foundations, the R4-A/B/C internal
   contracts/read-only registry/audit boundary, and R5 Wealth Home exist.
-- Operational AI adapters/dispatch and Portfolio Intelligence remain absent.
+- Ollama/Gemini adapters and isolated audit/guard mechanisms exist. Operational
+  AI dispatch/router and Portfolio Intelligence remain gated.
   R6.1–R6.5-B are published; the R6.5-C budget UI is implemented, tested and
   user accepted/committed/pushed. Journey A is `FUNCTIONALLY ACCEPTED / PUBLISHED`.
   Exact present evidence is owned by `CURRENT_STATE.md`.
+
+### Deployment scope and current portability gap — 2026-11-16
+
+The current installation is single-user and local. Windows development does
+not bind the product to Windows deployment. Windows/Linux and future compatible
+containers remain objectives, with Docker implementation owned by phase 10.11.
+AI/audit application contracts should depend on replaceable platform boundaries.
+The AIAuditSink port and ReferencePort already provide part of that separation.
+P3 storage, P4 native measurement and P5 evidence/backup composition still bind
+directly to Windows adapters. Their complete profile has no proven Linux backend.
+This is an adapter-substitution gap, with a portability risk if the concrete
+profile becomes a mandatory product dependency. Engines and the application
+audit contracts do not require SID, DPAPI, named pipes or a Windows service.
+AI_AND_LLM.md owns the specific findings. Future boundary extraction requires a
+scoped implementation, preserving all existing Windows checks and fail-closed
+behavior. O1–O5 operational options remain unapproved.
 
 ## 2. Target architecture
 

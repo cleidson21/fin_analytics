@@ -2,9 +2,16 @@
 
 **Status:** `ARCHITECTURE LOCKED / JOURNEY-ORIENTED INCREMENTAL DELIVERY`
 
-**Updated:** 2026-10-29 — status reconciliation only; product direction unchanged
+**Updated:** 2026-11-16 — repository status and deployment-scope reconciliation
 
 ## Product vision
+
+The current product is single-user, developed and used locally. Windows is the
+current development environment. Windows and Linux execution, including future
+compatible containers, remain deployment objectives. SID, DPAPI, named pipes
+and Windows services are platform-specific options. Their use does not establish
+a permanent product dependency. Docker implementation remains in phase 10.11,
+under its existing entry criteria and separate authorization.
 
 FINANALYTICS is a **personal Wealth OS**: a private system that connects
 financial reality, goals, planning, portfolio, income, market context,
@@ -153,9 +160,9 @@ migrates them. Deep links must not be broken incidentally.
 | 10.R1 | Product architecture and documentation consolidation | `ARCHITECTURE / DOCUMENTATION LOCKED` |
 | 10.R2 | Smart Financial Context | `IMPLEMENTED / VALIDATED / CLOSED` |
 | 10.R3 | External Context Layer | BCB/reference foundation independently approved; R3-G separately gated; R3-H deferred |
-| 10.R4 | AI Runtime Foundation | R4-A/B/C `CLOSED / PUSHED`; real adapters/router not implemented |
+| 10.R4 | AI Runtime Foundation | R4-A/B/C `CLOSED / PUSHED`. D/E adapters and F1/P1–P5 isolated mechanisms implemented. Operational R4-F/router and activation remain gated |
 | 10.R5 | Design, navigation, and System/Light/Dark | `USER ACCEPTED / CLOSED` for the current baseline |
-| 10.R6 | Goals, Planning, FIRE, and Wealth Home recomposition | R6.1–R6.5-B `COMMITTED / PUSHED`; R6.5-A `CONTRACT APPROVED`; R6.5-C `USER ACCEPTED / COMMITTED / PUSHED`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`; later R6 not closed |
+| 10.R6 | Goals, Planning, FIRE, and Wealth Home recomposition | Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`. Bounded Health reference and declared Planning → FIRE accepted at the checkpoints in CURRENT_STATE.md. Remaining R6 scope stays open |
 | 10.R7 | Independent product/architecture validation | `NOT STARTED` |
 | 10.5-B | Portfolio Intelligence contract lock | `PAUSED / PENDING WEALTH OS REALIGNMENT` |
 
