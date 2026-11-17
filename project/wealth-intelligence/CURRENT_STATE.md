@@ -1,5 +1,46 @@
 # Current Repository State
 
+## 2026-11-17 — R4-F, fronteira portável de capacidade validada
+
+Baseline develop c9ac44d63571fc61e580d3e60481451b8b7afb02, somente .pytest_tmp
+preexistente. O proprietário autorizou o primeiro desacoplamento de P4 no item
+R4-F / Jornada C, preservando P1–P5 e operação bloqueada. O perfil mínimo
+mono-usuário/local continua proposto em AI_AND_LLM.md. O1–O5 não foram aprovadas.
+
+audit_capacity.py conserva classificação, política, retenção e admissão sobre
+StorageObservation imutável. assess não executa I/O nem importa APIs Windows.
+windows_audit_capacity.py recebe a coleta nativa existente, com os mesmos handles,
+lease/mutex P3, journal e verificações. measure mantém sua assinatura e chamadores.
+AIAuditSink e ReferencePort foram reutilizados sem alteração. Ausência/falha do
+observador impede operação. Dados inconclusivos ou páginas SQLite inválidas são
+recusados. HMAC, Ed25519, INTENT/RESULT, reserva, DELETE/FULL/BEGIN IMMEDIATE,
+retenção de 24 meses, 1 GiB e alerta de 80% conservam os contratos aprovados.
+
+41 testes finais passaram, sendo 16 da política sintética portável, 15 casos P4
+de integração/medição, um P3, oito CF e um F1. Incluem journal transitório real,
+reabertura, concorrência com threads e processos, falhas de persistência,
+observador ausente/não suportado e zero dispatch Fake diante de falha obrigatória.
+Um subprocesso importou/avaliou a política com módulos nativos bloqueados e I/O
+proibido. Essa evidência foi produzida no Windows, sem execução real em Linux.
+O plugin de isolamento registrou zero tentativas de rede inesperadas.
+
+O primeiro lote no sandbox passou 24 casos e recusou a preparação de 16 fixtures
+e um caso F1 por custódia não verificável. A repetição nativa fora do sandbox
+passou os 41, mantendo os guards e sem mudança no código de custódia. Python
+3.14.0 e SQLite 3.54.1 foram confirmados. Compilação dos quatro arquivos Python
+e diff --check passaram. Ruff/mypy indisponíveis, sem instalação de ferramentas.
+As duas raízes próprias foram comprovadas pelos manifestos, identidade e hash
+do marcador e removidas no contexto que as criou. Runner temporário removido.
+.pytest_tmp e as 29 raízes antigas foram preservados.
+
+P3, custódia e evidências/backup P5 ainda requerem adaptações próprias para Linux.
+Nenhum adaptador Linux operacional foi criado. O controle continua uma admissão
+conservadora, sem quota física ou proteção absoluta contra outros escritores.
+R4-F operacional, R7 e Portfolio Intelligence permanecem bloqueados. Docker 10.11
+mantém seu lugar. Nenhum serviço, provedor LIVE, permit operacional, raiz real,
+ACL operacional, banco financeiro, Engine, Health/Pierre ou certificado foi alterado.
+O próximo recorte oficial recomendado está em IMPLEMENTATION_ROADMAP.md.
+
 ## 2026-11-16 — diagnóstico e validação do inicializador Windows
 
 Baseline develop 78c3ede68eecfd9f06f82216536d5a0c519fc1c4, somente .pytest_tmp

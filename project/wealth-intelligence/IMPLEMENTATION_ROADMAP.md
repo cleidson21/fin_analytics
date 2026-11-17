@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-17 — R4-F, primeira fronteira portável de capacidade
+
+O proprietário autorizou somente o desacoplamento P4 entre política e observação
+Windows, no item existente R4-F / Jornada C. StorageObservation/assess separam
+metadados e avaliação pura. O coletor nativo conserva P3 e measure mantém os
+chamadores atuais. AIAuditSink/ReferencePort e contratos P1–P5 foram preservados.
+41 testes direcionados passaram, incluindo política sem dependências nativas,
+medição/journal Windows, concorrência e bloqueio antes de dispatch Fake.
+Evidências em CURRENT_STATE.md e contrato de composição proposto em AI_AND_LLM.md.
+
+Estado deste recorte IMPLEMENTADO / VALIDADO EM ISOLAMENTO. R4-F operacional
+permanece BLOQUEADA, O1–O5 propostas e Linux operacional sem adaptador validado.
+R7, Portfolio Intelligence e Docker 10.11 conservam seus gates e posições.
+
+O próximo recorte mínimo continua na Jornada C de R4-F, definir a composição de
+um único consumidor de explicação read-only sobre os ports existentes, com
+finalidade/contexto mínimos e referência P5 confiável explicitamente escolhida.
+A primeira prova deve usar Fake e dados sintéticos, sem criar nova sequência de
+infraestrutura ou liberar provedores. A decisão sobre independência/custódia da
+referência e qualquer implementação desse recorte exigem autorização própria.
+
 ## 2026-11-16 — R6 / Jornada B, prévia MyProfit implementada
 
 **R6 / JORNADA B — PRÉVIA PATRIMONIAL MYPROFIT — ACEITA PELO PROPRIETÁRIO EM 16/11/2026.**

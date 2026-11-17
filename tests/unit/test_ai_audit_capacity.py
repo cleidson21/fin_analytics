@@ -11,13 +11,14 @@ import sqlite3
 import subprocess
 import sys
 from unittest.mock import Mock
+from types import SimpleNamespace
 
 import pytest
 
 from backend.application.ai_runtime.audit import AuditStage
 from backend.application.services.ai_audit_telemetry import RequiredAuditError
 from backend.database.disposable import disposable_roots
-from backend.integrations.ai import sqlite_audit, audit_capacity
+from backend.integrations.ai import sqlite_audit, audit_capacity, windows_audit_capacity
 from backend.integrations.ai.audit_capacity import (
     AuditStoragePolicy, CapacityState, GIB, MAX_EVENT_BYTES, calendar_anniversary, classify,
 )
@@ -255,7 +256,7 @@ def test_extra_schema_tree_is_refused_before_dispatch(p4):
 def test_measurement_failures_are_sanitized_and_never_dispatch(p4, monkeypatch, failure):
     scenario, runtime = compose(p4)
     if failure == 'sizes':
-        monkeypatch.setattr(audit_capacity, '_file_sizes', Mock(side_effect=OSError('synthetic-private-error')))
+        monkeypatch.setattr(windows_audit_capacity, '_file_sizes', Mock(side_effect=OSError('synthetic-private-error')))
     else:
         original = sqlite_audit.measure
         def unavailable_volume(connection, policy):
@@ -265,6 +266,19 @@ def test_measurement_failures_are_sanitized_and_never_dispatch(p4, monkeypatch, 
     with pytest.raises(RequiredAuditError) as error:
         execute(scenario, runtime)
     assert 'synthetic-private-error' not in str(error.value)
+    assert runtime.sink.capacity_diagnostic().state is CapacityState.UNAVAILABLE
+    assert scenario.provider.generate_calls == 0
+
+
+@pytest.mark.parametrize('failure', ['missing', 'unsupported'])
+def test_no_valid_observer_blocks_fake_dispatch(p4, monkeypatch, failure):
+    scenario, runtime = compose(p4)
+    if failure == 'missing':
+        monkeypatch.setattr(windows_audit_capacity, 'observe', None)
+    else:
+        monkeypatch.setattr(windows_audit_capacity, 'os', SimpleNamespace(name='posix'))
+    with pytest.raises(RequiredAuditError):
+        execute(scenario, runtime)
     assert runtime.sink.capacity_diagnostic().state is CapacityState.UNAVAILABLE
     assert scenario.provider.generate_calls == 0
 

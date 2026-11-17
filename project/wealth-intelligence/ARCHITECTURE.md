@@ -58,6 +58,16 @@ AI_AND_LLM.md owns the specific findings. Future boundary extraction requires a
 scoped implementation, preserving all existing Windows checks and fail-closed
 behavior. O1–O5 operational options remain unapproved.
 
+On 2026-11-17 the authorized first extraction separated P4 capacity policy from
+Windows observation. `StorageObservation` carries typed metadata to the pure
+`assess`/admission functions in `audit_capacity.py`. `windows_audit_capacity.py`
+collects those facts under existing P3 leases and custody. The compatible
+`measure` entry point keeps current sink callers and fail-closed behavior.
+`AIAuditSink` and `ReferencePort` remain unchanged. Linux storage/custody and P5
+evidence composition still require separate validated implementations. The
+minimum single-user local profile is proposed in `AI_AND_LLM.md`, with operational
+activation blocked pending its mandatory guarantees and explicit authorization.
+
 ## 2. Target architecture
 
 ```text

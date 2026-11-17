@@ -1,11 +1,8 @@
-"""P4 metadata-only policy and conservative admission for the P3 SQLite sink."""
+"""Portable P4 policy over typed observations, with a legacy measurement entry point."""
 from calendar import monthrange
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
-import ctypes as c
-
-from backend.integrations.ai.windows_audit_custody import B, D, H
 
 
 GIB = 1_073_741_824
@@ -32,6 +29,28 @@ class CapacityState(str, Enum):
     WARNING = 'WARNING'
     BLOCKED = 'BLOCKED'
     UNAVAILABLE = 'UNAVAILABLE'
+
+
+@dataclass(frozen=True)
+class StorageObservation:
+    """Non-secret storage facts. Custody and collection belong to the observer."""
+
+    checked_at: datetime
+    logical_database_bytes: int
+    database_file_bytes: int
+    journal_file_bytes: int
+    allocated_bytes: int
+    volume_available_bytes: int
+    allocation_unit_bytes: int
+
+    def __post_init__(self):
+        if type(self.checked_at) is not datetime or self.checked_at.utcoffset() != timezone.utc.utcoffset(None):
+            raise ValueError('Unverifiable observation time')
+        for value in (self.logical_database_bytes, self.database_file_bytes, self.journal_file_bytes,
+                      self.allocated_bytes, self.volume_available_bytes, self.allocation_unit_bytes):
+            _nonnegative(value)
+        if not 0 < self.allocation_unit_bytes <= 2**21:
+            raise ValueError('Unsupported volume geometry')
 
 
 @dataclass(frozen=True)
@@ -85,57 +104,26 @@ def classify(policy, *, occupied, available, required=0):
     return CapacityState.NORMAL
 
 
-class _StandardInfo(c.Structure):
-    _fields_ = [('allocation', c.c_int64), ('end', c.c_int64), ('links', D),
-                ('deleting', c.c_ubyte), ('directory', c.c_ubyte)]
-
-
-def _file_sizes(lease, handle):
-    native = lease.native
-    function = native.kernel.GetFileInformationByHandleEx
-    function.argtypes, function.restype = [H, c.c_int, c.c_void_p, D], B
-    info = _StandardInfo()
-    native.require(function(handle, 1, c.byref(info), c.sizeof(info)))
-    if info.directory or info.deleting or info.links != 1:
-        raise ValueError('Unverifiable audit artifact')
-    return _nonnegative(info.end), _nonnegative(info.allocation)
+def assess(observation: StorageObservation, policy: AuditStoragePolicy) -> CapacityDiagnostic:
+    """Evaluate supplied facts without consulting a platform, path or filesystem."""
+    if type(observation) is not StorageObservation:
+        raise ValueError('Storage observation required')
+    occupied = max(observation.database_file_bytes + observation.journal_file_bytes,
+                   observation.allocated_bytes,
+                   observation.logical_database_bytes + observation.journal_file_bytes)
+    state = classify(policy, occupied=occupied, available=observation.volume_available_bytes)
+    return CapacityDiagnostic(
+        observation.checked_at, policy.capacity_bytes, state, 'MEASURED',
+        observation.logical_database_bytes, observation.database_file_bytes,
+        observation.journal_file_bytes, observation.allocated_bytes, occupied,
+        observation.volume_available_bytes, observation.allocation_unit_bytes,
+    )
 
 
 def measure(connection, policy):
-    """Called while P3 handles/mutex remain held. No event contents are returned."""
-    from contextlib import ExitStack
-    lease = connection.storage_lease
-    lease.check()
-    database, allocated = _file_sizes(lease, lease.database_handle)
-    journal = lease.storage.path.with_name(lease.storage.path.name + '-journal')
-    journal_size = 0
-    if journal.exists():
-        with ExitStack() as stack:
-            handle, _, _ = lease._file(journal, stack)
-            journal_size, journal_allocated = _file_sizes(lease, handle)
-            allocated += journal_allocated
-    available, total, free = c.c_uint64(), c.c_uint64(), c.c_uint64()
-    function = lease.native.kernel.GetDiskFreeSpaceExW
-    function.argtypes = [c.c_wchar_p, c.POINTER(c.c_uint64), c.POINTER(c.c_uint64), c.POINTER(c.c_uint64)]
-    function.restype = B
-    lease.native.require(function(str(lease.storage.root), c.byref(available), c.byref(total), c.byref(free)))
-    sectors, sector_bytes, free_clusters, clusters = D(), D(), D(), D()
-    geometry = lease.native.kernel.GetDiskFreeSpaceW
-    geometry.argtypes, geometry.restype = [c.c_wchar_p, c.POINTER(D), c.POINTER(D), c.POINTER(D), c.POINTER(D)], B
-    lease.native.require(geometry(lease.storage.root.anchor, c.byref(sectors), c.byref(sector_bytes),
-                                  c.byref(free_clusters), c.byref(clusters)))
-    allocation_unit = sectors.value * sector_bytes.value
-    if not 0 < sector_bytes.value <= MAX_SECTOR_BYTES or not 0 < allocation_unit <= 2**21:
-        raise ValueError('Unsupported volume geometry')
-    page_size = connection.execute('PRAGMA page_size').fetchone()[0]
-    pages = connection.execute('PRAGMA page_count').fetchone()[0]
-    if type(page_size) is not int or page_size not in {512 << n for n in range(8)}:
-        raise ValueError('Unsupported SQLite page size')
-    logical = _nonnegative(pages * page_size)
-    occupied = max(database + journal_size, allocated, logical + journal_size)
-    state = classify(policy, occupied=occupied, available=_nonnegative(available.value))
-    return CapacityDiagnostic(datetime.now(timezone.utc), policy.capacity_bytes, state, 'MEASURED',
-                              logical, database, journal_size, allocated, occupied, available.value, allocation_unit)
+    """Compatibility entry point; unsupported or failed observers never authorize I/O."""
+    from backend.integrations.ai.windows_audit_capacity import observe
+    return assess(observe(connection), policy)
 
 
 def growth_pages(page_size, capacity):
@@ -149,6 +137,9 @@ def growth_pages(page_size, capacity):
 
 
 def admission(snapshot, policy, *, page_size, pending_results, current_writes=1):
+    if (type(snapshot) is not CapacityDiagnostic or snapshot.state is CapacityState.UNAVAILABLE
+            or type(page_size) is not int or page_size not in {512 << n for n in range(8)}):
+        raise ValueError('Verifiable capacity and SQLite page size required')
     _nonnegative(pending_results)
     _nonnegative(current_writes)
     growth = growth_pages(page_size, policy.capacity_bytes) * page_size

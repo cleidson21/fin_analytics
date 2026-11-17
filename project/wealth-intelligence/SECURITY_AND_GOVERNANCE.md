@@ -1,5 +1,21 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-17 — fronteira P4 de observação e avaliação
+
+O desacoplamento autorizado conserva a custódia P1/P2, leases/mutex P3, reserva
+INTENT/RESULT P4, HMAC, referência P5 e guards do sink. Observações tipadas são
+metadados de medição, sem autoridade para liberar uma raiz ou um dispatch.
+Ausência/falha de observador válido produz recusa e UNAVAILABLE no sink.
+Dois cenários sintéticos comprovaram zero dispatch Fake nessa condição.
+As verificações nativas mantiveram custódia, arquivos auxiliares e concorrência.
+ACLs alteradas nos testes ficaram exclusivamente nas fixtures temporárias próprias.
+
+A política pura foi exercitada com APIs nativas e I/O proibidos. Essa evidência
+não certifica backend Linux, contêiner, persistência operacional ou independência
+da autoridade P5 sob o mesmo SID. O perfil mono-usuário proposto conserva esses
+gates, O1–O5 sem aprovação e operação de IA bloqueada. Nenhum provedor, permit
+operacional, dado financeiro, chave real ou diretório operacional foi utilizado.
+
 ## 2026-11-16 — fronteira de implantação e propostas O1–O5
 
 O proprietário reafirmou aplicação mono-usuário/local, com portabilidade futura

@@ -1,5 +1,38 @@
 # AI & LLM Architecture
 
+## 2026-11-17 — perfil mínimo proposto e fronteira P4 portável
+
+O incremento autorizado pertence a R4-F / Jornada C. O perfil de composição
+proposto considera uma instalação pessoal, um usuário autenticado, execução
+local no backend/frontend existentes e armazenamento persistente controlado.
+Contexto financeiro governado e Engines determinísticos continuam autoridades.
+A LLM recebe contexto mínimo e interpreta capacidades permitidas. Provedores
+externos dependem de consentimento e política próprios. Auditoria durável,
+custódia, capacidade, preservação e recuperação conservadora são gates obrigatórios.
+Este perfil conserva o bloqueio operacional. Não aprova O1–O5 nem oferece, sob
+uma única identidade, a independência exigida para a referência confiável P5.
+
+audit_capacity.py agora avalia StorageObservation imutável com assess e a admissão
+existente. A observação contém somente instante UTC, extensão lógica, tamanhos
+de banco/journal, alocação física, espaço disponível e unidade de alocação.
+Campos inconclusivos/negativos/inválidos são recusados. Limite de 1 GiB, alerta
+de 80%, estados, 24 meses civis e envelope/reserva INTENT/RESULT foram preservados.
+Essa avaliação pura não importa APIs Windows nem consulta armazenamento.
+
+windows_audit_capacity.py concentra a coleta nativa anteriormente no mesmo módulo,
+sob lease, handles e mutex P3 existentes. measure permanece como entrada compatível,
+com importação tardia do observador Windows e avaliação da observação tipada.
+Falhas ou ausência de observador continuam virando UNAVAILABLE/RequiredAuditError
+no sink e bloqueiam dispatch. A observação descreve fatos, sem conceder custódia
+ou autorização. O adaptador conserva todas as verificações nativas anteriores.
+
+AIAuditSink e ReferencePort permanecem intactos. Não foi criada infraestrutura
+genérica de adapters ou uma implementação Linux operacional. P3, evidências,
+backup e custódia P5 ainda têm dependências Windows. A avaliação foi comprovada
+com observações sintéticas e importações nativas/I/O proibidos, dentro do Windows.
+Execução real em Linux/contêiner exige implementação e validação próprias.
+Docker permanece em 10.11. Evidências e limites em CURRENT_STATE.md.
+
 ## 2026-11-16 — escopo operacional e portabilidade reconciliados
 
 R4-C permanece encerrada em seu escopo original. F1 e P1–P5 pertencem a R4-F
