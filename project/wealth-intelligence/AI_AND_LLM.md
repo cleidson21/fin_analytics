@@ -1,5 +1,61 @@
 # AI & LLM Architecture
 
+## 2026-11-17 — R4-F / Jornada C, explicação Planning com P5 sintética
+
+O proprietário autorizou validar uma única explicação read-only sintética. A
+inspeção confirmou as dez etapas existentes, recepção de recibo certificado,
+preparação do contexto, guards, seleção Fake, INTENT, geração, RESULT, associação
+de fontes, retorno e recusa diante de falhas. Elas já estavam implementadas e
+testadas no consumidor de explicação. A integração desse consumidor ao perfil
+P3/P4/P5 ainda carecia de teste suficiente. Esse foi o único acréscimo realizado.
+
+test_planning_explanation_preservation.py compõe os objetos existentes, sem alterar
+código de produção. Reutiliza PlanningScenarioCertification, o caso de uso
+ExplainCertifiedPlanningScenario, representação fechada, validator factual,
+IsolatedAIRuntime, Fake, SQLiteDemoAuditSink e as fixtures P3/P4/P5. O recibo opaco
+é emitido após a chamada ao Engine. Ele é uma fronteira interna do backend,
+conforme o contrato TSK-R6-AI-PLANNING-01 abaixo, sem certificação por JSON recebido.
+
+O perfil escolhido exige P5. ReferenceProcess mantém a autoridade sintética em
+outro processo e diretório, com chave Ed25519 efêmera e chave pública fixada no
+AuditPreservation. ReferencePort, cache de checkpoints, PREPARED e confirmação
+externa são exercitados de verdade. INTENT e RESULT ficam em posições 1 e 2,
+confirmadas e verificadas antes do dispatch e da resposta, respectivamente.
+O mesmo SID Windows limita a independência dessa fixture. O estado monotônico
+confiável é mantido pela autoridade de teste viva. Custódia, transporte e referência
+operacionais continuam sujeitos a decisões próprias. O1–O5 não foram aprovadas.
+
+### Exemplo inteiramente fictício, produzido pela composição
+
+Entrada synthetic-planning-A, cálculo forward-projection-explanation-v1 sob
+ADR-020, data-base 2026-11-02. Patrimônio declarado 50000.00 BRL, aporte mensal
+1000.00 BRL no fim do mês, retorno efetivo anual nominal 0.00 e horizonte 12 meses.
+O Engine confirmou patrimônio final 62000.00 BRL, aportes 12000.00 BRL, crescimento
+0.00 BRL e último período 2027-11-30. O teste impede nova chamada ao Engine durante
+a explicação e verifica a preservação do snapshot original.
+
+Provider synthetic.local, modelo synthetic-model, finalidade
+EXPLAIN_CERTIFIED_PLANNING_SCENARIO, LOCAL_ONLY, zero ferramentas, consentimento
+remoto negado, guards de identidade/finalidade/privacidade/capacidade/prazo e
+auditoria obrigatórios. Status APPROVED / factual VALIDATED / P5 VERIFIED.
+
+Saída fechada efetivamente demonstrada
+
+> No cenário hipotético, o patrimônio inicial de 50000.00 BRL corresponde à projeção final de 62000.00 BRL no horizonte de 12 meses.
+
+Fontes synthetic.planning.inputs, como premissas sintéticas, e
+planning.forward-projection, como resultado DERIVED. A resposta identifica a
+base nominal, referência temporal, aportes e condições. Limitações presentes
+
+> Projeção condicionada às premissas; não garante resultado futuro.
+> Não inclui recomendação de compra ou venda nem conversão monetária.
+
+O teste imprime o exemplo verificável, sem chaves ou credenciais. A auditoria
+conserva apenas os metadados R4-C e passa verificação de ausência de valores,
+texto explicativo ou identidade pessoal no SQLite. Fake apenas reproduz a
+representação autorizada. Essa evidência não certifica qualidade de LLM real.
+Testes e limpeza estão em CURRENT_STATE.md. IA operacional permanece bloqueada.
+
 ## 2026-11-17 — perfil mínimo proposto e fronteira P4 portável
 
 O incremento autorizado pertence a R4-F / Jornada C. O perfil de composição

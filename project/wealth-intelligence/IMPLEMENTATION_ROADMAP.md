@@ -1,5 +1,25 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-17 — R4-F / Jornada C, composição explicativa Fake comprovada
+
+O proprietário autorizou uma explicação read-only de Planning com resultado
+sintético certificado, runtime Fake e auditoria existente. O consumidor já estava
+implementado sob o contrato TSK-R6-AI-PLANNING-01. Foi acrescentada somente a
+prova de integração com P3/P4/P5, sem alteração de produção, API/UI ou Engines.
+25 testes passaram, incluindo recusas de autorização/fidelidade, falhas duráveis,
+rollback e referência sintética Ed25519 em processo separado. Evidências em
+CURRENT_STATE.md, composição e exemplo em AI_AND_LLM.md.
+
+Estado deste recorte EXPLICAÇÃO SINTÉTICA VALIDADA / FAKE ONLY. R4-F operacional,
+R7 e 10.5-B conservam os gates. O1–O5 permanecem propostas. A fixture P5 sob o
+mesmo SID não estabelece autoridade operacional independente.
+
+O próximo requisito indispensável continua em R4-F / Jornada C, aprovar a
+referência operacional confiável e sua custódia para este único consumidor.
+Qualquer futura substituição do Fake exige ainda provedor elegível, finalidade,
+contexto e autorização específicos. Esta prova não libera integração real nem
+inicia outra sequência de infraestrutura. Docker permanece em 10.11.
+
 ## 2026-11-17 — R4-F, primeira fronteira portável de capacidade
 
 O proprietário autorizou somente o desacoplamento P4 entre política e observação

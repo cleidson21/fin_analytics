@@ -1,5 +1,54 @@
 # Current Repository State
 
+## 2026-11-17 — R4-F / Jornada C, explicação sintética Planning validada
+
+Baseline develop 5956a37bbe6ca5cc1a6c48dcf02b661ea64b59b5, somente .pytest_tmp
+preexistente. O proprietário autorizou uma composição read-only Fake de resultado
+certificado sintético. A inspeção confirmou o consumidor existente
+ExplainCertifiedPlanningScenario e suas dez etapas funcionais, já implementadas
+e testadas no perfil anterior. A lacuna foi a integração do consumidor com a
+auditoria P3/P4/P5. Nenhum serviço duplicado ou identificador oficial foi criado.
+O incremento permanece em R4-F / Jornada C, reutilizando o contrato de explicação
+TSK-R6-AI-PLANNING-01. O exemplo completo fica no documento canônico AI_AND_LLM.md.
+
+Foi adicionado somente test_planning_explanation_preservation.py, compondo
+certificador, Engine, representação fechada, serviço explicativo, guards, runtime
+Fake, sink e fixtures existentes. Código de produção, APIs, UI, Engines, R6 e
+contratos P1–P5 foram preservados. A fonte project_synthetic emite o recibo opaco
+após executar o Engine. Durante a explicação, recálculo é explicitamente recusado.
+
+O caso synthetic-planning-A conserva valores/escala, moeda, horizonte, referência,
+base nominal, premissas, fontes e limitações. INTENT foi confirmado antes do único
+dispatch Fake. RESULT confirmado, HMAC, reabertura e referência P5 verificada
+precederam a publicação. SQL de escrita foi limitado ao append de events/header
+no banco descartável de auditoria. Texto explicativo e valores financeiros não
+foram persistidos nesse banco. Nenhuma sessão financeira foi aberta.
+
+25 testes passaram, 22 da nova integração e três regressões P5 diretamente
+utilizadas. Recusas cobrem identidade/recibo, finalidade, privacidade, fonte,
+provider, INTENT/RESULT, auditoria indisponível, capacidade, referência ausente,
+checkpoint adulterado/chave incompatível, rollback íntegro com e sem troca do
+cache local, cancelamento, prazo e resposta Fake inválida. Falha após tentativa
+preserva INTENT sem fabricar RESULT ou sucesso. Uma nova execução é recusada,
+sem replay. Regressões P5 cobriram autoridade separada, falha após commit e perda
+de resposta de confirmação. Zero falhas finais e zero tentativas de rede inesperadas.
+
+Python 3.14.0 / SQLite 3.54.1 confirmados. Compilação Python e diff --check passaram.
+Ruff/mypy indisponíveis, sem instalações. As fixtures Windows foram executadas
+fora do sandbox com ACLs exclusivamente temporárias próprias. Autoridade, processos,
+chaves e armazenamento são sintéticos. O mesmo SID limita a separação de confiança.
+O perfil operacional e O1–O5 conservam suas decisões pendentes.
+Os processos de referência foram encerrados pelo teardown existente. As duas
+raízes desta execução foram comprovadas por manifesto, identidade e hash do
+marcador antes da remoção. Runner temporário removido. .pytest_tmp, arquivos
+preexistentes e as 29 raízes antigas permaneceram intocados.
+
+R4-F operacional, R7 e Portfolio Intelligence permanecem bloqueados. Nenhum LIVE,
+permit operacional, acesso financeiro real, certificado, ACL operacional, serviço
+instalado, migração, backup real, Health/Pierre ou Engine foi alterado. Sem push
+ou deploy. A próxima dependência oficial permanece a composição operacional de
+R4-F, começando pela aprovação de uma referência P5 confiável para esse consumidor.
+
 ## 2026-11-17 — R4-F, fronteira portável de capacidade validada
 
 Baseline develop c9ac44d63571fc61e580d3e60481451b8b7afb02, somente .pytest_tmp
