@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.application.exceptions.planning_portfolio_source_error import (
+    PortfolioSourceFailure,
     PlanningPortfolioSourceAmbiguousError,
     PlanningPortfolioSourceInconsistentError,
     PlanningPortfolioSourceUnavailableError,
@@ -64,7 +65,8 @@ class PlanningPortfolioSourceResolver:
         )
         if not candidate_scopes:
             raise PlanningPortfolioSourceUnavailableError(
-                "No eligible investment portfolio scope is available."
+                "No eligible investment portfolio scope is available.",
+                reason=PortfolioSourceFailure.NO_DATA,
             )
 
         runs = self._runs_by_id(db, snapshots)
@@ -91,7 +93,8 @@ class PlanningPortfolioSourceResolver:
         )
         if not eligible:
             raise PlanningPortfolioSourceUnavailableError(
-                "No eligible investment portfolio snapshot is available for as_of_date."
+                "No eligible investment portfolio snapshot is available for as_of_date.",
+                reason=PortfolioSourceFailure.NO_ELIGIBLE_AS_OF,
             )
 
         selected = max(eligible, key=lambda snapshot: self._reference_month_key(snapshot.reference_month))
@@ -110,11 +113,13 @@ class PlanningPortfolioSourceResolver:
         users = tuple(db.execute(select(UserModel.id)).scalars())
         if len(users) != 1:
             raise PlanningPortfolioSourceUnavailableError(
-                "The single-tenant portfolio invariant is not satisfied."
+                "The single-tenant portfolio invariant is not satisfied.",
+                reason=PortfolioSourceFailure.FORBIDDEN,
             )
         if self._as_uuid(users[0], "stored_user_id") != current_user:
             raise PlanningPortfolioSourceUnavailableError(
-                "The authenticated user does not own the canonical portfolio tenant."
+                "The authenticated user does not own the canonical portfolio tenant.",
+                reason=PortfolioSourceFailure.FORBIDDEN,
             )
 
     @staticmethod
@@ -165,7 +170,8 @@ class PlanningPortfolioSourceResolver:
                 )
             if self._as_uuid(run.user_id, "sync_run_user_id") != current_user:
                 raise PlanningPortfolioSourceInconsistentError(
-                    "Portfolio scope contains a sync run owned by another user."
+                    "Portfolio scope contains a sync run owned by another user.",
+                    reason=PortfolioSourceFailure.FORBIDDEN,
                 )
 
     @staticmethod

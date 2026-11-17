@@ -148,6 +148,8 @@ def test_openapi_has_exactly_nine_authenticated_planning_posts():
         path: operations["post"]
         for path, operations in schema["paths"].items()
         if path.startswith("/api/v1/planning") and "post" in operations
+        # The dedicated Health login has its own credential flow.
+        and path != "/api/v1/planning/goals/budget-context/session"
     }
 
     assert set(planning_operations) == {

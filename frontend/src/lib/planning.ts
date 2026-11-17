@@ -89,6 +89,33 @@ export interface InitialWealthFact {
   provenance: PlanningFactProvenance;
 }
 
+export interface PortfolioSourcePreview {
+  availability: "AVAILABLE";
+  source: "INVESTMENT_PORTFOLIO_SNAPSHOT";
+  scope: "INVESTMENT_PORTFOLIO";
+  amount: DecimalString;
+  currency: "BRL";
+  as_of_date: ISODateString;
+  reference_month: string;
+  source_type: "MYPROFIT_EVOLUCAO";
+  snapshot_version_updated_at: ISODatetimeString;
+}
+
+export async function getPortfolioSourcePreview(asOfDate: ISODateString, signal: AbortSignal) {
+  const preview = await requestFromAPI<PortfolioSourcePreview>(
+    `/planning/portfolio-source-preview?as_of_date=${encodeURIComponent(asOfDate)}`, { signal },
+  );
+  if (preview?.availability !== "AVAILABLE" || preview.source !== "INVESTMENT_PORTFOLIO_SNAPSHOT"
+    || preview.scope !== "INVESTMENT_PORTFOLIO" || preview.currency !== "BRL"
+    || preview.source_type !== "MYPROFIT_EVOLUCAO" || preview.as_of_date !== asOfDate
+    || typeof preview.amount !== "string" || !/^-?\d+(?:\.\d+)?$/.test(preview.amount)
+    || !/^\d{4}-(0[1-9]|1[0-2])$/.test(preview.reference_month)
+    || typeof preview.snapshot_version_updated_at !== "string") {
+    throw new Error("Invalid portfolio preview contract");
+  }
+  return preview;
+}
+
 export interface UserProvidedInitialWealthSelector {
   source: "USER_PROVIDED_SCENARIO";
   amount: DecimalString;

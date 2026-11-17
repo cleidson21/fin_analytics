@@ -1,5 +1,65 @@
 # Current Repository State
 
+## 2026-11-16 — R6 / Jornada B, prévia patrimonial MyProfit entregue
+
+O proprietário autorizou a repriorização limitada deste consumidor sobre develop
+07236fb25a079dc390a2e5f59b2ff93abb209fb3. O baseline tinha somente .pytest_tmp
+preexistente, preservado. O contrato funcional está na extensão R6 de
+PLANNING_UX_CONTRACT.md. Nenhum identificador oficial novo foi criado.
+
+GET /api/v1/planning/portfolio-source-preview reutiliza o resolver ADR-023 com
+usuário autenticado e as_of_date. Retorna patrimônio de investimentos, BRL,
+competência e proveniência técnica mínima, sem IDs de conta/run. Os códigos
+tipados distinguem ausência de dados, cutoff, indisponibilidade, autorização e
+falha de leitura. As classes de erro e os POSTs anteriores mantêm compatibilidade.
+Não havia API existente que entregasse essa prévia sem executar um cálculo ou
+ampliar a fonte. O endpoint novo evita chamar as APIs float de Investments.
+
+ProjectionSession recebe hook e painel locais. A consulta começa somente na
+origem MyProfit, segue a data-base do formulário e aceita atualização expressa.
+Troca de fonte/data aborta e invalida a leitura. Usuário/token recriam a sessão.
+Nenhum valor é persistido no navegador. Fonte manual e Goal mantêm os campos.
+O cálculo preserva o seletor somente com source e resolve o patrimônio novamente.
+Mudança de valor/competência/versão/data gera aviso no resultado. Falha na
+revalidação remove a prévia disponível, sem GET ou cálculo automático adicional.
+Zero é apresentado como valor. Precisão fora do formatter centesimal é recusada
+visualmente, sem arredondar o payload exato ou substituí-lo por zero.
+
+Validação final desta execução
+
+- 68 testes backend passaram, incluindo 15 novos casos HTTP com SQLite sintético
+  e regressões do resolver, API de fontes, cálculos e integração Planning.
+- 127 testes frontend passaram em oito arquivos, incluindo 14 casos da prévia,
+  cliente HTTP, precisão, formulário e regressões Planning → FIRE.
+- Playwright passou em 798×676 e 390×844, também no build final de produção.
+  Cada viewport executou quatro GETs de prévia e um POST explícito de projeção,
+  contado no backend descartável. Seleção/consulta/troca não calcularam.
+  Disponível, sem dados, troca de origem e aviso após mudança do snapshot passaram.
+  Sem overflow horizontal ou requisições externas. Somente patrimônio fictício.
+- TypeScript, ESLint direcionado, build Next de 38 rotas, compilação de oito
+  arquivos Python, node --check do E2E e git diff --check passaram. Ruff/mypy
+  estavam ausentes. Python 3.14.0 e SQLite 3.54.1 foram confirmados no runtime.
+
+A seleção ampliada identificou duas listas OpenAPI desatualizadas. Foram
+reconciliadas a nova GET e duas rotas Health já existentes no baseline, mantendo
+a distinção entre POSTs autenticados Planning e login dedicado. Nenhum handler
+Health foi alterado ou exercitado. O seletor acessível do E2E foi corrigido após
+o primeiro timeout. As execuções finais passaram. Avisos existentes incluem
+depreciações TestClient/AnyIO/Pydantic/dateutil e dimensões Recharts no prerender.
+
+Capturas sintéticas foram inspecionadas pelo agente e exportadas como evidência
+local fora do Git. Aceitação visual do proprietário permanece pendente. Serviços
+temporários 3006/8092 encerrados e conexões TCP recusadas. Seis raízes desta
+execução foram verificadas por descritor, identidade e hash de marcador, depois
+removidas. Runner e credenciais sintéticas temporárias também foram removidos.
+As 29 raízes antigas e .pytest_tmp permaneceram intocados.
+
+Engines, contratos financeiros, dados operacionais, importadores, Health/Pierre,
+FIRE e R4-C/F foram preservados. Zero LIVE ou permits operacionais. R6 inteira
+continua aberta. R4-F operacional permanece suspensa/bloqueada. A fila retorna
+aos pré-requisitos oficiais R4-F, com escopo portável mínimo sujeito a autorização.
+R7 e Portfolio Intelligence conservam os gates. Sem push ou deploy.
+
 ## 2026-11-16 — reconciliação de roadmap e portabilidade
 
 Inspeção documental e pontual de código sobre develop em

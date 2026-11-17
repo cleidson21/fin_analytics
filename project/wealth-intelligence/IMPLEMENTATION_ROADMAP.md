@@ -1,5 +1,25 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-16 — R6 / Jornada B, prévia MyProfit implementada
+
+O proprietário autorizou a repriorização delimitada da prévia patrimonial na
+Projeção. PLANNING_UX_CONTRACT.md contém a extensão funcional aprovada. A GET
+autenticada reutiliza o resolver ADR-023 e apresenta patrimônio, BRL, competência,
+fonte e disponibilidade. O cálculo continua explícito e resolve a origem novamente.
+Mudança entre prévia e cálculo fica visível. Formulários manual/Goal e Planning →
+FIRE conservam seus contratos. Nenhuma fonte, Engine ou persistência foi criada.
+
+68 testes backend, 127 frontend, Playwright desktop/mobile, TypeScript, ESLint,
+build Next, compilação Python e diff --check passaram. Evidência em CURRENT_STATE.md.
+Os cenários visuais usam apenas identidade, banco e patrimônio sintéticos.
+Estado deste recorte é IMPLEMENTADO / VALIDADO TECNICAMENTE / ACEITAÇÃO VISUAL
+DO PROPRIETÁRIO PENDENTE. Os serviços da demonstração foram encerrados.
+
+Esta exceção está limitada ao consumidor entregue. A fila oficial retorna aos
+pré-requisitos operacionais R4-F, com decisão de perfil mínimo portável e escopo
+próprio. O1–O5 continuam propostas. R4-F operacional permanece suspensa/bloqueada,
+R6 inteira permanece aberta e os gates R7/10.5-B conservam seus estados.
+
 ## 2026-11-16 — estados reconciliados e fronteira de priorização
 
 R4-F é a fase proprietária de F1/P1–P5. A fila de 28/10 já previa auditoria

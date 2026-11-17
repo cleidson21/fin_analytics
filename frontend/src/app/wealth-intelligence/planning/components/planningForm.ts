@@ -92,7 +92,7 @@ function parseRate(value: string, field: PlanningInputField): DecimalString {
   return parsed.value;
 }
 
-function resolveAsOfDate(value: string, submittedAt: Date) {
+export function resolveAsOfDate(value: string, submittedAt: Date) {
   if (value.trim() === "") {
     return formatLocalISODate(submittedAt);
   }

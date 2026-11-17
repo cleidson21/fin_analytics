@@ -8,6 +8,57 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — extensão autorizada da prévia MyProfit — 2026-11-16
+
+O proprietário autorizou a repriorização limitada deste consumidor e a entrega
+funcional da prévia na Projeção. As seções 12 e 20 preservam o baseline de 26/09/2026.
+Esta extensão aprova o pequeno contrato de backend ali previsto, somente para
+a Projeção. Os contratos financeiros ADR-020/023 e os demais consumidores mantêm
+suas regras. A sequência oficial restante, R4-F, R7 e 10.5-B conserva seus gates.
+
+GET /api/v1/planning/portfolio-source-preview exige autenticação convencional e
+somente as_of_date, sem duplicidade de query params. Reutiliza exatamente
+PlanningPortfolioSourceResolver.resolve, com o invariante mono-usuário, um escopo
+MyProfit, proveniência da importação e cutoff vigentes. Nenhum Engine é chamado.
+
+HTTP 200 retorna availability AVAILABLE, source, scope, amount como string
+decimal exata, currency BRL conforme ADR-023, as_of_date, reference_month,
+source_type MYPROFIT_EVOLUCAO e snapshot_version_updated_at técnico. Conta, run,
+tabela e detalhes internos ficam fora desta prévia. A competência conserva o
+mês fornecido pela fonte. Não recebe dia de fechamento ou observed_at inventado.
+
+Ausência de dados ou de versão elegível conserva HTTP 422, com códigos distintos
+PORTFOLIO_PREVIEW_NO_DATA e PORTFOLIO_PREVIEW_NO_ELIGIBLE_AS_OF. Fonte ambígua ou
+inconsistente produz 422 PORTFOLIO_PREVIEW_UNAVAILABLE, sem enumerar escopos.
+Violação de autorização produz 403 PORTFOLIO_PREVIEW_FORBIDDEN. Falha de leitura
+produz 503 PORTFOLIO_PREVIEW_READ_FAILED. Autenticação ausente/inválida conserva
+o guard existente. Respostas próprias usam no-store/no-cache. Os POSTs existentes
+conservam seus códigos e DTOs, inclusive o seletor somente com source.
+
+A consulta ocorre apenas com MyProfit selecionado e data-base válida. O mesmo
+resolveAsOfDate do formulário determina a data, inclusive AUTO_TODAY local.
+Estado permanece local à sessão React existente, vinculado a usuário/token.
+Troca de origem/data invalida e aborta a leitura. Respostas canceladas são
+ignoradas. Uma nova consulta exige seleção/data nova ou Atualizar prévia.
+
+URL transporta somente data e seleção já previstas. Context global, Zustand,
+Redux e configuração por ambiente não acrescentam responsabilidade necessária
+para esse estado de uma capability. A prévia não entra em browser storage.
+PlanningInputs e ProjectionSession continuam proprietários da data-base, com
+PortfolioPreview como consumidor somente de apresentação.
+
+Disponível exibe valor BRL, origem e competência. Loading e falhas escondem o
+valor anterior. Zero continua um valor disponível. A apresentação monetária
+conserva a seção 9. Precisão inesperada é recusada visualmente, preservando os
+bytes decimais recebidos e sem arredondamento ou substituição por zero.
+
+O POST de cálculo reexecuta o resolver. A prévia nunca fornece amount ao Engine.
+Se valor, competência, versão técnica ou data-base divergirem, a interface avisa
+qual patrimônio a projeção efetivamente utilizou. A comparação usa strings
+decimais normalizadas, sem aritmética financeira. O aviso não dispara outro cálculo.
+Falha na revalidação invalida o valor exibido e exige consulta manual posterior.
+Origem manual, Goal, applicability-first e Planning → FIRE mantêm seus contratos.
+
 ---
 
 ## 1. Authority and non-negotiable boundaries

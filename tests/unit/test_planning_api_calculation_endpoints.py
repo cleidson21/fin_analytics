@@ -598,7 +598,7 @@ def test_all_three_calculation_endpoints_require_existing_authentication():
             assert response.status_code == 401
 
 
-def test_openapi_exposes_calculation_posts_and_the_approved_goal_post_only():
+def test_openapi_exposes_the_approved_planning_surfaces():
     schema = app.openapi()
     planning_paths = {
         path: sorted(operations)
@@ -607,6 +607,9 @@ def test_openapi_exposes_calculation_posts_and_the_approved_goal_post_only():
     }
 
     assert planning_paths == {
+        "/api/v1/planning/portfolio-source-preview": ["get"],
+        "/api/v1/planning/goals/budget-context": ["get"],
+        "/api/v1/planning/goals/budget-context/session": ["post"],
         "/api/v1/planning/goals/overview": ["get"],
         "/api/v1/planning/goals/batch-contribution-preview": ["post"],
         "/api/v1/planning/goals/budget-preview": ["post"],

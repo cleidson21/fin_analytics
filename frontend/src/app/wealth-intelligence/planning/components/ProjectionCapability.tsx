@@ -10,12 +10,14 @@ import { proposePlanningFire } from "../../planningFireTransfer";
 import type { Goal } from "@/app/goals/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { ShowOnWealthHomeButton } from "@/app/wealth-intelligence/components/ShowOnWealthHomeButton";
-import { projectPlanning, type ForwardProjectionResponse, type ProjectionRequest } from "@/lib/planning";
+import { projectPlanning, type ForwardProjectionResponse, type PortfolioSourcePreview, type ProjectionRequest } from "@/lib/planning";
+import { formatBRLDecimalString, formatReferenceMonth } from "@/lib/planningLocale";
 
 import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultState } from "./CapabilityPanel";
 import { PlanningInputs } from "./PlanningInputs";
 import { ProjectionResult } from "./PlanningResults";
 import { ProjectionExplanation } from "./ProjectionExplanation";
+import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import {
   createPlanningInput,
   PlanningInputError,
@@ -41,12 +43,15 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<PlanningInputField, string>>>({});
   const [submittedSnapshot, setSubmittedSnapshot] = useState<string | null>(null);
+  const [resultPreview, setResultPreview] = useState<PortfolioSourcePreview | null>(null);
+  const portfolioPreview = usePortfolioSourcePreview(input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT", input.asOfDate);
   const currentSnapshot = JSON.stringify(input);
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { sequence.current += 1; controller.current?.abort(); }, []);
 
   function updateInput(next: PlanningInputState) {
+    if (next.source !== input.source || next.asOfDate !== input.asOfDate) portfolioPreview.refresh();
     sequence.current += 1; controller.current?.abort(); setLoading(false); setInput(next);
   }
 
@@ -63,6 +68,7 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
     setError(null);
 
     const submittedAt = new Date();
+    const previewAtSubmit = portfolioPreview.state.status === "ready" ? portfolioPreview.state.preview : null;
     let request: ProjectionRequest;
     try {
       request = {
@@ -86,9 +92,11 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
       if (abort.signal.aborted || submittedSequence !== sequence.current) return;
       if (!response) throw new Error("Planning response is unavailable");
       setResult(response);
+      setResultPreview(previewAtSubmit);
       setSubmittedSnapshot(currentSnapshot);
     } catch {
       if (abort.signal.aborted || submittedSequence !== sequence.current) return;
+      if (input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT") portfolioPreview.invalidate();
       setError(portfolioSourceUnavailableMessage(input) ?? "Não foi possível executar a projeção. Revise os dados informados e tente novamente.");
     } finally {
       if (!abort.signal.aborted && submittedSequence === sequence.current) setLoading(false);
@@ -99,6 +107,7 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
     <CapabilityPanel title="Projeção">
       <form className="space-y-5" onSubmit={handleSubmit}>
         <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError} />
+        <PortfolioPreview state={portfolioPreview.state} onRefresh={portfolioPreview.refresh} />
         <div className="flex justify-end border-t border-border pt-4">
         <button type="submit" disabled={loading} className="inline-flex min-h-10 min-w-40 items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-200 disabled:cursor-not-allowed disabled:opacity-60">
           {loading ? <LoaderCircle aria-hidden="true" className="animate-spin" size={16} /> : <Calculator aria-hidden="true" size={16} />}
@@ -114,6 +123,13 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
           } catch (caught) { setError(caught instanceof Error ? caught.message : "Revise as premissas."); }
         }}>Continuar análise no FIRE</button>
       {error ? <CapabilityError message={error} onDismiss={() => setError(null)} /> : null}
+      {result && resultPreview && result.initial_wealth_fact.source === "INVESTMENT_PORTFOLIO_SNAPSHOT"
+        && portfolioPreviewChanged(resultPreview, result.initial_wealth_fact, result.as_of_date) ? (
+          <p role="alert" className="rounded-xl border border-border p-3 text-sm">
+            A origem patrimonial mudou desde a prévia. O cálculo utilizou {formatBRLDecimalString(result.initial_wealth_fact.amount)}
+            {result.initial_wealth_fact.as_of.reference_month ? `, competência ${formatReferenceMonth(result.initial_wealth_fact.as_of.reference_month)}` : ""}, conforme nova leitura. Confira a origem utilizada no resultado.
+          </p>
+        ) : null}
       <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Calculando projeção" empty={<CapabilityEmpty>Informe as premissas para visualizar a trajetória.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "PROJECTION", result: { ...result, explanation_reference: undefined } }} /> : null}>
         {result ? <ProjectionResult result={result} /> : null}
       </CapabilityResultState>

@@ -366,6 +366,21 @@ class InitialWealthFactResponseDTO(BaseModel):
     provenance: PlanningFactProvenanceResponseDTO
 
 
+class PortfolioSourcePreviewResponseDTO(BaseModel):
+    """Minimal ADR-023 preview without account or import-run identifiers."""
+
+    model_config = ConfigDict(extra="forbid")
+    availability: Literal["AVAILABLE"] = "AVAILABLE"
+    source: Literal[InitialWealthSource.INVESTMENT_PORTFOLIO_SNAPSHOT]
+    scope: Literal[InitialWealthScope.INVESTMENT_PORTFOLIO]
+    amount: StrictDecimalString
+    currency: Literal["BRL"] = "BRL"
+    as_of_date: date
+    reference_month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    source_type: Literal["MYPROFIT_EVOLUCAO"]
+    snapshot_version_updated_at: datetime
+
+
 class ProjectionAssumptionsResponseDTO(BaseModel):
     """String-safe response echo without changing domain Decimal values."""
 

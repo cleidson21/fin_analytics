@@ -34,6 +34,7 @@ from backend.api.planning_mapping import (
     map_target_achievement_response,
 )
 from backend.application.dtos.planning_dto import (
+    PortfolioSourcePreviewResponseDTO,
     ForwardProjectionResponseDTO,
     GoalBudgetContextResponseDTO,
     GoalBatchContributionPreviewRequestDTO,
@@ -686,6 +687,43 @@ async def get_goal_progress(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Goal progress could not be loaded.",
         ) from None
+
+
+@router.get("/portfolio-source-preview", response_model=PortfolioSourcePreviewResponseDTO)
+def portfolio_source_preview(
+    request: Request,
+    response: Response,
+    current_user: CurrentPlanningUser,
+    db: PlanningReadSession,
+    portfolio_resolver: PlanningPortfolioSourceResolverDependency,
+    as_of_date: date,
+) -> PortfolioSourcePreviewResponseDTO:
+    """Resolve the same eligible origin as projection, without running an Engine."""
+    from backend.application.exceptions.planning_portfolio_source_error import (
+        PlanningPortfolioSourceError, PortfolioSourceFailure,
+    )
+    headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+    response.headers.update(headers)
+    if set(request.query_params) != {"as_of_date"} or len(request.query_params.getlist("as_of_date")) != 1:
+        raise HTTPException(422, detail={"code": "PORTFOLIO_PREVIEW_INVALID_REQUEST"}, headers=headers)
+    try:
+        fact = portfolio_resolver.resolve(db, current_user.id, as_of_date)
+        return PortfolioSourcePreviewResponseDTO(
+            source=fact.source, scope=fact.scope, amount=str(fact.amount),
+            as_of_date=as_of_date, reference_month=fact.as_of.reference_month,
+            source_type=fact.provenance.source_type,
+            snapshot_version_updated_at=fact.provenance.updated_at,
+        )
+    except PlanningPortfolioSourceError as error:
+        if error.reason is PortfolioSourceFailure.FORBIDDEN:
+            raise HTTPException(403, detail={"code": "PORTFOLIO_PREVIEW_FORBIDDEN"}, headers=headers) from None
+        code = {
+            PortfolioSourceFailure.NO_DATA: "PORTFOLIO_PREVIEW_NO_DATA",
+            PortfolioSourceFailure.NO_ELIGIBLE_AS_OF: "PORTFOLIO_PREVIEW_NO_ELIGIBLE_AS_OF",
+        }.get(error.reason, "PORTFOLIO_PREVIEW_UNAVAILABLE")
+        raise HTTPException(422, detail={"code": code}, headers=headers) from None
+    except Exception:
+        raise HTTPException(503, detail={"code": "PORTFOLIO_PREVIEW_READ_FAILED"}, headers=headers) from None
 
 
 @router.post("/projection", response_model=ForwardProjectionResponseDTO)
