@@ -7,8 +7,11 @@
   Backend uses the approved Python 3.14 runtime under %LOCALAPPDATA%, bound to
   127.0.0.1:8080 without --reload. The legacy .venv is never used automatically.
   Override the interpreter explicitly with the FINANALYTICS_PYTHON env var.
+  -PreflightOnly verifies that interpreter and SQLite without starting services.
   If port 8080 already has a listener, the script aborts without touching it.
 #>
+param([switch]$PreflightOnly)
+
 $ErrorActionPreference = 'Stop'
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
@@ -27,20 +30,93 @@ if (-not (Test-Path -LiteralPath $PythonExe -PathType Leaf)) {
     [Console]::Error.WriteLine("Python interpreter not found: $PythonExe. Set FINANALYTICS_PYTHON to a valid python.exe (see README). No fallback to .venv is performed.")
     exit 1
 }
+$PythonExe = (Get-Item -LiteralPath $PythonExe).FullName
+
+# Keep stdout, stderr and exit status separate, including on Windows PowerShell 5.1.
+# Read from stdin so neither spaces in the executable path nor Python quoting
+# can change the probe. Only an in-memory database is opened.
+$probe = @'
+import json
+import sys
+
+result = {"format": 1, "python": sys.version.split()[0], "executable": sys.executable}
+try:
+    import sqlite3
+except Exception as error:
+    result.update(status="SQLITE_IMPORT_FAILED", error_type=type(error).__name__)
+    print(json.dumps(result))
+    sys.exit(20)
+try:
+    with sqlite3.connect(":memory:") as connection:
+        effective = connection.execute("select sqlite_version()").fetchone()[0]
+    result.update(status="OK", sqlite_module=sqlite3.sqlite_version, sqlite_connection=effective)
+except Exception as error:
+    result.update(status="SQLITE_PROBE_FAILED", error_type=type(error).__name__)
+    print(json.dumps(result))
+    sys.exit(21)
+print(json.dumps(result))
+'@
+$process = New-Object System.Diagnostics.Process
+$process.StartInfo.FileName = $PythonExe
+$process.StartInfo.Arguments = '-'
+$process.StartInfo.WorkingDirectory = $ProjectRoot
+$process.StartInfo.UseShellExecute = $false
+$process.StartInfo.CreateNoWindow = $true
+$process.StartInfo.RedirectStandardInput = $true
+$process.StartInfo.RedirectStandardOutput = $true
+$process.StartInfo.RedirectStandardError = $true
 try {
-    $PythonVersion = & $PythonExe --version 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "exit code $LASTEXITCODE" }
+    $null = $process.Start()
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    $process.StandardInput.Write($probe)
+    $process.StandardInput.Close()
+    if (-not $process.WaitForExit(10000)) {
+        $process.Kill()
+        throw 'Python preflight timed out.'
+    }
+    $probeExitCode = $process.ExitCode
+    $stdout = $stdoutTask.GetAwaiter().GetResult()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
 } catch {
-    [Console]::Error.WriteLine("Python interpreter could not be executed: $PythonExe ($_)")
+    [Console]::Error.WriteLine("PYTHON_EXECUTION_FAILED: $PythonExe. Interpreter probe failed ($($_.Exception.GetType().Name)). No services started.")
     exit 1
+} finally {
+    $process.Dispose()
 }
 
 # Keep explicit overrides on the coordinated, WAL-reset-corrected SQLite runtime.
-$SQLiteVersion = & $PythonExe -c 'import sqlite3; print(sqlite3.sqlite_version)' 2>&1
-if ($LASTEXITCODE -ne 0 -or "$SQLiteVersion".Trim() -ne '3.54.1') {
-    [Console]::Error.WriteLine("SQLite 3.54.1 is required by this launcher. Verify FINANALYTICS_PYTHON and the loaded SQLite library before starting services.")
+$ExpectedSQLiteVersion = '3.54.1'
+try {
+    $runtime = ConvertFrom-Json -InputObject $stdout -ErrorAction Stop
+    if ($runtime.format -ne 1 -or $runtime.executable -isnot [string] -or
+        $runtime.python -isnot [string] -or $runtime.status -notin @('OK', 'SQLITE_IMPORT_FAILED', 'SQLITE_PROBE_FAILED')) {
+        throw 'Unexpected probe format.'
+    }
+} catch {
+    [Console]::Error.WriteLine("PYTHON_PROBE_INVALID: Expected structured runtime output. Exit code $probeExitCode. No services started.")
     exit 1
 }
+if ($probeExitCode -ne 0 -or $runtime.status -ne 'OK') {
+    [Console]::Error.WriteLine("PYTHON_PROBE_FAILED: $($runtime.status). Exit code $probeExitCode. SQLite expected $ExpectedSQLiteVersion. No services started.")
+    exit 1
+}
+if (-not [string]::IsNullOrWhiteSpace($stderr) -or
+    $runtime.sqlite_module -isnot [string] -or $runtime.sqlite_connection -isnot [string] -or
+    $runtime.sqlite_module -notmatch '^\d+\.\d+\.\d+$' -or $runtime.sqlite_connection -notmatch '^\d+\.\d+\.\d+$' -or
+    $runtime.python -notmatch '^\d+\.\d+\.\d+$' -or
+    -not [string]::Equals($runtime.executable, $PythonExe, [StringComparison]::OrdinalIgnoreCase)) {
+    [Console]::Error.WriteLine('PYTHON_PROBE_INVALID: Runtime identity, SQLite output or stderr could not be verified. No services started.')
+    exit 1
+}
+$PythonVersion = $runtime.python
+$SQLiteVersion = $runtime.sqlite_connection
+if ($runtime.sqlite_module -ne $ExpectedSQLiteVersion -or $SQLiteVersion -ne $ExpectedSQLiteVersion) {
+    [Console]::Error.WriteLine("SQLite version mismatch. Expected $ExpectedSQLiteVersion exactly; detected module=$($runtime.sqlite_module), connection=$SQLiteVersion. Interpreter: $PythonExe. Select the approved runtime described in README. No services started.")
+    exit 1
+}
+Write-Host "Preflight passed. Interpreter: $PythonExe (Python $PythonVersion, SQLite $SQLiteVersion)"
+if ($PreflightOnly) { return }
 
 # --- Duplicate-process protection (read-only check) ---
 $listeners = @(Get-NetTCPConnection -LocalPort $BackendPort -State Listen -ErrorAction SilentlyContinue)

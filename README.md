@@ -124,9 +124,44 @@ port 8080 is taken, and also starts the frontend:
 ```
 
 Set `FINANALYTICS_PYTHON` to override the interpreter explicitly. The launcher
-verifies SQLite 3.54.1 before starting services. The selected runtime has its own
+verifies SQLite **exactly 3.54.1**, both the imported module and an in-memory SQL
+connection, before starting services. It keeps stdout, stderr and exit code
+separate and reports execution, import, probe-format and version failures.
+The selected runtime has its own
 Python base and SQLite DLL. Add `--reload` manually to the command above only
 when you need it.
+
+An activated `.venv` can be selected explicitly and checked without starting services.
+The preflight works from any current directory when the script path is explicit.
+
+```powershell
+cd C:\Users\Cleidson\Pictures\fin_analytics_v2
+.\.venv\Scripts\Activate.ps1
+$env:FINANALYTICS_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+.\scripts\start_dev.ps1 -PreflightOnly
+```
+
+The preserved `.venv` was measured on 16/11/2026 with Python 3.14.0 and SQLite
+3.50.4. Its base interpreter supplies that native library. Activation does not
+update it. If this mismatch is reported, select the existing approved runtime
+and start normally. No environment recreation or native-library replacement is
+required for this procedure.
+
+```powershell
+$env:FINANALYTICS_PYTHON = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
+.\scripts\start_dev.ps1 -PreflightOnly
+.\scripts\start_dev.ps1
+```
+
+To inspect any explicitly selected Python independently, using memory only,
+
+```powershell
+& $env:FINANALYTICS_PYTHON -c "import sys, sqlite3; print(sys.executable); print(sys.version); print(sqlite3.sqlite_version); print(sqlite3.connect(':memory:').execute('select sqlite_version()').fetchone()[0])"
+```
+
+The launcher validates and launches that same executable. With no override it
+uses the approved `%LOCALAPPDATA%` runtime above. Explicit compatible paths,
+including paths with spaces, are supported independently of Python on PATH.
 
 Check the port (read-only):
 

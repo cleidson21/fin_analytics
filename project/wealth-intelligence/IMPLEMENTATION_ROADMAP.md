@@ -2,6 +2,11 @@
 
 ## 2026-11-16 — R6 / Jornada B, prévia MyProfit implementada
 
+**R6 / JORNADA B — PRÉVIA PATRIMONIAL MYPROFIT — ACEITA PELO PROPRIETÁRIO EM 16/11/2026.**
+Manifestação expressa nesta conversa sobre o commit
+78c3ede68eecfd9f06f82216536d5a0c519fc1c4. Este registro não acrescenta inspeção
+visual ou execução de regressões e não encerra toda a R6.
+
 O proprietário autorizou a repriorização delimitada da prévia patrimonial na
 Projeção. PLANNING_UX_CONTRACT.md contém a extensão funcional aprovada. A GET
 autenticada reutiliza o resolver ADR-023 e apresenta patrimônio, BRL, competência,
@@ -12,8 +17,8 @@ FIRE conservam seus contratos. Nenhuma fonte, Engine ou persistência foi criada
 68 testes backend, 127 frontend, Playwright desktop/mobile, TypeScript, ESLint,
 build Next, compilação Python e diff --check passaram. Evidência em CURRENT_STATE.md.
 Os cenários visuais usam apenas identidade, banco e patrimônio sintéticos.
-Estado deste recorte é IMPLEMENTADO / VALIDADO TECNICAMENTE / ACEITAÇÃO VISUAL
-DO PROPRIETÁRIO PENDENTE. Os serviços da demonstração foram encerrados.
+Estado deste recorte é IMPLEMENTADO / VALIDADO TECNICAMENTE / ACEITO PELO
+PROPRIETÁRIO. Os serviços da demonstração foram encerrados.
 
 Esta exceção está limitada ao consumidor entregue. A fila oficial retorna aos
 pré-requisitos operacionais R4-F, com decisão de perfil mínimo portável e escopo

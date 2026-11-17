@@ -10,6 +10,11 @@
 
 ## R6 / Jornada B — extensão autorizada da prévia MyProfit — 2026-11-16
 
+**R6 / JORNADA B — PRÉVIA PATRIMONIAL MYPROFIT — ACEITA PELO PROPRIETÁRIO EM 16/11/2026.**
+Aceitação expressa nesta conversa para o commit
+78c3ede68eecfd9f06f82216536d5a0c519fc1c4. Registro declaratório sem nova inspeção
+visual ou repetição das regressões. A R6 inteira conserva seu estado aberto.
+
 O proprietário autorizou a repriorização limitada deste consumidor e a entrega
 funcional da prévia na Projeção. As seções 12 e 20 preservam o baseline de 26/09/2026.
 Esta extensão aprova o pequeno contrato de backend ali previsto, somente para

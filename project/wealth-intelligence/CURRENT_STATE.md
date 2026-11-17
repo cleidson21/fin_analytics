@@ -1,6 +1,53 @@
 # Current Repository State
 
+## 2026-11-16 — diagnóstico e validação do inicializador Windows
+
+Baseline develop 78c3ede68eecfd9f06f82216536d5a0c519fc1c4, somente .pytest_tmp
+preexistente. A .venv preservada carrega Python 3.14.0 e SQLite 3.50.4, tanto no
+módulo como na conexão em memória. pyvenv.cfg aponta para a base Python314 da
+instalação do usuário. O runtime aprovado separado carrega 3.54.1 nos dois testes.
+A recusa do override era correta conforme a atualização coordenada de 11/11.
+O defeito do launcher era o diagnóstico genérico, que ocultava a versão detectada
+e reunia falhas de execução e incompatibilidade numa única mensagem.
+
+start_dev.ps1 conserva a exigência exata 3.54.1 e o runtime padrão aprovado sob
+LOCALAPPDATA. Resolve o executável explicitamente selecionado, separa stdout,
+stderr e exit code, consulta SQLite em memória e verifica a identidade retornada.
+Falhas de execução, importação, consulta, formato e versão impedem a inicialização.
+PreflightOnly permite validar sem iniciar serviços. O mesmo executável validado
+é passado ao backend. README documenta seleção, inspeção e correção do override.
+A .venv, sua base, DLLs, dependências e configurações persistentes foram preservadas.
+
+17 testes direcionados passaram em Windows PowerShell 5.1, com executável de
+fixture em caminho com espaços, fallback recusado, seleção padrão, saídas inválidas,
+stderr, falhas de importação/processo/consulta, identidade, porta ocupada e captura
+do comando de backend. A política de execução foi ajustada somente no processo
+de teste com ExecutionPolicy Bypass. Nenhuma política persistente foi alterada.
+O preflight real recusou .venv/3.50.4 com exit 1 e aprovou o runtime 3.54.1 com exit 0.
+
+Smoke final executou o launcher com o comando npm real e configuração Python
+sintética antes dos imports, desabilitando leitura do .env e aceitando somente
+SQLite em memória. Transportes externos foram bloqueados no Python/Node.
+Backend 8080/openapi.json e frontend 3000/login responderam HTTP 200. Sem migrations,
+fontes financeiras operacionais ou provedores. Árvores criadas no teste foram
+encerradas e TCP 3000/8080 recusado ao final. O primeiro wrapper falhou antes da
+subida do frontend, e o sandbox negou seu taskkill. A árvore própria foi encerrada
+com autorização de execução e o harness corrigido. O smoke final passou completo.
+As três raízes pytest próprias foram verificadas pelos manifestos, identidade e
+hash do marcador antes da remoção. O runner e os artefatos temporários exclusivos
+também foram removidos. .pytest_tmp e as 29 raízes antigas foram preservados.
+Compilação do teste Python, parsing PowerShell e git diff --check passaram.
+
+As regressões da Jornada B não foram repetidas. A aceitação expressa está
+registrada abaixo. R6 permanece aberta e R4-F, R7 e Portfolio Intelligence
+conservam seus gates. Engines, Health/Pierre, certificados e bancos preservados.
+
 ## 2026-11-16 — R6 / Jornada B, prévia patrimonial MyProfit entregue
+
+**R6 / JORNADA B — PRÉVIA PATRIMONIAL MYPROFIT — ACEITA PELO PROPRIETÁRIO EM 16/11/2026.**
+A aceitação foi expressamente informada nesta conversa, sobre a entrega
+78c3ede68eecfd9f06f82216536d5a0c519fc1c4. Não houve nova inspeção visual nesta
+execução de registro. A aceitação se limita ao incremento da prévia.
 
 O proprietário autorizou a repriorização limitada deste consumidor sobre develop
 07236fb25a079dc390a2e5f59b2ff93abb209fb3. O baseline tinha somente .pytest_tmp
@@ -48,7 +95,7 @@ o primeiro timeout. As execuções finais passaram. Avisos existentes incluem
 depreciações TestClient/AnyIO/Pydantic/dateutil e dimensões Recharts no prerender.
 
 Capturas sintéticas foram inspecionadas pelo agente e exportadas como evidência
-local fora do Git. Aceitação visual do proprietário permanece pendente. Serviços
+local fora do Git. A aceitação então pendente foi concedida conforme registro acima. Serviços
 temporários 3006/8092 encerrados e conexões TCP recusadas. Seis raízes desta
 execução foram verificadas por descritor, identidade e hash de marcador, depois
 removidas. Runner e credenciais sintéticas temporárias também foram removidos.
