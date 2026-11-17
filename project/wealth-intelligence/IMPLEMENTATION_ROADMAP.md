@@ -1,5 +1,29 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-17 — R4-F, decisão de perfil P5 preparada
+
+O modelo de ameaça e os perfis A/B/C foram propostos em seus proprietários
+SECURITY_AND_GOVERNANCE.md e AI_AND_LLM.md. C é recomendado para uso pessoal
+mantendo a referência fora da autoridade do writer. A continua Fake sintética.
+B permanece proposta de garantia limitada que depende de aceitação explícita
+e reconciliação P5. Nenhum mecanismo O1–O5 foi escolhido ou provisionado.
+
+12 testes direcionados passaram, incluindo um teste novo de referência antiga
+com assinatura válida, que produz INCOMPLETE e impede dispatch adicional.
+Demais evidências e limitações em CURRENT_STATE.md. R4-F operacional, R7 e 10.5-B
+permanecem bloqueados, com a Jornada C Fake já validada.
+
+A próxima avaliação útil de modelo pode reutilizar o laboratório sintético
+R6-AI-PLANNING-03/R4-E dentro do protocolo R4-G / Jornada C. Essa superfície tem
+fixture fixa, auditoria durável e autorização laboratorial próprias, sem P5.
+Uma rodada pequena exige nova autorização de provider/modelo, contexto sintético,
+consentimento e tetos de chamadas/tokens/custo/prazo. A proposta não autoriza
+execução, não altera a fila automaticamente nem libera o consumidor operacional.
+A decisão de custódia P5 permanece separada da autorização de avaliação sintética.
+O caminho Gemini exige preparar em ambiente laboratorial o SDK 2.34.0 já
+declarado, atualmente ausente no runtime aprovado. Essa preparação e a chamada
+dependem de autorização própria, sem instalação nesta tarefa.
+
 ## 2026-11-17 — R4-F / Jornada C, composição explicativa Fake comprovada
 
 O proprietário autorizou uma explicação read-only de Planning com resultado

@@ -1,5 +1,34 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-17 — proposta de ameaça proporcional e confiança P5
+
+Esta proposta pertence a R4-F / Jornada C e depende de decisão do proprietário.
+O produto permanece mono-usuário/local-first. A classificação abaixo distingue
+o que foi exercitado em fixtures do que exige custódia operacional independente.
+
+| Classe de ameaça | Proteções e evidências existentes | Risco residual e consequência |
+|---|---|---|
+| Falhas acidentais, interrupção, corrupção, I/O, backup antigo, perda de resposta ou chaves | SQLite transacional/FULL, HMAC, INTENT/RESULT, PREPARED, checkpoint Ed25519, backup verificável e recusa de estados inconclusivos. Reabertura e perda de resposta exercitadas sinteticamente. | Dispatch e publicação dependem da evidência obrigatória. Perda de chave/âncora impede continuidade. INTENT sem RESULT conserva incerteza e exige reconciliação. Reinicialização real da máquina não foi validada nesta tarefa. |
+| Processo comum fora das identidades autorizadas, substituição de banco/cache e rollback | P1/P2 verificam custódia Windows. P3 fixa identidades/handles. P5 compara cadeia com referência preservada. Banco antigo com HMAC válido e cache antigo foram recusados em fixtures. | A garantia depende de conservar a referência e sua autoridade fora do alcance desse processo. Processos hostis sob a identidade autorizada pertencem à classe seguinte. |
+| Comprometimento da identidade do aplicativo e material acessível | Referência e chave de assinatura sob custódia independente podem proteger a posição já confirmada e impedir seu retrocesso. ReferencePort exclui bootstrap/reset e chave privada. | Processo separado sob o mesmo SID não comprova esse isolamento. Substituição conjunta de banco, checkpoint e âncora confiável não é detectável apenas por assinaturas locais. Um cliente autorizado comprometido ainda pode provocar indisponibilidade ou propor novos estados. Perfil B exige aceitação expressa dessa limitação e reconciliação P5 antes de uso pessoal. |
+| Administrador hostil, host integralmente comprometido ou restauração completa | P1/P2 reconhecem SYSTEM/Administrators como exceções privilegiadas. Uma referência confiável preservada fora do estado comprometido pode permitir diagnóstico posterior. | A proposta local não promete resistência absoluta a essa classe. Sem referência independente preservada, a atualidade do histórico não pode ser reconstruída por assinatura. Recuperação permanece contida. Nenhuma solução externa/hardware foi imposta. |
+
+Perfil C é o alvo mínimo recomendado para conservar integralmente a garantia
+P5 de referência fora da autoridade do writer na operação com dados pessoais.
+O alvo define uma propriedade de confiança, sem escolher serviço Windows, conta,
+TPM, transporte, contêiner ou fornecedor. O mecanismo operacional continua pendente.
+Perfil B oferece proteção condicional contra falhas e alterações enquanto sua
+âncora for preservada, com a ameaça da mesma identidade explicitamente residual.
+Sua adoção depende de aprovação específica de risco e compatibilidade contratual.
+Os testes Fake não aprovam B ou C para operação. O1–O5 conservam seus estados.
+
+O laboratório sintético de modelo real tem contrato próprio em
+R6-AI-PLANNING-03/R4-E e protocolo R4-G. Ele mantém auditoria durável, finalidade,
+permit laboratorial delimitado, consentimento e fixture fixa. A composição P5 de
+Planning continua Fake-only. A custódia operacional C é um gate do uso pessoal
+desse perfil. A avaliação sintética separada conserva seus próprios gates,
+conforme AI_AND_LLM.md, sem autorização LIVE nesta execução.
+
 ## 2026-11-17 — fronteira P4 de observação e avaliação
 
 O desacoplamento autorizado conserva a custódia P1/P2, leases/mutex P3, reserva

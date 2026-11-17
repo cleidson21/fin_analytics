@@ -1,5 +1,76 @@
 # AI & LLM Architecture
 
+## 2026-11-17 — proposta do perfil mínimo de confiança P5
+
+O modelo de ameaça e a aceitação de risco são de SECURITY_AND_GOVERNANCE.md.
+A recomendação abaixo conserva R4-F e O1–O5 sem liberação operacional.
+
+- Perfil A, laboratório Fake sintético, é o perfil já comprovado. Chaves, raízes
+  e autoridade são descartáveis. Comprova composição, fidelidade e recusa diante
+  de falhas sob a fronteira de confiança declarada. Não comprova qualidade de LLM.
+- Perfil B, operação pessoal de proteção limitada, é uma proposta sem serviço
+  dedicado. Pode reutilizar auditoria durável, HMAC, checkpoints, backup e recusa.
+  A garantia de continuidade depende de conservar sua âncora. A mesma identidade
+  pode alcançar todos os artefatos e comprometer a referência. B não está aprovado.
+- Perfil C, autoridade sob custódia independente do writer, é o alvo mínimo
+  recomendado para operação pessoal mantendo a garantia P5 vigente. Separa chave
+  de assinatura, referência monotônica e poder de reinicialização da aplicação.
+  Tem custo adicional de custódia, persistência e canal confiável. O mecanismo
+  permanece substituível por plataforma e não foi implementado operacionalmente.
+
+### Contrato de referência confiável existente
+
+Autenticidade vem de Ed25519 com chave pública fixada por uma raiz de confiança
+externa ao documento recebido. Integridade vem da assinatura, HMAC da cadeia e
+comparação com posição, identidade do armazenamento e chain_mac. Continuidade
+exige o mesmo store_id/chain_id e avanço de exatamente uma posição, na mesma
+época assinada, via prepare/complete. Autenticidade não demonstra atualidade.
+
+Atualidade depende de consultar a autoridade atual por um canal confiável e de
+preservar seu high-water mark. ReferenceAnchor registra inventário autenticado,
+checkpoint e PREPARED sob custódia do owner. A fixture mantém essa âncora fora
+do writer enquanto a autoridade vive. A reabertura exige a âncora exata; diretório
+não vazio sem âncora, inventário divergente ou PREPARED perdido são recusados.
+Uma âncora antiga e arquivos antigos todos substituídos de modo consistente
+perdem essa garantia. O contrato não descobre a referência mais recente do nada.
+ReferencePort define operações, mas não autentica sozinho um transporte operacional.
+Persistência/canal/atualidade confiáveis após reinício continuam pendentes de O1–O5.
+
+bootstrap é inicialização explícita do owner e está fora de ReferencePort.
+Ausência de referência, chave ou estado atual verificável mantém a contenção.
+Ela não autoriza bootstrap automático, reparação, aceitação do último arquivo
+encontrado ou reexecução de um dispatch. Commit SQLite e checkpoint não são uma
+transação atômica. PREPARED ou divergência inconclusiva mantém INCOMPLETE/recusa.
+Uma assinatura válida antiga diante do banco atual foi agora exercitada, produzindo
+INCOMPLETE e zero dispatch adicional. Banco antigo diante da referência atual
+continua ROLLBACK_DETECTED. CHECKPOINT_INVALID/DIVERGED/REFERENCE_UNAVAILABLE e
+demais estados não VERIFIED impedem a evidência exigida antes do dispatch.
+
+### Caminho curto para avaliar um modelo real sem dados pessoais
+
+Existe laboratório próprio em gemini_synthetic_demo.py/planning_gemini_lab.py,
+contratado por R4-E e R6-AI-PLANNING-03, dentro da avaliação R4-G / Jornada C.
+laboratory_runtime usa o sink durável privado anterior, guards e fixture fixa
+sintética. Seu contrato não compõe P5. A composição atual de Planning com P5
+recusa providers reais e o caso de uso certificado permanece Fake-only.
+Portanto a avaliação laboratorial deve reutilizar sua superfície já delimitada,
+preservando integralmente o bloqueio operacional do consumidor P5.
+
+Próxima proposta é uma rodada pequena de avaliação de fidelidade, clareza e
+latência de um modelo nessa fixture, mediante autorização própria de provider,
+modelo e orçamento de chamadas/tokens/custo/prazo. Permanecem obrigatórios
+configuração privada/custódia, condição de conta/projeto/cobrança exigida pelo
+permit existente, consentimento explícito, auditoria INTENT/RESULT e ausência
+de retry/fallback não autorizado. Estado/catálogo/elegibilidade são revalidados
+antes de uma futura rodada. Aprovações ou permits anteriores não são reutilizados.
+Esta tarefa não consultou credenciais, conta ou catálogo e não executou LIVE.
+Uma prova laboratorial não libera dados pessoais nem substitui as decisões de C.
+O requirements.txt declara google-genai==2.34.0. Metadados e localização de módulo
+confirmaram que esse SDK está ausente no runtime aprovado nesta inspeção. Uma
+futura rodada Gemini precisa preparar o ambiente laboratorial compatível sob
+autorização própria, preferencialmente descartável, preservando o runtime atual.
+Nenhuma dependência foi instalada nesta tarefa.
+
 ## 2026-11-17 — R4-F / Jornada C, explicação Planning com P5 sintética
 
 O proprietário autorizou validar uma única explicação read-only sintética. A

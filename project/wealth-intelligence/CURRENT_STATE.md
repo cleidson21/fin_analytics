@@ -1,5 +1,54 @@
 # Current Repository State
 
+## 2026-11-17 — R4-F, perfil mínimo de confiança P5 proposto
+
+Baseline develop 155096126e096c7e44b7639f595114dc55f5055d, somente .pytest_tmp
+preexistente. O proprietário autorizou modelo de ameaça, comparação dos perfis
+A/B/C e validação sintética proporcional. A tarefa permanece em R4-F / Jornada C.
+SECURITY_AND_GOVERNANCE.md contém ameaças/risco, AI_AND_LLM.md os perfis e o
+contrato de referência. C foi recomendado como alvo compatível com a garantia
+P5 vigente para uso pessoal, sem escolher tecnologia ou aprovar operação.
+B requer aceitação de risco explícita e reconciliação antes de reduzir a garantia.
+
+Inspeção confirmou ReferencePort, âncora do owner, Ed25519, monotonicidade,
+PREPARED, diagnóstico, backup e runtime existentes. Foi acrescentado somente um
+teste de checkpoint antigo assinado em test_planning_explanation_preservation.py.
+Após INTENT/RESULT nas posições 1/2, apresentar o checkpoint válido da posição 0
+produz INCOMPLETE e recusa outro dispatch. Autenticidade e atualidade conservam
+significados distintos. Código de produção e contratos de proteção foram preservados.
+
+12 testes passaram nesta execução, um novo e 11 regressões selecionadas. Cobrem
+explicação Fake guardada, referência ausente/adulterada/chave incompatível/formato
+desconhecido, rollback de banco íntegro/cache, rollback de arquivos da autoridade
+com âncora viva preservada, reabertura com âncora correta, falha após commit,
+canal inconclusivo e falha de RESULT sem replay. Zero tentativas de rede inesperadas.
+Python 3.14.0 e SQLite 3.54.1 confirmados. Compilação Python e diff --check passaram.
+Ruff/mypy indisponíveis, sem instalações. Somente fixtures Windows descartáveis,
+com processos/chaves sintéticos e ACLs próprias, foram usadas fora do sandbox.
+Os processos de teste foram encerrados. A única raiz criada nesta execução foi
+comprovada por manifesto, identidade e hash do marcador antes da remoção. Runner
+temporário removido. .pytest_tmp, arquivos preexistentes e as 29 raízes antigas
+foram preservados.
+
+Esses testes não executam reinicialização física, ataque de administrador ou
+processo hostil com o mesmo SID. C não tem custódia/transporte operacional
+validado. Atualidade depende de uma âncora confiável preservada e canal atual.
+Assinatura válida não revela substituição conjunta de todos os domínios de confiança.
+Jornada C mantém a validação Fake anterior. R4-F operacional, R7 e 10.5-B conservam
+os gates, O1–O5 propostas e nenhuma política de risco aprovada implicitamente.
+
+Foi confirmado um caminho de laboratório separado em R4-E/R6-AI-PLANNING-03 e
+R4-G. Ele usa fixture fixa, guards e auditoria durável anterior, sem composição
+P5, e tem autorizações próprias. A referência operacional C continua sendo gate
+do consumidor P5 com dados pessoais. A próxima avaliação sintética real pode
+ser proposta nesse laboratório, com escopo/modelo/orçamento próprios, preservando
+a fila e o bloqueio operacional. Nenhum LIVE foi autorizado ou executado aqui.
+O SDK declarado google-genai==2.34.0 está ausente no runtime aprovado, conforme
+metadados e localização de módulo. Isso exige preparação laboratorial autorizada
+para um futuro piloto Gemini. Nenhuma instalação foi realizada.
+Credenciais, permits operacionais, dados financeiros, Engines, Health/Pierre,
+certificados, configuração e ACLs operacionais foram preservados. Sem push/deploy.
+
 ## 2026-11-17 — R4-F / Jornada C, explicação sintética Planning validada
 
 Baseline develop 5956a37bbe6ca5cc1a6c48dcf02b661ea64b59b5, somente .pytest_tmp

@@ -228,6 +228,25 @@ def test_old_valid_planning_audit_is_rejected_by_preserved_reference(planning, r
     assert case.scenario.provider.generate_calls == 1
 
 
+def test_valid_old_checkpoint_does_not_authorize_current_planning_history(planning, monkeypatch):
+    case = planning
+    old_checkpoint, _ = case.parts.owner.port.current()
+    asyncio.run(explain(case))
+    snapshot = case.runtime.sink.chain_snapshot()
+    assert snapshot.sequence == 2
+    # The old signature is still valid. The live owner retains its latest anchor.
+    old = verify_document(old_checkpoint, case.parts.controller.public_key, 'CHECKPOINT')
+    assert old['sequence'] == 0
+    anchor = case.parts.owner.anchor()
+    assert verify_document(anchor.checkpoint, case.parts.controller.public_key, 'CHECKPOINT')['sequence'] == 2
+    monkeypatch.setattr(case.parts.owner.port, 'current', lambda: (old_checkpoint, None))
+    assert case.parts.controller.diagnose(snapshot).state is PreservationState.INCOMPLETE
+    with pytest.raises(RequiredAuditError):
+        asyncio.run(explain(case))
+    assert case.scenario.provider.generate_calls == 1
+    assert len(case.runtime.sink.inspect().records) == 2
+
+
 @pytest.mark.parametrize('after_dispatch', [False, True])
 def test_cancellation_never_publishes_or_replays_explanation(planning, monkeypatch, after_dispatch):
     case = planning
