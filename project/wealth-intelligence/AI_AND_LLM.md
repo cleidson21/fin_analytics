@@ -1,5 +1,35 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — apresentação local após validação da explicação
+
+PlanningScenarioExplanation.content conserva o texto original validado e o
+snapshot certificado. Sua propriedade presentation produz uma representação
+local imutável com os mesmos campos e fatos, elegível somente com APPROVED e
+factual VALIDATED. O aplicativo deriva frases fechadas dos valores certificados,
+sem recalcular resultados, taxas financeiras, totais ou períodos. Essa origem
+deve ser identificada como apresentação do aplicativo ao integrar um consumidor.
+A redação local não é atribuída ao Gemini.
+
+A formatação pt-BR conserva a representação Decimal e os dígitos disponíveis.
+Percentual é apresentação exata da taxa anual, preservando nominal/real.
+Data-base e competência final aparecem separadamente conforme ADR-020, com
+primeiro ciclo no mês completo seguinte. A data integral permanece no snapshot.
+Incompletude não produz novos valores. Fontes, proveniência e limites do
+resultado condicional são preservados.
+
+O validador factual, suas frases admissíveis, DTOs HTTP, conteúdo de prompt,
+fingerprints, consentimento, SDK e guardas conservaram o contrato anterior.
+Respostas com valores, fontes, datas, horizonte ou prosa incompatíveis seguem
+recusadas antes da apresentação. O demo interno mostra texto original e
+apresentação local. Evidência antes/depois e 41 testes distintos aprovados em
+CURRENT_STATE.md, com rede externa bloqueada e zero novas gerações LIVE.
+
+O próximo consumo pela UI demonstrativa exige conectar explicitamente essa
+representação ao fluxo existente, preservando a distinção de origem. A melhoria
+local não altera a avaliação histórica do único cenário real nem certifica a
+qualidade geral do modelo. IA pessoal, R4-F operacional, Perfil C, R7 e
+Portfolio Intelligence mantêm gates.
+
 ## 2026-11-18 — segunda avaliação Gemini LIVE de A concluída
 
 Rodada independente r4g-a-dotenv-20261118-02, autorizada exclusivamente para

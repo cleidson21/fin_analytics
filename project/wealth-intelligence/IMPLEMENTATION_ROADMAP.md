@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, apresentação certificada refinada offline
+
+Refinamento autorizado no mesmo R4-G / Jornada C. O consumidor ganhou a
+propriedade presentation, uma apresentação local dos fatos já validados,
+preservando content como texto original. O demo existente mostra as duas
+origens. BRL, porcentagem anual, nominal/real, composição e competências
+receberam redação acessível. A semântica de datas ADR-020 foi confirmada.
+O validador factual e o adapter permanecem no contrato anterior.
+
+41 casos distintos aprovados e uma reexecução do guard final, zero rede
+inesperada, zero LIVE, zero permits operacionais e zero credenciais reais.
+Antes/depois, fontes, limitações e cobertura em CURRENT_STATE.md. A aprovação
+factual histórica do segundo piloto permanece preservada. A apresentação local
+foi validada com Fake e Gemini simulado, sem certificar nova qualidade do LLM.
+
+Próximo incremento mínimo recomendado no mesmo R4-G / Jornada C é integrar
+presentation à seção ProjectionExplanation no fluxo demonstrativo já existente,
+mantendo referência, ação explícita, sessão e distinção de origem. Nenhuma UI
+foi alterada neste recorte. R4-G inteira, R4-F operacional, Perfil C, R7 e
+Portfolio Intelligence conservam seus gates. A fila oficial permanece vigente.
+
 ## 2026-11-18 — R4-G, segunda rodada LIVE sintética aprovada
 
 Segunda rodada independente autorizada, r4g-a-dotenv-20261118-02, executada com

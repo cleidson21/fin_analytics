@@ -1,5 +1,85 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, apresentação local da explicação refinada
+
+Incremento expressamente autorizado no mesmo R4-G / Jornada C, baseline develop
+c0afade959fa925ce89a1db5b5611e30665a247a, somente .pytest_tmp/ preexistente.
+Revisão da resposta real da segunda rodada conserva APPROVED / factual VALIDATED
+como resultado histórico. A narrativa usava números no formato de máquina,
+fração anual, termos técnicos e repetição de avisos. O patrimônio inicial estava
+nos campos estruturados, sem integrar a composição narrada daquela resposta.
+
+PlanningScenarioExplanation.presentation oferece uma apresentação local imutável
+após status APPROVED e factual VALIDATED. Mantém o conteúdo original em content
+e deriva apenas a redação/formatação dos mesmos campos certificados. Valores,
+datas, moeda, fontes e proveniência permanecem no snapshot. Sem novo DTO público,
+endpoint, prompt, autorização ou cálculo financeiro. Validador, linguagem finita,
+binding de permits e adapter Gemini preservados. O demo existente também mostra
+a apresentação com identificação explícita de sua origem local.
+
+A apresentação organiza resultado, composição, premissas e limitações nos campos
+já existentes. BRL tem separadores pt-BR, taxa tem unidade percentual anual,
+e a natureza nominal/real permanece explícita. A unidade percentual muda somente
+a escala de exibição, sem arredondamento, float ou dependência do locale do host.
+Precisão monetária original, inclusive além de centavos, é preservada na exibição.
+Contexto incompleto continua sem valores financeiros.
+
+ADR-020 confirma as datas. 02/11/2026 é período zero, com novembro/2026 fora dos
+ciclos projetados. O primeiro ciclo completo é dezembro/2026 e o décimo segundo
+é novembro/2027. O period_end 2027-11-30 vem do fechamento desse mês pelo Engine.
+A apresentação distingue data-base 02/11/2026 e competência final 11/2027,
+preservando a data completa no snapshot. Não foi encontrada divergência.
+
+Demonstração local pelo consumidor, reutilizando via Fake os campos textuais
+da resposta real registrada, com nova fixture certificada dos mesmos fatos.
+O teste bloqueia recalcular o Engine depois da certificação e verifica que ler
+presentation não provoca outra geração. Zero chamadas LIVE e zero credenciais
+reais utilizadas nesta tarefa.
+
+Antes, texto histórico do Gemini.
+
+> Após 12 meses, a projeção indica 62000.00 BRL.
+
+Depois, redação determinística do aplicativo, obtida na demonstração.
+
+> Ao final de 12 meses completos, o patrimônio projetado é de R$ 62.000,00.
+>
+> Você começa com R$ 50.000,00. Os aportes previstos somam R$ 12.000,00.
+> Neste cenário, a rentabilidade não acrescenta valor ao patrimônio.
+
+Premissas exibidas incluem aporte mensal de R$ 1.000,00, rentabilidade nominal
+de 0% ao ano, aportes no fim do mês, valores sem desconto da inflação e as duas
+referências temporais. Limitações comunicam que o resultado depende das premissas,
+pode ser diferente no futuro, não recomenda compra/venda e não converte moedas.
+Fontes synthetic.planning.inputs e planning.forward-projection preservadas.
+A reformulação é apresentação local, sem nova avaliação da qualidade do Gemini.
+
+41 casos distintos passaram, sendo sete novos, com zero tentativas externas
+inesperadas. Cobertura inclui demonstração histórica, precisão com contexto
+Decimal restrito, retorno negativo, nominal/real, inflação, incompletude e recusa
+de apresentação sem validação. Regressões incluem Fake, três paráfrases Gemini
+simuladas com INTENT/RESULT/P5, quinze recusas Gemini, treze recusas Fake, outro
+cenário Fake e duas verificações do calendário/horizonte do Engine. O guard final
+foi reexecutado isoladamente após simplificação e passou. Nenhuma suíte histórica integral foi
+repetida. A interface operacional não foi exercitada nesta tarefa.
+Compilação dos quatro arquivos Python aprovada. A comparação de AST com o
+baseline confirmou preservação integral do validador, representação aprovada,
+paráfrases e composição de execução. Ruff/mypy indisponíveis no runtime, sem
+instalações adicionais. Revisão do diff e git diff --check aprovados, sem padrões
+de credenciais. As duas raízes descartáveis próprias foram comprovadas por
+manifesto, identidade física e hash do marcador antes da remoção. .pytest_tmp/,
+venv preexistente e as 29 raízes antigas preservados.
+
+Estado EXPLICAÇÃO REFINADA E VALIDADA LOCALMENTE. A propriedade e o demo estão
+disponíveis no backend, com a superfície HTTP/frontend ainda consumindo content.
+Próximo incremento mínimo recomendado no mesmo R4-G / Jornada C é conectar a
+apresentação local à seção ProjectionExplanation pelo fluxo demonstrativo Fake
+já existente, preservando o conteúdo original, referência, sessão e ação explícita.
+A integração visual permanece como próximo incremento proposto. Avaliação do
+proprietário da redação permanece pendente. IA operacional, R4-F, Perfil C, R7 e Portfolio
+Intelligence mantêm seus gates. Engines, P3/P4/P5, dados financeiros e ambientes
+operacionais preservados.
+
 ## 2026-11-18 — R4-G, segunda rodada Gemini LIVE aprovada
 
 Baseline develop 93d1a760d4b003646e8a73d09299cb34501fc604, somente .pytest_tmp/

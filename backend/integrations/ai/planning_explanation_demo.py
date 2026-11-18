@@ -95,6 +95,12 @@ async def main():
                 print(explanation.content["financial_meaning"])
                 for line in (*explanation.content["important_assumptions"], *explanation.content["limitations"]):
                     print(line)
+                print("APRESENTAÇÃO LOCAL DERIVADA DOS FATOS CERTIFICADOS")
+                presentation = explanation.presentation
+                for field in ('summary', 'financial_meaning'):
+                    print(presentation[field])
+                for line in (*presentation['important_assumptions'], *presentation['limitations']):
+                    print(line)
                 print("FONTES:", ", ".join(s.reference_id for s in explanation.sources))
                 print("STATUS:", explanation.status, explanation.validation.factual.value)
             except AIContractError as error:

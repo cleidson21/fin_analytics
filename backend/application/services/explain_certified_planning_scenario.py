@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Mapping
 from itertools import product
@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from backend.application.ai_runtime.contracts import (
     AICapability, AIContextEntry, AIRequest, AIResponse, AITask, CanonicalOutputSchema,
-    CanonicalValue, CertifiedSourceReference, CostBudget, CostUsage, ExecutionMode,
+    CanonicalValue, CertifiedSourceReference, CostBudget, CostUsage, ExecutionMode, FactualValidationStatus,
     OutputProperty, OutputSchemaNode, OutputValueType, PolicyVersion, PrivacyClassification,
     ProviderLocality, RemoteProcessingConsent, ServerUserScope, TokenBudget, ToolBudget,
     ValidationSummary, freeze_canonical_value,
@@ -181,6 +181,75 @@ class PlanningExplanationFactualValidator:
                                   metadata=AIErrorMetadata(field="planning_evidence"))
 
 
+def _display_decimal(value: Decimal) -> str:
+    """Locale-independent display preserving every supplied decimal digit."""
+    return format(value, ',f').replace(',', '_').replace('.', ',').replace('_', '.')
+
+
+def _display_money(value: str, currency: str) -> str:
+    if currency != 'BRL':
+        return f'{value} {currency}'
+    amount = Decimal(value)
+    whole, _, fraction = _display_decimal(amount.copy_abs()).partition(',')
+    prefix = '-R$' if amount < 0 else 'R$'
+    return f'{prefix} {whole},{fraction.ljust(2, "0")}'
+
+
+def _display_percent(value: str) -> str:
+    # Exact unit presentation, independent of Decimal context precision.
+    sign, digits, exponent = Decimal(value).as_tuple()
+    percentage = Decimal((sign, digits, exponent + 2))
+    whole, _, fraction = _display_decimal(percentage).partition(',')
+    fraction = fraction.rstrip('0')
+    return f'{whole}{"," + fraction if fraction else ""}%'
+
+
+def _accessible_representation(content: Mapping[str, CanonicalValue]) -> Mapping[str, CanonicalValue]:
+    """Application-authored display from already validated, immutable facts."""
+    data = content['scenario']
+    if data['completeness'] == 'INCOMPLETE':
+        return content
+    values, assumptions = data['values'], data['assumptions']
+    currency = data['currency']
+    months = data['horizon_months']
+    horizon = '1 mês completo' if months == 1 else f'{months} meses completos'
+    growth = values['total_projected_growth']
+    growth_text = (
+        'Neste cenário, a rentabilidade não acrescenta valor ao patrimônio.'
+        if Decimal(growth) == 0 else
+        f'O resultado da rentabilidade no período é de {_display_money(growth, currency)}.'
+    )
+    reference = date.fromisoformat(data['as_of_date'])
+    period_end = date.fromisoformat(data['period_end'])
+    as_of = f'{reference.day:02d}/{reference.month:02d}/{reference.year:04d}'
+    last_month = f'{period_end.month:02d}/{period_end.year:04d}'
+    premises = (
+        f'Aporte mensal previsto de {_display_money(assumptions["scenario_monthly_contribution"], currency)}.',
+        f'Rentabilidade {assumptions["return_type"].lower()} considerada de '
+        f'{_display_percent(assumptions["expected_return_rate"])} ao ano.',
+        'Os aportes estão previstos para o fim de cada mês.',
+        ('Os valores são nominais, sem descontar a inflação.' if assumptions['output_mode'] == 'NOMINAL'
+         else 'Os valores estão em poder de compra da data-base.'),
+        f'Data-base de {as_of}. A projeção começa no mês completo seguinte '
+        f'e termina na competência {last_month}.',
+    )
+    if assumptions['inflation_rate'] is not None:
+        premises += (f'Inflação informada de {_display_percent(assumptions["inflation_rate"])} ao ano.',)
+    return freeze_canonical_value({
+        **content,
+        'summary': f'Ao final de {horizon}, o patrimônio projetado é de '
+                   f'{_display_money(values["final_wealth"], currency)}.',
+        'financial_meaning': f'Você começa com {_display_money(values["initial_wealth"], currency)}. '
+                             f'Os aportes previstos somam {_display_money(values["total_contributions"], currency)}. '
+                             f'{growth_text}',
+        'important_assumptions': premises,
+        'limitations': (
+            'Esta é uma projeção baseada nas premissas do cenário. O resultado futuro pode ser diferente.',
+            'A explicação não recomenda a compra ou venda de investimentos e não faz conversão entre moedas.',
+        ),
+    }, 'local_planning_presentation')
+
+
 @dataclass(frozen=True)
 class PlanningScenarioExplanation:
     request_id: str
@@ -191,6 +260,13 @@ class PlanningScenarioExplanation:
     model_id: str
     model_version: str | None
     status: str = "APPROVED"
+
+    @property
+    def presentation(self) -> Mapping[str, CanonicalValue]:
+        """Local deterministic presentation. Original model text stays in content."""
+        if self.status != 'APPROVED' or self.validation.factual is not FactualValidationStatus.VALIDATED:
+            raise AIContractError(AIErrorCode.OUTPUT_SOURCE_INVALID)
+        return _accessible_representation(self.content)
 
 
 class ExplainCertifiedPlanningScenario:

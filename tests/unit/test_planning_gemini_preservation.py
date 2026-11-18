@@ -130,6 +130,9 @@ async def test_certified_paraphrases_cross_sdk_audit_and_p5(gemini, monkeypatch,
     result = await explain(gemini)
     assert result.status == 'APPROVED' and result.validation.factual is FactualValidationStatus.VALIDATED
     assert result.content['summary'] == summary and result.content['scenario'] == original
+    assert 'R$ 62.000,00' in result.presentation['summary']
+    assert 'R$ 50.000,00' in result.presentation['financial_meaning']
+    assert result.presentation['scenario'] == original
     assert result.sources == gemini.context.sources
     sink = gemini.runtime.sink
     inspection = sink.inspect()
