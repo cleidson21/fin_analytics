@@ -1,5 +1,27 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-17 — Perfil C aprovado como arquitetura-alvo
+
+O proprietário aprovou expressamente o Perfil C de custódia independente para
+futura operação de IA com dados pessoais. O adendo ADR-030 em DECISION_LOG.md
+formaliza referência monotônica, assinatura sob custódia independente, proteção
+contra substituição conjunta pela aplicação, continuidade, atualidade e recusa.
+A escolha permanece portável. Perfil B conserva seu estado não aprovado.
+Serviço, identidade adicional, DPAPI, pipe, Docker, chaves e autoridade operacionais
+continuam sem provisionamento autorizado. O1–O5 concretas permanecem pendentes.
+
+A autorização separada R4-G abrange somente preparação e SDK/transporte simulado.
+O consumidor de Planning e o runtime com P5 continuam Fake-only. O adapter
+Gemini continua vinculado à fixture compacta anterior. Seus guards foram
+exercitados e preservados. O validador factual atual exige representação fechada,
+inclusive prosa. A aceitação futura de paráfrases exige reconciliação explícita
+desse contrato. Nenhuma dessas limitações foi removida para produzir um dry-run.
+
+Foram usadas somente chaves fictícias, fixtures descartáveis, rede externa
+bloqueada nos testes e documentação pública do fornecedor. Credenciais privadas,
+permits operacionais, bancos financeiros, ACLs operacionais, Engines e certificados
+foram preservados. R4-F operacional, R4-G LIVE, R7 e 10.5-B conservam seus gates.
+
 ## 2026-11-17 — proposta de ameaça proporcional e confiança P5
 
 Esta proposta pertence a R4-F / Jornada C e depende de decisão do proprietário.

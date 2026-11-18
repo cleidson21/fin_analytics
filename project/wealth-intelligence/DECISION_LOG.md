@@ -1,6 +1,6 @@
 # Architecture Decision Records — Lote 10.0
 **Document:** Decision Log
-**Updated:** 2026-11-16 — proposal-status clarification
+**Updated:** 2026-11-17 — Perfil C architectural target approved
 
 ---
 
@@ -1492,6 +1492,28 @@ ADR-023, ADR-027, ADR-028, ADR-029, or any locked R2/R3 contract. R3-I remains
 documentation only and authorizes no code, dependency, installation, model
 download, API-key test, Gemini call, benchmark, database access, migration,
 endpoint, frontend, scheduler, commit, or push.
+
+### ADR-030 addendum — Perfil C de confiança P5 — 2026-11-17
+
+**Status:** ACCEPTED ARCHITECTURAL TARGET / OPERATIONAL PROVISIONING BLOCKED
+
+O proprietário aprovou expressamente o Perfil C, Custódia Independente, como
+arquitetura-alvo da futura IA com dados financeiros pessoais. Referência monotônica,
+chave de assinatura e poder de reinicialização ficam sob fronteira que a identidade
+da aplicação não possa substituir junto com o banco. Autenticidade, atualidade,
+continuidade e recusa de estados inconclusivos são propriedades exigidas.
+
+ReferencePort e as demais fronteiras preservam independência do sistema
+operacional. O alvo não escolhe serviço Windows, conta, SID no domínio, DPAPI,
+named pipe, Docker, fornecedor ou implementação de autoridade. As escolhas
+operacionais O1–O5 e seu provisionamento continuam pendentes. Perfil B não foi
+aprovado como substituto. A aprovação arquitetural não habilita IA pessoal.
+P1–P5 e os gates R7/Portfolio Intelligence conservam seus contratos.
+
+Separadamente, o proprietário autorizou preparar R4-G com Gemini sintético,
+instalação isolada do SDK declarado e testes offline. Requisições LIVE dependem
+de autorização posterior específica. AI_AND_LLM.md registra preparação, proposta
+de limites e incompatibilidades efetivamente demonstradas.
 
 ## ADR-031: Certified Personal-Local Pierre Ledger Scope
 

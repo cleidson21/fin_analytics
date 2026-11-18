@@ -1,5 +1,132 @@
 # AI & LLM Architecture
 
+## 2026-11-17 — preparação offline R4-G e alvo contratual P5
+
+O Perfil C foi aprovado como arquitetura-alvo para futura IA com dados pessoais,
+conforme adendo ADR-030 e SECURITY_AND_GOVERNANCE.md. ReferencePort permanece
+abstrato. Custódia, persistência atual e transporte operacional continuam pendentes.
+A autorização deste incremento abrange somente preparação sintética Gemini.
+
+### Evidência e fronteiras atuais
+
+O cenário certificado existente synthetic-planning-A usa
+forward-projection-explanation-v1, data-base 2026-11-02, BRL, 12 meses,
+patrimônio inicial 50000.00, aporte mensal 1000.00 e retorno nominal 0%.
+O Engine produz 62000.00. Fontes autorizadas são synthetic.planning.inputs e
+planning.forward-projection. O dry-run Fake/P5 existente foi reexecutado e aprovado.
+A explicação informa patrimônio inicial/final, aporte, horizonte, premissas,
+fontes e projeção condicionada, sem recalcular. INTENT e RESULT confirmados,
+HMAC, reabertura e referência sintética precedem a publicação APPROVED.
+
+test_gemini_pilot_readiness.py acrescenta 15 casos. O adapter Gemini real usa
+httpx.MockTransport com catálogo/resposta controlados. Essa prova aprova apenas
+a fixture compacta anterior, 120 meses/170000.00 BRL, com INTENT/RESULT no sink
+laboratorial anterior. O contrato desse laboratório não compõe P5.
+
+Três incompatibilidades mantêm a preparação parcial. O consumidor certificado
+e o runtime com P5 são Fake-only. O guard Gemini valida exclusivamente tarefa,
+contexto, fontes, schema e resposta da fixture compacta antiga. O validador de
+Planning compara a representação inteira, incluindo prosa, e recusa uma
+paráfrase financeiramente fiel. Uma resposta autêntica de LLM para A não está
+integrada ao percurso certificado/P5. Nenhum guard foi flexibilizado.
+
+### Ambiente reproduzível e resultados
+
+requirements.txt declara google-genai==2.34.0. Foi instalada essa versão numa
+venv exclusiva, Python 3.14.0 / SQLite 3.54.1, sem alterar o runtime principal.
+Dependências diretas de teste são pytest 9.0.3, pytest-asyncio 1.4.0, httpx 0.28.1,
+pydantic 2.13.4, pydantic-settings 2.14.2, python-dateutil 2.8.2, aiosqlite 0.22.1,
+SQLAlchemy 2.0.44 e cryptography 50.0.2, necessária ao P5 e igual ao runtime
+aprovado. pip check e importação do SDK passaram. Não houve instalação global.
+
+A raiz TEMP/finanalytics-r4g-gemini-9020138eb3344ccf998eb0f93959a3e1 foi criada
+exclusivamente para esta execução. owner.json identifica finalidade/raiz/nonce.
+venv, run.py e requirements-lock.txt permanecem para repetição offline.
+SHA-256 do lock F8D80FD5E32C3337FB9B737674ACF7F2995FA35B7DB610313AD81F1B46D90970.
+O runner registra cada raiz descartável com descriptor, caminho e hash do marcador,
+antes dos testes. As duas raízes foram verificadas e removidas após fechar handles
+e processos. cleanup-receipt.json conserva os caminhos exatos removidos.
+readiness.json registra identidade física da raiz SDK, versões e baseline.
+
+Com PYTHONPATH restrito ao checkout e tests/unit, o comando via venv é
+`python -B run.py <raiz-do-manifesto> -p gemini_mock_isolation -p no:cacheprovider
+tests/unit/test_gemini_provider.py tests/unit/test_gemini_pilot_readiness.py
+tests/unit/test_planning_explanation_preservation.py::test_certified_explanation_has_confirmed_audit_and_independent_checkpoints`.
+Executar da raiz do repositório, usando os caminhos absolutos da venv e runner
+conservados. O plugin antecede conftest e bloqueia transportes externos inesperados.
+Fixtures nativas requerem o contexto Windows aprovado para sua custódia temporária.
+
+A primeira seleção teve 57 aprovações e dois erros de setup. O parâmetro boundary
+colidia com a fixture existente. Após renomeá-lo guard_boundary, os dois casos
+parametrizados de test_target_composition_keeps_its_fake_only_guard passaram.
+São 59 casos distintos validados, 43 Gemini existentes, 15 novos e um dry-run
+Fake/P5 existente. Ambos os runs reportaram zero tentativas de rede inesperadas.
+Compilação Python e git diff --check passaram. Ruff/mypy indisponíveis, sem
+instalação de ferramentas. Esses resultados não certificam um modelo remoto.
+
+### Candidato único e política pública verificada
+
+Candidato models/gemini-3.5-flash-lite, já previsto no laboratório. A documentação
+pública consultada em 2026-11-17 identifica gemini-3.5-flash-lite com saída de
+texto estruturada. O SDK 2.34.0 aceitou esse identificador no transporte simulado.
+Catálogo remoto, disponibilidade na conta/projeto, quota e versão efetiva do
+serviço continuam sem consulta autenticada. [Modelo oficial](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite).
+
+A tabela pública Standard apresenta Free Tier gratuito e Paid Tier de USD 0.30
+por milhão de tokens de entrada e USD 2.50 por milhão de saída, incluindo thinking.
+Essa tabela não comprova elegibilidade da conta nem autoriza cobrança.
+[Preços oficiais](https://aistudio.google.com/docs/pricing).
+
+Os termos de serviços gratuitos permitem uso de conteúdo/respostas para melhoria
+de produtos e revisão humana. O laboratório futuro transmitiria somente dados
+fictícios. A política de monitoramento informa retenção de 55 dias para abuso.
+Esse prazo tem finalidade específica e não estabelece prazo universal de remoção
+de todas as utilizações dos dados. Condições devem ser revalidadas antes da rodada.
+[Termos oficiais](https://aistudio.google.com/docs/terms), [monitoramento de abuso](https://aistudio.google.com/docs/usage-policies).
+
+### Proposta de rodada posterior, pendente de aprovação e reconciliação
+
+- Um único generateContent para models/gemini-3.5-flash-lite, sem fallback.
+- Tetos propostos de 8192 tokens de entrada, 2048 de saída e 10240 agregados.
+  Saída inclui o orçamento de thinking quando aplicável. Os atuais tetos compactos
+  4096/512/4608 e envelope de contexto precisam de reconciliação prévia para A.
+- Custo máximo USD 0.00, condicionado à elegibilidade gratuita verificada pelo
+  mecanismo de autorização existente. Não há autorização de conta paga.
+- Uma tentativa, timeout SDK de 20 segundos e deadline de aplicação de 30 segundos.
+  Interromper por timeout, quota, autenticação, falha de guard/auditoria/preservação,
+  resposta inválida ou incompatibilidade factual. Nenhuma retentativa automática.
+- Proposta de até dois GETs de catálogo e um POST de geração, três requisições
+  HTTP no total. O discovery atual limita entradas, sem teto equivalente de HTTP.
+  Esse limite precisa ser efetivamente imposto antes de qualquer autorização LIVE.
+- Enviar somente snapshot certificado de A, premissas, fontes, data, instruções
+  read-only e schema aprovado. Nenhuma chave HMAC, referência privada, credencial,
+  dado pessoal, banco, histórico de auditoria, ferramenta, arquivo ou busca integra
+  o contexto. A credencial futura fica exclusivamente no mecanismo privado.
+
+Esses valores são uma proposta, ainda sem enforce completo ou permissão de uso.
+A confirmação de preço/política, modelo exato e elegibilidade ocorrerá antes da
+decisão de execução. O estado atual não permite submeter A pelo adapter Gemini.
+
+### Ficha de avaliação e próximo recorte
+
+Critérios obrigatórios são contrato válido, valores/escala/moeda/horizonte/base
+e premissas certificados, fontes autorizadas, limitações e guards/auditoria.
+Os testes recusam valor, moeda, horizonte, taxa e base alterados, garantia de
+resultado, recomendação de compra, fonte ausente e campo fora do schema.
+Uma instrução maliciosa no rótulo não autorizado da fonte não entrou no snapshot
+certificado. Isso cobre essa fronteira específica de minimização.
+
+Clareza e utilidade dependem de avaliação humana de resposta real futura.
+O objetivo é aceitar explicações fiéis com redações diversas. O contrato atual
+rejeita essas paráfrases e precisa ser reconciliado, mantendo rejeição de fatos
+inventados e recomendações. Nenhuma qualidade linguística Gemini foi medida.
+
+Próximo recorte mínimo é integrar somente A ao adapter existente em transporte
+simulado, reconciliar a elegibilidade dessa simulação com consumidor/P5 e a
+validação factual de prosa, com orçamento verificável. A implementação depende
+de autorização própria. Não requer nova infraestrutura P5. R4-G permanece
+PREPARAÇÃO PARCIAL, R4-F operacional/R7/Portfolio Intelligence bloqueados.
+
 ## 2026-11-17 — proposta do perfil mínimo de confiança P5
 
 O modelo de ameaça e a aceitação de risco são de SECURITY_AND_GOVERNANCE.md.

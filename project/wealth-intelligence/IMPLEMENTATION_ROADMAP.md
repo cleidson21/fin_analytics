@@ -1,5 +1,29 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-17 — R4-G, preparação offline Gemini autorizada
+
+O Perfil C foi aprovado como arquitetura-alvo para dados pessoais, conforme
+adendo ADR-030. Sua implementação/custódia operacional continua bloqueada.
+O proprietário autorizou preparar uma avaliação Gemini sintética no recorte
+existente R4-G / Jornada C, reutilizando R4-E, R6-AI-PLANNING-03 e o consumidor
+TSK-R6-AI-PLANNING-01. Nenhum identificador, fase ou fila nova foi criado.
+
+SDK 2.34.0 validado em venv exclusiva, 59 casos distintos aprovados e dry-run
+Fake/P5 certificado comprovado. Evidências e execução em CURRENT_STATE.md.
+Candidato, limites propostos e ficha de avaliação em AI_AND_LLM.md.
+
+Estado PREPARAÇÃO PARCIAL. O consumidor certificado e o runtime P5 recusam
+Gemini. O adapter permite somente a fixture compacta de 120 meses/170000.00 BRL,
+e o validador certificado rejeita paráfrases. O alvo A de 12 meses/62000.00 BRL
+não compôs um dry-run Gemini/P5. Os guards foram preservados.
+
+Próximo incremento mínimo recomendado neste mesmo recorte é reconciliar o
+contexto/schema do adapter, a composição simulada P5 e a semântica de fidelidade
+do consumidor existente, com testes offline de uma única explicação. Isso requer
+autorização própria de reconciliação. Modelo/orçamento/consentimento LIVE continuam
+decisão posterior. R4-F operacional, R7 e Portfolio Intelligence permanecem
+bloqueados. R6 aceita, O1–O5 concretas e Docker 10.11 conservam seus estados.
+
 ## 2026-11-17 — R4-F, decisão de perfil P5 preparada
 
 O modelo de ameaça e os perfis A/B/C foram propostos em seus proprietários

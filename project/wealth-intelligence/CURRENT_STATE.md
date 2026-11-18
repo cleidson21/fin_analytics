@@ -1,5 +1,51 @@
 # Current Repository State
 
+## 2026-11-17 — R4-G, preparação Gemini parcial e Perfil C aprovado
+
+Baseline develop 3a1697d77276fabf559aa5265a26ca11855e5c39, somente .pytest_tmp/
+preexistente. O proprietário aprovou Perfil C como alvo arquitetural, registrado
+no adendo ADR-030, e preparação offline R4-G. O mecanismo operacional O1–O5
+permanece pendente. Não houve autorização LIVE ou provisionamento.
+
+google-genai==2.34.0, conforme requirements.txt, foi instalado somente em venv
+temporária exclusiva. Python 3.14.0, SQLite 3.54.1, importação do SDK e pip check
+passaram. O runtime principal permaneceu intacto. A venv, lock e runner offline
+foram conservados sob TEMP/finanalytics-r4g-gemini-9020138eb3344ccf998eb0f93959a3e1,
+com owner.json exclusivo, identidade física e lock de dependências registrados.
+As duas raízes de testes foram verificadas por descriptor, identidade e hash do
+marcador, e removidas. Processos de teste encerrados, sem serviços iniciados.
+Compilação Python, pip check e git diff --check passaram. Ruff/mypy indisponíveis.
+Procedimento, candidato e proposta de limites estão em AI_AND_LLM.md.
+
+Foram validados 59 casos distintos, 43 regressões Gemini, 15 testes novos de
+prontidão e um dry-run certificado Fake/P5. A primeira seleção teve 57 aprovações
+e dois erros de setup causados por colisão entre parâmetro e fixture. Após renomear
+o parâmetro guard_boundary, os dois casos passaram. Nenhum guard foi alterado.
+O plugin gemini_mock_isolation reportou zero tentativas externas inesperadas.
+O SDK real foi exercitado sobre httpx.MockTransport, sem acesso à API Gemini.
+
+A preparação integral está bloqueada por incompatibilidades demonstradas.
+ExplainCertifiedPlanningScenario aceita somente DeterministicFakeAIProvider.
+IsolatedAIRuntime com P5 também recusa Gemini, inclusive o adapter simulado.
+GeminiAIProvider aceita exclusivamente a fixture compacta anterior de 120 meses
+e 170000.00 BRL. O alvo certified synthetic-planning-A tem 12 meses e 62000.00 BRL.
+PlanningExplanationFactualValidator exige igualdade da representação inteira,
+incluindo prosa, e rejeita uma paráfrase fiel. Os novos testes preservam e tornam
+observáveis essas fronteiras. Não houve composição Gemini + cenário A + P5.
+
+O dry-run Fake/P5 de A foi aprovado, com resultado certificado, fontes, limitações,
+INTENT/RESULT, reabertura e referência sintética. Separadamente, o adapter Gemini
+simulado passou com seu contrato compacto e auditoria durável anterior, sem P5.
+Isso não avalia qualidade linguística, disponibilidade da conta ou modelo remoto.
+O candidato único é models/gemini-3.5-flash-lite, sujeito à revalidação futura.
+
+A próxima ação mínima é reconciliar esses contratos existentes para uma única
+explicação A via SDK simulado, com preservação e validação factual que comporte
+paráfrases, mediante escopo próprio. A autorização LIVE continua posterior.
+R4-G permanece PREPARAÇÃO PARCIAL / NOT COMPLETE. R4-F operacional, R7 e 10.5-B
+conservam seus gates. Engines, dados financeiros, credenciais, certificados,
+ACLs operacionais, Health/Pierre e as 29 raízes antigas foram preservados.
+
 ## 2026-11-17 — R4-F, perfil mínimo de confiança P5 proposto
 
 Baseline develop 155096126e096c7e44b7639f595114dc55f5055d, somente .pytest_tmp
