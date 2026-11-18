@@ -1,5 +1,85 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, segunda rodada Gemini LIVE aprovada
+
+Baseline develop 93d1a760d4b003646e8a73d09299cb34501fc604, somente .pytest_tmp/
+preexistente. Segunda rodada independente expressamente autorizada, identificada
+como r4g-a-dotenv-20261118-02. O permit da primeira tentativa permaneceu encerrado.
+Foram reutilizados carregador exclusivo do .env, ambiente filho filtrado,
+fixtures certificadas, consumidor, guardas, novo journal/permit e P3/P4/P5
+sintéticas. Nenhum código da aplicação, teste ou infraestrutura foi alterado.
+
+O preflight manual confirmou Python 3.14.0, SQLite 3.54.1, google-genai 2.34.0,
+identidade/lock do runtime aprovado, origem da chave e igualdade com a chave
+efetiva do SDK apenas em memória. O ambiente iniciador permaneceu idêntico.
+O projeto Free Tier e a elegibilidade gratuita seguem a confirmação específica
+do proprietário para a chave do .env, USER-REPORTED MANUAL CONFIRMATION.
+O catálogo autenticado confirmou modelo/capacidade. Faturamento independente
+ou fatura não foram consultados. O teto autorizado permaneceu USD 0.00.
+
+Cenário A confirmado na fixture/Engine existente, com patrimônio inicial
+50000.00 BRL, aporte 1000.00 BRL, retorno nominal 0.00, 12 meses, resultado
+62000.00 BRL e data-base 2026-11-02. Contrato forward-projection-explanation-v1,
+finalidade EXPLAIN_CERTIFIED_PLANNING_SCENARIO. Fingerprint canônico do contexto
+e fontes desta rodada, incluindo referência temporal da nova certificação,
+ba028361f0e29c3ff8924265f287d5e3777ac31ca970f0fe6c1bc25e75658dea.
+O binding existente foi verificado contra o contexto efetivamente despachado.
+
+Um GET autenticado e um POST, HTTP 200, modelo solicitado
+models/gemini-3.5-flash-lite e versão retornada gemini-3.5-flash-lite.
+Resultado APPROVED / factual VALIDATED / JSON PASS / FinishReason.STOP.
+739 tokens de entrada, 599 de saída, 1338 totais, raciocínio não informado.
+Latência de geração 2151 ms e duração total do runner filho 9.177 segundos.
+Corpo 5196 bytes mais reserva de 256 bytes, dentro do envelope conservador de
+entrada. Limites 8192/2048/10240, SDK 20 segundos e deadline 30 segundos
+preservados. Uma tentativa, zero retries e zero fallback. Custo medido
+indisponível, condição gratuita apoiada na confirmação específica do proprietário.
+
+Resposta integral dos campos textuais recebidos, preservando a redação do modelo.
+
+```json
+{
+  "summary": "Após 12 meses, a projeção indica 62000.00 BRL.",
+  "financial_meaning": "O resultado condicional inclui aportes de 12000.00 BRL e crescimento projetado de 0.00 BRL, com referência em 2026-11-02 e último período em 2027-11-30.",
+  "important_assumptions": [
+    "Aporte mensal assumido: 1000.00 BRL.",
+    "Retorno esperado assumido como fração anual: 0.00.",
+    "O aporte e o retorno são premissas do cenário; não são observações ou garantias.",
+    "Os valores projetados são nominais.",
+    "Aportes considerados ao final de cada mês; taxa na base efetiva anual."
+  ],
+  "limitations": [
+    "Projeção condicionada às premissas; não garante resultado futuro.",
+    "Não inclui recomendação de compra ou venda nem conversão monetária."
+  ],
+  "source_reference_ids": ["synthetic.planning.inputs", "planning.forward-projection"]
+}
+```
+
+Os campos estruturados do cenário também corresponderam integralmente ao
+resultado certificado. O validador existente aprovou a resposta sem alteração.
+Nenhuma afirmação financeira adicional foi identificada. Avaliação qualitativa
+do agente identifica utilidade pontual ao distinguir aportes e crescimento e
+explicitar as limitações, com linguagem ainda técnica e valores em formato de
+máquina. Uma única saída aprovada oferece evidência limitada de qualidade geral.
+
+INTENT confirmado antes do dispatch, RESULT SUCCEEDED confirmado antes da
+publicação, novo permit consumido, zero INTENTs pendentes. Capacidade NORMAL,
+P5 VERIFIED antes/depois, reabertura e contexto financeiro inalterado verificados.
+Nenhum teste automatizado ou suíte histórica foi reexecutado nesta tarefa.
+A explicação documentada foi comparada integralmente aos campos recebidos.
+Diff e relatório conferidos sem ocorrência da credencial selecionada. A raiz
+sintética própria foi removida após comprovação por manifesto, identidade física
+e hash do marcador, com processos e conexões encerrados. .pytest_tmp/, venv
+preexistente e as 29 raízes antigas preservados. git diff --check aprovado.
+
+Estado SEGUNDO PILOTO LIVE EXECUTADO / APROVADO NO CENÁRIO A SINTÉTICO.
+IA pessoal, R4-F operacional, Perfil C, R7 e Portfolio Intelligence mantêm gates.
+Engines, validador factual, dados pessoais, bancos financeiros, arquivos de
+segredos e variáveis permanentes Windows preservados. Próximo passo mínimo
+recomendado no mesmo R4-G / Jornada C é a avaliação qualitativa desta saída pelo
+proprietário para decidir eventual ampliação delimitada. A rodada está encerrada.
+
 ## 2026-11-18 — R4-G, credencial exclusiva do .env e rodada LIVE inconclusiva
 
 Baseline develop 3d36600fc6ab5dad892c99692f799b330fc6585d, somente .pytest_tmp/

@@ -1,5 +1,30 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — segunda avaliação Gemini LIVE de A concluída
+
+Rodada independente r4g-a-dotenv-20261118-02, autorizada exclusivamente para
+A sintético. Novo permit com binding canônico ao contexto certificado, fontes,
+consentimento e limites existentes. A chave veio exclusivamente do .env raiz
+em processo filho isolado. A condição gratuita foi vinculada à confirmação
+manual do proprietário para esse projeto. O catálogo autenticado encontrou
+models/gemini-3.5-flash-lite com a capacidade exigida.
+
+Um GET e um POST, HTTP 200, resposta APPROVED / factual VALIDATED, 739 tokens
+de entrada e 599 de saída, total 1338. Nenhuma retentativa ou fallback.
+O validador permaneceu intacto. INTENT/RESULT SUCCEEDED e checkpoints sintéticos
+foram confirmados, com P5 VERIFIED, reabertura verificada e permit consumido.
+Fatos e explicação integral estão em CURRENT_STATE.md. O custo medido e os
+tokens de raciocínio não foram informados.
+
+A avaliação qualitativa do agente identificou utilidade pontual para explicar
+aportes, crescimento e premissas, com redação ainda técnica. O prompt existente
+restringe os fatos e as frases admissíveis, limitando a liberdade linguística
+avaliada. O sucesso deste único cenário preserva os limites da evidência.
+Nenhuma qualidade geral do modelo ou prontidão operacional foi certificada.
+Próximo passo recomendado é a avaliação qualitativa do proprietário dentro de
+R4-G / Jornada C. IA pessoal, R4-F, Perfil C, R7 e Portfolio Intelligence
+mantêm seus gates. Nenhum mecanismo de produção foi alterado.
+
 ## 2026-11-18 — fonte exclusiva do .env para o laboratório Gemini
 
 Por decisão expressa do proprietário, a credencial laboratorial provém

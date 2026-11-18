@@ -1,5 +1,25 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, segunda rodada LIVE sintética aprovada
+
+Segunda rodada independente autorizada, r4g-a-dotenv-20261118-02, executada com
+novo permit de uso único e a chave exclusiva do .env. O preflight manual e a
+composição existente foram reutilizados, incluindo auditoria/P5 sintéticas e
+validador factual. Nenhuma funcionalidade ou infraestrutura foi implementada.
+
+Um GET e um POST, HTTP 200, models/gemini-3.5-flash-lite, APPROVED / factual
+VALIDATED. Entrada 739 tokens, saída 599, total 1338, latência 2151 ms. Uma
+tentativa, zero retry/fallback. Condição gratuita atestada pelo proprietário
+para o projeto do .env, custo medido indisponível. INTENT/RESULT SUCCEEDED,
+P5 VERIFIED, novo permit consumido e reabertura confirmados. Resposta integral,
+fingerprint e limites em CURRENT_STATE.md. Nenhuma suíte histórica foi repetida.
+
+Estado SEGUNDO PILOTO APROVADO PARA A SINTÉTICO, com utilidade qualitativa
+pontual e limites de generalização. Próximo passo mínimo recomendado no mesmo
+R4-G / Jornada C é avaliação qualitativa do proprietário e decisão sobre eventual
+ampliação delimitada. Esta rodada está encerrada. A fila oficial, R4-G inteira,
+R4-F operacional, Perfil C, R7 e Portfolio Intelligence mantêm seus gates.
+
 ## 2026-11-18 — R4-G, conflito de credenciais resolvido e rodada encerrada
 
 O proprietário definiu GEMINI_API_KEY do .env raiz como fonte exclusiva do
