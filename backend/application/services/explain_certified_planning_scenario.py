@@ -38,8 +38,8 @@ class PlanningRemoteConsent:
     """Bind the existing R4 consent to principal, purpose, classification and expiry.
 
     None at the use case means ABSENT; granted=False is DENIED; granted=True
-    becomes valid only after these checks. The explicit SDK simulation remains
-    offline. Consent is never inferred from any API key.
+    becomes valid only after these checks. The SDK laboratory also requires an
+    explicitly scoped one-use permit. Consent is never inferred from an API key.
     """
 
     scope: ServerUserScope
@@ -201,7 +201,7 @@ class ExplainCertifiedPlanningScenario:
         from backend.integrations.ai.fake_provider import DeterministicFakeAIProvider
         from backend.integrations.ai.gemini_provider import GeminiAIProvider
         if type(provider) is GeminiAIProvider:
-            provider.require_planning_simulation()
+            provider.require_planning_laboratory()
             if getattr(runtime.sink, 'preservation', None) is None:
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         elif type(provider) is not DeterministicFakeAIProvider:
@@ -214,9 +214,9 @@ class ExplainCertifiedPlanningScenario:
         context = self.source.resolve(scenario, principal=principal)
         now = self.runtime.guard.clock()
         from backend.integrations.ai.gemini_provider import GeminiAIProvider
-        simulation = type(self.provider) is GeminiAIProvider
-        if simulation:
-            self.provider.require_planning_simulation()
+        laboratory = type(self.provider) is GeminiAIProvider
+        if laboratory:
+            self.provider.require_planning_laboratory()
         if execution_mode is ExecutionMode.REMOTE_ONLY:
             if remote_consent is None:
                 raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED,
@@ -224,33 +224,33 @@ class ExplainCertifiedPlanningScenario:
             if type(remote_consent) is not PlanningRemoteConsent:
                 raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
             remote_consent.require_valid(principal, now=now)
-            if not simulation:
+            if not laboratory:
                 raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED,
                                       metadata=AIErrorMetadata(field="remote_planning_disabled"))
-        elif execution_mode is not ExecutionMode.LOCAL_ONLY or simulation:
+        elif execution_mode is not ExecutionMode.LOCAL_ONLY or laboratory:
             raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
-        if not simulation and self.provider.identity.locality is not ProviderLocality.LOCAL:
+        if not laboratory and self.provider.identity.locality is not ProviderLocality.LOCAL:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         validator = PlanningExplanationFactualValidator(context)
         request = AIRequest(
             request_id=uuid4().hex, task=AITask(TASK, "1"), user_scope=context.scope,
-            privacy_classification=PrivacyClassification.INTERNAL if simulation else PrivacyClassification.FINANCIAL,
-            remote_processing_consent=(remote_consent.decision if simulation else
+            privacy_classification=PrivacyClassification.INTERNAL if laboratory else PrivacyClassification.FINANCIAL,
+            remote_processing_consent=(remote_consent.decision if laboratory else
                 RemoteProcessingConsent(False, "planning-explanation-v1", "not-requested", now)),
             required_capabilities=frozenset({AICapability.TEXT_GENERATION, AICapability.STRUCTURED_OUTPUT}),
             context=(AIContextEntry("UNTRUSTED_DATA", validator.expected, tuple(s.reference_id for s in context.sources)),),
             source_references=context.sources,
             output_schema=validator.output_schema,
-            tool_budget=ToolBudget(), token_budget=SIMULATION_BUDGET if simulation else BUDGET,
-            cost_budget=CostBudget(Decimal("0"), "USD" if simulation else "BRL"),
+            tool_budget=ToolBudget(), token_budget=SIMULATION_BUDGET if laboratory else BUDGET,
+            cost_budget=CostBudget(Decimal("0"), "USD" if laboratory else "BRL"),
             deadline_at=now + timedelta(seconds=30), policy_versions=POLICY,
             execution_mode=execution_mode,
         )
-        if simulation:
+        if laboratory:
             self.provider.bind_planning_request(request, context)
         response = await self.runtime.execute(
             request, principal=principal, provider=self.provider, model_id=self.model_id,
-            cost_bound=CostUsage(Decimal("0"), "USD" if simulation else "BRL", False), factual_validator=validator.validate,
+            cost_bound=CostUsage(Decimal("0"), "USD" if laboratory else "BRL", False), factual_validator=validator.validate,
         )
         return PlanningScenarioExplanation(response.request_id, response.structured_output,
             response.source_references, response.validation, response.provider_id,

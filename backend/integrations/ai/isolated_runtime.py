@@ -40,7 +40,7 @@ class IsolatedAIRuntime:
             if getattr(audit_sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
                 if type(provider) is not GeminiAIProvider:
                     raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
-                provider.require_planning_simulation()
+                provider.require_planning_laboratory()
             if provider.identity.provider_id in snapshot:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
             snapshot[provider.identity.provider_id] = provider
@@ -78,7 +78,7 @@ class IsolatedAIRuntime:
         if getattr(self.sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
             if type(provider) is not GeminiAIProvider:
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
-            provider.require_planning_simulation()
+            provider.require_planning_laboratory()
         if self._providers and self._providers.get(provider.identity.provider_id) is not provider:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         return provider

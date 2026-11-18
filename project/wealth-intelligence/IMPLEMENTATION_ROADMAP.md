@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, perfil LIVE sintético preparado e credencial divergente
+
+Confirmação manual expressa do proprietário recebida sobre chave/projeto Free
+Tier e elegibilidade gratuita. Foi preparada a composição delimitada de uso
+único para A, sem ampliar operação financeira. Um preflight offline passou,
+incluindo SDK simulado, INTENT/RESULT, P5 e limites de transporte. Evidências em
+CURRENT_STATE.md e contrato em AI_AND_LLM.md. Os 132 testes não foram repetidos.
+
+A rodada manual foi bloqueada antes da rede porque GEMINI_API_KEY herdada e
+GEMINI_API_KEY do .env raiz têm valores diferentes. A recusa é do mecanismo
+aprovado de credenciais, e ambas as fontes foram preservadas. GETs reais 0,
+POSTs reais 0, sem avaliação de utilidade do modelo. Próximo requisito no mesmo
+R4-G / Jornada C é alinhar as fontes à credencial verificada pelo proprietário.
+Nenhuma nova frente de infraestrutura foi iniciada. R4-G inteira, R4-F operacional,
+Perfil C, R7 e Portfolio Intelligence mantêm seus gates.
+
 ## 2026-11-18 — R4-G, primeira rodada LIVE A bloqueada por gratuidade
 
 O proprietário autorizou uma geração sintética, até dois GETs de catálogo e

@@ -1,5 +1,50 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, confirmação da conta recebida e conflito de credenciais
+
+Baseline develop 5f59a591c48d25065be6a55c5609feabc0022eaf, somente .pytest_tmp/
+preexistente. O proprietário confirmou expressamente no diálogo que verificou
+no AI Studio a correspondência da chave ao projeto Free Tier e a elegibilidade
+gratuita de Gemini 3.5 Flash-Lite. Evidência USER-REPORTED MANUAL CONFIRMATION,
+sem inspeção direta do painel pelo agente. Isso atende à atestação declarativa
+do contrato laboratorial existente, incorporável em memória ao permit.
+
+Foi preparada a mínima composição LIVE sintética delimitada, reutilizando binding
+canônico, journal de uso único, consumidor, guards e auditoria/P5. O transporte
+fixa host/HTTPS/endpoints, até dois GETs de catálogo, um POST de geração e envelope
+integral de entrada limitado a 8192 bytes com reserva de 256 bytes. SDK sem retry,
+timeout de 20 segundos, limite de saída de 2048 tokens e deadline de aplicação
+de 30 segundos conservam os mecanismos existentes. Nenhuma allowlist operacional,
+Engine ou validador factual foi alterado. Contrato em AI_AND_LLM.md.
+
+Uma única verificação offline direcionada passou, test_planning_live_preflight.py,
+em 7.32 segundos, com transporte de base simulado e chave fictícia. Exerceu o perfil
+delimitado, resultado APPROVED / factual VALIDATED, INTENT/RESULT e P5 sintética,
+além de bloquear segundo POST, terceiro GET e host divergente. Corpo de geração
+5189 bytes, dentro do orçamento. Zero tentativas externas inesperadas. Essas
+operações simuladas não contam como chamadas autenticadas reais nem faturamento.
+
+O runner manual real foi interrompido na seleção da credencial, antes de criar
+permit, cliente SDK, contexto ou INTENT reais da rodada. Diagnóstico sanitizado
+confirmou checkout correto, .env raiz presente, chave presente no .env e na
+variável herdada GEMINI_API_KEY, com valores divergentes. O carregador aprovado
+configured_lab já recusa essa divergência. As fontes foram preservadas.
+GETs autenticados reais 0, POSTs reais 0. Nenhuma retentativa remota ocorreu.
+Não houve resposta, tokens/latência de geração, avaliação factual ou qualitativa
+real, nem eventos/checkpoints novos fora da verificação sintética offline.
+
+Estado PILOTO LIVE NÃO EXECUTADO / DIVERGÊNCIA ENTRE FONTES DE CREDENCIAL.
+O requisito seguinte é alinhar as duas fontes à credencial conferida pelo
+proprietário, no ambiente privado. A confirmação da conta permanece atribuída
+ao proprietário, sem presumir qual das duas chaves foi conferida. Nenhum segredo
+foi impresso, copiado para fixture ou versionado. Perfil C operacional, R4-F,
+R7 e Portfolio Intelligence permanecem bloqueados. Bancos financeiros, Health/
+Pierre, certificados, ACLs operacionais e as 29 raízes antigas foram preservados.
+As duas raízes próprias, uma do preflight e outra reservada à rodada manual,
+foram comprovadas por manifesto, descriptor, identidade e hash do marcador,
+e removidas. O marcador de início da rodada remota não chegou a ser criado.
+Runner temporário removido, processos encerrados e venv preexistente preservada.
+
 ## 2026-11-18 — R4-G, piloto LIVE A interrompido no preflight
 
 Rodada r4g-a-20261118-preflight-01, baseline develop

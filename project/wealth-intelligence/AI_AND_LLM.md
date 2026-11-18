@@ -1,5 +1,46 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — perfil LIVE específico de A e recusa de credencial ambígua
+
+O proprietário autorizou uma geração real de A sintético, até dois GETs de
+catálogo e USD 0.00. Depois confirmou que verificou chave/projeto Free Tier e
+elegibilidade gratuita do modelo. A atestação em memória do permit aceita essa
+confirmação específica. Sua origem é USER-REPORTED MANUAL CONFIRMATION. A via HTTP
+original usa arquivo privado, enquanto o runner isolado utiliza o permit explícito
+existente e a credencial de .env pela mesma regra de correspondência de fontes.
+
+GeminiFreeTierLabPermit.for_planning_live_laboratory reaproveita o binding
+canônico de A e o journal existente. Exige confirmação específica, chave efetiva,
+contexto/consentimento/principal, modelo exato e validade. O grant LIVE e o grant
+Mock possuem transporte e confirmação distintos. O grant Mock continua recusado
+no caminho LIVE. O consumidor e IsolatedAIRuntime aceitam somente a composição
+laboratorial explicitamente vinculada, preservando a recusa de contexto manual
+ou operacional. P5 permanece sintética, sem provisionar Perfil C.
+
+GeminiPlanningLiveTransport restringe HTTPS a generativelanguage.googleapis.com,
+GET /v1beta/models até duas vezes e um único POST ao modelo 3.5 Flash-Lite.
+Sem redirects, proxies de ambiente ou retries. O cliente síncrono do SDK usa
+transporte que recusa toda chamada. Antes de delegar o POST, o corpo integral
+mais 256 bytes de reserva deve caber em 8192 bytes. Isso reforça o envelope
+conservador existente sem chamar countTokens. Saída, raciocínio reportado, total,
+prazo e ausência de fallback continuam nos checks anteriores. O validador factual
+permaneceu intacto. Contadores representam tentativas delegadas ao transporte,
+sem prova de faturamento ou de que um servidor concluiu uma geração.
+
+Um preflight offline único passou com a classe delimitada sobre wire simulado,
+P3/P4/P5 e journal reais descartáveis. Resultado aprovado e limites negativos
+verificados. Corpo serializado 5189 bytes. Nenhuma chamada remota foi feita por
+testes automatizados. O runner manual separado e manifestado previa execução
+única, com leitura de credencial somente pelo mecanismo aprovado.
+
+A execução manual parou antes da rede por divergência entre GEMINI_API_KEY do
+ambiente e do .env raiz, conforme recusa já implementada em configured_lab.
+Zero GETs autenticados e zero POSTs, sem exposição de contexto ou segredo.
+As fontes de credencial foram preservadas. A próxima ação é seu alinhamento
+privado à chave efetivamente conferida. A gratuidade confirmada pelo proprietário
+não foi atribuída arbitrariamente a uma das fontes. R4-F operacional, R7 e
+Portfolio Intelligence continuam bloqueados. Nenhuma qualidade de LLM foi medida.
+
 ## 2026-11-18 — tentativa LIVE A sem geração por ausência de evidência da conta
 
 A autorização desta rodada abrange somente A sintético, até duas consultas
