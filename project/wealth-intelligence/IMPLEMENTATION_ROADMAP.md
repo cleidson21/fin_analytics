@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, conflito de credenciais resolvido e rodada encerrada
+
+O proprietário definiu GEMINI_API_KEY do .env raiz como fonte exclusiva do
+laboratório e confirmou especificamente a gratuidade/elegibilidade desse projeto.
+O carregador comum recusa ausência/ambiguidade e revalida a origem. O processo
+filho filtra fontes GOOGLE_*/GEMINI_* e recebe a chave explícita no SDK.
+Variável permanente Windows e precedência global da aplicação preservadas.
+Doze casos distintos offline passaram, incluindo preflight P3/P4/P5 e permit.
+
+Rodada r4g-a-dotenv-20261118-01 executou um GET autenticado de catálogo e um
+POST ao modelo aprovado. HTTP 503 / PROVIDER_OVERLOADED encerrou a única
+tentativa, sem resposta explicativa, retry ou fallback. INTENT/RESULT FAILED
+confirmados, P5 VERIFIED e reabertura verificada. Evidências em CURRENT_STATE.md.
+Estado LIVE EXECUTADO / INCONCLUSIVO. Gratuidade atestada pelo proprietário,
+tokens e custo medido indisponíveis. Nenhuma utilidade do LLM foi avaliada.
+
+Próxima decisão no mesmo R4-G / Jornada C é autorizar uma nova rodada sintética
+delimitada ou encerrar a avaliação. A geração autorizada nesta rodada foi
+utilizada. R4-G inteira, R4-F operacional, Perfil C, R7 e Portfolio Intelligence
+conservam seus gates. A fila e o escopo das demais fases foram preservados.
+
 ## 2026-11-18 — R4-G, perfil LIVE sintético preparado e credencial divergente
 
 Confirmação manual expressa do proprietário recebida sobre chave/projeto Free

@@ -1,5 +1,64 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, credencial exclusiva do .env e rodada LIVE inconclusiva
+
+Baseline develop 3d36600fc6ab5dad892c99692f799b330fc6585d, somente .pytest_tmp/
+preexistente. O proprietário autorizou usar exclusivamente GEMINI_API_KEY do
+.env raiz e confirmou especificamente o projeto dessa chave, seu Free Tier e
+a elegibilidade gratuita do modelo. Evidência USER-REPORTED MANUAL CONFIRMATION,
+sem inspeção direta do painel ou comprovação de faturamento pelo agente.
+Essa decisão substitui a exigência anterior de alinhar a variável Windows ao .env.
+
+gemini_lab_credentials.py ancora a leitura no .env raiz, sem interpolação ou
+fallback ambiental. Recusa arquivo ausente, origem ambígua, duplicidade,
+redirecionamento e alteração da identidade/conteúdo durante a seleção. Os
+carregadores configured_lab e catalog_report reutilizam essa seleção. A fábrica
+do laboratório revalida a origem antes de criar o cliente. A precedência global
+da aplicação e os arquivos de segredos foram preservados.
+
+O runner temporário iniciou processo filho com GOOGLE_* e GEMINI_* filtrados.
+O SDK recebeu explicitamente a chave selecionada, vertexai=False,
+enterprise=False e endpoint Google fixo. A igualdade entre chave selecionada
+e chave efetiva do SDK foi verificada apenas em memória. O ambiente do processo
+iniciador permaneceu idêntico; nenhuma variável permanente Windows foi alterada.
+
+Doze testes distintos passaram em duas seleções offline, nove casos de seleção/
+preflight e três dos carregadores/ausência do arquivo. Zero tentativas externas
+inesperadas. O preflight exercitou cenário A, permit específico, guardas,
+INTENT/RESULT, P3/P4/P5 sintéticas, uso único e limites de transporte.
+Runtime isolado confirmado Python 3.14.0, SQLite 3.54.1, google-genai 2.34.0.
+Quatro arquivos Python compilados e git diff --check aprovado. Ruff e mypy
+indisponíveis no runtime, sem instalação adicional. A credencial selecionada
+foi comparada em memória ao diff/código, sem ocorrência ou exposição.
+
+Rodada manual r4g-a-dotenv-20261118-01, separada dos testes. Um GET autenticado
+encontrou models/gemini-3.5-flash-lite com generateContent. Um POST de geração
+foi enviado exclusivamente com o contexto certificado A e recebeu HTTP 503,
+PROVIDER_OVERLOADED. Zero retries/fallback. Corpo 5196 bytes, mais reserva de
+256 bytes, dentro do limite conservador de entrada. Timeout SDK 20 segundos,
+deadline 30 segundos e saída máxima 2048 tokens mantidos. Latência de geração
+observada 7590 ms; duração total do runner filho 16.152 segundos. Tokens,
+raciocínio e custo medido ficaram indisponíveis. A condição gratuita deriva
+da confirmação específica do proprietário, sem inferência de faturamento pelo GET.
+
+Nenhuma explicação foi recebida/publicada. Validação factual e utilidade real
+ficaram sem avaliação. Permit consumido, INTENT confirmado e RESULT FAILED
+confirmado, com zero INTENTs pendentes. P5 VERIFIED antes/depois, reabertura
+verificada e contexto financeiro certificado inalterado. Estado da rodada
+LIVE EXECUTADO / INCONCLUSIVO POR HTTP 503. A autorização de uma geração desta
+rodada foi utilizada. Outra tentativa depende de autorização específica.
+
+As quatro raízes descartáveis próprias foram verificadas por descriptor,
+identidade física e hash do marcador antes da remoção, após encerramento dos
+processos/conexões. Nenhuma raiz própria ficou pendente por incerteza. A venv
+laboratorial preexistente foi preservada.
+
+R4-G inteira e R4-F operacional mantêm seus gates. Perfil C permanece sem
+provisionamento. R7, Portfolio Intelligence, Engines, Health/Pierre, bancos
+financeiros, ACLs operacionais, .pytest_tmp/ e as 29 raízes antigas preservados.
+Próxima decisão no mesmo R4-G / Jornada C é autorizar ou encerrar uma nova
+rodada sintética delimitada diante da indisponibilidade transitória do provedor.
+
 ## 2026-11-18 — R4-G, confirmação da conta recebida e conflito de credenciais
 
 Baseline develop 5f59a591c48d25065be6a55c5609feabc0022eaf, somente .pytest_tmp/

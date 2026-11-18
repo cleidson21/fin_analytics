@@ -1,5 +1,40 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — fonte exclusiva do .env para o laboratório Gemini
+
+Por decisão expressa do proprietário, a credencial laboratorial provém
+exclusivamente de GEMINI_API_KEY no .env raiz do checkout. A variável Windows
+pertence a outro projeto e permanece preservada. Esta decisão substitui a
+recusa anterior por divergência entre essas duas fontes, limitada ao laboratório.
+As regras globais de configuração da aplicação conservam sua precedência.
+
+gemini_lab_credentials.load_root_gemini_lab_credential faz leitura explícita,
+sem interpolação e com recusa de ausência, duplicidade, alias de nome, reparse/
+symlink e mudança de identidade/conteúdo. A credencial possui representação
+sanitizada e require_current_source permite revalidá-la antes do cliente/dispatch.
+configured_lab e catalog_report reutilizam essa fronteira. Caminho alternativo
+de dotenv no catálogo é recusado. A seleção permanece independente do cwd.
+
+gemini_lab_child_environment produz uma cópia filtrada de GOOGLE_* e GEMINI_*
+para subprocess.run(env=...), sem mutar o ambiente iniciador ou o registro
+Windows. O runner manual usou essa cópia e chave explícita em memória. No SDK
+2.34.0, fontes GOOGLE_API_KEY, ADC/projeto, flags Vertex/Enterprise e URLs de
+ambiente foram consideradas; o adapter existente fixa vertexai=False,
+enterprise=False, URL Google, transportes e trust_env=False. Testes sintéticos
+demonstram a seleção mesmo com valores ambientais conflitantes.
+
+A confirmação Free Tier/elegibilidade foi vinculada expressamente pelo
+proprietário ao projeto da chave do .env. O permit existente incorporou essa
+atestação manual específica. O catálogo autenticado comprovou presença do
+modelo. O enquadramento gratuito permanece evidência declarada pelo proprietário.
+
+O preflight offline aprovou a composição. Na rodada manual real, um GET e um
+POST resultaram em HTTP 503 / PROVIDER_OVERLOADED. Permit consumido, RESULT
+FAILED durável e P5 VERIFIED, sem retry, fallback ou alteração do validador.
+Nenhuma explicação foi recebida. Evidências em CURRENT_STATE.md. A rodada está
+encerrada. Nova geração exige autorização própria. R4-F operacional, Perfil C,
+R7 e Portfolio Intelligence mantêm seus gates.
+
 ## 2026-11-18 — perfil LIVE específico de A e recusa de credencial ambígua
 
 O proprietário autorizou uma geração real de A sintético, até dois GETs de

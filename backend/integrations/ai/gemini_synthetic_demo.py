@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -64,16 +63,22 @@ async def laboratory_runtime(provider, *, model_id, private_configuration, audit
     return runtime, request, principal
 
 
-async def catalog_report(*, dotenv_path=Path(".env")):
+async def catalog_report(*, dotenv_path=None):
     # Credential loading is explicit and restricted to this authorized CLI;
     # no application configuration, financial reader or operational DB import.
-    from dotenv import dotenv_values
-    key = os.environ.get("GEMINI_API_KEY") or dotenv_values(dotenv_path, interpolate=False).get("GEMINI_API_KEY")
-    report = {"key_present": bool(key), "sdk": "google-genai==2.34.0", "live_generations": 0,
+    from backend.integrations.ai.gemini_lab_credentials import load_root_gemini_lab_credential, _ROOT_DOTENV
+    report = {"key_present": False, "sdk": "google-genai==2.34.0", "live_generations": 0,
               "project_tier": "NOT_VERIFIED", "remaining_quota": "NOT_VERIFIED",
               "live_status": "BLOCKED_NO_ACCOUNT_SCOPED_NO_CHARGE_EVIDENCE"}
-    if not key:
+    try:
+        if dotenv_path is not None and Path(dotenv_path).resolve() != _ROOT_DOTENV:
+            raise ValueError
+        credential = load_root_gemini_lab_credential()
+        credential.require_current_source()
+    except (AIContractError, OSError, ValueError):
         return {**report, "catalog_status": "BLOCKED_CREDENTIAL_ABSENT", "models": []}
+    key = credential.api_key
+    report['key_present'] = True
     provider = GeminiAIProvider(api_key=key, structured_model_ids=DOCUMENTED_STRUCTURED_MODELS)
     try:
         await provider.discover_models()

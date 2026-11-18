@@ -1,7 +1,6 @@
 """Fixed synthetic HTTP pilot; composition of R4, never personal Planning context."""
 import json
 import os
-import secrets
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -121,18 +120,21 @@ def configured_lab(private_file):
                 or expiry.tzinfo is None or not 0 < (expiry-datetime.now(timezone.utc)).total_seconds() <= 1800
                 or not isinstance(config["allowed_user_ids"], list) or not config["allowed_user_ids"]):
             raise ValueError
-        from dotenv import dotenv_values
-        root = Path(__file__).resolve().parents[3]
-        key = dotenv_values(root / ".env", interpolate=False).get("GEMINI_API_KEY")
-        inherited = os.environ.get("GEMINI_API_KEY")
-        if not key or (inherited and not secrets.compare_digest(inherited, key)):
-            raise ValueError
+        from backend.integrations.ai.gemini_lab_credentials import load_root_gemini_lab_credential
+        credential = load_root_gemini_lab_credential()
+        credential.require_current_source()
+        key = credential.api_key
         permit = GeminiFreeTierLabPermit(effective_key=key, confirmed_project=config["project"],
             owner_confirmed_key_match=True, owner_confirmed_free_tier=True,
             effective_source="ROOT_DOTENV_GEMINI_API_KEY",
             confirmation_reference="TSK-R4-E-LIVE-U1/OWNER_VISUAL_MATCH", expires_at=expiry)
-        return GeminiPlanningLab(provider_factory=lambda: GeminiAIProvider(api_key=key,
-            structured_model_ids=frozenset({MODEL}), live_permit=permit, timeout_seconds=20),
+
+        def provider_factory():
+            credential.require_current_source()
+            return GeminiAIProvider(api_key=credential.api_key,
+                structured_model_ids=frozenset({MODEL}), live_permit=permit, timeout_seconds=20)
+
+        return GeminiPlanningLab(provider_factory=provider_factory,
             audit_configuration=config_path.parent / "audit-private.json", directory=config_path.parent,
             allowed_users=config["allowed_user_ids"], expires_at=expiry)
     except Exception:
