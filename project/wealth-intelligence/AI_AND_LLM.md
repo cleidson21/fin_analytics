@@ -1,5 +1,26 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — tentativa LIVE A sem geração por ausência de evidência da conta
+
+A autorização desta rodada abrange somente A sintético, até duas consultas
+autenticadas de catálogo e uma geração, com USD 0.00 e sem retry/fallback.
+O preflight encontrou credencial configurada e SDK 2.34.0 no runtime isolado,
+mas nenhuma indicação de PLANNING_GEMINI_LAB_PRIVATE_FILE. O contrato existente
+exige confirmação privada vigente da vinculação da chave ao projeto, modalidade
+gratuita, faturamento e elegibilidade do modelo. Essa confirmação não foi inferida
+da autorização para executar nem da presença da chave. A execução foi encerrada
+com zero GETs autenticados e zero POSTs, sem emissão de permit ou novo contexto.
+Evidências atuais pertencem a CURRENT_STATE.md. A composição LIVE não foi ativada.
+
+A documentação pública consultada em 2026-11-18 identifica gemini-3.5-flash-lite
+e suporte a saída estruturada. A tabela publica modalidade gratuita e paga.
+Essas informações não demonstram acesso ou tier de um projeto autenticado.
+[Modelo](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), [preços](https://aistudio.google.com/docs/pricing).
+Os termos de serviços gratuitos permitem melhoria de produtos e revisão humana.
+A política de monitoramento informa 55 dias para essa finalidade específica.
+O consentimento desta conversa cobre somente os dados fictícios A e não foi usado
+para transmitir contexto. [Termos](https://aistudio.google.com/docs/terms), [monitoramento](https://aistudio.google.com/docs/usage-policies).
+
 ## 2026-11-18 — R4-G, permit do cenário A vinculado em simulação
 
 O proprietário autorizou vincular o permit laboratorial ao cenário certificado

@@ -1,5 +1,20 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, primeira rodada LIVE A bloqueada por gratuidade
+
+O proprietário autorizou uma geração sintética, até dois GETs de catálogo e
+custo máximo USD 0.00. O preflight read-only confirmou runtime/SDK e presença
+de credencial pelo mecanismo aprovado. A configuração privada de confirmação
+da conta não está indicada. A gratuidade efetiva e elegibilidade do projeto
+permanecem sem comprovação. Evidência em CURRENT_STATE.md.
+
+Rodada r4g-a-20261118-preflight-01 encerrada antes de qualquer chamada autenticada,
+com zero GETs de catálogo e zero POSTs. Não houve avaliação factual ou qualitativa
+do modelo. O próximo requisito no mesmo R4-G / Jornada C é fornecer confirmação
+privada vigente da correspondência chave/projeto e condição gratuita, preservando
+os limites já autorizados. Nenhuma nova sequência de infraestrutura foi iniciada.
+R4-G inteira, R4-F operacional, R7 e Portfolio Intelligence mantêm seus gates.
+
 ## 2026-11-18 — R4-G, permit certificado A validado em simulação
 
 Recorte expressamente autorizado no item existente R4-G / Jornada C. O permit

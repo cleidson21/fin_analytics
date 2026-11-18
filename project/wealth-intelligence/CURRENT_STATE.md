@@ -1,5 +1,36 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, piloto LIVE A interrompido no preflight
+
+Rodada r4g-a-20261118-preflight-01, baseline develop
+12df6da30c5de8741f68f480ec8408bb36d65867, somente .pytest_tmp/ preexistente.
+O proprietário autorizou até dois GETs autenticados de catálogo e um POST de
+geração para A, exclusivamente sintético, custo máximo USD 0.00, sem retry.
+
+Uma verificação local read-only confirmou identidade/lock da venv laboratorial,
+Python 3.14.0, SQLite 3.54.1 e google-genai 2.34.0. O mecanismo aprovado contém
+uma credencial configurada, sem impressão ou divulgação. Contudo,
+PLANNING_GEMINI_LAB_PRIVATE_FILE está ausente no ambiente e na configuração
+dotenv aprovada, e seu default é None. Assim não existe confirmação privada
+configurada e vigente de correspondência chave/projeto, modalidade gratuita,
+faturamento inalterado e elegibilidade gratuita do modelo para esta rodada.
+
+A documentação pública foi consultada para modelo/preços/termos/monitoramento.
+Ela confirma suporte documentado, mas não o enquadramento da conta autenticada.
+A regra de custo zero impediu avançar. GETs autenticados de catálogo 0, POSTs de
+geração 0, contexto financeiro transmitido nenhum. Acesso autenticado e métricas
+reais de tokens/latência não foram verificados. Nenhum permit LIVE foi emitido
+ou consumido, sem INTENT/RESULT ou checkpoint novos. Fixture/fingerprint e P5
+não foram novamente exercitados após esse bloqueio. Não foram executados testes.
+
+Estado PILOTO LIVE NÃO EXECUTADO / GRATUIDADE DA CONTA NÃO COMPROVADA.
+O próximo requisito é a confirmação específica e vigente do projeto da chave e
+de sua elegibilidade gratuita no mecanismo privado existente. Nenhuma alteração
+de harness, perfil LIVE, segredo, banco, ACL, Engine, Health/Pierre ou infraestrutura
+foi realizada. Nenhum temporário foi criado ou removido. .pytest_tmp/, a venv e
+as 29 raízes antigas permanecem preservados. R4-G inteira, R4-F operacional,
+Perfil C, R7 e Portfolio Intelligence conservam seus gates.
+
 ## 2026-11-18 — R4-G, permit laboratorial do cenário A validado
 
 Baseline develop bf3d9839c471fb07d3bc0dbb6f25b057da6de470, somente .pytest_tmp/
