@@ -1,5 +1,76 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — R4-G, permit do cenário A vinculado em simulação
+
+O proprietário autorizou vincular o permit laboratorial ao cenário certificado
+synthetic-planning-A, sem LIVE. A inspeção distinguiu o permit em memória
+GeminiFreeTierLabPermit, que atesta chave/modelo na modalidade anterior, do
+journal durável de consumo único GeminiPlanningLab. O guard do adapter impunha
+a fixture compacta. O permit anterior não tinha fingerprint do contexto A.
+
+GeminiFreeTierLabPermit.for_planning_simulation acrescenta um perfil sintético
+ao mecanismo existente. Recebe o contexto emitido pelo certificador, consentimento
+vinculado, principal, MockTransport exato e o journal já provisionado na fixture.
+O binding imutável conserva o snapshot canônico, fontes/proveniência, scope,
+consentimento, schema, validade, transporte e identidade física do journal.
+O SHA-256 usa a serialização canônica existente _json sobre contexto completo
+e fontes, incluindo instantes/versionamento. A autoridade financeira continua
+no recibo do Engine. O mecanismo de permits não calcula resultado financeiro.
+
+O conteúdo vinculado é o cenário A / forward-projection-explanation-v1, data-base
+2026-11-02, 12 meses, 50000.00 BRL iniciais, aporte mensal 1000.00 BRL, retorno
+nominal zero e patrimônio final certificado 62000.00 BRL. Fontes são
+synthetic.planning.inputs e planning.forward-projection. Uma nova emissão de
+recibo exige concessão explícita compatível, inclusive para novos metadados
+de proveniência. Apenas o mesmo ID de cenário é insuficiente para autorizar.
+
+O adapter exige esse permit ao vincular o request, nos guards e na preparação,
+e revalida o fingerprint imediatamente antes da geração. Provedor gemini,
+modelo models/gemini-3.5-flash-lite, finalidade EXPLAIN_CERTIFIED_PLANNING_SCENARIO,
+versão/políticas, scope, consentimento, schema, datas e limites são conferidos.
+O perfil sintético é recusado por validate/claim do caminho LIVE, inclusive
+quando apresentado ao adapter real. O permit LIVE legado conserva seus checks
+de conta/chave, fixture, modelos e validade. Não houve ativação de sua modalidade A.
+
+Após INTENT confirmado, P5 verificada, prazo e envelope de entrada verificados,
+claim_planning reutiliza GeminiPlanningLab._claim. O UPDATE condicional e commit
+SQLite FULL existentes consomem uma única autorização. Um novo objeto de permit
+com o mesmo journal continua consumido. A identidade dev/inode e caminho são
+conferidos para recusar substituição do journal. Resposta perdida, validação ou
+RESULT falhos não devolvem a autorização. Falha anterior ao dispatch em auditoria
+ou P5 mantém zero geração. Nenhum reset ou retry automático foi introduzido.
+
+Os tetos de 8192/2048/10240 tokens são fiscalizados por permit, guards e validação
+de uso reportado. O envelope de entrada continua conservador em bytes. Timeout
+SDK de 20 segundos, deadline de aplicação de até 30 segundos dentro da validade,
+uma tentativa e ausência de fallback preservam os mecanismos existentes.
+Métricas de tokens são simuladas, sem medição de faturamento. O permit limita
+geração, sem constituir contador de paginação do catálogo.
+
+23 casos distintos passaram em seleções direcionadas, nove de permit e 14
+regressões afetadas de Gemini, consumidor e Fake. As duas falhas iniciais dos
+testes novos eram construções de entradas que o DTO já recusava antes do permit.
+As expectativas foram ajustadas preservando a recusa antecipada de consentimento
+negado e permitindo exercitar o binding com alterações estruturalmente válidas.
+O dry-run publicou uma paráfrase APPROVED / factual VALIDATED, com INTENT/RESULT,
+HMAC, P5 VERIFIED e reabertura. Modelo alterado foi recusado sem segunda geração.
+Também foram recusados dados/fontes/fingerprint alterados, outra identidade,
+finalidade, modelo/provedor, limites, validade, permit ausente/inválido, corrupção
+após binding, reutilização, consumo concorrente e substituição do journal.
+Todos os runs reportaram zero tentativas externas inesperadas.
+
+Foi reutilizada a venv isolada anterior, Python 3.14.0, SQLite 3.54.1 e SDK 2.34.0.
+O perfil exige backend confiável e permanece sintético. Linux e resistência a
+processos hostis da mesma identidade não foram comprovados. Perfil C operacional
+continua pendente. R4-G inteira, R4-F operacional, R7 e 10.5-B mantêm seus gates.
+
+A decisão seguinte no mesmo R4-G / Jornada C é autorizar ou recusar uma geração
+LIVE sintética. Essa autorização precisa abranger a emissão/ativação do perfil
+LIVE vinculado a A, modelo e elegibilidade confirmados, custo, contexto, limites,
+consentimento e política de dados. O permit sintético desta tarefa permanece
+intransferível para LIVE. Nenhuma chave, chamada ou autorização operacional foi
+criada. Essa decisão não exige outra sequência de infraestrutura P5.
+
 ## 2026-11-18 — R4-G, reconciliação certificada exclusivamente simulada
 
 O proprietário autorizou reconciliar TSK-R6-AI-PLANNING-01, o adapter Gemini

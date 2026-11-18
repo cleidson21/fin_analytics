@@ -1,5 +1,20 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, permit certificado A validado em simulação
+
+Recorte expressamente autorizado no item existente R4-G / Jornada C. O permit
+Gemini existente recebeu binding canônico ao cenário A e reutiliza o journal
+durável GeminiPlanningLab para consumo único. Guardas, auditoria e P5 permanecem
+na composição anterior, com recusa do perfil sintético em LIVE. Contrato em
+AI_AND_LLM.md e evidências em CURRENT_STATE.md. 23 casos distintos passaram.
+
+Estado PERMIT LABORATORIAL A VALIDADO / LIVE AGUARDANDO AUTORIZAÇÃO. O próximo
+passo é a decisão de autorizar uma geração sintética, abrangendo ativação do
+perfil LIVE correspondente, modelo, conta/elegibilidade, consentimento e limites
+de tokens/custo/prazo/dados. A execução real permanece bloqueada nesta entrega.
+Nenhuma sequência adicional P5 foi iniciada. R4-G inteira, R4-F operacional,
+R7 e Portfolio Intelligence conservam seus gates. Docker permanece em 10.11.
+
 ## 2026-11-18 — R4-G, reconciliação Gemini/Planning/P5 validada offline
 
 O proprietário autorizou o recorte existente R4-G / Jornada C, reutilizando

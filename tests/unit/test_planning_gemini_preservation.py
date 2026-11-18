@@ -28,7 +28,8 @@ from backend.application.services.provider_neutral_ai import ProviderNeutralAISe
 from backend.domains.planning.projection import ForwardProjectionEngine
 from backend.integrations.ai.audit_evidence import EvidenceUnavailable
 from backend.integrations.ai.audit_preservation import PreservationState
-from backend.integrations.ai.gemini_provider import GeminiAIProvider, _plain
+from backend.integrations.ai.gemini_provider import GeminiAIProvider, GeminiFreeTierLabPermit, _plain
+from backend.integrations.ai.planning_gemini_lab import GeminiPlanningLab, provision_synthetic_journal
 from backend.integrations.ai.isolated_runtime import IsolatedAIRuntime
 from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
 from test_ai_audit_storage import boundary as boundary
@@ -74,10 +75,24 @@ async def gemini(planning):
             'usageMetadata': {'promptTokenCount': 80, 'candidatesTokenCount': server.tokens - 80,
                               'totalTokenCount': server.tokens}})
 
-    provider = GeminiAIProvider.for_planning_simulation(httpx.MockTransport(wire))
+    clock = lambda: datetime.now(timezone.utc)
+    consent = PlanningRemoteConsent(context.scope,
+        RemoteProcessingConsent(True, 'planning-explanation-v1', 'synthetic-offline-authorization', clock()),
+        TASK, PrivacyClassification.FINANCIAL, clock() + timedelta(minutes=2))
+    permit_directory = planning.parts.base / 'permit'
+    permit_directory.mkdir()
+    from test_windows_audit_custody import fixture_dacl
+    fixture_dacl(permit_directory)
+    provision_synthetic_journal(permit_directory)
+    journal = GeminiPlanningLab(provider_factory=lambda: None,
+        audit_configuration=planning.parts.configuration.path, directory=permit_directory,
+        allowed_users={str(planning.scenario.principal.id)}, expires_at=consent.expires_at)
+    transport = httpx.MockTransport(wire)
+    permit = GeminiFreeTierLabPermit.for_planning_simulation(context=context, consent=consent,
+        principal=planning.scenario.principal, transport=transport, journal=journal)
+    provider = GeminiAIProvider.for_planning_simulation(transport, permit=permit)
     try:
         models = await provider.discover_models()
-        clock = lambda: datetime.now(timezone.utc)
         evidence = CapabilityEvidence(EvidenceOrigin.SYNTHETIC_TEST, clock(), 'offline-planning')
         providers = ProviderCapabilityRegistry((ProviderCapabilities(provider.identity, models[0].capabilities,
             frozenset({PrivacyClassification.INTERNAL}), LifecycleStatus.AVAILABLE, evidence),))
@@ -89,12 +104,9 @@ async def gemini(planning):
         runtime = IsolatedAIRuntime(guard=AIExecutionGuard(neutral, policy=policy, clock=clock),
             audit_sink=planning.runtime.sink, event_factory=planning.runtime.factory, providers=(provider,))
         service = ExplainCertifiedPlanningScenario(source=source, runtime=runtime, provider=provider, model_id=MODEL)
-        consent = PlanningRemoteConsent(context.scope,
-            RemoteProcessingConsent(True, 'planning-explanation-v1', 'synthetic-offline-authorization', clock()),
-            TASK, PrivacyClassification.FINANCIAL, clock() + timedelta(minutes=1))
         yield SimpleNamespace(source=source, receipt=receipt, context=context, provider=provider,
             runtime=runtime, service=service, consent=consent, principal=planning.scenario.principal,
-            server=server, planning=planning)
+            server=server, planning=planning, permit=permit, journal=journal, transport=transport)
     finally:
         await provider.aclose()
 
@@ -305,6 +317,13 @@ async def test_untrusted_label_is_removed_before_the_sdk(gemini):
         scenario_id='synthetic-planning-A', assumptions=case.assumptions, currency='BRL',
         initial_wealth=replace(case.wealth,
             provenance=replace(case.wealth.provenance, source_table=instruction)))
+    # A newly issued receipt also needs an explicit matching lab authorization.
+    gemini.context = gemini.source.resolve(gemini.receipt, principal=gemini.principal)
+    gemini.consent = replace(gemini.consent, scope=gemini.context.scope,
+        decision=replace(gemini.consent.decision, resolved_at=datetime.now(timezone.utc)))
+    gemini.permit = GeminiFreeTierLabPermit.for_planning_simulation(context=gemini.context,
+        consent=gemini.consent, principal=gemini.principal, transport=gemini.transport, journal=gemini.journal)
+    gemini.provider._planning_permit = gemini.permit
     result = await explain(gemini)
     assert result.status == 'APPROVED'
     assert instruction not in generations(gemini)[0].content.decode('utf-8')

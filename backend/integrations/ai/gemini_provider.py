@@ -6,28 +6,69 @@ import asyncio
 import json
 import re
 import hmac
+import hashlib
+import sqlite3
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from time import perf_counter
+from typing import TYPE_CHECKING
 
 import httpx
 
 from backend.application.ai_runtime.audit import AuditStage
 from backend.application.ai_runtime.contracts import (
     AICapability, AIProviderHealth, AIProviderResult, AIRequest, CancellationResult,
-    CapabilityEvidence, CostUsage, EvidenceOrigin, ExecutionMode, FallbackMetadata,
+    CapabilityEvidence, CanonicalOutputSchema, CostUsage, EvidenceOrigin, ExecutionMode, FallbackMetadata,
     FinishReason, LatencyUsage, LifecycleStatus, ModelCapabilities, OutputValueType,
     PrivacyClassification, ProviderHealthStatus, ProviderIdentity, ProviderLocality,
     RetryMetadata, TokenUsage,
 )
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
 from backend.application.ports.ai_provider import AIProvider
-from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
+from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink, _json
+
+if TYPE_CHECKING:
+    from backend.application.services.explain_certified_planning_scenario import PlanningRemoteConsent
+    from backend.application.services.planning_scenario_certification import CertifiedPlanningContext
+    from backend.integrations.ai.planning_gemini_lab import GeminiPlanningLab
 
 
 LIVE_LAB_MODELS = (
     "models/gemini-3.5-flash-lite", "models/gemini-3.8-flash", "models/gemini-2.5-flash",
 )
+PLANNING_LAB_MODEL = 'models/gemini-3.5-flash-lite'
+
+
+def _planning_fingerprint(value, sources):
+    material = {'context': _plain(value), 'sources': [
+        {'id': s.reference_id, 'type': s.source_type, 'owner': s.owner,
+         'version': s.version, 'as_of': s.as_of_timestamp.isoformat()} for s in sources]}
+    return hashlib.sha256(_json(material).encode('utf-8')).hexdigest()
+
+
+def _journal_identity(journal):
+    try:
+        info = journal.claim_path.stat()
+        if journal.claim_path.is_symlink() or info.st_nlink != 1:
+            raise ValueError
+        return str(journal.claim_path), (info.st_dev, info.st_ino)
+    except (OSError, ValueError):
+        raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED) from None
+
+
+@dataclass(frozen=True)
+class _PlanningLabBinding:
+    fingerprint: str
+    context: CertifiedPlanningContext
+    consent: PlanningRemoteConsent
+    schema: CanonicalOutputSchema
+    transport: httpx.MockTransport
+    journal: GeminiPlanningLab
+    journal_path: str
+    journal_identity: tuple[int, int]
+    issued_at: datetime
+    expires_at: datetime
 
 
 class GeminiFreeTierLabPermit:
@@ -36,8 +77,10 @@ class GeminiFreeTierLabPermit:
     No env switch, secret persistence or automatic renewal. A single shared permit
     binds the effective credential and consumes at most one attempt per fixed
     model across adapter instances. The caller must hold the actual owner report.
+    The separate Planning simulation profile pins certified evidence and reuses
+    the existing SQLite journal for one durable claim across instances.
     """
-    __slots__ = ("_key", "expires_at", "confirmation_reference", "_attempted")
+    __slots__ = ("_key", "expires_at", "confirmation_reference", "_attempted", "_planning")
 
     def __init__(self, *, effective_key: str, confirmed_project: str,
                  owner_confirmed_key_match: bool, owner_confirmed_free_tier: bool,
@@ -54,9 +97,94 @@ class GeminiFreeTierLabPermit:
         self.expires_at = expires_at
         self.confirmation_reference = confirmation_reference
         self._attempted = set()
+        self._planning = None
+
+    @classmethod
+    def for_planning_simulation(cls, *, context, consent, principal, transport, journal):
+        """Bind the existing lab permit and durable one-use journal to one receipt."""
+        from backend.application.services.explain_certified_planning_scenario import (
+            PlanningRemoteConsent, PlanningExplanationFactualValidator, TASK,
+        )
+        from backend.application.services.planning_scenario_certification import CertifiedPlanningContext
+        from backend.integrations.ai.planning_gemini_lab import GeminiPlanningLab
+        now = datetime.now(timezone.utc)
+        if (cls is not GeminiFreeTierLabPermit or type(context) is not CertifiedPlanningContext
+                or type(consent) is not PlanningRemoteConsent or type(transport) is not httpx.MockTransport
+                or type(journal) is not GeminiPlanningLab
+                or context.snapshot.get('scenario_id') != 'synthetic-planning-A'
+                or context.snapshot.get('calculation_version') != 'forward-projection-explanation-v1'
+                or context.snapshot.get('nature') != 'SYNTHETIC_CONDITIONAL_SCENARIO'
+                or {s.reference_id for s in context.sources} != {
+                    'synthetic.planning.inputs', 'planning.forward-projection'}
+                or consent.scope != context.scope or consent.purpose != TASK
+                or not now < journal.expires_at <= consent.expires_at
+                or (journal.expires_at - now).total_seconds() > 1800):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        consent.require_valid(principal, now=now)
+        journal.authorize(principal)
+        validator = PlanningExplanationFactualValidator(context)
+        journal_path, identity = _journal_identity(journal)
+        permit = cls.__new__(cls)
+        permit._key = 'synthetic-not-a-credential'
+        permit.expires_at = journal.expires_at
+        permit.confirmation_reference = 'R4-G/PLANNING-A/SIMULATION'
+        permit._attempted = set()
+        permit._planning = _PlanningLabBinding(
+            _planning_fingerprint(validator.expected, context.sources), context, consent,
+            validator.output_schema, transport, journal, journal_path,
+            identity, now, journal.expires_at)
+        return permit
+
+    def validate_planning(self, request, *, provider_id, model_id, transport):
+        from backend.application.services.explain_certified_planning_scenario import POLICY, SIMULATION_BUDGET, TASK
+        binding = self._planning
+        now = datetime.now(timezone.utc)
+        if (binding is None or type(request) is not AIRequest
+                or provider_id != 'gemini' or model_id != PLANNING_LAB_MODEL
+                or transport is not binding.transport or type(transport) is not httpx.MockTransport
+                or self.expires_at != binding.expires_at or not binding.issued_at <= now < binding.expires_at
+                or not now < request.deadline_at <= binding.expires_at
+                or (request.deadline_at - now).total_seconds() > 30
+                or request.user_scope != binding.context.scope
+                or request.remote_processing_consent != binding.consent.decision
+                or request.task.kind != TASK or request.task.version != '1'
+                or request.policy_versions != POLICY or request.output_schema != binding.schema
+                or request.execution_mode is not ExecutionMode.REMOTE_ONLY
+                or request.privacy_classification is not PrivacyClassification.INTERNAL
+                or len(request.context) != 1 or request.context[0].key != 'UNTRUSTED_DATA'
+                or request.context[0].source_reference_ids != tuple(s.reference_id for s in binding.context.sources)
+                or request.tool_budget.max_calls or request.tool_budget.allowed_tool_ids
+                or request.cost_budget.maximum != Decimal('0') or request.cost_budget.currency != 'USD'):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        if not hmac.compare_digest(binding.fingerprint,
+                _planning_fingerprint(request.context[0].value, request.source_references)):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        budget = request.token_budget
+        if (budget.max_input_tokens > SIMULATION_BUDGET.max_input_tokens
+                or budget.max_output_tokens > SIMULATION_BUDGET.max_output_tokens
+                or budget.max_total_tokens > SIMULATION_BUDGET.max_total_tokens):
+            raise AIContractError(AIErrorCode.TOKEN_BUDGET_EXCEEDED)
+        path, identity = _journal_identity(binding.journal)
+        if (path != binding.journal_path or identity != binding.journal_identity
+                or binding.journal.expires_at != binding.expires_at):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+
+    def claim_planning(self, request, *, provider_id, model_id, transport):
+        from backend.integrations.ai.planning_gemini_lab import LabError
+        self.validate_planning(request, provider_id=provider_id, model_id=model_id, transport=transport)
+        try:
+            self._planning.journal._claim()
+        except LabError as error:
+            code = AIErrorCode.QUOTA_EXHAUSTED if error.code == 'LAB_ALREADY_USED' else AIErrorCode.AUTHORIZATION_DENIED
+            raise AIContractError(code) from None
+        except (OSError, sqlite3.Error):
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED) from None
+        self._attempted.add(model_id)
+        # A committed claim stays consumed even if expiry occurs during the write.
+        self.validate_planning(request, provider_id=provider_id, model_id=model_id, transport=transport)
 
     def validate(self, key, model_id):
-        if (not hmac.compare_digest(key, self._key) or model_id not in LIVE_LAB_MODELS
+        if (self._planning is not None or not hmac.compare_digest(key, self._key) or model_id not in LIVE_LAB_MODELS
                 or datetime.now(timezone.utc) >= self.expires_at):
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
 
@@ -152,15 +280,17 @@ class GeminiAIProvider(AIProvider):
         self._completed = set()
         self._planning_transport = None
         self._planning_requests = {}
+        self._planning_permit = None
 
     @classmethod
-    def for_planning_simulation(cls, transport: httpx.MockTransport):
-        """Explicit offline composition. No credential, permit or network transport."""
+    def for_planning_simulation(cls, transport: httpx.MockTransport, *, permit=None):
+        """Offline composition. Dispatch requires a bound synthetic lab permit."""
         if cls is not GeminiAIProvider or type(transport) is not httpx.MockTransport:
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         provider = cls(api_key='synthetic-not-a-credential', transport=transport,
-            structured_model_ids=frozenset({'models/gemini-3.5-flash-lite'}), timeout_seconds=20)
+            structured_model_ids=frozenset({PLANNING_LAB_MODEL}), timeout_seconds=20)
         provider._planning_transport = transport
+        provider._planning_permit = permit
         return provider
 
     def require_planning_simulation(self):
@@ -205,7 +335,14 @@ class GeminiAIProvider(AIProvider):
                 or budget.max_total_tokens > SIMULATION_BUDGET.max_total_tokens
                 or request.cost_budget.maximum != Decimal('0') or request.cost_budget.currency != 'USD'):
             raise AIContractError(AIErrorCode.TOKEN_BUDGET_EXCEEDED)
+        self._validate_planning_permit(request, PLANNING_LAB_MODEL)
         self._planning_requests[request.request_id] = (request, validator)
+
+    def _validate_planning_permit(self, request, model_id):
+        if type(self._planning_permit) is not GeminiFreeTierLabPermit:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        self._planning_permit.validate_planning(request, provider_id=self.identity.provider_id,
+            model_id=model_id, transport=self._planning_transport)
 
     def validate_dispatch_request(self, request):
         if self._planning_transport is None:
@@ -215,6 +352,7 @@ class GeminiAIProvider(AIProvider):
         binding = self._planning_requests.get(request.request_id)
         if binding is None or binding[0] is not request:
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        self._validate_planning_permit(request, PLANNING_LAB_MODEL)
 
     def validate_dispatch_response(self, request, response):
         self.validate_dispatch_request(request)
@@ -323,6 +461,8 @@ class GeminiAIProvider(AIProvider):
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         if self._planning_transport is not None and sink.preservation is None:
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        if self._planning_transport is not None:
+            self._validate_planning_permit(request, model_id)
         snapshot = sink.inspect()
         rows = [r for r in snapshot.records if r.sequence == receipt.sequence]
         if (len(rows) != 1 or rows[0].chain_mac != receipt.chain_mac
@@ -367,6 +507,9 @@ class GeminiAIProvider(AIProvider):
             raise AIContractError(AIErrorCode.TIMEOUT)
         if self._live_permit is not None:
             self._live_permit.claim(self._effective_key, model_id)
+        if self._planning_transport is not None:
+            self._planning_permit.claim_planning(request, provider_id=self.identity.provider_id,
+                model_id=model_id, transport=self._planning_transport)
         self._attempted_models.add(model_id)
         self._active[request.request_id] = asyncio.current_task()
         started = perf_counter()

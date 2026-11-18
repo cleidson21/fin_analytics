@@ -1,5 +1,53 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, permit laboratorial do cenário A validado
+
+Baseline develop bf3d9839c471fb07d3bc0dbb6f25b057da6de470, somente .pytest_tmp/
+preexistente. O proprietário autorizou vinculação de permit, testes e dry-run
+simulado. A causa era o guard Gemini de fixture fixa e a ausência de binding
+certificado no permit em memória. O journal durável de uso único já existia.
+
+Somente gemini_provider.py recebeu alteração funcional. GeminiFreeTierLabPermit
+ganhou perfil sintético imutável com fingerprint canônico do contexto/fontes,
+scope, consentimento, schema, validade e journal. O adapter exige correspondência
+ao contexto efetivo e consome GeminiPlanningLab._claim antes do SDK, após INTENT
+durável e P5 verificada. A validação factual e os Engines permaneceram intactos.
+O contrato detalhado e os limites estão em AI_AND_LLM.md.
+
+O dry-run de A preservou 50000.00 BRL iniciais, 1000.00 mensais, 12 meses, data-base
+2026-11-02, retorno nominal zero, resultado certificado 62000.00 e as duas fontes.
+Publicou APPROVED / factual VALIDATED, com INTENT/RESULT, HMAC, P5 VERIFIED e
+reabertura. A tentativa com modelo incompatível foi recusada sem nova geração.
+
+23 casos distintos passaram, nove novos e 14 regressões diretamente afetadas.
+Os oito testes novos iniciais tiveram seis aprovações e duas falhas de construção
+dos casos negativos, porque os DTOs já recusavam consentimento negado e fonte
+incompatível. Corrigidas as expectativas, a seleção passou com 22 casos, seguida
+de um teste adicional aprovado de substituição do journal. Nenhum guard foi
+reduzido. Recusas cobrem contexto, identidade, consentimento, fontes/proveniência,
+fingerprint, finalidade, provedor/modelo, validade, limites, corrupção após binding,
+permit ausente/inválido, LIVE, concorrência, reemissão e falhas de auditoria/P5.
+Zero tentativas externas inesperadas em todos os runs.
+
+A venv anterior foi verificada por identidade/lock e reutilizada, sem instalação
+ou mudança operacional. Python 3.14.0, SQLite 3.54.1 e google-genai 2.34.0.
+Apenas fixtures Windows temporárias com ACLs próprias foram usadas. Perfil C
+permanece não provisionado. A composição é portável, sem backend Linux validado
+nesta execução. .pytest_tmp/ e as 29 raízes antigas foram preservados.
+As três raízes de testes foram comprovadas por manifesto, descriptor, identidade
+e hash do marcador antes da remoção. Runner e manifestos próprios removidos,
+processos encerrados e venv preexistente preservada. Compilação dos três arquivos
+Python, inspeção do diff/segredos e git diff --check passaram. Ruff/mypy estavam
+indisponíveis, sem instalações.
+
+Estado PERMIT LABORATORIAL A VALIDADO / SIMULATION ONLY. A próxima decisão
+pertence a R4-G / Jornada C, autorização específica da geração LIVE sintética,
+incluindo ativação de seu perfil e condições de conta/modelo/custo/dados.
+O permit desta execução é recusado em LIVE. R4-G inteira não está concluída.
+R4-F operacional, R7 e Portfolio Intelligence continuam bloqueados. Nenhuma
+credencial real, permit operacional, dado financeiro pessoal, banco operacional,
+Engine, Health/Pierre, certificado, serviço ou ACL real foi acessado ou alterado.
+
 ## 2026-11-18 — R4-G, Gemini simulado com Planning certificado e P5
 
 Baseline develop 136b6bc3888cb6b1d803521098078dfc33ec0d26, somente .pytest_tmp/
