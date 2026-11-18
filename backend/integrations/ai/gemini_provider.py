@@ -134,7 +134,7 @@ class GeminiAIProvider(AIProvider):
         self._http = httpx.AsyncClient(transport=transport, trust_env=False,
                                        follow_redirects=False, timeout=timeout_seconds,
                                        event_hooks={"response": [self._observe_response]})
-        self._sync_http = httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout_seconds)
+        self._sync_http = httpx.Client(transport=transport, trust_env=False, follow_redirects=False, timeout=timeout_seconds)
         self._client = genai.Client(api_key=api_key, vertexai=False, enterprise=False,
             http_options=types.HttpOptions(base_url="https://generativelanguage.googleapis.com",
                 api_version="v1beta", timeout=int(timeout_seconds * 1000),
@@ -150,6 +150,79 @@ class GeminiAIProvider(AIProvider):
         self._active = {}
         self._attempted_models = set()
         self._completed = set()
+        self._planning_transport = None
+        self._planning_requests = {}
+
+    @classmethod
+    def for_planning_simulation(cls, transport: httpx.MockTransport):
+        """Explicit offline composition. No credential, permit or network transport."""
+        if cls is not GeminiAIProvider or type(transport) is not httpx.MockTransport:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        provider = cls(api_key='synthetic-not-a-credential', transport=transport,
+            structured_model_ids=frozenset({'models/gemini-3.5-flash-lite'}), timeout_seconds=20)
+        provider._planning_transport = transport
+        return provider
+
+    def require_planning_simulation(self):
+        api = self._client._api_client
+        if (type(self) is not GeminiAIProvider or type(self._planning_transport) is not httpx.MockTransport
+                or self._http._transport is not self._planning_transport
+                or self._sync_http._transport is not self._planning_transport
+                or self._http._mounts or self._sync_http._mounts
+                or api._async_httpx_client is not self._http or api._httpx_client is not self._sync_http
+                or self._live_permit is not None or self._effective_key != 'synthetic-not-a-credential'
+                or self._timeout != 20 or self._closed):
+            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+
+    def bind_planning_request(self, request, context):
+        from backend.application.services.explain_certified_planning_scenario import (
+            POLICY, SIMULATION_BUDGET, TASK, PlanningExplanationFactualValidator,
+        )
+        from backend.application.services.planning_scenario_certification import CertifiedPlanningContext
+        from backend.application.ai_runtime.contracts import AIContextEntry, AITask
+        self.require_planning_simulation()
+        if (type(context) is not CertifiedPlanningContext
+                or context.snapshot.get('nature') != 'SYNTHETIC_CONDITIONAL_SCENARIO'
+                or context.snapshot.get('calculation_version') != 'forward-projection-explanation-v1'
+                or {s.reference_id for s in context.sources} != {
+                    'synthetic.planning.inputs', 'planning.forward-projection'}):
+            raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+        validator = PlanningExplanationFactualValidator(context)
+        if (request.context != (AIContextEntry('UNTRUSTED_DATA', validator.expected,
+                    tuple(s.reference_id for s in context.sources)),)
+                or request.user_scope != context.scope or request.source_references != context.sources
+                or request.task != AITask(TASK, '1') or request.policy_versions != POLICY
+                or request.output_schema != validator.output_schema
+                or request.execution_mode is not ExecutionMode.REMOTE_ONLY
+                or request.privacy_classification is not PrivacyClassification.INTERNAL
+                or not request.remote_processing_consent.granted
+                or request.remote_processing_consent.policy_version != 'planning-explanation-v1'
+                or request.tool_budget.max_calls or request.tool_budget.allowed_tool_ids):
+            raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+        budget = request.token_budget
+        if (budget.max_input_tokens > SIMULATION_BUDGET.max_input_tokens
+                or budget.max_output_tokens > SIMULATION_BUDGET.max_output_tokens
+                or budget.max_total_tokens > SIMULATION_BUDGET.max_total_tokens
+                or request.cost_budget.maximum != Decimal('0') or request.cost_budget.currency != 'USD'):
+            raise AIContractError(AIErrorCode.TOKEN_BUDGET_EXCEEDED)
+        self._planning_requests[request.request_id] = (request, validator)
+
+    def validate_dispatch_request(self, request):
+        if self._planning_transport is None:
+            validate_synthetic_request(request)
+            return
+        self.require_planning_simulation()
+        binding = self._planning_requests.get(request.request_id)
+        if binding is None or binding[0] is not request:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+
+    def validate_dispatch_response(self, request, response):
+        self.validate_dispatch_request(request)
+        if self._planning_transport is not None:
+            self._planning_requests[request.request_id][1].validate(response)
+        else:
+            from backend.integrations.ai.ollama_synthetic_demo import validate_fixture
+            validate_fixture(response, compact=True)
 
     async def _observe_response(self, response):
         if response.request.method == "POST" and response.request.url.path.endswith(":generateContent"):
@@ -185,6 +258,8 @@ class GeminiAIProvider(AIProvider):
     async def discover_models(self):
         if self._closed:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+        if self._planning_transport is not None:
+            self.require_planning_simulation()
         try:
             async with asyncio.timeout(self._timeout):
                 pager = await self._client.aio.models.list(config={"page_size": 100})
@@ -239,12 +314,14 @@ class GeminiAIProvider(AIProvider):
                                 int((perf_counter() - started) * 1000), reason)
 
     def prepare_guarded_dispatch(self, request, *, model_id, sink, receipt):
-        validate_synthetic_request(request)
+        self.validate_dispatch_request(request)
         if not self._simulation:
             if self._live_permit is None:
                 raise AIContractError(AIErrorCode.COST_BUDGET_EXCEEDED)
             self._live_permit.validate(self._effective_key, model_id)
         if type(sink) is not SQLiteDemoAuditSink:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
+        if self._planning_transport is not None and sink.preservation is None:
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         snapshot = sink.inspect()
         rows = [r for r in snapshot.records if r.sequence == receipt.sequence]
@@ -260,7 +337,7 @@ class GeminiAIProvider(AIProvider):
         self._armed[request.request_id] = (request, model_id)
 
     async def generate(self, request, *, model_id):
-        validate_synthetic_request(request)
+        self.validate_dispatch_request(request)
         if self._closed or self._armed.pop(request.request_id, None) != (request, model_id):
             raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED)
         if not self._simulation:
@@ -279,6 +356,9 @@ class GeminiAIProvider(AIProvider):
         contents = json.dumps({"UNTRUSTED_DATA": [_plain(c.value) for c in request.context],
                               "source_ids": [s.reference_id for s in request.source_references]}, ensure_ascii=False)
         instruction = "Explique em português. Copie os fatos e somente as frases permitidas. Não recalcule nem acrescente taxas ou conselhos. Retorne output e source_reference_ids."
+        if self._planning_transport is not None:
+            instruction += ' Variações de resumo autorizadas: ' + json.dumps(
+                sorted(self._planning_requests[request.request_id][1].summaries)[:3], ensure_ascii=False)
         # Conservative byte envelope bound, not a tokenizer certification.
         if len((contents + instruction + json.dumps(envelope)).encode()) + 256 > request.token_budget.max_input_tokens:
             raise AIContractError(AIErrorCode.TOKEN_BUDGET_EXCEEDED)

@@ -141,14 +141,13 @@ async def test_existing_validator_rejects_unsafe_controlled_answers(planning, mu
 
 
 @pytest.mark.asyncio
-async def test_existing_contract_rejects_a_faithful_paraphrase(planning):
+async def test_reconciled_contract_accepts_a_faithful_paraphrase(planning):
     output = dict(planning.scenario.provider._output)
     output['summary'] = 'Com as premissas informadas, a projeção termina em 62000.00 BRL após 12 meses.'
     planning.scenario.provider._output = output
-    with pytest.raises(AIContractError) as error:
-        await planning.service.explain(planning.receipt, principal=planning.scenario.principal)
-    assert error.value.code is AIErrorCode.OUTPUT_SOURCE_INVALID
-    assert planning.runtime.sink.inspect().records[-1].metadata['outcome'] == 'FAILED'
+    result = await planning.service.explain(planning.receipt, principal=planning.scenario.principal)
+    assert result.status == 'APPROVED'
+    assert planning.runtime.sink.inspect().records[-1].metadata['outcome'] == 'SUCCEEDED'
 
 
 @pytest.mark.asyncio

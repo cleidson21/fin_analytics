@@ -35,10 +35,12 @@ class IsolatedAIRuntime:
         self.factory = event_factory
         snapshot = {}
         for provider in providers:
-            if getattr(audit_sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
-                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
             if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            if getattr(audit_sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
+                if type(provider) is not GeminiAIProvider:
+                    raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+                provider.require_planning_simulation()
             if provider.identity.provider_id in snapshot:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
             snapshot[provider.identity.provider_id] = provider
@@ -74,7 +76,9 @@ class IsolatedAIRuntime:
         if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         if getattr(self.sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
-            raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            if type(provider) is not GeminiAIProvider:
+                raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
+            provider.require_planning_simulation()
         if self._providers and self._providers.get(provider.identity.provider_id) is not provider:
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
         return provider
@@ -122,10 +126,9 @@ class IsolatedAIRuntime:
             if response.completed_at < started or response.completed_at >= request.deadline_at:
                 raise AIContractError(AIErrorCode.TIMEOUT)
             if isinstance(provider, GeminiAIProvider):
-                # Fixed existing finite-fixture gate; no configurable callback
-                # can weaken factual validation for this remote laboratory.
-                from backend.integrations.ai.ollama_synthetic_demo import validate_fixture
-                validate_fixture(response, compact=True)
+                # Mandatory adapter-bound evidence gate, independent of the
+                # caller's optional application callback.
+                provider.validate_dispatch_response(request, response)
             if factual_validator is not None:
                 # Additive application evidence gate: canonical validation and
                 # all runtime checks above remain mandatory. Failure is audited

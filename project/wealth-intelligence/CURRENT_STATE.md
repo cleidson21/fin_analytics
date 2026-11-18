@@ -1,5 +1,63 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, Gemini simulado com Planning certificado e P5
+
+Baseline develop 136b6bc3888cb6b1d803521098078dfc33ec0d26, somente .pytest_tmp/
+preexistente. O proprietário autorizou reconciliar as três incompatibilidades
+da preparação anterior no mesmo R4-G / Jornada C. O contrato vigente do recorte
+TSK-R6-AI-PLANNING-01 foi atualizado pontualmente em AI_AND_LLM.md.
+
+ExplainCertifiedPlanningScenario admite a factory explícita Gemini offline,
+com transporte MockTransport verificado, consentimento, recibo sintético e P5.
+GeminiAIProvider vincula contexto/schema/fontes/request certificado, sem os valores
+fixos antigos. IsolatedAIRuntime conserva o fluxo existente de guard, INTENT,
+P5, SDK, validação, RESULT e publicação. O validador factual agora aceita resumo
+em linguagem finita derivada dos fatos e permutação das premissas/limitações,
+mantendo comparação exata do snapshot e recusa de prosa adicional.
+
+synthetic-planning-A mantém data 2026-11-02, 12 meses, BRL, 50000.00 iniciais,
+1000.00 mensais, retorno nominal 0.00 e resultado certificado 62000.00.
+As três paráfrases solicitadas foram APPROVED / factual VALIDATED, com fontes
+synthetic.planning.inputs e planning.forward-projection, INTENT/RESULT confirmados,
+P5 VERIFIED e reabertura verificada. A prosa de 63000.00 foi recusada por
+OUTPUT_SOURCE_INVALID, sem publicação e com RESULT FAILED.
+
+132 casos distintos foram aprovados em seleções direcionadas, 37 de integração
+Gemini/P5, 43 Gemini anteriores, 36 Planning/Fake, 15 de prontidão e um dry-run
+Fake/P5 anterior. A seleção ampliada inicialmente teve 94 aprovações, dois testes
+falhos e 34 erros de setup. Todos os 36 bloqueios vinham da fixture antiga de
+test_certified_planning_explanation.py, sem DACL privada exigida no Windows.
+Somente a factory de teste foi ajustada, aplicando a fixture_dacl existente ao
+tmp_path e subdiretório próprios antes de criar a configuração sintética.
+Os 36 passaram na repetição, e dois testes finais de segurança também passaram.
+Não houve falha funcional remanescente ou redução da custódia P1/P2.
+
+Recusas exercitadas incluem identidade/consentimento, contexto manual, transporte
+substituído, P5 ausente/antiga/chave incompatível, rollback íntegro, capacidade,
+INTENT/RESULT, prazo, timeout, cancelamento, replay, schema, tokens, números,
+fontes, datas, base real/nominal, garantia, conselho e afirmação adicional.
+O gate factual obrigatório também recusou a saída quando o callback da aplicação
+foi substituído por um callback permissivo. Rótulo malicioso da fonte foi removido
+antes do SDK. Todos os runs reportaram zero tentativas de rede inesperadas.
+
+Foi reutilizada a venv isolada anterior, com identidade e lock verificados,
+Python 3.14.0, SQLite 3.54.1 e google-genai 2.34.0. Sem instalação ou alteração
+do runtime principal. Compilação Python e diff --check passaram. Ruff/mypy
+indisponíveis. Apenas fixtures nativas Windows descartáveis foram provisionadas.
+A independência P5 foi sintética, em processo separado sob o mesmo SID.
+Linux e custódia operacional independente não foram validados nesta execução.
+As quatro raízes de pytest foram verificadas por manifesto, descriptor, identidade
+e hash do marcador antes da remoção. Runner e manifestos exclusivos também foram
+removidos. Processos de teste encerrados. A venv anterior foi preservada, assim
+como .pytest_tmp/ e as 29 raízes antigas, sem acesso a estas últimas.
+
+Este recorte está COMPOSIÇÃO GEMINI SIMULADA VALIDADA. R4-G inteira continua
+NOT COMPLETE. O caminho LIVE de A ainda requer autorização própria e vinculação
+ao permit laboratorial existente, que conserva a fixture compacta anterior.
+Isso não exige ampliar P5. Nenhum provedor real, permit operacional, dado pessoal,
+Engine, financeiro operacional, Health/Pierre, certificado ou ACL real foi usado
+ou alterado. Perfil C operacional, R4-F, R7 e Portfolio Intelligence mantêm gates.
+
 ## 2026-11-17 — R4-G, preparação Gemini parcial e Perfil C aprovado
 
 Baseline develop 3a1697d77276fabf559aa5265a26ca11855e5c39, somente .pytest_tmp/

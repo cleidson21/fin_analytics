@@ -1,5 +1,23 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, reconciliação Gemini/Planning/P5 validada offline
+
+O proprietário autorizou o recorte existente R4-G / Jornada C, reutilizando
+R4-E/R6-AI-PLANNING-03 e TSK-R6-AI-PLANNING-01. As três incompatibilidades foram
+reconciliadas exclusivamente com MockTransport, recibo certificado e P5 sintética.
+O contrato e limites estão em AI_AND_LLM.md, evidências em CURRENT_STATE.md.
+132 casos distintos passaram, incluindo 37 novos de integração e as regressões
+Gemini/Fake afetadas. Uma fixture antiga ganhou a DACL sintética P1/P2 exigida.
+
+Estado COMPOSIÇÃO GEMINI SIMULADA VALIDADA / LIVE PENDENTE. R4-G inteira não está
+concluída. O caminho LIVE do cenário A continua bloqueado, com o permit anterior
+vinculado à fixture compacta. O próximo recorte mínimo é autorizar a vinculação
+laboratorial desse cenário ao permit existente, junto aos limites da rodada
+única, condição de conta/modelo, consentimento e política de dados específicos.
+Essa execução não foi autorizada aqui. Não há dependência de nova infraestrutura
+P5 para essa decisão sintética. Perfil C operacional e R4-F continuam bloqueados.
+R6, R7, Portfolio Intelligence e Docker 10.11 conservam seus estados e posições.
+
 ## 2026-11-17 — R4-G, preparação offline Gemini autorizada
 
 O Perfil C foi aprovado como arquitetura-alvo para dados pessoais, conforme

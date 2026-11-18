@@ -1,5 +1,27 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-18 — R4-G, fronteira Gemini simulada reconciliada
+
+Autorização expressa restrita à composição certificada offline. A factory exige
+MockTransport exato e credencial fictícia, sem permit. A validação verifica os
+clientes reais do SDK, transporte e mounts, além do tipo exato do adapter.
+O consumidor exige P5, recibo opaco e consentimento vinculado. Apenas contexto
+certificado sintético completo, com fontes/versionamento aprovados, pode usar
+INTERNAL no laboratório. Contextos manuais ou outra identidade são recusados.
+
+O runtime mantém INTENT antes da tentativa, preservação antes do SDK, validação
+canônica e factual obrigatória e RESULT antes da publicação. A linguagem do
+resumo é finita e derivada dos fatos. Texto novo/contraditório, garantia ou conselho
+não passa por ter campos estruturados corretos. AI_AND_LLM.md contém o contrato.
+Os testes bloqueiam transportes externos e consultam somente storage descartável.
+
+O caminho LIVE existente conserva sua fixture e seus permits próprios. Nenhuma
+autorização operacional, conta, segredo ou dado financeiro foi utilizado.
+Custódia P1/P2, P3/P4/P5, Perfil C ainda não provisionado, R7 e 10.5-B conservam
+os gates. SDK simulado não comprova qualidade, disponibilidade, preço ou privacidade
+de um serviço real. A autorização LIVE futura exige vinculação explícita desse
+contexto ao contrato laboratorial, preservando o bloqueio financeiro operacional.
+
 ## 2026-11-17 — Perfil C aprovado como arquitetura-alvo
 
 O proprietário aprovou expressamente o Perfil C de custódia independente para

@@ -1,5 +1,89 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — R4-G, reconciliação certificada exclusivamente simulada
+
+O proprietário autorizou reconciliar TSK-R6-AI-PLANNING-01, o adapter Gemini
+R4-E/R6-AI-PLANNING-03 e a composição P5 para uma explicação sintética offline.
+O cenário synthetic-planning-A conserva o recibo emitido pelo Engine, contrato
+forward-projection-explanation-v1, data-base 2026-11-02, 12 meses, BRL, patrimônio
+inicial 50000.00, aporte 1000.00, retorno nominal 0.00 e resultado 62000.00.
+Fontes permanecem synthetic.planning.inputs e planning.forward-projection.
+
+### Composição e fronteira de simulação
+
+GeminiAIProvider.for_planning_simulation recebe exatamente httpx.MockTransport,
+usa credencial fictícia fixa, timeout de 20 segundos e candidato configurado
+models/gemini-3.5-flash-lite. Não recebe chave ou permit operacional. O adapter
+verifica identidade do transporte, clientes HTTP síncrono/assíncrono efetivamente
+usados pelo SDK e ausência de mounts alternativos. Troca desses objetos recusa
+a operação. Essas verificações usam o SDK google-genai==2.34.0 fixado.
+
+ExplainCertifiedPlanningScenario conserva o recibo opaco, autenticação e consentimento
+vinculado a principal/finalidade/classificação/prazo. Somente a factory offline é
+admitida como alternativa ao Fake. Ela exige P5 e REMOTE_ONLY explicitamente,
+com consentimento sintético. INTERNAL é admitido apenas depois da confirmação
+de natureza SYNTHETIC_CONDITIONAL_SCENARIO, versão e fontes certificadas.
+Contextos manuais conservam FINANCIAL e sua recusa remota. O cenário completo,
+schema, scope, fontes, políticas e request imutável são vinculados pelo adapter
+antes dos guards. A política remota usa validate_dispatch_request nessa instância.
+
+O runtime aceita essa composição P5 apenas com a classe Gemini exata e transporte
+verificado. INTENT durável e P5 verificada precedem o SDK. A validação factual
+vinculada no adapter é obrigatória, além do callback existente da aplicação.
+RESULT durável precede a publicação. P3/P4/P5, HMAC, Ed25519, reserva de capacidade,
+transações, checkpoints e tratamento de INTENT inconclusivo permanecem existentes.
+Não há outro orquestrador, endpoint, UI, tabela ou mecanismo de recuperação.
+
+### Fatos e linguagem controlada
+
+PlanningExplanationFactualValidator compara snapshot, escala Decimal, datas,
+premissas, moeda e fontes exatamente com o recibo. O resumo aceita uma linguagem
+finita derivada desses fatos, com construções alternativas, BRL/R$, milhares
+exatos e um ano quando o horizonte é 12 meses. Não existe slot de prosa livre.
+Financial meaning permanece certificado, e premissas/limitações obrigatórias
+admitem permutação sem remoção, duplicação ou novos itens. Assim a estrutura
+sozinha não aprova texto contraditório. Qualquer afirmação fora da linguagem
+admitida é recusada, inclusive informação plausível que não esteja certificada.
+O schema público foi preservado. A representação padrão do Fake também permanece.
+
+O adapter recebe esse contexto estruturado vinculado, sem depender dos valores
+da fixture de 120 meses. A fixture compacta e sua autorização LIVE anterior
+conservam suas restrições próprias. A nova factory não pode usar transporte real.
+
+### Limites e demonstração
+
+Esta composição usa 8192/2048/10240 tokens de entrada/saída/total, deadline de
+aplicação de 30 segundos e timeout SDK de 20 segundos. Mantém uma tentativa por
+modelo e candidato único com structured output, sem retry ou fallback. O limite
+de entrada usa envelope conservador em bytes, sem certificação de tokenizer.
+Consumo reportado pelo SDK é simulado e não representa faturamento real.
+
+As três redações solicitadas têm teste de integração, acompanhadas dos demais
+fatos, fontes e limitações. Exemplo de saída aprovada
+
+> O patrimônio projetado alcança R$ 62 mil ao final de 12 meses.
+
+O resultado é APPROVED / factual VALIDATED, com INTENT/RESULT confirmados e P5
+VERIFIED. A redação que afirma R$ 63.000,00, mantendo fatos estruturados corretos,
+é recusada com OUTPUT_SOURCE_INVALID e RESULT FAILED. Nada é publicado.
+Limitações obrigatórias continuam informando projeção condicionada e ausência
+de garantia/recomendação. Qualidade de LLM real permanece sem avaliação.
+
+Foram aprovados 132 casos distintos em seleções direcionadas, incluindo 37 novos
+de integração, 43 Gemini anteriores, 36 Planning/Fake, 15 de prontidão e um
+dry-run Fake/P5 anterior. A fixture antiga de Planning/Fake foi corrigida para
+provisionar DACL somente nos diretórios temporários próprios. Compilação passou,
+assim como diff --check, e não houve tentativa externa inesperada. Ruff/mypy
+estavam indisponíveis. Evidências e limpeza são registradas em CURRENT_STATE.md.
+
+A execução LIVE do cenário A continua indisponível nessa composição. O próximo
+recorte pertence ao mesmo R4-G e exige autorização específica para vincular A
+ao permit laboratorial LIVE existente, com modelo, conta/elegibilidade, dados,
+quantidade de requisições, tokens, custo, prazo e política de uso aprovados.
+O guard real continua limitado à fixture compacta anterior. Isso não exige nova
+infraestrutura P5 nem autoriza operação com dados pessoais. Perfil C operacional,
+R4-F, R7 e Portfolio Intelligence conservam seus gates.
+
 ## 2026-11-17 — preparação offline R4-G e alvo contratual P5
 
 O Perfil C foi aprovado como arquitetura-alvo para futura IA com dados pessoais,
@@ -1764,11 +1848,13 @@ crosses into the provider context. Context is labeled `UNTRUSTED_DATA`.
 Premises remain hypotheses, including return and any supplied inflation; no
 return, inflation, contribution or exchange conversion is invented.
 
-The first explanation deliberately uses a **closed Portuguese representation**:
-summary, financial meaning, important assumptions, limitations, exact scenario
-facts and references. Every occurrence of a value/date/period, including prose,
-must exactly equal that representation. Additional numbers, calculations, rates,
-sources, assumptions, recommendations or arbitrary wording are rejected in full.
+The explanation uses an **evidence-bound Portuguese representation**, reconciled
+on 2026-11-18 for the expressly authorized offline Gemini composition above.
+Structured scenario facts and references retain exact equality. The summary can
+use finite, dynamically evidence-derived phrasings with equivalent monetary/time
+display. Financial meaning remains canonical; mandatory assumptions/limitations
+may be reordered. Unrecognized prose, additional calculations, rates, sources,
+assumptions and recommendations are rejected in full.
 Money is formatted directly from finite Decimal without float, rounding or new
 arithmetic. An incomplete result publishes only an insufficiency explanation,
 empty values/assumptions and the availability reference; it supplies no guessed
@@ -1786,14 +1872,16 @@ final audit withholds even a valid explanation and leaves an unresolved intent
 for read-only recovery; restart never replays it automatically. Cancellation
 before intent causes zero dispatch; cancellation after dispatch records CANCELLED.
 
-Execution is **fake-only, LOCAL_ONLY**, with no tools, fallback or HYBRID. The
-service refuses a remote provider rather than promoting local execution to cloud.
+Default execution remains **Fake, LOCAL_ONLY**, with no tools, fallback or HYBRID.
+The explicit offline factory above adds SDK simulation with synthetic P5.
+Any actual remote Planning composition remains refused.
 `PlanningRemoteConsent` binds the existing R4 decision to authenticated scope,
 purpose, FINANCIAL classification, policy version and expiry. Missing consent is
 ABSENT, an explicit negative decision is DENIED, and a grant is valid only after
-all binding checks. Even valid remote consent returns `remote_planning_disabled`
-in this increment. An API key is irrelevant to consent and is never loaded.
-All synthetic financial-looking context is conservatively classified FINANCIAL.
+all binding checks. Valid consent alone cannot enable actual remote execution.
+An API key is irrelevant to consent and is never loaded by this use case.
+Default context remains FINANCIAL. Only the explicit, verified SDK simulation
+can use INTERNAL for certified synthetic context under the remote lab policy.
 
 Run from repository root, with the existing Python environment (no SDK required):
 
