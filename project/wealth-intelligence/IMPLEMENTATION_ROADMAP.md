@@ -1,5 +1,25 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-19 — repriorização limitada R6 / Jornada B
+
+O Caminho B autoriza um único consumidor elegível em 10.R6. A repriorização
+está aprovada. O cartão da Jornada B ainda exige contrato específico para um
+novo consumidor. Referência mensal Health, transferência declarada Planning →
+FIRE e prévia MyProfit já têm entregas delimitadas. A experiência de metas
+também já exibe o aporte planejado como dado cadastrado.
+
+Entre as opções previstas, o uso explícito de um fato da meta como premissa do
+cenário e as referências de premissas ainda dependem de contrato conforme
+PLANNING_UX_CONTRACT.md §20. A documentação não estabelece precedência entre
+essas opções. A capacidade sustentável 10.3.7-A segue adiada e a ligação
+financeira Goal → FIRE exige reconciliação própria da ADR-025.
+
+Próxima decisão da exceção: escolher o consumidor e aprovar seu contrato.
+Se escolhido o uso do aporte cadastrado, o minicontrato deve definir ação de
+cópia, semântica da premissa editável, comportamento na troca de meta e
+independência do prazo cadastrado. Estado `BLOQUEADO — CONTRATO DO CONSUMIDOR
+PENDENTE`. A ordem da fila R4-F e os gates R7/10.5-B permanecem vigentes.
+
 ## 2026-11-18 — aceite visual R4-G e próximo gate da fila
 
 **R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**

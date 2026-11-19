@@ -1,5 +1,27 @@
 # Current Repository State
 
+## 2026-11-19 — Caminho B autorizado, contrato do próximo consumidor pendente
+
+O proprietário autorizou a repriorização limitada de um consumidor elegível da
+R6 / Jornada B. Baseline develop c768cc0c45a7f3064863f88b2568a4df313691c6,
+com apenas .pytest_tmp/ não versionado. A inspeção confirmou a referência mensal
+Health no orçamento de metas com sua fronteira operacional, a transferência
+declarada Planning → FIRE aceita e a prévia MyProfit aceita na Projeção.
+O aporte planejado da meta já aparece no Planning pela leitura autenticada
+`GET /api/v1/planning/goals/{goal_id}/context`, como fato cadastrado.
+
+B5/B7 são fundações de leitura internas. A regra para uso do aporte cadastrado
+como premissa editável ainda exige o minicontrato de PLANNING_UX_CONTRACT.md
+§§13 e 20. Referências para premissas também exigem contrato do consumidor.
+10.3.7-A permanece adiada sem política de capacidade sustentável. Vincular
+financeiramente Goal a FIRE requer reconciliação da ADR-025. A fila não define
+precedência entre os recortes pendentes com contrato por aprovar.
+
+Estado `BLOQUEADO — CONTRATO DO CONSUMIDOR PENDENTE`. A decisão necessária é
+selecionar um recorte e aprovar seu contrato. O registro é documental, sem nova
+interface, código, teste ou demonstração. A R6 permanece aberta. R4-F operacional,
+R7 e Portfolio Intelligence continuam sujeitos aos seus gates.
+
 ## 2026-11-18 — aceite visual R4-G e continuidade condicionada à fila
 
 **R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
