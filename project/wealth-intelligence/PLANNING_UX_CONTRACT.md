@@ -10,6 +10,10 @@
 
 ## R6 / Jornada B — aporte planejado da meta — 2026-11-19
 
+**Aceito funcionalmente pelo proprietário em 19/11/2026**, para o commit
+`114156f4f454a8c53a8401d3fe7187d0c0fa94cd`, com base no comportamento
+demonstrado e relatado. O aceite abrange este recorte de TSK-R6.1.
+
 O proprietário escolheu e aprovou neste incremento o recorte de aporte dos
 presets de meta das seções 13 e 20, sobre o fluxo TSK-R6.1. Em Planning →
 Objetivo → Meta cadastrada, a seleção exibe o aporte cadastrado. A ação

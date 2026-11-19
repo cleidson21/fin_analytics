@@ -1,5 +1,22 @@
 # Current Repository State
 
+## 2026-11-19 — verificação pontual dos tipos Next
+
+O TSC do checkout passou antes e depois da correção. Os erros de sintaxe da
+entrega anterior estavam em `.next/dev/types/routes.d.ts`, arquivo gerado e
+ignorado. O conteúdo atual é válido e a origem exata da corrupção anterior
+não foi reproduzida. O lock do Next estava em uso e os artefatos do checkout
+foram preservados. A regeneração por `next typegen` ocorreu na cópia isolada.
+
+Um teste descartável com exportação inválida de página demonstrou que excluir
+`.next/types` ocultava o erro do `validator.ts` gerado. A exclusão foi removida.
+No build Webpack, os validadores também revelaram exportações auxiliares
+inválidas da rota Health. A implementação existente foi movida integralmente
+para `FinancialHealthPage.tsx`. A rota reexporta apenas o componente padrão.
+Os sete testes de Health e o ESLint direcionado passaram. O build isolado
+`npm run build -- --webpack` passou nas 38 páginas geradas, com o aviso já
+observado de dimensões do Recharts. Não houve nova demonstração visual.
+
 ## 2026-11-19 — aporte planejado da meta integrado ao Planning
 
 O proprietário escolheu e autorizou o recorte de aporte da R6 / Jornada B,
@@ -31,9 +48,12 @@ original permaneceu igual após o fluxo. Sem overflow ou tráfego externo. As
 capturas sintéticas estão no diretório Codex `r6-goal-contribution-20261119`.
 Servidores encerrados e as duas raízes exclusivas desta demonstração removidas.
 
-Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação do
-recorte é a avaliação visual pelo proprietário. A fila oficial mantém o item 4
-com o gate R4-F operacional; R7 e Portfolio Intelligence permanecem bloqueadas.
+Estado `IMPLEMENTADO / VALIDADO / ACEITO FUNCIONALMENTE`. Em 19/11/2026, o
+proprietário aceitou o recorte de TSK-R6.1 no commit
+`114156f4f454a8c53a8401d3fe7187d0c0fa94cd` pelo comportamento demonstrado e
+relatado. O registro não atribui ao proprietário inspeção independente de
+capturas ou nova execução presencial. A R6 permanece aberta. A fila mantém o
+item 4 e os gates de R4-F operacional, R7 e Portfolio Intelligence.
 
 ## 2026-11-19 — Caminho B autorizado, contrato do próximo consumidor pendente
 

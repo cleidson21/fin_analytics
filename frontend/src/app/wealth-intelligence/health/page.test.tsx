@@ -50,7 +50,7 @@ vi.mock("./components/CategoryTrendSection", () => ({
   CategoryTrendSection: ({ trends }: { trends: { status: string } }) => <div>Tendências: {trends.status}</div>,
 }));
 
-import { FinancialHealthExperience, loadFinancialHealth } from "./page";
+import { FinancialHealthExperience, loadFinancialHealth } from "./FinancialHealthPage";
 
 function responseFor(endpoint: string) {
   const month = new URLSearchParams(endpoint.split("?")[1]).get("reference_month") ?? "missing";

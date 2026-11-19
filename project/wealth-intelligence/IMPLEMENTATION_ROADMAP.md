@@ -10,10 +10,16 @@ e a análise continua explícita. O GET e POST existentes foram reutilizados.
 Contrato no adendo de `PLANNING_UX_CONTRACT.md`. Evidências de 114 testes backend,
 39 frontend e dois fluxos Playwright com API real descartável em `CURRENT_STATE.md`.
 
-Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação do
-recorte é a avaliação visual pelo proprietário. A exceção não muda a posição
-do item 4 da fila oficial nem encerra a R6. R4-F operacional, R7 e 10.5-B
-mantêm os gates. 10.3.7-A e o vínculo financeiro Goal → FIRE seguem fora do recorte.
+Estado `IMPLEMENTADO / VALIDADO / ACEITO FUNCIONALMENTE` em 19/11/2026 no
+commit `114156f4f454a8c53a8401d3fe7187d0c0fa94cd`, pelo comportamento demonstrado
+e relatado. O aceite fecha este recorte. A R6 continua aberta e o item 4 da fila
+continua com os gates de R4-F operacional, R7 e 10.5-B preservados.
+
+Continuidade prevista no Caminho B, seção 21 do contrato UX: meta Selic
+BCB/SGS 432 como referência explícita para **Retorno esperado ao ano** na
+projeção nominal. Proposta pendente de aprovação específica da finalidade
+Planning na matriz ADR-029 e da regra de adoção da taxa de política monetária
+como hipótese anual efetiva escolhida pelo usuário. Nenhum consumidor ativado.
 
 ## 2026-11-19 — repriorização limitada R6 / Jornada B
 
