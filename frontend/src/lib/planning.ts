@@ -251,6 +251,11 @@ export interface PlanningGoalContext {
   target_amount: DecimalString;
   current_amount: DecimalString | null;
   planned_monthly_contribution: DecimalString | null;
+  planned_contribution_basis?: {
+    currency: "BRL";
+    periodicity: "MONTHLY";
+    source: "GOAL_PLANNED_CONTRIBUTION";
+  };
   target_date: ISODateString | null;
 }
 

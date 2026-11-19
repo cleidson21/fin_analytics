@@ -116,12 +116,14 @@ pristine:
 4. if `current_amount` is null, do not create zero or select another financial
    source as a fallback; keep the manual amount empty and explain that Goal
    current value is unavailable;
-5. if `planned_monthly_contribution` is non-null, copy its exact value through
-   the existing string-safe input adapter into the editable scenario monthly
-   contribution;
-6. if it is null, leave the scenario contribution empty; an explicit zero is
-   applied as zero;
-7. mark applied fields as populated from the selected Goal;
+5. display `planned_monthly_contribution` and preserve the scenario contribution
+   when loading or switching Goals. The approved R6 / Journey B addendum in
+   [PLANNING_UX_CONTRACT.md](PLANNING_UX_CONTRACT.md) supersedes automatic copy;
+6. use the additive `planned_contribution_basis` (`BRL`, `MONTHLY`,
+   `GOAL_PLANNED_CONTRIBUTION`) to verify the contract for explicit copy. Keep
+   the cadastral value separate from the editable premise, including zero;
+7. identify the selected Goal as the source of the copied reference and mark
+   subsequent edits as local to the scenario;
 8. leave expected return, target basis, data-base, inflation, and horizon
    untouched and explicit;
 9. do not execute the Goal Planning POST.

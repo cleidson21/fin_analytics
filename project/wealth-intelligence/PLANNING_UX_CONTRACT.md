@@ -8,6 +8,31 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — aporte planejado da meta — 2026-11-19
+
+O proprietário escolheu e aprovou neste incremento o recorte de aporte dos
+presets de meta das seções 13 e 20, sobre o fluxo TSK-R6.1. Em Planning →
+Objetivo → Meta cadastrada, a seleção exibe o aporte cadastrado. A ação
+**Usar aporte da meta** copia a referência para a premissa editável Aporte
+mensal. Se a premissa já estiver preenchida com outro valor, a interface anuncia
+a substituição antes do clique.
+
+O GET autenticado de contexto da meta mantém sua titularidade e seus campos.
+`planned_contribution_basis` explicita `BRL`, `MONTHLY` e
+`GOAL_PLANNED_CONTRIBUTION`. A cópia exige essa base confirmada e string decimal
+não negativa com até duas casas. Zero é elegível. Valor ausente, inválido ou de
+base incompatível recebe uma mensagem de indisponibilidade. A ação é restrita
+ao modo nominal. Valores reais têm poder de compra da data-base (ADR-020) e
+continuam sendo informados pelo usuário, sem conversão da referência cadastrada.
+
+Seleção, troca confirmada e recarga da meta conservam o aporte atual e o
+horizonte. Respostas obsoletas são ignoradas e a ação fica fora da seleção
+pendente. O formulário identifica o valor copiado e distingue a edição local.
+Troca de sessão limpa a cópia e sua origem. A aplicação usa o aporte atual apenas
+ao clicar em **Analisar meta**, pelo POST existente, sem metadados visuais.
+Goals mantém a autoridade sobre seu cadastro e Planning sobre a premissa
+transitória. Nenhuma edição é gravada em Goals ou em armazenamento do navegador.
+
 ## R4-G / Jornada C — extensão visual autorizada — 2026-11-18
 
 **R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
@@ -367,7 +392,7 @@ Goal selection shows server-owned name, type, lifecycle status, target, and dead
 - The user still chooses an analysis horizon under the current contract.
 - Goal planned contribution is displayed as a Goal fact but is not silently copied into the scenario contribution.
 
-An optional `Usar prazo/aporte da meta` preset requires the separate mini-contract in section 20 because its horizon and contribution semantics must be explicit.
+The explicit contribution-only action follows the R6 addendum above. A deadline preset still requires its own contract under section 20.
 
 ## 14. Scenario Comparison — shared context plus differentiators
 

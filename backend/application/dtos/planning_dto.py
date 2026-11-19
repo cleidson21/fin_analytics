@@ -539,6 +539,14 @@ class GoalPlanningFactResponseDTO(BaseModel):
     updated_at: datetime
 
 
+class PlannedGoalContributionBasisDTO(BaseModel):
+    """Basis of the declared Goal monthly contribution in this BRL context."""
+
+    currency: Literal["BRL"] = "BRL"
+    periodicity: Literal["MONTHLY"] = "MONTHLY"
+    source: Literal["GOAL_PLANNED_CONTRIBUTION"] = "GOAL_PLANNED_CONTRIBUTION"
+
+
 class PlanningGoalContextResponseDTO(BaseModel):
     """Minimum owned-Goal context used only to seed transient Planning inputs."""
 
@@ -549,6 +557,9 @@ class PlanningGoalContextResponseDTO(BaseModel):
     target_amount: str
     current_amount: Optional[str]
     planned_monthly_contribution: Optional[str]
+    planned_contribution_basis: PlannedGoalContributionBasisDTO = Field(
+        default_factory=PlannedGoalContributionBasisDTO,
+    )
     target_date: Optional[date]
 
 

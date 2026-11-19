@@ -1,6 +1,43 @@
 # Current Repository State
 
+## 2026-11-19 — aporte planejado da meta integrado ao Planning
+
+O proprietário escolheu e autorizou o recorte de aporte da R6 / Jornada B,
+previsto nos presets da meta do contrato UX e entregue sobre o fluxo TSK-R6.1.
+Baseline develop `402bceac0536f7a9186bf4a3412b895ed454ea85`. A seleção do Goal
+deixou de preencher automaticamente o aporte. A ação **Usar aporte da meta**
+transfere apenas o valor mensal nominal confirmado em BRL. A interface anuncia
+substituição, retém a referência copiada e identifica edição local. A troca de
+meta conserva a premissa e o horizonte. Sem regravar Goals, a análise usa a
+premissa atual no POST existente somente após **Analisar meta**.
+
+O GET de contexto continua autenticado e restrito ao proprietário. Seu DTO
+acrescenta a base do aporte sem mudar a string decimal nem os campos existentes.
+Contrato funcional em `PLANNING_UX_CONTRACT.md` e ajuste do preset em
+`PLANNING_GOAL_CONTEXT_READ_MODEL_PROPOSAL.md`. ADR-020 e Engines preservados.
+
+Validação: 114 testes backend de contexto e Goal Planning no Python 3.14.0 com
+SQLite 3.54.1, 39 frontend em cinco arquivos, ESLint direcionado, TypeScript na
+cópia isolada e compilação Python. O teste OpenAPI foi limitado aos endpoints
+deste recorte, pois sua lista global já divergia das rotas no baseline. O
+TypeScript do checkout acusou erros em tipos gerados antigos de Next; a mesma
+verificação passou com tipos recém-gerados na cópia isolada.
+
+Playwright na página real, API autenticada e SQLite descartável: 798 × 676 e
+390 × 844 aprovados. Em cada tamanho, a cópia por teclado de R$ 800,00, a edição
+para R$ 900,00, a troca de meta, a ausência de aporte e o cálculo explícito foram
+verificados. Um único POST de projeção recebeu `900.00` e 24 meses. O GET da meta
+original permaneceu igual após o fluxo. Sem overflow ou tráfego externo. As
+capturas sintéticas estão no diretório Codex `r6-goal-contribution-20261119`.
+Servidores encerrados e as duas raízes exclusivas desta demonstração removidas.
+
+Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação do
+recorte é a avaliação visual pelo proprietário. A fila oficial mantém o item 4
+com o gate R4-F operacional; R7 e Portfolio Intelligence permanecem bloqueadas.
+
 ## 2026-11-19 — Caminho B autorizado, contrato do próximo consumidor pendente
+
+Registro anterior à aprovação específica e à entrega descritas acima.
 
 O proprietário autorizou a repriorização limitada de um consumidor elegível da
 R6 / Jornada B. Baseline develop c768cc0c45a7f3064863f88b2568a4df313691c6,

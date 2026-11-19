@@ -3,7 +3,7 @@ import type { PlanningGoalContext } from "@/lib/planning";
 
 import type { PlanningInputState } from "./planningForm";
 
-/** Apply only the two approved editable presets; Goal facts remain read-only context. */
+/** Change the initial wealth selector while preserving the scenario's assumptions. */
 export function applyGoalContextPreset(
   input: PlanningInputState,
   context: PlanningGoalContext,
@@ -16,8 +16,20 @@ export function applyGoalContextPreset(
     initialWealth: "",
     observedAt: "",
     goalId: "",
-    monthlyContribution: context.planned_monthly_contribution === null
-      ? ""
-      : formatBRLDecimalString(context.planned_monthly_contribution),
   };
+}
+
+export function getGoalContribution(context: PlanningGoalContext) {
+  const amount = context.planned_monthly_contribution;
+  if (amount === null) return { value: null, message: "A meta não tem aporte planejado cadastrado." };
+
+  const basis = context.planned_contribution_basis;
+  if (basis?.currency !== "BRL" || basis.periodicity !== "MONTHLY" || basis.source !== "GOAL_PLANNED_CONTRIBUTION") {
+    return { value: null, message: "A cópia exige um aporte planejado da meta, mensal e em reais." };
+  }
+  if (typeof amount !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(amount)) {
+    return { value: null, message: "O valor cadastrado não pode ser usado como aporte mensal." };
+  }
+
+  return { value: formatBRLDecimalString(amount), message: null };
 }

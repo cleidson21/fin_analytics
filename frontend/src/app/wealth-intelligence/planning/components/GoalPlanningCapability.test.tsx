@@ -98,6 +98,7 @@ const context1: PlanningGoalContext = {
   target_amount: "50000.00",
   current_amount: "12500.00",
   planned_monthly_contribution: "750.00",
+  planned_contribution_basis: { currency: "BRL", periodicity: "MONTHLY", source: "GOAL_PLANNED_CONTRIBUTION" },
   target_date: "2028-12-31",
 };
 
@@ -109,6 +110,7 @@ const context2: PlanningGoalContext = {
   target_amount: "20000.00",
   current_amount: "3000.00",
   planned_monthly_contribution: "400.00",
+  planned_contribution_basis: context1.planned_contribution_basis,
   target_date: "2027-07-01",
 };
 
@@ -135,7 +137,7 @@ beforeEach(() => {
 });
 
 describe("GoalPlanningCapability", () => {
-  it("loads a deep-linked Goal, shows localized facts, and applies only approved presets", async () => {
+  it("shows the registered contribution and copies it only after an explicit action", async () => {
     const storageSpy = vi.spyOn(Storage.prototype, "setItem");
     render(
       <GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />,
@@ -151,9 +153,13 @@ describe("GoalPlanningCapability", () => {
     expect((screen.getByLabelText("Origem do patrimônio inicial") as HTMLSelectElement).value).toBe(
       "GOAL_CURRENT_AMOUNT",
     );
-    expect((screen.getByLabelText("Aporte mensal") as HTMLInputElement).value).toBe(
-      "R$ 750,00",
-    );
+    const contribution = screen.getByLabelText<HTMLInputElement>("Aporte mensal");
+    expect(contribution.value).toBe("");
+    fireEvent.change(contribution, { target: { value: "R$ 900,00" } });
+    expect(within(summary).getByText("Substitui o aporte mensal atual por R$ 750,00/mês.")).toBeTruthy();
+    fireEvent.click(within(summary).getByRole("button", { name: "Usar aporte da meta" }));
+    expect(contribution.value).toBe("R$ 750,00");
+    expect(screen.getByRole("status").textContent).toContain("Aporte copiado da meta: Reserva de emergência");
     expect((screen.getByLabelText("Retorno esperado ao ano") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Horizonte (meses)") as HTMLInputElement).value).toBe("");
     expect(screen.queryByLabelText("Patrimônio inicial")).toBeNull();
@@ -176,7 +182,7 @@ describe("GoalPlanningCapability", () => {
 
     await waitForContext("Viagem");
     expect((screen.getByRole("combobox", { name: "Meta" }) as HTMLSelectElement).value).toBe(GOAL_2);
-    expect((screen.getByLabelText("Aporte mensal") as HTMLInputElement).value).toBe("R$ 400,00");
+    expect(screen.getByLabelText<HTMLInputElement>("Aporte mensal").value).toBe("");
     expect(screen.queryByText("Aplicar dados desta meta")).toBeNull();
     expect(projectGoalMock).not.toHaveBeenCalled();
   });
@@ -187,12 +193,16 @@ describe("GoalPlanningCapability", () => {
     );
     await waitForContext("Reserva de emergência");
     const contribution = screen.getByLabelText("Aporte mensal") as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Usar aporte da meta" }));
     fireEvent.change(contribution, { target: { value: "R$ 900,00" } });
+    expect(screen.getByRole("status").textContent).toContain("Aporte editado na simulação");
+    fireEvent.change(screen.getByLabelText("Horizonte (meses)"), { target: { value: "24", valueAsNumber: 24 } });
 
     fireEvent.change(screen.getByRole("combobox", { name: "Meta" }), {
       target: { value: GOAL_2 },
     });
     expect(await screen.findByText("Aplicar dados de Viagem?")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Usar aporte da meta" })).toBeNull();
     expect(contribution.value).toBe("R$ 900,00");
     expect((screen.getByRole("combobox", { name: "Meta" }) as HTMLSelectElement).value).toBe(GOAL_1);
     expect((screen.getByRole("button", { name: "Analisar meta" }) as HTMLButtonElement).disabled).toBe(true);
@@ -209,8 +219,12 @@ describe("GoalPlanningCapability", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aplicar dados desta meta" }));
 
     await waitForContext("Viagem");
-    expect((screen.getByLabelText("Aporte mensal") as HTMLInputElement).value).toBe("R$ 400,00");
+    expect(contribution.value).toBe("R$ 900,00");
+    expect(screen.getByLabelText<HTMLInputElement>("Horizonte (meses)").value).toBe("24");
+    expect(screen.getByRole("status").textContent).toContain("Reserva de emergência · R$ 750,00/mês");
     expect((screen.getByRole("combobox", { name: "Meta" }) as HTMLSelectElement).value).toBe(GOAL_2);
+    fireEvent.click(screen.getByRole("button", { name: "Usar aporte da meta" }));
+    expect(contribution.value).toBe("R$ 400,00");
     expect(projectGoalMock).not.toHaveBeenCalled();
   });
 
@@ -224,6 +238,7 @@ describe("GoalPlanningCapability", () => {
     render(<GoalPlanningCapability goals={goals} loadingGoals={false} />);
 
     const selector = screen.getByRole("combobox", { name: "Meta" });
+    expect(screen.queryByRole("button", { name: "Usar aporte da meta" })).toBeNull();
     fireEvent.change(selector, { target: { value: GOAL_1 } });
     await waitFor(() => expect(getPlanningGoalContextMock).toHaveBeenCalledWith(GOAL_1));
     fireEvent.change(selector, { target: { value: GOAL_2 } });
@@ -235,6 +250,27 @@ describe("GoalPlanningCapability", () => {
 
     expect(within(screen.getByLabelText("Contexto autenticado da meta")).queryByText("Reserva de emergência")).toBeNull();
     expect((selector as HTMLSelectElement).value).toBe(GOAL_2);
+    fireEvent.click(screen.getByRole("button", { name: "Usar aporte da meta" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Aporte mensal").value).toBe("R$ 400,00");
+  });
+
+  it("shows missing contribution without offering to copy it", async () => {
+    getPlanningGoalContextMock.mockResolvedValue({ ...context1, planned_monthly_contribution: null });
+    render(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />);
+    const summary = await waitForContext("Reserva de emergência");
+    expect(within(summary).getByText("A meta não tem aporte planejado cadastrado.")).toBeTruthy();
+    expect(within(summary).queryByRole("button", { name: "Usar aporte da meta" })).toBeNull();
+  });
+
+  it("keeps the declared amount visible but does not copy it into a real-money scenario", async () => {
+    render(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />);
+    const summary = await waitForContext("Reserva de emergência");
+    fireEvent.click(screen.getByRole("button", { name: /Opções avançadas/ }));
+    fireEvent.change(screen.getByLabelText("Tipo de retorno"), { target: { value: "REAL" } });
+    expect(within(summary).getByText("R$ 750,00/mês")).toBeTruthy();
+    expect(within(summary).getByText(/A cópia está disponível para valores nominais/)).toBeTruthy();
+    expect(within(summary).queryByRole("button", { name: "Usar aporte da meta" })).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Aporte mensal").value).toBe("");
   });
 
   it("surfaces a non-enumerating 404 without applying a Goal", async () => {
@@ -280,11 +316,13 @@ describe("GoalPlanningCapability", () => {
     });
     await waitForContext("Reserva de emergência");
 
+    fireEvent.click(screen.getByRole("button", { name: "Usar aporte da meta" }));
     authState.user = null;
     authState.token = null;
     rerender(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={null} />);
     await waitFor(() => expect(screen.queryByLabelText("Contexto autenticado da meta")).toBeNull());
     expect((screen.getByLabelText("Aporte mensal") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByText(/Aporte copiado da meta/)).toBeNull();
 
     authState.user = { id: "user-2" };
     authState.token = "token-2";
@@ -307,6 +345,8 @@ describe("GoalPlanningCapability", () => {
       <GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />,
     );
     await waitForContext("Reserva de emergência");
+    fireEvent.click(screen.getByRole("button", { name: "Usar aporte da meta" }));
+    fireEvent.change(screen.getByLabelText("Aporte mensal"), { target: { value: "R$ 900,25" } });
     expect(projectGoalMock).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Retorno esperado ao ano"), {
@@ -323,7 +363,7 @@ describe("GoalPlanningCapability", () => {
     expect(request).toMatchObject({
       initial_wealth: { source: "GOAL_CURRENT_AMOUNT" },
       assumptions: {
-        scenario_monthly_contribution: "750.00",
+        scenario_monthly_contribution: "900.25",
         expected_return_rate: "0.08",
         horizon_months: 24,
         target_date: null,

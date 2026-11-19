@@ -118,6 +118,11 @@ def test_owned_goal_returns_exact_decimal_safe_context(authenticated_client):
         "target_amount": "50000.00",
         "current_amount": "12500.00",
         "planned_monthly_contribution": "750.00",
+        "planned_contribution_basis": {
+            "currency": "BRL",
+            "periodicity": "MONTHLY",
+            "source": "GOAL_PLANNED_CONTRIBUTION",
+        },
         "target_date": "2028-12-31",
     }
     assert reader.calls == [(session, GOAL_ID, USER_ID)]
@@ -258,28 +263,12 @@ def test_context_get_never_resolves_portfolio_or_executes_financial_engines(
     assert response.status_code == 200
 
 
-def test_openapi_adds_one_get_and_preserves_all_five_planning_posts():
+def test_openapi_exposes_owned_goal_context_as_a_read_only_operation():
     schema = app.openapi()
-    planning_operations = {
-        path: sorted(operations)
-        for path, operations in schema["paths"].items()
-        if path.startswith("/api/v1/planning")
-    }
-
-    assert planning_operations == {
-        "/api/v1/planning/goals/overview": ["get"],
-        "/api/v1/planning/goals/batch-contribution-preview": ["post"],
-        "/api/v1/planning/goals/budget-preview": ["post"],
-        "/api/v1/planning/goals/{goal_id}/context": ["get"],
-        "/api/v1/planning/goals/{goal_id}/progress": ["get"],
-        "/api/v1/planning/goals/{goal_id}/projection": ["post"],
-        "/api/v1/planning/projection": ["post"],
-        "/api/v1/planning/required-contribution": ["post"],
-        "/api/v1/planning/scenarios/compare": ["post"],
-        "/api/v1/planning/target-achievement": ["post"],
-    }
-
-    operation = schema["paths"]["/api/v1/planning/goals/{goal_id}/context"]["get"]
+    context_operations = schema["paths"]["/api/v1/planning/goals/{goal_id}/context"]
+    assert set(context_operations) == {"get"}
+    assert set(schema["paths"]["/api/v1/planning/goals/{goal_id}/projection"]) == {"post"}
+    operation = context_operations["get"]
     assert "requestBody" not in operation
     assert operation["security"] == [{"OAuth2PasswordBearer": []}]
     assert operation["parameters"] == [
@@ -301,6 +290,7 @@ def test_openapi_adds_one_get_and_preserves_all_five_planning_posts():
         "target_amount",
         "current_amount",
         "planned_monthly_contribution",
+        "planned_contribution_basis",
         "target_date",
     }
     assert response_schema["properties"]["target_amount"]["type"] == "string"

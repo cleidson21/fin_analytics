@@ -33,7 +33,7 @@ import {
   CapabilityPanel,
   CapabilityResultState,
 } from "./CapabilityPanel";
-import { applyGoalContextPreset } from "./goalContext";
+import { applyGoalContextPreset, getGoalContribution } from "./goalContext";
 import { PlanningInputs } from "./PlanningInputs";
 import { GoalPlanningResult } from "./PlanningResults";
 import {
@@ -56,7 +56,17 @@ function contextLoadMessage(error: unknown): string {
   return "Não foi possível carregar os dados desta meta.";
 }
 
-function GoalContextSummary({ context }: { context: PlanningGoalContext }) {
+function GoalContextSummary({ context, currentContribution, copyContribution, disabled, realOutput }: {
+  context: PlanningGoalContext;
+  currentContribution: string;
+  copyContribution: (value: string) => void;
+  disabled: boolean;
+  realOutput: boolean;
+}) {
+  const contribution = getGoalContribution(context);
+  const contributionMessage = contribution.message ?? (realOutput
+    ? "A cópia está disponível para valores nominais. Informe o aporte em poder de compra da data-base para esta simulação."
+    : null);
   return (
     <section
       aria-label="Contexto autenticado da meta"
@@ -76,7 +86,7 @@ function GoalContextSummary({ context }: { context: PlanningGoalContext }) {
       <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-4">
         <div><dt className="text-muted-foreground">Valor-alvo</dt><dd className="mt-0.5 font-medium text-foreground">{formatBRLDecimalString(context.target_amount)}</dd></div>
         <div><dt className="text-muted-foreground">Valor atual</dt><dd className="mt-0.5 font-medium text-foreground">{context.current_amount === null ? "Não informado" : formatBRLDecimalString(context.current_amount)}</dd></div>
-        <div><dt className="text-muted-foreground">Aporte planejado</dt><dd className="mt-0.5 font-medium text-foreground">{context.planned_monthly_contribution === null ? "Não informado" : `${formatBRLDecimalString(context.planned_monthly_contribution)}/mês`}</dd></div>
+        <div><dt className="text-muted-foreground">Aporte planejado</dt><dd className="mt-0.5 font-medium text-foreground">{contribution.value === null ? "Indisponível" : `${contribution.value}/mês`}</dd></div>
         <div><dt className="text-muted-foreground">Data-alvo</dt><dd className="mt-0.5 font-medium text-foreground">{context.target_date === null ? "Não informada" : formatBRDate(context.target_date)}</dd></div>
       </dl>
       {context.current_amount === null ? (
@@ -84,9 +94,27 @@ function GoalContextSummary({ context }: { context: PlanningGoalContext }) {
           Esta meta não tem valor atual cadastrado. Informe explicitamente o patrimônio da simulação ou escolha outra origem.
         </p>
       ) : null}
-      <p className="mt-3 border-t border-border pt-2 text-xs leading-5 text-muted-foreground">
-        O aporte é apenas um preset editável desta simulação. A data-alvo não altera automaticamente o horizonte.
-      </p>
+      <div className="mt-3 space-y-2 border-t border-border pt-2 text-xs leading-5 text-muted-foreground">
+        {contributionMessage !== null ? <p>{contributionMessage}</p> : (
+          <>
+            <p id="goal-contribution-copy-description">
+              {currentContribution.trim() && currentContribution !== contribution.value
+                ? `Substitui o aporte mensal atual por ${contribution.value}/mês.`
+                : `Copia ${contribution.value}/mês para o aporte editável da simulação.`}
+            </p>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-describedby="goal-contribution-copy-description"
+              onClick={() => { if (contribution.value !== null) copyContribution(contribution.value); }}
+              className="min-h-10 rounded-lg border border-border px-3 py-2 font-semibold text-foreground hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            >
+              Usar aporte da meta
+            </button>
+          </>
+        )}
+        <p>O prazo cadastrado e o horizonte da simulação são independentes.</p>
+      </div>
     </section>
   );
 }
@@ -110,6 +138,11 @@ export function GoalPlanningCapability({
   const [contextLoading, setContextLoading] = useState(false);
   const [contextError, setContextError] = useState<string | null>(null);
   const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
+  const [copiedContribution, setCopiedContribution] = useState<{
+    goalName: string;
+    value: string;
+    edited: boolean;
+  } | null>(null);
   const [locallyEdited, setLocallyEdited] = useState(false);
   const [targetBasis, setTargetBasis] = useState<TargetValueBasis | "">("");
   const [result, setResult] = useState<GoalPlanningResponse | null>(null);
@@ -137,6 +170,7 @@ export function GoalPlanningCapability({
     setContextLoading(false);
     setContextError(null);
     setInput(createPlanningInput());
+    setCopiedContribution(null);
     setLocallyEdited(false);
     setTargetBasis("");
     setResult(null);
@@ -259,7 +293,18 @@ export function GoalPlanningCapability({
   }
 
   function changeInput(nextInput: PlanningInputState) {
+    if (copiedContribution && nextInput.monthlyContribution !== input.monthlyContribution) {
+      setCopiedContribution({ ...copiedContribution, edited: true });
+    }
     setInput(nextInput);
+    markEdited();
+  }
+
+  function copyGoalContribution(value: string) {
+    if (!context || contextLoading || pendingGoalId !== null || loading || authLoading || identityKey === null || input.outputMode !== "NOMINAL") return;
+    setInput((current) => ({ ...current, monthlyContribution: value }));
+    setCopiedContribution({ goalName: context.name, value, edited: false });
+    clearFieldError("monthlyContribution");
     markEdited();
   }
 
@@ -375,7 +420,7 @@ export function GoalPlanningCapability({
           <section role="alert" className="rounded-xl border border-amber-300/25 bg-amber-300/[0.07] p-3 text-sm">
             <p className="font-semibold text-warning-foreground">Aplicar dados de {pendingLabel}?</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              O formulário atual foi editado. Nada será substituído até você confirmar.
+              Confirme a troca de meta. O aporte mensal e o horizonte da simulação serão mantidos.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -396,7 +441,15 @@ export function GoalPlanningCapability({
           </section>
         ) : null}
 
-        {context ? <GoalContextSummary context={context} /> : null}
+        {context && !contextLoading && pendingGoalId === null ? (
+          <GoalContextSummary
+            context={context}
+            currentContribution={input.monthlyContribution}
+            copyContribution={copyGoalContribution}
+            disabled={loading || authLoading}
+            realOutput={input.outputMode === "REAL"}
+          />
+        ) : null}
         <PlanningInputs
           value={input}
           onChange={changeInput}
@@ -406,6 +459,13 @@ export function GoalPlanningCapability({
           fieldErrors={fieldErrors}
           onFieldChange={clearFieldError}
         />
+        {copiedContribution ? (
+          <p role="status" className="break-words text-xs text-muted-foreground">
+            {copiedContribution.edited ? "Aporte editado na simulação. Referência original: " : "Aporte copiado da meta: "}
+            {copiedContribution.goalName} · {copiedContribution.value}/mês.
+            {input.outputMode === "REAL" ? " No modo real, revise a premissa em poder de compra da data-base." : null}
+          </p>
+        ) : null}
         <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium text-foreground/90">
           Base do alvo da meta (opcional)
           <select

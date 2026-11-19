@@ -1,6 +1,23 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-19 — R6 / Jornada B, aporte planejado da meta
+
+O proprietário resolveu a escolha do Caminho B e autorizou o recorte de
+aporte dos presets previstos no contrato UX, sobre TSK-R6.1. Em Objetivo →
+Meta cadastrada, o usuário pode copiar explicitamente o aporte nominal mensal
+da meta em BRL para a premissa editável. A ação preserva horizonte e cadastro
+e a análise continua explícita. O GET e POST existentes foram reutilizados.
+Contrato no adendo de `PLANNING_UX_CONTRACT.md`. Evidências de 114 testes backend,
+39 frontend e dois fluxos Playwright com API real descartável em `CURRENT_STATE.md`.
+
+Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação do
+recorte é a avaliação visual pelo proprietário. A exceção não muda a posição
+do item 4 da fila oficial nem encerra a R6. R4-F operacional, R7 e 10.5-B
+mantêm os gates. 10.3.7-A e o vínculo financeiro Goal → FIRE seguem fora do recorte.
+
 ## 2026-11-19 — repriorização limitada R6 / Jornada B
+
+Registro anterior à aprovação específica e à entrega descritas acima.
 
 O Caminho B autoriza um único consumidor elegível em 10.R6. A repriorização
 está aprovada. O cartão da Jornada B ainda exige contrato específico para um
