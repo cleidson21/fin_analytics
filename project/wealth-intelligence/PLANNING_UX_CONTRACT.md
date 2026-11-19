@@ -8,6 +8,38 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R4-G / Jornada C — extensão visual autorizada — 2026-11-18
+
+O proprietário autorizou integrar presentation à seção ProjectionExplanation
+existente, exclusivamente com demonstração Fake e cenário A sintético nesta
+validação. Este adendo delimita o incremento de TSK-R6-AI-PLANNING-01, mantendo
+as regras financeiras ADR-020 e o restante do contrato.
+
+O endpoint demonstrativo autenticado /planning/projection/explanation conserva
+referência opaca, ownership, expiração, ação explícita, guardas e auditoria.
+Continua condicionado a development e PLANNING_EXPLANATION_DEMO_ENABLED.
+A resposta acrescenta presentation opcional com a representação já existente
+do consumidor. content mantém o texto original, disponível para rastreabilidade.
+Ausência de presentation não autoriza fallback para content.
+
+A seção Entenda sua projeção identifica demonstração fictícia, provedor Fake e
+apresentação do FinAnalytics. Exibe resultado principal, composição, premissas
+e referência temporal, limitações e fontes, reutilizando os campos do backend.
+As datas conservam a distinção entre período zero e competência final da ADR-020.
+Não há cálculo ou reescrita financeira no componente React.
+
+A publicação exige APPROVED, factual VALIDATED, estrutura VALID, demonstration,
+planning.fake e presentation completa. Carregamento limpa o conteúdo anterior.
+Indisponibilidade, rejeição, expiração e erro não publicam texto não validado.
+Referência diferente reinicia a sessão e cancela resposta pendente. O pai continua
+vinculado a usuário/token e invalida a explicação após editar entradas/origem.
+Nenhum conteúdo explicativo é persistido em browser storage.
+
+A demonstração visual usa somente A, com dados gerados pelos componentes
+certificados, sessão fictícia e backend local de testes. Nenhuma fixture é
+injetada nos resultados operacionais. O gerador, o validador e os gates de IA
+permanecem no contrato vigente. Aceitação visual do proprietário PENDENTE.
+
 ## R6 / Jornada B — extensão autorizada da prévia MyProfit — 2026-11-16
 
 **R6 / JORNADA B — PRÉVIA PATRIMONIAL MYPROFIT — ACEITA PELO PROPRIETÁRIO EM 16/11/2026.**

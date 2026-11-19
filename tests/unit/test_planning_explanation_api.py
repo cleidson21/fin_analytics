@@ -27,7 +27,18 @@ PATH = "/api/v1/planning/projection"
 
 
 @pytest.fixture
-def api(monkeypatch):
+def api(monkeypatch, tmp_path):
+    import os
+    from types import SimpleNamespace
+    from backend.integrations.ai import planning_explanation_http_demo as http_demo
+    directory = tmp_path / 'http-demo'
+    directory.mkdir()
+    if os.name == 'nt':
+        from test_windows_audit_custody import fixture_dacl
+        fixture_dacl(tmp_path)
+        fixture_dacl(directory)
+    # Real custody checks still run against a private directory and parent.
+    monkeypatch.setattr(http_demo, 'create_disposable_root', lambda: SimpleNamespace(path=directory))
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
     monkeypatch.setattr(settings, "PLANNING_EXPLANATION_DEMO_ENABLED", True)
     now = [datetime.now(timezone.utc)]
@@ -87,8 +98,62 @@ def test_end_to_end_one_calculation_owned_reference_and_real_guard(api):
     assert data["status"] == "APPROVED" and data["demonstration"] is True
     assert data["provider_id"] == "planning.fake" and data["validation"]["factual"] == "VALIDATED"
     assert data["content"]["scenario"]["values"]["final_wealth"] == response.json()["final_wealth"] == "62000.00"
+    assert data['presentation']['scenario'] == data['content']['scenario']
+    assert 'R$ 62.000,00' in data['presentation']['summary']
+    assert data['presentation']['summary'] != data['content']['summary']
     assert engine.project.call_count == 1 and len(calls) == 1
     assert demo.sink.inspect().records[-1].metadata["outcome"] == "SUCCEEDED"
+
+
+def test_synthetic_a_visual_contract_uses_existing_fake_and_certification(api, monkeypatch, tmp_path):
+    import json
+    from datetime import date
+    from decimal import Decimal
+    from hashlib import sha256
+    from backend.api.planning_mapping import map_forward_projection_result
+    from backend.application.dtos.planning_dto import PlanningExplanationReferenceDTO
+    from backend.domains.planning.assumptions import ProjectionAssumptions, ReturnType, OutputMode
+    from backend.domains.planning.facts import (
+        InitialWealthFact, InitialWealthSource, InitialWealthScope, PlanningFactAsOf, PlanningFactProvenance,
+    )
+    from backend.integrations.ai.planning_explanation_http_demo import _Entry
+
+    client, demo, now, user, _, calls, _ = api
+    projections = []
+    original_project = ForwardProjectionEngine.project
+
+    def capture(engine, *args, **kwargs):
+        result = original_project(engine, *args, **kwargs)
+        projections.append(result)
+        return result
+
+    monkeypatch.setattr(ForwardProjectionEngine, 'project', capture)
+    fact = InitialWealthFact(InitialWealthSource.USER_PROVIDED_SCENARIO, Decimal('50000.00'),
+        PlanningFactAsOf(observed_at=now[0]), InitialWealthScope.USER_PROVIDED_SCENARIO,
+        PlanningFactProvenance('synthetic-fixture', 'SYNTHETIC'))
+    assumptions = ProjectionAssumptions(date(2026, 11, 2), Decimal('1000.00'), Decimal('0.00'),
+        ReturnType.NOMINAL, OutputMode.NOMINAL, horizon_months=12)
+    receipt = demo.source.project_synthetic(principal=user[0], scenario_id='synthetic-planning-A',
+        initial_wealth=fact, assumptions=assumptions, currency='BRL')
+    context = demo.source.resolve(receipt, principal=user[0])
+    reference = PlanningExplanationReferenceDTO(reference='x' * 43, issued_at=now[0],
+        expires_at=now[0] + timedelta(minutes=5))
+    # Test-only issuance into the existing owned, expiring reference store.
+    demo._entries[sha256(reference.reference.encode()).digest()] = _Entry(
+        receipt, str(user[0].id), reference.issued_at, reference.expires_at, demo._digest(context))
+    response = explain(client, reference.reference)
+    assert response.status_code == 200
+    explanation = response.json()
+    assert explanation['presentation']['scenario']['scenario_id'] == 'synthetic-planning-A'
+    assert explanation['presentation']['source_reference_ids'] == [
+        'synthetic.planning.inputs', 'planning.forward-projection']
+    assert len(projections) == len(calls) == 1
+    projection = map_forward_projection_result(projections[0])
+    projection.explanation_reference = reference
+    artifact = tmp_path / 'planning-visual-fixture.json'
+    artifact.write_text(json.dumps({'projection': projection.model_dump(mode='json'),
+        'explanation': explanation}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print('SYNTHETIC_VISUAL_FIXTURE=' + str(artifact))
 
 
 @pytest.mark.parametrize("kind", ["missing", "tampered", "expired", "owner", "lost_state", "digest"])

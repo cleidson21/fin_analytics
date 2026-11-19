@@ -6,10 +6,10 @@
       "scope": "USER_PROVIDED_SCENARIO",
       "as_of": {
         "reference_month": null,
-        "observed_at": "2026-11-03T02:25:42.918840Z"
+        "observed_at": "2026-11-19T00:16:39.420775Z"
       },
       "provenance": {
-        "source_type": "USER_PROVIDED_SCENARIO",
+        "source_type": "SYNTHETIC",
         "goal_id": null,
         "account_id": null,
         "reference_month": null,
@@ -162,8 +162,8 @@
     "horizon_months": 12,
     "explanation_reference": {
       "reference": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "issued_at": "2026-11-03T02:25:42.919443Z",
-      "expires_at": "2026-11-03T02:30:42.919443Z"
+      "issued_at": "2026-11-19T00:16:39.420775Z",
+      "expires_at": "2026-11-19T00:21:39.420775Z"
     }
   },
   "explanation": {
@@ -173,7 +173,7 @@
     "model_id": "planning-explanation-fake-v1",
     "content": {
       "scenario": {
-        "scenario_id": "efd41a926f724beb860493c0a44c6aab",
+        "scenario_id": "synthetic-planning-A",
         "calculation_type": "FORWARD_PROJECTION",
         "calculation_version": "forward-projection-explanation-v1",
         "rule_version": "ADR-020",
@@ -182,10 +182,10 @@
         "period_end": "2027-11-30",
         "currency": "BRL",
         "completeness": "COMPLETE",
-        "nature": "MANUAL_CONDITIONAL_SCENARIO",
+        "nature": "SYNTHETIC_CONDITIONAL_SCENARIO",
         "input_provenance": {
           "source": "USER_PROVIDED_SCENARIO",
-          "observed_at": "2026-11-03T02:25:42.918840+00:00"
+          "observed_at": "2026-11-19T00:16:39.420775+00:00"
         },
         "values": {
           "initial_wealth": "50000.00",
@@ -218,7 +218,58 @@
         "Não inclui recomendação de compra ou venda nem conversão monetária."
       ],
       "source_reference_ids": [
-        "planning.manual.inputs",
+        "synthetic.planning.inputs",
+        "planning.forward-projection"
+      ]
+    },
+    "presentation": {
+      "scenario": {
+        "scenario_id": "synthetic-planning-A",
+        "calculation_type": "FORWARD_PROJECTION",
+        "calculation_version": "forward-projection-explanation-v1",
+        "rule_version": "ADR-020",
+        "as_of_date": "2026-11-02",
+        "horizon_months": 12,
+        "period_end": "2027-11-30",
+        "currency": "BRL",
+        "completeness": "COMPLETE",
+        "nature": "SYNTHETIC_CONDITIONAL_SCENARIO",
+        "input_provenance": {
+          "source": "USER_PROVIDED_SCENARIO",
+          "observed_at": "2026-11-19T00:16:39.420775+00:00"
+        },
+        "values": {
+          "initial_wealth": "50000.00",
+          "final_wealth": "62000.00",
+          "total_contributions": "12000.00",
+          "total_projected_growth": "0.00"
+        },
+        "assumptions": {
+          "scenario_monthly_contribution": "1000.00",
+          "expected_return_rate": "0.00",
+          "inflation_rate": null,
+          "return_type": "NOMINAL",
+          "output_mode": "NOMINAL",
+          "rate_basis": "EFFECTIVE_ANNUAL",
+          "contribution_timing": "END_OF_MONTH",
+          "target_date": null
+        }
+      },
+      "summary": "Ao final de 12 meses completos, o patrimônio projetado é de R$ 62.000,00.",
+      "financial_meaning": "Você começa com R$ 50.000,00. Os aportes previstos somam R$ 12.000,00. Neste cenário, a rentabilidade não acrescenta valor ao patrimônio.",
+      "important_assumptions": [
+        "Aporte mensal previsto de R$ 1.000,00.",
+        "Rentabilidade nominal considerada de 0% ao ano.",
+        "Os aportes estão previstos para o fim de cada mês.",
+        "Os valores são nominais, sem descontar a inflação.",
+        "Data-base de 02/11/2026. A projeção começa no mês completo seguinte e termina na competência 11/2027."
+      ],
+      "limitations": [
+        "Esta é uma projeção baseada nas premissas do cenário. O resultado futuro pode ser diferente.",
+        "A explicação não recomenda a compra ou venda de investimentos e não faz conversão entre moedas."
+      ],
+      "source_reference_ids": [
+        "synthetic.planning.inputs",
         "planning.forward-projection"
       ]
     },

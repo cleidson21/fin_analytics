@@ -1,5 +1,24 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — R4-G, integração visual da explicação certificada
+
+Recorte autorizado de R4-G / Jornada C, reutilizando TSK-R6-AI-PLANNING-01.
+ProjectionExplanation consome presentation do endpoint demonstrativo existente,
+preservando content original e publicando somente resposta Fake aprovada.
+Contrato e estados no adendo de PLANNING_UX_CONTRACT.md. A fixture A foi gerada
+pelo Engine/consumidor existentes e permanece restrita aos testes.
+
+31 casos backend e 33 frontend aprovados, TypeScript, ESLint e build isolado de
+38 rotas passaram. Oito fluxos Playwright em 798x676 e 390x844 demonstraram
+disponibilidade, indisponibilidade, rejeição e erro, sem overflow ou rede externa.
+Capturas e limites da demonstração em CURRENT_STATE.md. Zero novas chamadas LIVE,
+permits operacionais ou dados pessoais. Nenhuma infraestrutura foi acrescentada.
+
+Estado INTEGRADO / VALIDAÇÃO TÉCNICA APROVADA / ACEITAÇÃO VISUAL PENDENTE.
+Próxima ação oficial no mesmo recorte é a avaliação visual/qualitativa do
+proprietário. R4-G inteira, R4-F operacional, Perfil C, R7 e Portfolio
+Intelligence mantêm seus gates e a fila oficial permanece vigente.
+
 ## 2026-11-18 — R4-G, apresentação certificada refinada offline
 
 Refinamento autorizado no mesmo R4-G / Jornada C. O consumidor ganhou a

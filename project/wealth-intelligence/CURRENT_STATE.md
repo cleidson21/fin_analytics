@@ -1,5 +1,85 @@
 # Current Repository State
 
+## 2026-11-18 — R4-G, apresentação certificada integrada ao Planning
+
+Incremento visual expressamente autorizado no mesmo R4-G / Jornada C e
+TSK-R6-AI-PLANNING-01, baseline develop
+4c56eaee697fcd7a6b7481f0b366fbacaea452ce, somente .pytest_tmp/ preexistente.
+Contrato da interface no adendo de PLANNING_UX_CONTRACT.md.
+
+PlanningExplanationResponseDTO acrescenta presentation opcional, preservando
+content. O demo HTTP usa diretamente result.presentation após o consumidor
+confirmar auditoria e validação. O cliente compartilha PlanningExplanationContent
+entre as duas representações. ProjectionExplanation apresenta somente presentation
+com APPROVED, factual VALIDATED, estrutura VALID, demonstration e planning.fake.
+Ausência/incompletude produz indisponibilidade, sem fallback para content.
+
+A seção existente Entenda sua projeção organiza resultado principal em destaque,
+composição, premissas/referência temporal, limitações e fontes. Identifica dados
+fictícios, provedor Fake e redação do FinAnalytics. Renderiza as strings do backend,
+sem cálculo financeiro ou substituição textual. A sessão da explicação é vinculada
+à referência, com cancelamento/recusa de resposta obsoleta. O isolamento por
+usuário/token do componente pai permanece ativo. Carregamento, expiração,
+indisponibilidade, rejeição e erro mantêm mensagens seguras.
+
+Fixture visual A foi gerada pelo Engine e emissor de certificação existentes,
+atravessando o endpoint/consumidor Fake em teste. Patrimônio inicial 50000.00 BRL,
+aporte 1000.00 BRL, retorno nominal 0%, 12 ciclos completos e resultado 62000.00
+BRL. Data-base 02/11/2026, competência final 11/2027 e period_end 30/11/2027.
+Fontes synthetic.planning.inputs e planning.forward-projection. O JSON frontend
+é consumido exclusivamente por testes, sem substituir resultados da aplicação.
+
+31 casos backend aprovados, 24 HTTP e sete de apresentação. 33 frontend aprovados,
+23 de ProjectionCapability/ProjectionExplanation e dez do cliente. TypeScript
+sem emissão/cache e ESLint direcionado passaram. Build webpack em cópia isolada
+passou nas 38 rotas, com aviso SSR de dimensões Recharts. Fonte Inter reutilizada
+do cache local, sem download. Nenhuma dependência foi instalada.
+
+Na preparação, a venv exclusiva do SDK não continha FastAPI. Os testes HTTP
+passaram no runtime de desenvolvimento aprovado, Python 3.14.0 / SQLite 3.54.1.
+A fixture HTTP anterior não fornecia diretório e pai privados compatíveis com
+P1/P2 no Windows. A preparação da fixture descartável foi corrigida, mantendo
+verificações nativas e toda a custódia de produção. Testes offline registraram
+zero tentativas externas inesperadas.
+
+Playwright na página real /wealth-intelligence/planning, em cópia isolada do
+frontend, passou oito fluxos, disponível/indisponível/rejeitado/erro em 798x676 e
+390x844. Também verificou carregamento, ação explícita e invalidação após edição.
+Zero overflow horizontal, erros de página ou requisições externas observadas.
+As capturas do componente e do contexto foram inspecionadas pelo agente.
+
+A demonstração usou sessão e identidade fictícias do aplicativo ASGI de testes.
+O retorno de projeção foi interceptado a partir da fixture certificada. As duas
+consultas visuais positivas de explicação atingiram o backend Fake local, com
+INTENT/RESULT SUCCEEDED e zero pendências. Casos de rejeição/ausência/erro usaram
+respostas controladas. O backend de testes recusa queries financeiras e conexões
+SQLite fora das raízes descartáveis. Ajustes do harness de navegador corrigiram
+seletor acessível/CORS e renovaram uma sessão sintética após expiração legítima,
+sem modificar prazo ou guardas de produção. Nenhum Gemini foi invocado.
+
+Capturas sintéticas locais preservadas nos artefatos gerenciados do Codex,
+diretório r4g-planning-20261118-254f645a. available-798x676.png e
+available-390x844.png mostram o componente aprovado; context-* mostram a tela
+no viewport; unavailable-*, rejected-* e error-* mostram as recusas.
+visual-evidence.json registra os oito PASS e as verificações de rede/overflow.
+As capturas estão fora do Git. Aceitação visual do proprietário PENDENTE.
+Compilação dos três arquivos Python e git diff --check aprovados. Revisão do
+diff sem padrões de credenciais. Comparação com o baseline confirmou preservação
+do Engine, consumidor/gerador/validador, adapter Gemini e implementações P3/P5.
+Os serviços temporários foram encerrados. As 56 raízes próprias foram verificadas
+por manifesto, identidade física e hash do marcador antes da remoção. A junction
+de dependências foi removida sem recursão após conferir seu destino, preservando
+node_modules original. Cópia frontend e runners próprios removidos, sem pendências
+de identificação. .pytest_tmp/, ambientes existentes e as 29 raízes antigas
+preservados. Nenhum push/deploy foi executado.
+
+Estado INTEGRAÇÃO VISUAL IMPLEMENTADA / VALIDADA TECNICAMENTE, sem encerramento
+da R4-G inteira. Próxima ação oficial no mesmo R4-G / Jornada C e contrato
+TSK-R6-AI-PLANNING-01 é a aceitação visual/qualitativa deste recorte pelo
+proprietário. IA operacional, R4-F, Perfil C, R7 e Portfolio Intelligence mantêm
+gates. Engines, gerador de presentation, validador, P3/P4/P5, bancos financeiros,
+credenciais, configurações privadas e variáveis permanentes preservados.
+
 ## 2026-11-18 — R4-G, apresentação local da explicação refinada
 
 Incremento expressamente autorizado no mesmo R4-G / Jornada C, baseline develop

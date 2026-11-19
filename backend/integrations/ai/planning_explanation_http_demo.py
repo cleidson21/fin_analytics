@@ -140,6 +140,7 @@ class PlanningExplanationHTTPDemo:
             result = await use_case.explain(receipt, principal=principal)
             return PlanningExplanationResponseDTO(status=result.status, demonstration=True,
                 provider_id=result.provider_id, model_id=result.model_id, content=plain(result.content),
+                presentation=plain(result.presentation),
                 validation={"structure": result.validation.structure.value, "factual": result.validation.factual.value})
         finally:
             await provider.aclose()

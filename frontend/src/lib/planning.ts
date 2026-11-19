@@ -393,7 +393,11 @@ export interface PlanningExplanationResponse {
   provider_id: "planning.fake";
   model_id: string;
   validation: { structure: "VALID"; factual: "VALIDATED" };
-  content: {
+  content: PlanningExplanationContent;
+  presentation?: PlanningExplanationContent | null;
+}
+
+export interface PlanningExplanationContent {
     summary: string;
     financial_meaning: string;
     important_assumptions: string[];
@@ -404,10 +408,12 @@ export interface PlanningExplanationResponse {
       period_end: string;
       horizon_months: number;
       currency: "BRL";
+      scenario_id?: string;
+      nature?: string;
+      completeness?: string;
       values: { initial_wealth: string; final_wealth: string; total_contributions: string; total_projected_growth: string };
       assumptions: { scenario_monthly_contribution: string; expected_return_rate: string; inflation_rate: string | null; output_mode: OutputMode };
     };
-  };
 }
 
 export function explainPlanningProjection(reference: string, signal?: AbortSignal) {

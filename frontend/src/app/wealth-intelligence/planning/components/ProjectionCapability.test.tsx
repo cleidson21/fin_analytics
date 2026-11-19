@@ -21,6 +21,7 @@ vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioCompar
 vi.mock("@/app/wealth-intelligence/components/ShowOnWealthHomeButton", () => ({ ShowOnWealthHomeButton: () => null }));
 
 import { ProjectionCapability } from "./ProjectionCapability";
+import { ProjectionExplanation } from "./ProjectionExplanation";
 
 beforeEach(() => {
   auth.user = { id: "owner" }; auth.token = "session";
@@ -58,15 +59,18 @@ describe("Planning guarded fake explanation", () => {
   it("requests only the reference and shows validated Portuguese facts, sources and limitations", async () => {
     render(<ProjectionCapability goals={[]} />); await calculate(); await explain();
     expect(api.explain).toHaveBeenCalledWith("x".repeat(43), expect.any(AbortSignal));
-    expect(screen.getByRole("heading", { name: "Resumo" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Premissas" })).toBeTruthy();
-    expect(screen.getByText(/Horizonte: 12 meses/)).toBeTruthy();
-    expect(screen.getByText(/Aporte mensal: R\$\s1\.000,00/)).toBeTruthy();
-    expect(screen.getByText(/Taxa anual assumida: 0,00/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Resultado principal" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Premissas e referência temporal" })).toBeTruthy();
+    expect(screen.getByText(/12 meses completos/)).toBeTruthy();
+    expect(screen.getByText(/Aporte mensal previsto de R\$\s1\.000,00/)).toBeTruthy();
+    expect(screen.getByText(/Rentabilidade nominal considerada de 0%/)).toBeTruthy();
+    expect(screen.getByText(/Data-base de 02\/11\/2026.*competência 11\/2027/)).toBeTruthy();
     expect(screen.getAllByText(/R\$\s62\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getByText("planning.forward-projection")).toBeTruthy();
-    expect(screen.getByText("Demonstração — explicação simulada e validada")).toBeTruthy();
-    expect(screen.getByText(/não garante resultado futuro/)).toBeTruthy();
+    expect(screen.getByText("Demonstração — explicação financeira com dados fictícios")).toBeTruthy();
+    expect(screen.getByText("Provedor Fake · Apresentação do FinAnalytics")).toBeTruthy();
+    expect(screen.getByText(/O resultado futuro pode ser diferente/)).toBeTruthy();
+    expect(screen.queryByText(fixture.explanation.content.summary)).toBeNull();
   });
 
   it("shows loading and suppresses duplicate explanation clicks", async () => {
@@ -160,5 +164,42 @@ describe("Planning guarded fake explanation", () => {
     fireEvent.click(await screen.findByText("Explicar este resultado"));
     expect((await screen.findByRole("alert")).textContent).toContain("referência expirou");
     expect(api.explain).not.toHaveBeenCalled();
+  });
+
+  it("keeps an absent presentation unavailable without falling back to content", async () => {
+    api.explain.mockResolvedValue({ ...fixture.explanation, presentation: null });
+    render(<ProjectionCapability goals={[]} />); await calculate();
+    fireEvent.click(await screen.findByText("Explicar este resultado"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Não há apresentação certificada");
+    expect(screen.queryByText(fixture.explanation.content.summary)).toBeNull();
+    expect(screen.queryByText("Explicação validada")).toBeNull();
+  });
+
+  it.each(["provider", "factual", "status"])("withholds presentation with incompatible %s", async field => {
+    const result = structuredClone(fixture.explanation);
+    if (field === "provider") result.provider_id = "gemini";
+    if (field === "factual") result.validation.factual = "NOT_PERFORMED";
+    if (field === "status") result.status = "REJECTED";
+    api.explain.mockResolvedValue(result);
+    render(<ProjectionCapability goals={[]} />); await calculate();
+    fireEvent.click(await screen.findByText("Explicar este resultado"));
+    expect((await screen.findByRole("alert")).textContent).toContain("rejeitada pela validação");
+    expect(screen.queryByText(fixture.explanation.presentation.summary)).toBeNull();
+  });
+
+  it("cancels an obsolete reference even when the caller reuses the component", async () => {
+    let finish!: (value: PlanningExplanationResponse) => void;
+    api.explain.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const reference = { ...fixture.projection.explanation_reference, expires_at: new Date(Date.now() + 300000).toISOString() };
+    const view = render(<ProjectionExplanation reference={reference} />);
+    fireEvent.click(screen.getByText("Explicar este resultado"));
+    const signal = api.explain.mock.calls[0][1] as AbortSignal;
+    view.rerender(<ProjectionExplanation reference={{ ...reference, reference: "y".repeat(43) }} />);
+    expect(signal.aborted).toBe(true);
+    await act(async () => finish(fixture.explanation as PlanningExplanationResponse));
+    expect(screen.queryByText("Explicação validada")).toBeNull();
+    fireEvent.click(screen.getByText("Explicar este resultado"));
+    await screen.findByText("Explicação validada");
+    expect(api.explain).toHaveBeenLastCalledWith("y".repeat(43), expect.any(AbortSignal));
   });
 });

@@ -1,5 +1,24 @@
 # AI & LLM Architecture
 
+## 2026-11-18 — presentation no fluxo visual Fake existente
+
+O DTO HTTP demonstrativo acrescenta presentation opcional, preenchida diretamente
+por PlanningScenarioExplanation.presentation após validação/auditoria. content
+conserva a resposta original. ProjectionExplanation renderiza somente a
+apresentação local aprovada, com identificação Fake/FinAnalytics e recusa de
+ausência ou estado incompatível. A integração usa o endpoint, a referência e os
+guardas existentes, sem alterar o gerador, o validador ou o adapter Gemini.
+
+O cenário A foi certificado pelo Engine e usado em demonstração isolada da página
+real de Planning. API e identidade de testes, projeção interceptada da fixture
+certificada e consulta positiva ao backend Fake local preservam a distinção
+entre demonstração e operação. Evidências técnicas/visuais em CURRENT_STATE.md,
+contrato de interface no adendo de PLANNING_UX_CONTRACT.md.
+
+Aceitação visual do proprietário permanece pendente no mesmo R4-G / Jornada C.
+Nenhuma nova qualidade de Gemini foi avaliada e nenhuma chamada LIVE ocorreu.
+IA pessoal, R4-F operacional, Perfil C, R7 e Portfolio Intelligence mantêm gates.
+
 ## 2026-11-18 — apresentação local após validação da explicação
 
 PlanningScenarioExplanation.content conserva o texto original validado e o

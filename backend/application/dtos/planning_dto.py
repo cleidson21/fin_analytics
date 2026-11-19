@@ -433,6 +433,7 @@ class PlanningExplanationResponseDTO(BaseModel):
     provider_id: str
     model_id: str
     content: dict[str, Any]
+    presentation: dict[str, Any] | None = None
     validation: dict[str, str]
 
 
