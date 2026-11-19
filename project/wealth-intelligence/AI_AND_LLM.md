@@ -15,7 +15,12 @@ certificada e consulta positiva ao backend Fake local preservam a distinção
 entre demonstração e operação. Evidências técnicas/visuais em CURRENT_STATE.md,
 contrato de interface no adendo de PLANNING_UX_CONTRACT.md.
 
-Aceitação visual do proprietário permanece pendente no mesmo R4-G / Jornada C.
+**R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
+Aceite expresso das capturas desktop/celular de
+b7b9dacde4c47edb4a776fd2aaca6ca6b947c711, somente da experiência sintética Fake.
+Não houve nova inspeção visual ou execução de testes neste registro. Pendências
+estéticas não bloqueantes no adendo de PLANNING_UX_CONTRACT.md; fila e gate
+R4-F operacional em IMPLEMENTATION_ROADMAP.md. R4-G inteira permanece aberta.
 Nenhuma nova qualidade de Gemini foi avaliada e nenhuma chamada LIVE ocorreu.
 IA pessoal, R4-F operacional, Perfil C, R7 e Portfolio Intelligence mantêm gates.
 
@@ -3080,10 +3085,12 @@ implicit database or migration.
 R4-A through R4-H were approved as planned increments, not as one automatic
 implementation authorization. R4-A, R4-B and R4-C are `CLOSED / PUSHED`.
 R4-D.3 now has an implemented, mock-tested local adapter; the R2 compact call
-completed but failed exact-value validation, as recorded below. R4-G/H remain
-`NOT IMPLEMENTED`; R4-E is implemented with mocked generation and real catalog
-discovery, with LIVE generation blocked as recorded above. R4-F has the isolated guard/audit
-mechanism above. Remaining operational work is gated; isolated execution does
+completed but failed exact-value validation, as recorded below. R4-G has bounded
+synthetic/pilot evidence and the accepted Fake visual slice recorded above;
+full R4-G is not complete. R4-H remains `NOT IMPLEMENTED / NOT AUTHORIZED`.
+R4-E has mocked SDK and separately authorized synthetic LIVE evidence; no
+further LIVE call is authorized by this acceptance. R4-F has isolated guard/audit
+mechanisms. Remaining operational work is gated; isolated execution does
 not activate product dispatch.
 
 ## 18. R4-A implementation record

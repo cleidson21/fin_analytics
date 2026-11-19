@@ -1,5 +1,30 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-18 — aceite visual R4-G e próximo gate da fila
+
+**R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
+
+Aceite expresso das capturas desktop/celular do commit
+b7b9dacde4c47edb4a776fd2aaca6ca6b947c711, limitado ao demo sintético Fake e
+à apresentação de TSK-R6-AI-PLANNING-01. Pendências estéticas não bloqueantes
+no contrato UX; não implementadas. Nenhuma fase inteira foi encerrada.
+
+A próxima pendência da fila única permanece no item 4, R4-C/F activation
+prerequisites + R4-G pilot specification: R4-C encerrada, mecanismos F1/P1–P5
+isolados e piloto/demonstração delimitados não equivalem a R4-F operacional.
+O alvo Perfil C está aprovado; custódia independente, referência e composição
+operacionais concretas continuam pendentes de decisão/autorização. Sua
+implementação está fora da autorização atual. Não há próximo incremento
+funcional já desbloqueado para execução automática nesta fila.
+
+Menor alternativa funcional prevista, sem executá-la: consumidor delimitado de
+contexto R6 / Jornada B, na posição posterior ao piloto e anterior a R7, conforme
+seu cartão. Exige contrato do consumidor e decisão expressa de repriorização
+limitada. Health, Planning → FIRE e prévia MyProfit já aceitos não são novas
+entregas. Não se define outro consumidor ou identificador por inferência.
+Continuidade aguarda decisão de escopo R4-F ou daquele recorte R6. A sequência
+e os gates R7/10.5-B permanecem vigentes; nenhuma infraestrutura foi iniciada.
+
 ## 2026-11-18 — R4-G, integração visual da explicação certificada
 
 Recorte autorizado de R4-G / Jornada C, reutilizando TSK-R6-AI-PLANNING-01.
@@ -14,9 +39,9 @@ disponibilidade, indisponibilidade, rejeição e erro, sem overflow ou rede exte
 Capturas e limites da demonstração em CURRENT_STATE.md. Zero novas chamadas LIVE,
 permits operacionais ou dados pessoais. Nenhuma infraestrutura foi acrescentada.
 
-Estado INTEGRADO / VALIDAÇÃO TÉCNICA APROVADA / ACEITAÇÃO VISUAL PENDENTE.
-Próxima ação oficial no mesmo recorte é a avaliação visual/qualitativa do
-proprietário. R4-G inteira, R4-F operacional, Perfil C, R7 e Portfolio
+Estado INTEGRADO / VALIDAÇÃO TÉCNICA APROVADA / ACEITO PELO PROPRIETÁRIO EM
+18/11/2026. Próximo gate da fila descrito acima. R4-G inteira, R4-F
+operacional, Perfil C, R7 e Portfolio
 Intelligence mantêm seus gates e a fila oficial permanece vigente.
 
 ## 2026-11-18 — R4-G, apresentação certificada refinada offline
@@ -2956,8 +2981,11 @@ evidence, not tests rerun by this realignment.
   use backend-certified synthetic R6.4/R6.5 outputs after R6.5 is tested.
 - **Manual / acceptance / AI / state / next:** review explanations blind where
   useful, without overriding numerical failures; complete reproducible pilot or
-  explicit failed/inconclusive stop, never fabricated ranking. `EXECUTION NOT
-  AUTHORIZED`; specify at queue item 4, execute after safety/adapter readiness.
+  explicit failed/inconclusive stop, never fabricated ranking. `BOUNDED SYNTHETIC
+  SLICES IMPLEMENTED / VISUAL SLICE USER ACCEPTED / FULL R4-G NOT COMPLETE`;
+  scoped Gemini rounds and Fake UI acceptance are recorded above. Further
+  execution requires its applicable safety/provider/task gates; no new LIVE
+  authorization follows from the visual acceptance.
 
 #### R6 bounded AI entry and R4-H boundary — Journeys C/F
 
@@ -3400,7 +3428,9 @@ tests only the isolated fake-provider guard/durable mechanism, as specified in
 `AI_AND_LLM.md`. R4-E now has the official async adapter, SDK mock validation and
 real model discovery. LIVE-U1 subsequently completed the owner-authorized Free
 Tier round: three synthetic calls, two strict fixture passes and one HTTP 503,
-without retries. R4-G/H and the operational R4-F router remain unimplemented.
+without retries. Later bounded R4-G synthetic/pilot work and its accepted Fake
+visual integration are recorded above; full R4-G is not complete. R4-H and the
+operational R4-F router remain unimplemented and gated.
 
 | Task | Planned outcome | Current status | Hard dependency or gate |
 |---|---|---|---|
@@ -3410,7 +3440,7 @@ without retries. R4-G/H and the operational R4-F router remain unimplemented.
 | R4-D | Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED` | R2: Ollama 0.40.13 LOCAL_ONLY after external restart, unchanged Qwen digest; compact call JSON/schema/source PASS, exact-value FAIL; no operational dispatch or model certification |
 | R4-E | Gemini Resilient Adapter | `IMPLEMENTED / TESTED; LIVE-U1 BOUNDED ROUND COMPLETED` | Official SDK, existing guard/audit, ephemeral owner-attested permit; 3 synthetic calls, 2 WORKING and 3.8 HTTP 503; no paid authorization or real financial transmission; see AI_AND_LLM.md |
 | R4-F | Evidence-Based Hybrid Router | `F1/P1–P5 IMPLEMENTED / VALIDATED IN ISOLATION; OPERATIONAL ROUTER NOT AUTHORIZED` | Approved P4 retention/capacity and P5 preservation retain isolated scope; operational custody/reference/deployment, provider eligibility and guarded product integration remain pending; O1–O5 unapproved; `LOCAL_ONLY` default |
-| R4-G | Benchmark Harness | `PLANNED / EXECUTION NOT AUTHORIZED` | eligible model catalog; synthetic reference set; separate quota, schedule, download, provider-call, and budget approval |
+| R4-G | Benchmark Harness | `BOUNDED SYNTHETIC SLICES IMPLEMENTED / VISUAL SLICE USER ACCEPTED / FULL R4-G NOT COMPLETE` | scoped pilot and visual evidence above; further work retains applicable safety, provider-call and budget gates; no operational activation |
 | R4-H | Personalization & Memory Contract | `PLANNED / NOT AUTHORIZED` | authorized preferences and certified retrieval first; any persistence or training requires a separate gate |
 
 R4-D contains an assisted internal checklist rather than new normative phases:

@@ -10,6 +10,20 @@
 
 ## R4-G / Jornada C — extensão visual autorizada — 2026-11-18
 
+**R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
+
+Aceite expresso após análise das capturas desktop/celular do commit
+b7b9dacde4c47edb4a776fd2aaca6ca6b947c711. Abrange apresentação, composição,
+premissas/datas, limitações, fontes, identificação fictícia/Fake e responsividade
+demonstrada. Não acrescenta inspeção visual nesta execução nem autorização de
+IA operacional com dados pessoais; não encerra R4-G inteira.
+
+Pendências estéticas futuras, não bloqueantes e sem implementação neste aceite:
+estado do botão após a explicação; apresentação do status de validação;
+agrupamento dos metadados demonstrativos; legibilidade das fontes; espaçamento
+e densidade textual no mobile. Permanecem no contrato UX existente, sem nova
+fase, mudança de prioridade ou autorização automática de execução.
+
 O proprietário autorizou integrar presentation à seção ProjectionExplanation
 existente, exclusivamente com demonstração Fake e cenário A sintético nesta
 validação. Este adendo delimita o incremento de TSK-R6-AI-PLANNING-01, mantendo
@@ -38,7 +52,7 @@ Nenhum conteúdo explicativo é persistido em browser storage.
 A demonstração visual usa somente A, com dados gerados pelos componentes
 certificados, sessão fictícia e backend local de testes. Nenhuma fixture é
 injetada nos resultados operacionais. O gerador, o validador e os gates de IA
-permanecem no contrato vigente. Aceitação visual do proprietário PENDENTE.
+permanecem no contrato vigente. Aceitação visual do proprietário registrada acima.
 
 ## R6 / Jornada B — extensão autorizada da prévia MyProfit — 2026-11-16
 

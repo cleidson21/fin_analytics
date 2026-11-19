@@ -1,5 +1,36 @@
 # Current Repository State
 
+## 2026-11-18 — aceite visual R4-G e continuidade condicionada à fila
+
+**R4-G / JORNADA C — INTEGRAÇÃO VISUAL DE `ProjectionExplanation` — ACEITA PELO PROPRIETÁRIO EM 18/11/2026.**
+
+Manifestação expressa nesta conversa, após o proprietário analisar as capturas
+desktop/celular da entrega b7b9dacde4c47edb4a776fd2aaca6ca6b947c711.
+O aceite cobre apresentação certificada, composição, premissas/datas, limitações,
+fontes, identificação fictícia/Fake e responsividade demonstrada. Não houve nova
+inspeção visual pelo agente nem repetição dos testes históricos nesta execução.
+Pendências estéticas não bloqueantes estão no adendo de PLANNING_UX_CONTRACT.md.
+
+Baseline confirmado: develop, HEAD acima e somente .pytest_tmp/ não versionado.
+A fila única de IMPLEMENTATION_ROADMAP.md permanece no item 4, pré-requisitos
+R4-C/F e protocolo R4-G. R4-C está encerrada; R4-F operacional continua bloqueada
+por custódia/referência/composição concretas ainda não aprovadas/provisionadas.
+O alvo Perfil C foi aprovado no adendo ADR-030, sem escolher/provisionar O1–O5.
+O aceite sintético não supre essas garantias nem encerra toda a R4-G.
+
+Não foi identificada outra tarefa funcional já autorizada e desbloqueada na
+sequência. A alternativa funcional prevista é um novo consumidor delimitado de
+contexto na R6 / Jornada B, posterior ao piloto na fila, com contrato específico
+e aprovação de repriorização limitada antes da implementação. Os recortes Health,
+Planning → FIRE e prévia MyProfit já aceitos não foram reabertos. Não há novo ID.
+Próxima decisão: delimitar a composição operacional R4-F sob o Perfil C aprovado,
+ou autorizar explicitamente aquele recorte R6 com seu contrato, sem reduzir gates.
+
+Nesta execução houve somente atualização documental e verificações Git/diff;
+nenhum teste, serviço, chamada LIVE, permit, leitura de banco ou modificação de
+código/infraestrutura. .pytest_tmp/, ambientes e as 29 raízes antigas preservados.
+R4-F operacional, R7 e Portfolio Intelligence conservam seus bloqueios.
+
 ## 2026-11-18 — R4-G, apresentação certificada integrada ao Planning
 
 Incremento visual expressamente autorizado no mesmo R4-G / Jornada C e
@@ -62,7 +93,8 @@ diretório r4g-planning-20261118-254f645a. available-798x676.png e
 available-390x844.png mostram o componente aprovado; context-* mostram a tela
 no viewport; unavailable-*, rejected-* e error-* mostram as recusas.
 visual-evidence.json registra os oito PASS e as verificações de rede/overflow.
-As capturas estão fora do Git. Aceitação visual do proprietário PENDENTE.
+As capturas estão fora do Git. Aceitação visual concedida em 18/11/2026,
+conforme registro acima; nenhum novo ensaio visual foi realizado no aceite.
 Compilação dos três arquivos Python e git diff --check aprovados. Revisão do
 diff sem padrões de credenciais. Comparação com o baseline confirmou preservação
 do Engine, consumidor/gerador/validador, adapter Gemini e implementações P3/P5.
@@ -73,10 +105,10 @@ node_modules original. Cópia frontend e runners próprios removidos, sem pendê
 de identificação. .pytest_tmp/, ambientes existentes e as 29 raízes antigas
 preservados. Nenhum push/deploy foi executado.
 
-Estado INTEGRAÇÃO VISUAL IMPLEMENTADA / VALIDADA TECNICAMENTE, sem encerramento
-da R4-G inteira. Próxima ação oficial no mesmo R4-G / Jornada C e contrato
-TSK-R6-AI-PLANNING-01 é a aceitação visual/qualitativa deste recorte pelo
-proprietário. IA operacional, R4-F, Perfil C, R7 e Portfolio Intelligence mantêm
+Estado INTEGRAÇÃO VISUAL IMPLEMENTADA / VALIDADA TECNICAMENTE / ACEITA PELO
+PROPRIETÁRIO, sem encerramento da R4-G inteira. O aceite deste recorte de
+TSK-R6-AI-PLANNING-01 foi registrado acima; a continuidade respeita a fila e
+seus gates. IA operacional, R4-F, Perfil C, R7 e Portfolio Intelligence mantêm
 gates. Engines, gerador de presentation, validador, P3/P4/P5, bancos financeiros,
 credenciais, configurações privadas e variáveis permanentes preservados.
 
