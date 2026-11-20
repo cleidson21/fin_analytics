@@ -10,11 +10,38 @@ período zero. A ação copia de 1 a 1.200 competências civis e mantém o campo
 editável. Trocas de meta e data-base preservam o horizonte escolhido. O Engine
 permanece responsável pela classificação de atingimento.
 
-Implementado e validado. Testes e demonstração sintética em
-`CURRENT_STATE.md`. Próximo passo do recorte é a avaliação visual do
-proprietário. A R6 segue aberta e a fila oficial mantém o item 4,
-**R4-C/F activation prerequisites + R4-G pilot specification**, com os
-gates operacionais vigentes.
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual
+e funcional expresso em 20/11/2026 para o commit
+`8a25b5601eb94dd4dade524f0208888e8bed8d54`, após avaliação de três capturas e
+apresentação do relatório técnico. Os 137 testes frontend, 213 backend e
+a demonstração Playwright da entrega constam de `CURRENT_STATE.md`.
+
+### Próximo recorte proposto do Caminho B — comparar a partir desta projeção
+
+Proposta de integração R6 / Jornada B sobre o comparador **TSK-10.3.6-A**,
+o endpoint **10.3.8-E** e o §14 do contrato UX. Sem identificador próprio
+ou precedência formal. Hoje **Comparar** inicia com dois cenários vazios.
+A ação **Comparar a partir desta projeção** levaria as premissas do último
+cálculo bem-sucedido de **Simular** para **Comparar**, desde que o formulário
+esteja igual ao que foi enviado.
+A e B começariam com cópias editáveis independentes. O usuário escolheria
+a referência e executaria a comparação separadamente.
+
+Proposta inicial para patrimônio declarado e seletor MyProfit. Preservar
+data-base efetiva, horizonte, base de saída, aporte, retorno e inflação
+aplicável, além do instante declarado de observação quando pertinente.
+Para MyProfit, levar apenas o seletor. O backend revalida o fato governado
+ao comparar. Manter valores Decimal exatos, identidade e transferência
+transitória em memória. Reutilizar o formulário e o POST
+`/api/v1/planning/scenarios/compare` com os contratos da ADR-020 e ADR-021.
+
+Aceitação proposta em desktop e celular com dados sintéticos. Partir de
+projeção válida, editar o aporte de B sem alterar A, escolher a referência
+e verificar a comparação certificada após clique. Cobrir projeção obsoleta,
+troca de sessão e fonte indisponível sem reaproveitar o patrimônio resolvido.
+O fluxo aguarda autorização específica do proprietário. R6 segue aberta
+e a fila oficial mantém o item 4, **R4-C/F activation prerequisites +
+R4-G pilot specification**, com seus gates.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 

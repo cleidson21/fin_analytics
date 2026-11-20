@@ -10,6 +10,13 @@
 
 ## R6 / Jornada B — horizonte até o mês da meta — 2026-11-20
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`8a25b5601eb94dd4dade524f0208888e8bed8d54`, após avaliação de três capturas
+da interface e apresentação do relatório técnico. O refinamento visual das
+ações no cartão da meta e a maior clareza da origem do horizonte copiado
+ficam como pendências não bloqueantes.
+
 O proprietário autorizou em 20/11/2026 este recorte da TSK-R6.1 para as
 seções 13 e 20. Em **Planning → Objetivo → Meta cadastrada**, a leitura
 autenticada de contexto fornece a data-alvo da meta própria. A interface
@@ -30,7 +37,7 @@ Troca de meta ou data-base preserva o valor escolhido e invalida a
 indicação de origem. O usuário pode ampliar o horizonte para avaliar
 atingimento tardio. **Analisar meta** permanece uma ação separada e
 envia somente as premissas do contrato existente. A classificação usa
-o Engine. Goals e o estado cadastrado ficam intactos. Aceitação visual pendente.
+o Engine. Goals e o estado cadastrado ficam intactos.
 
 ## R6 / Jornada B — IPCA mensal informativo — 2026-11-19
 

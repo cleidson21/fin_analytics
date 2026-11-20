@@ -32,8 +32,19 @@ POST explícito por viewport com 6 meses e resposta `PROJECTED_LATE`.
 O contexto da meta permaneceu idêntico, sem overflow ou tráfego externo.
 Capturas e evidência JSON estão em `r6-goal-horizon` nos artefatos Codex.
 
-Aceitação visual pendente. R6 segue aberta. R4-F operacional, Perfil C,
-R7 e Portfolio Intelligence preservam seus gates.
+**R6 / Jornada B — Usar mês da meta como horizonte da projeção —
+IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.**
+
+O proprietário concedeu aceite visual e funcional em 20/11/2026 ao commit
+`8a25b5601eb94dd4dade524f0208888e8bed8d54`, após apresentação do relatório
+técnico e avaliação de três capturas da interface. Os 137 testes frontend,
+213 backend e a demonstração Playwright são evidências da entrega original.
+
+Pendências não bloqueantes incluem o refinamento visual das ações no cartão
+da meta, a maior clareza da origem do horizonte após a cópia, o teste antigo
+de inventário OpenAPI e o aviso de dimensões do Recharts. R6 segue aberta.
+R4-F operacional continua bloqueada, o Perfil C segue sem provisionamento
+e os gates de R7 e Portfolio Intelligence permanecem vigentes.
 
 ## 2026-11-19 — IPCA mensal informativo no Planning
 
