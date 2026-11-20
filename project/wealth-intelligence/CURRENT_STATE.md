@@ -1,5 +1,13 @@
 # Current Repository State
 
+## 2026-11-20 — pendências para estabilização futura
+
+Os relatos do proprietário FIN-01 a FIN-12 e a iniciativa de inventário
+completo de UX, começando por Controle Financeiro, estão em
+[DEFERRED_ISSUES_AND_UX_REVIEW.md](DEFERRED_ISSUES_AND_UX_REVIEW.md).
+Diagnóstico, correções e revisão de UX ficam para uma etapa futura.
+A fila oficial permanece vigente.
+
 ## 2026-11-20 — comparar a partir da última projeção
 
 O proprietário autorizou o recorte R6 / Jornada B em 20/11/2026 no baseline
