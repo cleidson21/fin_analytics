@@ -9,9 +9,30 @@ real. A consulta é explícita e informa variação mensal, competência, fonte 
 frescor. O usuário mantém a hipótese anual independente. Evidências em
 `CURRENT_STATE.md`.
 
-Próximo passo deste recorte: avaliação visual do proprietário. A R6 segue
-aberta. A fila oficial mantém o item 4, **R4-C/F activation prerequisites +
-R4-G pilot specification**, com os gates operacionais vigentes.
+**R6 / Jornada B — Referência IPCA Mensal BCB/SGS 433 — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
+
+Aceite visual e funcional expresso em 20/11/2026 para o commit
+`bdd1e2c3ae561567928178720a3bd083ea4370af`, após análise das quatro
+capturas apresentadas e do relatório técnico. O aceite encerra o recorte
+informativo. A evidência técnica da entrega está em `CURRENT_STATE.md`.
+
+### Próximo recorte proposto do Caminho B — horizonte até o mês da meta
+
+Vinculado a TSK-R6.1 (Goals → Planning) e aos §§13 e 20 do contrato UX,
+sem identificador próprio ou precedência formal. Em **Objetivo → Meta
+cadastrada**, propor a ação explícita **Usar mês da meta como horizonte**
+para evitar a contagem manual de meses. Reutilizar a data-alvo da meta
+no GET autenticado de contexto e a projeção de meta existente. O usuário
+mantém o horizonte editável e executa a análise por ação separada.
+
+Submeter à aprovação a contagem por competência civil a partir da data-base
+efetiva, somente para mês-alvo posterior e horizonte entre 1 e 1.200 meses.
+Mudanças na data-base ou na meta exigiriam nova adoção do preset. Para avaliar
+atingimento tardio, o usuário poderia estender manualmente o horizonte e
+continuaria recebendo a classificação certificada pelo Engine. Implementação
+aguarda aprovação específica do consumidor. A R6 segue aberta e a fila
+oficial mantém o item 4, **R4-C/F activation prerequisites + R4-G pilot
+specification**, com os gates operacionais vigentes.
 
 ## 2026-11-19 — R6 / Jornada B, referência opcional da meta Selic
 

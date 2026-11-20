@@ -10,10 +10,18 @@
 
 ## R6 / Jornada B — IPCA mensal informativo — 2026-11-19
 
+**R6 / Jornada B — Referência IPCA Mensal BCB/SGS 433 — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
+
+Aceite visual e funcional expresso em 20/11/2026 para o commit
+`bdd1e2c3ae561567928178720a3bd083ea4370af`, com base no relatório técnico
+e nas quatro capturas apresentadas. A melhor distribuição visual no
+desktop, a clareza da data-base efetiva e a diferenciação discreta dos
+estados de frescor são pendências estéticas não bloqueantes.
+
 Em **Planning → Simular → Opções avançadas**, com **Tipo de retorno Nominal**
 e **Base de saída Real**, **Consultar IPCA mensal** lê a observação elegível
-da SGS 433 para a data-base atual conforme o complemento da ADR-029. A
-apresentação mostra variação em percentual no mês, competência, IBGE /
+da SGS 433 por consulta autenticada para a data-base atual, conforme o
+complemento da ADR-029. A apresentação mostra variação no mês, competência, IBGE /
 BCB/SGS 433 e frescor. A última observação conhecida pode ser exibida com
 frescor inconclusivo ou desatualizado explicitamente identificado.
 
@@ -21,8 +29,8 @@ Carregamento, erro e ausência de referência ficam no painel informativo.
 Troca de origem, meta, data-base, modo ou sessão invalida a leitura.
 Datas históricas e futuras mantêm a hipótese anual manual. Consultar e
 atualizar preservam a hipótese editável. **Executar projeção** usa o valor
-anual definido no formulário. A variação mensal fica fora do payload da
-projeção. Aceitação visual pendente.
+anual definido no formulário. A variação mensal é apenas informativa, sem
+anualização, preenchimento automático ou inclusão no payload da projeção.
 
 ## R6 / Jornada B — meta Selic opcional — 2026-11-19
 

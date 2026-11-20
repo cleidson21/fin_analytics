@@ -14,8 +14,10 @@ a variação como string decimal, a proveniência e o estado de frescor.
 Em **Planning → Simular → Opções avançadas**, **Consultar IPCA mensal**
 está disponível com retorno nominal e saída real. Competência, variação
 mensal, fonte e frescor ficam junto da hipótese anual editável. A consulta
-preserva o campo e o payload financeiro da projeção. O Engine, Market e a
-referência Selic conservam seus contratos.
+preserva o campo e o payload financeiro da projeção. A variação mensal fica
+disponível apenas para consulta, sem anualização ou preenchimento automático.
+Ausência de observação é indicada no painel. O Engine, Market e a referência
+Selic conservam seus contratos.
 
 Validação: 76 testes backend em Python 3.14.0 e SQLite 3.54.1, 67 frontend,
 TypeScript, ESLint direcionado, compilação Python e build Webpack isolado
@@ -29,8 +31,17 @@ projeção por viewport, somente após clique, com inflação anual `0.05`.
 Sem overflow horizontal ou tráfego externo. Seis capturas e evidência
 JSON estão em `r6-ipca-planning` nos artefatos Codex.
 
-Aceitação visual pendente. R6 segue aberta. R4-F operacional, Perfil C,
-R7 e Portfolio Intelligence conservam seus gates.
+**R6 / Jornada B — Referência IPCA Mensal BCB/SGS 433 — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
+
+Aceite visual e funcional expresso em 20/11/2026 para o commit
+`bdd1e2c3ae561567928178720a3bd083ea4370af`, com base nas quatro capturas
+apresentadas na demonstração e no relatório técnico. Os testes automatizados
+acima são evidência da entrega original. A distribuição visual no desktop,
+a clareza da data-base efetiva e a distinção discreta entre estados de frescor
+são pendências estéticas não bloqueantes.
+
+R6 segue aberta. R4-F operacional continua bloqueada, o Perfil C segue
+sem provisionamento e os gates de R7 e Portfolio Intelligence permanecem.
 
 ## 2026-11-19 — meta Selic como hipótese opcional no Planning
 
