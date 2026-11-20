@@ -66,3 +66,10 @@ mensagens, carregamento, vazio, erros, permissões, APIs e fontes de verdade.
 Comparar comportamentos observados e contratados, fluxos entre telas,
 responsividade e acessibilidade. Registrar problemas, propostas, prioridades e
 evidências de validação. A revisão e o redesenho ficam para uma etapa futura.
+
+Observações não bloqueantes do aceite de **Comparar → FIRE** em 20/11/2026,
+para avaliar quando houver autorização para o inventário:
+
+- Navegação horizontal com opções parcialmente ocultas em telas pequenas.
+- Oportunidade de compactar a apresentação das premissas transferidas.
+- Esclarecer o significado do selo **Em construção** nos resultados FIRE.

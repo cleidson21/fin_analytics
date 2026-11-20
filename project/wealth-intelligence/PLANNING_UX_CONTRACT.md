@@ -10,6 +10,11 @@
 
 ## R6 / Jornada B — continuar no FIRE com este cenário — 2026-11-20
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`feec56d597de518d01d090fb145fff5c453c09d5`, após análise do relatório
+técnico e das oito capturas apresentadas.
+
 O proprietário autorizou em 20/11/2026 estender **Simular → FIRE** a
 **Comparar → FIRE**, sobre TSK-10.3.6-A, 10.3.8-E e ADR-025. O cartão de
 cada cenário elegível de uma comparação bem-sucedida oferece a ação
@@ -28,7 +33,8 @@ o formulário anterior da sessão. Resultado projetado, deltas e alvo
 da comparação ficam em Planning. As regras de patrimônio, taxas,
 inflação e execução explícita constam de `FIRE_CONTRACT.md`.
 A proposta e o rascunho ficam em memória e são descartados ao trocar
-de sessão. Validação em `CURRENT_STATE.md`. Aceitação visual pendente.
+de sessão. Evidências dos 137 testes frontend, 150 backend e da demonstração
+Playwright com API real e dados sintéticos em `CURRENT_STATE.md`.
 
 ## R6 / Jornada B — simular com este aporte — 2026-11-20
 

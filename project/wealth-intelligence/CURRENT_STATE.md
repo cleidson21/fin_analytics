@@ -2,6 +2,11 @@
 
 ## 2026-11-20 — continuar no FIRE com um cenário comparado
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`feec56d597de518d01d090fb145fff5c453c09d5`, após análise do relatório
+técnico e das oito capturas apresentadas.
+
 O proprietário autorizou em 20/11/2026 a extensão da origem da proposta
 **Planning → FIRE** em R6 / Jornada B, sobre TSK-10.3.6-A, 10.3.8-E
 e ADR-025. Cada cartão elegível de **Planning → Comparar** oferece
@@ -28,16 +33,18 @@ confirmação, inflação pendente, invalidação por edição e logout foram
 verificados. Cada viewport enviou um só POST FIRE após clique explícito,
 com inflação de 4% a.a. informada na demonstração. O endpoint retornou
 alvo de R$ 240.000,00 em valores reais e alcance em fevereiro de 2036.
-Sem overflow horizontal ou requisições externas.
+Sem overflow horizontal da página ou requisições externas. As observações
+visuais não bloqueantes ficam no backlog da revisão futura de UX.
 
 Validação direcionada com 137 testes frontend e 150 backend,
 Python 3.14.0 e SQLite 3.54.1, TypeScript, ESLint e build Webpack de
 38 rotas em cópia isolada. MyProfit e valores de Goals permanecem fora
 da transferência. APIs, Engines, fórmulas e inventário OpenAPI preservados.
-Aceitação visual pendente. R6 segue aberta e o item 4 da fila oficial
-mantém seus gates. R4-F operacional bloqueada, Perfil C não provisionado
-e gates de R7 e Portfolio Intelligence preservados. O backlog FIN-01–FIN-12
-e o inventário futuro de UX permanecem intactos.
+O recorte preservou autenticação, ownership e precisão Decimal. A validação
+usou dados sintéticos, sem chamadas LIVE ou mutações financeiras. R6 segue
+aberta e o item 4 da fila oficial mantém seus gates. R4-F operacional
+bloqueada, Perfil C não provisionado e gates de R7 e Portfolio Intelligence
+preservados. Os relatos FIN-01–FIN-12 continuam pendentes de diagnóstico.
 
 ## 2026-11-20 — pendências para estabilização futura
 

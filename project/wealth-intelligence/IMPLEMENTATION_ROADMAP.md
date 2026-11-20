@@ -66,10 +66,25 @@ O adaptador, o contexto transitório e o endpoint FIRE existentes são
 reutilizados. Confirmar aplica as premissas compatíveis em **Previsão
 de alcance**. Cancelar preserva o formulário. A execução é explícita.
 
-**IMPLEMENTADO / VALIDADO LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.**
-Evidências automatizadas e demonstração sintética em desktop e celular
-constam de `CURRENT_STATE.md`. R6 continua aberta. A ordem oficial e os
-gates operacionais permanecem vigentes.
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`feec56d597de518d01d090fb145fff5c453c09d5`, após análise do relatório
+técnico e de oito capturas. A validação do recorte incluiu 137 testes
+frontend, 150 backend e Playwright com API real e dados sintéticos.
+Evidências em `CURRENT_STATE.md`. R6 continua aberta. A ordem oficial e
+os gates operacionais permanecem vigentes.
+
+**Prioridade funcional proposta para 10.R6, pendente de aceite do contrato.**
+Na **Visão Geral**, revisar em conjunto a comparação vigente e a análise
+FIRE executada a partir do cenário declarado selecionado. O recorte
+consolida a Jornada B e a recomposição de Wealth Home previstas em 10.R6.
+A Visão Geral hoje apresenta um resultado selecionado por vez. A proposta
+exige autorizar uma única revisão transitória com dois resultados vinculados
+pela execução da jornada, com exibição por ação explícita e premissas
+transferidas preservadas. Cada resultado mantém sua fonte, data-base e base
+de valores.
+O recorte reutiliza TSK-10.3.6-A, 10.3.8-E e ADR-025, sem novo cálculo ou
+persistência. A proposta não encerra R6 nem altera a fila oficial.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 
