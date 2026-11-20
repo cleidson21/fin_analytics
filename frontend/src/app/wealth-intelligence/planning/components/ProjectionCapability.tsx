@@ -20,6 +20,7 @@ import { ProjectionExplanation } from "./ProjectionExplanation";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import { SelicReference } from "./SelicReference";
 import { IpcaReference } from "./IpcaReference";
+import { projectionStillCurrent, seedProjectionComparison, type AcceptedProjection, type ProjectionComparisonSeed } from "./projectionComparison";
 import {
   createPlanningInput,
   PlanningInputError,
@@ -31,13 +32,15 @@ import {
   type PlanningInputState,
 } from "./planningForm";
 
-export function ProjectionCapability({ goals }: { goals: Goal[] }) {
+type ProjectionProps = { goals: Goal[]; onCompare?: (seed: ProjectionComparisonSeed) => void };
+
+export function ProjectionCapability(props: ProjectionProps) {
   const { user, token, isLoading } = useAuth();
   if (isLoading || !user || !token) return <CapabilityEmpty>Entre na sua conta para simular.</CapabilityEmpty>;
-  return <ProjectionSession key={`${user.id}:${token}`} goals={goals} />;
+  return <ProjectionSession key={`${user.id}:${token}`} {...props} />;
 }
 
-function ProjectionSession({ goals }: { goals: Goal[] }) {
+function ProjectionSession({ goals, onCompare }: ProjectionProps) {
   const router = useRouter();
   const { proposeFire } = useTransientAnalysis();
   const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
@@ -46,6 +49,7 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<PlanningInputField, string>>>({});
   const [submittedSnapshot, setSubmittedSnapshot] = useState<string | null>(null);
+  const [acceptedProjection, setAcceptedProjection] = useState<AcceptedProjection | null>(null);
   const [resultPreview, setResultPreview] = useState<PortfolioSourcePreview | null>(null);
   const portfolioPreview = usePortfolioSourcePreview(input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT", input.asOfDate);
   const currentSnapshot = JSON.stringify(input);
@@ -71,6 +75,7 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setAcceptedProjection(null);
 
     const submittedAt = new Date();
     const previewAtSubmit = portfolioPreview.state.status === "ready" ? portfolioPreview.state.preview : null;
@@ -97,6 +102,7 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
       if (abort.signal.aborted || submittedSequence !== sequence.current) return;
       if (!response) throw new Error("Planning response is unavailable");
       setResult(response);
+      setAcceptedProjection({ request, submittedAt });
       setResultPreview(previewAtSubmit);
       setSubmittedSnapshot(currentSnapshot);
     } catch {
@@ -106,6 +112,16 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
     } finally {
       if (!abort.signal.aborted && submittedSequence === sequence.current) setLoading(false);
     }
+  }
+
+  const eligibleProjection = onCompare && acceptedProjection && !loading && !error
+    && projectionStillCurrent(input, acceptedProjection, new Date());
+  const comparisonSeed = eligibleProjection ? seedProjectionComparison(acceptedProjection) : null;
+
+  function compareProjection() {
+    if (!comparisonSeed || !acceptedProjection || !onCompare) return;
+    if (projectionStillCurrent(input, acceptedProjection, new Date())) onCompare(comparisonSeed);
+    else setAcceptedProjection(null);
   }
 
   return (
@@ -156,6 +172,22 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
       <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Calculando projeção" empty={<CapabilityEmpty>Informe as premissas para visualizar a trajetória.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "PROJECTION", result: { ...result, explanation_reference: undefined } }} /> : null}>
         {result ? <ProjectionResult result={result} /> : null}
       </CapabilityResultState>
+      {onCompare && result && !loading ? (
+        <div className="space-y-2">
+          {comparisonSeed ? (
+            <button type="button" onClick={compareProjection}
+              className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Comparar a partir desta projeção
+            </button>
+          ) : (
+            <p role="status" className="text-sm text-muted-foreground">
+              {eligibleProjection
+                ? "As premissas ou a fonte desta projeção não são compatíveis com a transferência."
+                : "Execute a projeção com as premissas atuais antes de transferi-las para Comparar."}
+            </p>
+          )}
+        </div>
+      ) : null}
       {result && submittedSnapshot !== currentSnapshot ? <p role="status" className="text-sm text-muted-foreground">Resultado alterado. Calcule novamente antes de solicitar uma explicação.</p> : null}
       {result && !loading && !error && submittedSnapshot === currentSnapshot && result.initial_wealth_fact.source === "USER_PROVIDED_SCENARIO" ? (
         result.explanation_reference ? <ProjectionExplanation key={result.explanation_reference.reference} reference={result.explanation_reference} />

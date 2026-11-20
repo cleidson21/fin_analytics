@@ -300,6 +300,7 @@ export function PlanningInputs({
               Data e hora do patrimônio
               <input
                 type="datetime-local"
+                step={comparisonScenario ? "any" : undefined}
                 value={value.observedAt}
                 onChange={(event) => patch({ observedAt: event.target.value }, "observedAt")}
                 aria-describedby={fieldErrors.observedAt ? `${idPrefix}-observed-error` : undefined}

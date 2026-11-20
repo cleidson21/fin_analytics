@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { BarChart3, ChevronDown, LoaderCircle, Plus, Trash2 } from "lucide-react";
 
 import type { Goal } from "@/app/goals/types";
@@ -15,6 +15,7 @@ import {
 import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultState } from "./CapabilityPanel";
 import { PlanningInputs } from "./PlanningInputs";
 import { ScenarioComparisonResult } from "./PlanningResults";
+import type { ProjectionComparisonSeed } from "./projectionComparison";
 import { createPlanningInput, portfolioSourceUnavailableMessage, type PlanningInputField, type PlanningInputState } from "./planningForm";
 import {
   buildScenarioComparisonRequest,
@@ -41,14 +42,17 @@ function scenarioName(scenario: ScenarioDraft, index: number) {
   return scenario.label.trim() || `Cenário ${index + 1}`;
 }
 
-export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
+export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; seed?: ProjectionComparisonSeed }) {
   const scenarioCounter = useRef(3);
   const advancedId = useId();
-  const [scenarios, setScenarios] = useState<ScenarioDraft[]>(() => [
-    createScenario("scenario-1"),
-    createScenario("scenario-2"),
-  ]);
-  const [sharedContext, setSharedContext] = useState<ScenarioComparisonSharedContext>(createScenarioComparisonSharedContext);
+  const [scenarios, setScenarios] = useState<ScenarioDraft[]>(() =>
+    ["scenario-1", "scenario-2"].map((id) => seed
+      ? { ...createScenario(id), input: { ...seed.input } }
+      : createScenario(id)),
+  );
+  const [sharedContext, setSharedContext] = useState<ScenarioComparisonSharedContext>(
+    () => seed ? { ...seed.sharedContext } : createScenarioComparisonSharedContext(),
+  );
   const [referenceScenarioId, setReferenceScenarioId] = useState("");
   const [sharedAdvancedOpen, setSharedAdvancedOpen] = useState(false);
   const [result, setResult] = useState<ScenarioComparisonResponse | null>(null);
@@ -56,8 +60,15 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
   const [error, setError] = useState<string | null>(null);
   const [scenarioFieldErrors, setScenarioFieldErrors] = useState<Record<string, Partial<Record<PlanningInputField, string>>>>({});
   const [sharedFieldErrors, setSharedFieldErrors] = useState<SharedFieldErrors>({});
-  const [submittedSnapshot, setSubmittedSnapshot] = useState<string | null>(null);
-  const currentSnapshot = JSON.stringify({ scenarios, sharedContext, referenceScenarioId });
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  function invalidateResult() {
+    controller.current?.abort();
+    setLoading(false);
+    setError(null);
+    setResult(null);
+  }
 
   const containsRealReturn = scenarios.some((scenario) => scenario.input.returnType === "REAL");
   const hasNonDefaultSharedContext =
@@ -66,6 +77,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
     sharedContext.includeTarget;
 
   function updateScenario(scenarioId: string, next: Partial<ScenarioDraft>) {
+    invalidateResult();
     setScenarios((current) => current.map((scenario) => (
       scenario.scenarioId === scenarioId ? { ...scenario, ...next } : scenario
     )));
@@ -74,11 +86,12 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
   function updateScenarioInput(scenarioId: string, input: PlanningInputState) {
     updateScenario(scenarioId, { input });
     if (input.returnType === "REAL" && sharedContext.outputMode === "NOMINAL") {
-      setSharedContext((current) => ({ ...current, outputMode: "REAL" }));
+      setSharedAdvancedOpen(true);
     }
   }
 
   function addScenario() {
+    invalidateResult();
     const nextId = `scenario-${scenarioCounter.current}`;
     scenarioCounter.current += 1;
     setScenarios((current) => [...current, createScenario(nextId)]);
@@ -86,6 +99,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
 
   function removeScenario(scenarioId: string) {
     if (scenarios.length <= 2) return;
+    invalidateResult();
     setScenarios((current) => current.filter((scenario) => scenario.scenarioId !== scenarioId));
     setReferenceScenarioId((current) => referenceAfterScenarioRemoval(current, scenarioId));
     setScenarioFieldErrors((current) => {
@@ -96,6 +110,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
   }
 
   function updateSharedContext(next: Partial<ScenarioComparisonSharedContext>, field?: PlanningInputField) {
+    invalidateResult();
     setSharedContext((current) => ({ ...current, ...next }));
     if (field) clearSharedFieldError(field);
   }
@@ -126,7 +141,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!referenceScenarioId) return;
-    setError(null);
+    invalidateResult();
 
     let request;
     try {
@@ -149,25 +164,29 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
       throw caught;
     }
 
+    const abort = new AbortController();
+    controller.current = abort;
     setLoading(true);
     try {
-      const response = await comparePlanningScenarios(request);
+      const response = await comparePlanningScenarios(request, abort.signal);
+      if (abort.signal.aborted) return;
       if (!response) throw new Error("Scenario comparison response is unavailable");
       setResult(response);
-      setSubmittedSnapshot(currentSnapshot);
     } catch {
+      if (abort.signal.aborted) return;
       setError(
         scenarios.some((scenario) => portfolioSourceUnavailableMessage(scenario.input))
           ? "Não foi possível utilizar a carteira de investimentos para esta data-base."
           : "Não foi possível comparar os cenários. Revise os dados informados e tente novamente.",
       );
     } finally {
-      setLoading(false);
+      if (!abort.signal.aborted) setLoading(false);
     }
   }
 
   return (
     <CapabilityPanel title="Comparar cenários">
+      {seed ? <p role="status" className="text-sm text-muted-foreground">Cenários iniciados com as premissas da projeção. Revise os valores e escolha a referência.</p> : null}
       <form className="space-y-5" onSubmit={handleSubmit}>
         <section aria-labelledby="comparison-context-title" className="space-y-4 rounded-2xl border border-border bg-muted/25 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -212,6 +231,9 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
                   <option value="NOMINAL" disabled={containsRealReturn}>Nominal</option>
                   <option value="REAL">Real</option>
                 </select>
+                {containsRealReturn && sharedContext.outputMode === "NOMINAL" && !sharedFieldErrors.outputMode ? (
+                  <span className="text-xs font-normal text-muted-foreground">Para usar retorno real, escolha a base de saída real para a comparação.</span>
+                ) : null}
                 {sharedFieldErrors.outputMode ? <span id="comparison-output-error" className="text-xs font-normal text-destructive">{sharedFieldErrors.outputMode}</span> : null}
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
@@ -284,7 +306,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/25 p-4 sm:flex-row sm:items-end sm:justify-between">
           <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium text-foreground/90">
             Referência
-            <select required value={referenceScenarioId} onChange={(event) => setReferenceScenarioId(event.target.value)} className="min-h-10 rounded-xl border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10">
+            <select required value={referenceScenarioId} onChange={(event) => { invalidateResult(); setReferenceScenarioId(event.target.value); }} className="min-h-10 rounded-xl border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10">
               <option value="">Selecione a referência</option>
               {scenarios.map((scenario, index) => (
                 <option key={scenario.scenarioId} value={scenario.scenarioId}>{scenarioName(scenario, index)}</option>
@@ -304,7 +326,7 @@ export function ScenarioComparisonCapability({ goals }: { goals: Goal[] }) {
         </div>
       </form>
       {error ? <CapabilityError message={error} onDismiss={() => setError(null)} /> : null}
-      <CapabilityResultState hasResult={result !== null} loading={loading} dirty={result !== null && submittedSnapshot !== currentSnapshot} loadingLabel="Comparando cenários" empty={<CapabilityEmpty>Crie ao menos dois cenários e escolha uma referência antes de comparar.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "COMPARISON", result }} /> : null}>
+      <CapabilityResultState hasResult={result !== null} loading={loading} dirty={false} loadingLabel="Comparando cenários" empty={<CapabilityEmpty>Revise os cenários e escolha uma referência antes de comparar.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "COMPARISON", result }} /> : null}>
         {result ? <ScenarioComparisonResult result={result} /> : null}
       </CapabilityResultState>
     </CapabilityPanel>

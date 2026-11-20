@@ -495,7 +495,8 @@ export function getPlanningGoalContext(goalId: string) {
   );
 }
 
-export function comparePlanningScenarios(request: ScenarioComparisonRequest) {
+export function comparePlanningScenarios(request: ScenarioComparisonRequest, signal?: AbortSignal) {
+  if (signal) return requestFromAPI<ScenarioComparisonResponse>("/planning/scenarios/compare", { method: "POST", body: JSON.stringify(request), signal });
   return postPlanning<ScenarioComparisonResponse>("/planning/scenarios/compare", request);
 }
 

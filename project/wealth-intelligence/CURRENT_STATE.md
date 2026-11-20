@@ -1,5 +1,51 @@
 # Current Repository State
 
+## 2026-11-20 — comparar a partir da última projeção
+
+O proprietário autorizou o recorte R6 / Jornada B em 20/11/2026 no baseline
+`713ea25e8b1f9f283d640ac13017836cb3187738`. **Comparar a partir desta
+projeção** reutiliza o request da última execução bem-sucedida. A ação
+confere as premissas atuais pelos DTOs normalizados, preserva o instante
+de observação declarado e bloqueia transferência obsoleta ou incompatível.
+O rascunho fica em memória, vinculado à sessão. Somente a intenção é
+representada na URL. Voltar a **Simular** preserva o formulário original.
+
+Os dois cenários do comparador existente recebem cópias editáveis
+independentes. A referência é escolhida separadamente. O POST certificado
+da 10.3.8-E reutiliza TSK-10.3.6-A. Alterar premissas, fontes ou referência
+limpa resultados e cancela a resposta anterior. A base de saída
+compartilhada requer escolha explícita quando um retorno real for
+incompatível com a base nominal.
+
+Patrimônio declarado conserva precisão e data. MyProfit transfere
+apenas o seletor que o backend já aceita e revalida por cenário segundo
+10.3.10B2. O resultado da projeção e o valor da prévia ficam fora da
+transferência. A origem de valor atual de meta permanece fora deste
+recorte. Nenhum Engine, endpoint, dado financeiro ou gate foi alterado.
+
+Validação em Python 3.14.0 e SQLite 3.54.1 com 132 testes backend aprovados.
+Uma verificação histórica do inventário OpenAPI falhou com a lista de
+rotas anterior ao baseline. O inventário vigente e as demais regressões
+passaram na reexecução direcionada. Passaram 94 testes frontend,
+TypeScript, ESLint direcionado e build Webpack isolado com 38 páginas.
+O aviso de dimensões do Recharts é preexistente.
+
+Playwright passou em 798 × 676 e 390 × 844 com API real e SQLite
+descartável. Cenários sintéticos partiram de R$ 50.000,00, aporte de
+R$ 1.000,00, retorno de 6% ao ano e horizonte de 12 meses. Editar B para
+R$ 1.500,00 preservou A e o formulário original. A projeção editada
+perdeu a ação de transferência. MyProfit passou de R$ 87.654,32 na projeção
+para R$ 98.765,43 em ambos os cenários após revalidação. Fonte ausente
+retornou 422 sem fallback. O logout limpou os valores transferidos e a
+chamada anônima retornou 401. Foram duas projeções e três comparações
+explícitas por viewport, sem tráfego externo ou overflow horizontal.
+Capturas e evidência JSON estão em `r6-projection-comparison` nos artefatos
+Codex.
+
+Aceitação visual pendente. R6 segue aberta. R4-F operacional continua
+bloqueada, o Perfil C segue sem provisionamento e os gates de R7 e
+Portfolio Intelligence permanecem vigentes.
+
 ## 2026-11-20 — mês-alvo da meta como horizonte no Planning
 
 O proprietário autorizou em 20/11/2026 o recorte da R6 / Jornada B vinculado

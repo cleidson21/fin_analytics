@@ -239,6 +239,39 @@ async function calculate() {
   await waitFor(() => expect(api.project).toHaveBeenCalledOnce());
   await waitFor(() => expect(screen.queryByText("Calculando projeção")).toBeNull());
 }
+
+describe("Projection to comparison action", () => {
+  const compareLabel = "Comparar a partir desta projeção";
+
+  it("offers an explicit transfer from the accepted request and rejects subsequent edits", async () => {
+    const onCompare = vi.fn();
+    render(<ProjectionCapability goals={[]} onCompare={onCompare} />);
+    expect(screen.queryByRole("button", { name: compareLabel })).toBeNull();
+    await calculate();
+    expect(onCompare).not.toHaveBeenCalled();
+    change("Aporte mensal", "1000");
+    fireEvent.click(await screen.findByRole("button", { name: compareLabel }));
+    expect(onCompare).toHaveBeenCalledTimes(1);
+    expect(onCompare.mock.calls[0][0].input.monthlyContribution).toBe("R$ 1.000,00");
+    change("Aporte mensal", "1500");
+    expect(screen.queryByRole("button", { name: compareLabel })).toBeNull();
+    expect(screen.getByText(/premissas atuais antes de transferi-las/)).toBeTruthy();
+  });
+
+  it("does not offer a failed projection or keep an earlier session eligible", async () => {
+    const onCompare = vi.fn();
+    api.project.mockRejectedValueOnce(new Error("unavailable"));
+    const view = render(<ProjectionCapability goals={[]} onCompare={onCompare} />);
+    await calculate();
+    expect(screen.queryByRole("button", { name: compareLabel })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Executar projeção" }));
+    await screen.findByRole("button", { name: compareLabel });
+    auth.token = "replacement-session";
+    view.rerender(<ProjectionCapability goals={[]} onCompare={onCompare} />);
+    expect(screen.queryByRole("button", { name: compareLabel })).toBeNull();
+    expect(onCompare).not.toHaveBeenCalled();
+  });
+});
 async function explain() {
   fireEvent.click(await screen.findByRole("button", { name: "Explicar este resultado" }));
   await screen.findByText("Explicação validada");

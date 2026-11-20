@@ -8,6 +8,33 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — comparar a partir desta projeção — 2026-11-20
+
+O proprietário autorizou em 20/11/2026 a transferência explícita de
+**Simular** para **Comparar**, sobre TSK-10.3.6-A, 10.3.8-E e §14. A ação
+usa o request do último cálculo aceito enquanto os valores normalizados do
+formulário correspondem à execução. O snapshot conserva a data-base
+efetiva e o instante de observação declarado. A data-base implícita
+continua seguindo o dia civil local para verificar se houve mudança.
+
+O comparador inicializa dois cenários com cópias independentes e deixa a
+referência sem seleção. As premissas permanecem editáveis, com data-base,
+horizonte e base de saída compartilhados pelo contrato existente. Alterar
+o tipo de retorno de um cenário exige confirmação separada da base comum
+quando a combinação for incompatível. Nenhum resultado é transferido.
+**Comparar cenários** executa o POST certificado
+após escolha da referência. Edições removem o resultado anterior e
+invalidam respostas pendentes.
+
+Patrimônio declarado usa valor Decimal e instante de observação aceitos.
+MyProfit usa o seletor `INVESTMENT_PORTFOLIO_SNAPSHOT`, com revalidação
+de cada fonte no backend pelo contrato 10.3.10B2. Indisponibilidade impede
+a comparação, sem substituir a fonte. A transferência usa memória da
+sessão e os parâmetros de navegação contêm apenas a intenção. Sair do
+comparador encerra o rascunho transferido. Voltar a Simular preserva seu
+formulário original. Mudança de sessão ou recarregamento descarta a
+transferência. Aceitação visual pendente.
+
 ## R6 / Jornada B — horizonte até o mês da meta — 2026-11-20
 
 **IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e

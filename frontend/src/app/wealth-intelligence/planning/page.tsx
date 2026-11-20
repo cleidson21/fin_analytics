@@ -20,6 +20,7 @@ import { AuthError, fetchFromAPI } from "@/lib/api";
 import { GoalPlanningCapability } from "./components/GoalPlanningCapability";
 import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
 import { ProjectionCapability } from "./components/ProjectionCapability";
+import type { ProjectionComparisonSeed } from "./components/projectionComparison";
 import { GeminiPlanningLab } from "./components/GeminiPlanningLab";
 import { SimulatedComparison } from "./components/SimulatedComparison";
 import { RequiredContributionCapability } from "./components/RequiredContributionCapability";
@@ -84,6 +85,14 @@ function PlanningPageContent() {
   const [goalsIdentity, setGoalsIdentity] = useState<string | null>(null);
   const [goalsReload, setGoalsReload] = useState(0);
   const [goalsExpiredIdentity, setGoalsExpiredIdentity] = useState<string | null>(null);
+  const [comparisonTransfer, setComparisonTransfer] = useState<{ owner: string; seed: ProjectionComparisonSeed } | null>(null);
+  const comparisonSeed = !authLoading && comparisonTransfer?.owner === identityKey ? comparisonTransfer.seed : undefined;
+  const activeGoals = goalsIdentity === identityKey && !authLoading ? goals : [];
+
+  useEffect(() => { setComparisonTransfer(null); }, [identityKey, authLoading]);
+  useEffect(() => {
+    if (activeIntention !== "compare") setComparisonTransfer(null);
+  }, [activeIntention]);
 
   useEffect(() => {
     let active = true;
@@ -154,16 +163,16 @@ function PlanningPageContent() {
     searchParamsString,
   ]);
 
-  function selectIntention(intention: PlanningIntention) {
-    router.push(
-      buildPlanningHref(
-        pathname,
-        new URLSearchParams(searchParamsString),
-        intention,
-        intention === "objective" ? objectiveMode : "target",
-      ),
-      { scroll: false },
+  function selectIntention(intention: PlanningIntention, preserveLocalState = Boolean(comparisonSeed)) {
+    const href = buildPlanningHref(
+      pathname,
+      new URLSearchParams(searchParamsString),
+      intention,
+      intention === "objective" ? objectiveMode : "target",
     );
+    // A query-only history change keeps the in-memory draft and projection mounted.
+    if (preserveLocalState) window.history.pushState(null, "", href);
+    else router.push(href, { scroll: false });
   }
 
   function selectObjectiveMode(nextObjectiveMode: PlanningObjectiveMode) {
@@ -176,6 +185,13 @@ function PlanningPageContent() {
       ),
       { scroll: false },
     );
+  }
+
+  function compareProjection(seed: ProjectionComparisonSeed) {
+    if (identityKey === null || authLoading) return;
+    setComparisonTransfer({ owner: identityKey, seed });
+    selectIntention("compare", true);
+    intentionRefs.current[intentionOptions.findIndex(option => option.value === "compare")]?.focus();
   }
 
   function moveTabFocus<T>(
@@ -273,7 +289,11 @@ function PlanningPageContent() {
           aria-labelledby={activeIntention === "objective" ? `planning-objective-${objectiveMode}` : `planning-intention-${activeIntention}`}
           aria-live="polite"
         >
-          {activeIntention === "simulate" ? <ProjectionCapability goals={goals} /> : null}
+          {activeIntention === "simulate" || (activeIntention === "compare" && comparisonSeed) ? (
+            <div hidden={activeIntention !== "simulate"}>
+              <ProjectionCapability goals={activeGoals} onCompare={compareProjection} />
+            </div>
+          ) : null}
           {activeIntention === "objective" && objectiveMode === "target" ? <TargetCapability goals={goals} /> : null}
           {activeIntention === "objective" && objectiveMode === "required" ? <RequiredContributionCapability goals={goals} /> : null}
           {activeIntention === "objective" && objectiveMode === "goals" ? (
@@ -287,7 +307,9 @@ function PlanningPageContent() {
               initialGoalId={routeState.goalId}
             />
           ) : null}
-          {activeIntention === "compare" ? <ScenarioComparisonCapability goals={goals} /> : null}
+          {activeIntention === "compare" ? (
+            <ScenarioComparisonCapability key={authLoading ? "loading" : identityKey ?? "signed-out"} goals={activeGoals} seed={comparisonSeed} />
+          ) : null}
         </div>
         {identityKey ? <GeminiPlanningLab key={identityKey} /> : null}
         {identityKey ? <SimulatedComparison key={`comparison:${identityKey}`} /> : null}
