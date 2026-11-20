@@ -24,6 +24,7 @@ type PlanningInputsProps = {
   returnReference?: ReactNode;
   inflationReference?: ReactNode;
   comparisonScenario?: boolean;
+  preciseObservation?: boolean;
   comparisonOutputMode?: OutputMode;
   onReturnTypeChange?: (returnType: ReturnType) => void;
 };
@@ -46,6 +47,7 @@ export function PlanningInputs({
   returnReference,
   inflationReference,
   comparisonScenario = false,
+  preciseObservation = false,
   comparisonOutputMode,
   onReturnTypeChange,
 }: PlanningInputsProps) {
@@ -300,7 +302,7 @@ export function PlanningInputs({
               Data e hora do patrimônio
               <input
                 type="datetime-local"
-                step={comparisonScenario ? "any" : undefined}
+                step={comparisonScenario || preciseObservation ? "any" : undefined}
                 value={value.observedAt}
                 onChange={(event) => patch({ observedAt: event.target.value }, "observedAt")}
                 aria-describedby={fieldErrors.observedAt ? `${idPrefix}-observed-error` : undefined}

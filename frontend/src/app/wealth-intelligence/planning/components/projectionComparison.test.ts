@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createPlanningInput, toInitialWealthSelector, toProjectionAssumptions, type PlanningInputState } from "./planningForm";
-import { projectionStillCurrent, seedProjectionComparison } from "./projectionComparison";
+import { seedProjectionComparison } from "./projectionComparison";
+import { projectionStillCurrent } from "./projectionTransfer";
 import { buildScenarioComparisonRequest } from "./scenarioComparisonForm";
 
 const submittedAt = new Date(2026, 10, 20, 12, 34, 56, 789);

@@ -8,6 +8,35 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — simular com este aporte — 2026-11-20
+
+O proprietário autorizou a transferência explícita de **Objetivo → Quanto
+aportar?** para **Simular**, no escopo de **10.3.4-B**, **10.3.8-C** e
+ADR-020. A ação aparece para patrimônio declarado quando houver resultado
+atual em `SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`. O DTO aceito e os
+campos do resultado devem comprovar equivalência com as entradas usadas.
+Aporte zero continua zero. O aporte em centavos vem do resultado do solver,
+com seu arredondamento contratual.
+
+A cópia usa o patrimônio declarado, o instante de observação e a data-base
+efetivos, o aporte certificado, o horizonte, o retorno anual, o tipo de
+retorno, a base da saída e a inflação aplicável. As premissas passam pelos
+adaptadores existentes para confirmar que o formulário pode representá-las
+sem perda. O alvo permanece no solver. MyProfit e valor atual de meta
+ficam fora deste recorte.
+
+**Simular** apresenta a origem discreta e abre com campos editáveis e sem
+resultado anterior. **Executar projeção** é a ação que envia as premissas
+atuais ao endpoint existente. A edição no destino preserva o solver, que
+continua acessível em **Objetivo** durante a jornada. A cópia fica em
+memória, vinculada à sessão. A URL indica apenas intenção e tarefa.
+Mudanças nas entradas normalizadas, na origem ou na data-base efetiva
+invalidam a transferência do resultado anterior. Mudar de sessão descarta
+o rascunho e impede a publicação de respostas em trânsito da sessão anterior.
+
+Validação automatizada e demonstração sintética em desktop e celular
+concluídas. Evidências em `CURRENT_STATE.md`. Aceitação visual pendente.
+
 ## R6 / Jornada B — comparar a partir desta projeção — 2026-11-20
 
 **IMPLEMENTADO / VALIDADO / ACEITO PELO PROPRIETÁRIO.** Aceite visual e

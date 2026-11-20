@@ -481,7 +481,8 @@ export function solveTargetAchievement(request: TargetAchievementRequest) {
   return postPlanning<TargetAchievementResponse>("/planning/target-achievement", request);
 }
 
-export function solveRequiredContribution(request: RequiredContributionRequest) {
+export function solveRequiredContribution(request: RequiredContributionRequest, signal?: AbortSignal) {
+  if (signal) return requestFromAPI<RequiredContributionResponse>("/planning/required-contribution", { method: "POST", body: JSON.stringify(request), signal });
   return postPlanning<RequiredContributionResponse>("/planning/required-contribution", request);
 }
 

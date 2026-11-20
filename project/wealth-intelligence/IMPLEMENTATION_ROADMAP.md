@@ -33,28 +33,26 @@ e nas três capturas avaliadas. A sessão protege o rascunho, e mudanças de
 premissa invalidam resultados anteriores. Os 94 testes frontend, 132
 backend e a demonstração Playwright da entrega constam de `CURRENT_STATE.md`.
 
-### Próximo recorte proposto do Caminho B — simular com o aporte calculado
+### R6 / Jornada B — simular com o aporte calculado — 2026-11-20
 
-Vinculado ao solver **10.3.4-B**, aos endpoints **10.3.8-C** e à ADR-020,
-sem identificador próprio ou precedência formal. Hoje **Objetivo → Quanto
-aportar?** calcula o aporte mínimo, e o usuário redigita as premissas
-para ver a trajetória em **Simular**. A ação **Simular com este aporte**
-levaria o aporte mensal certificado e as premissas compatíveis ao
-formulário editável, com projeção executada em clique separado.
+Autorizado pelo proprietário em 20/11/2026, sobre o solver **10.3.4-B**,
+os endpoints **10.3.8-C** e a ADR-020. A ação explícita **Simular com este
+aporte** reutiliza o aporte mensal certificado e as premissas compatíveis
+da execução atual de **Objetivo → Quanto aportar?**. O recorte abrange
+patrimônio declarado em `SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`. O
+alvo fica no solver. O usuário pode revisar a cópia editável em **Simular**
+e executa a projeção em clique separado.
 
-Recorte inicial proposto para patrimônio declarado e resultado atual em
-`SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`. Preservar Decimal, data-base,
-instante de observação, horizonte, retorno, base de saída e inflação
-aplicável. O alvo permanece no resultado do solver. Usar a transferência
-transitória de Planning, os adaptadores de formulário e o POST de projeção
-existente. A aceitação sintética em desktop e celular deve comprovar
-cópia exata, edição independente, execução explícita, resultado
-certificado e bloqueio de transferência obsoleta ou de outra sessão.
+**IMPLEMENTADO / VALIDADO LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.** A
+transferência em memória reutiliza os adaptadores do Planning e o POST
+existente. A validação cobriu precisão, fontes, data-base, obsolescência,
+sessão, edição independente e a execução explícita em desktop e celular.
+Evidências em `CURRENT_STATE.md` e contrato em `PLANNING_UX_CONTRACT.md`.
 
-A adoção do aporte calculado como premissa editável aguarda aprovação
-específica do proprietário. R6 segue aberta e a fila oficial mantém o
-item 4, **R4-C/F activation prerequisites + R4-G pilot specification**,
-com os gates operacionais.
+R6 segue aberta e a fila oficial mantém o item 4,
+**R4-C/F activation prerequisites + R4-G pilot specification**, com os
+gates operacionais. Os relatos FIN-01 a FIN-12 e o inventário futuro de UX
+estão em [DEFERRED_ISSUES_AND_UX_REVIEW.md](DEFERRED_ISSUES_AND_UX_REVIEW.md).
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 

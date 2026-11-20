@@ -20,7 +20,8 @@ import { ProjectionExplanation } from "./ProjectionExplanation";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import { SelicReference } from "./SelicReference";
 import { IpcaReference } from "./IpcaReference";
-import { projectionStillCurrent, seedProjectionComparison, type AcceptedProjection, type ProjectionComparisonSeed } from "./projectionComparison";
+import { seedProjectionComparison, type ProjectionComparisonSeed } from "./projectionComparison";
+import { projectionStillCurrent, type AcceptedProjection } from "./projectionTransfer";
 import {
   createPlanningInput,
   PlanningInputError,
@@ -32,7 +33,7 @@ import {
   type PlanningInputState,
 } from "./planningForm";
 
-type ProjectionProps = { goals: Goal[]; onCompare?: (seed: ProjectionComparisonSeed) => void };
+type ProjectionProps = { goals: Goal[]; onCompare?: (seed: ProjectionComparisonSeed) => void; initialInput?: PlanningInputState };
 
 export function ProjectionCapability(props: ProjectionProps) {
   const { user, token, isLoading } = useAuth();
@@ -40,10 +41,10 @@ export function ProjectionCapability(props: ProjectionProps) {
   return <ProjectionSession key={`${user.id}:${token}`} {...props} />;
 }
 
-function ProjectionSession({ goals, onCompare }: ProjectionProps) {
+function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) {
   const router = useRouter();
   const { proposeFire } = useTransientAnalysis();
-  const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
+  const [input, setInput] = useState<PlanningInputState>(() => initialInput ? { ...initialInput } : createPlanningInput());
   const [result, setResult] = useState<ForwardProjectionResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,8 +127,10 @@ function ProjectionSession({ goals, onCompare }: ProjectionProps) {
 
   return (
     <CapabilityPanel title="Projeção">
+      {initialInput ? <p role="status" className="text-sm text-muted-foreground">Premissas iniciadas a partir do aporte calculado. Revise os valores antes de executar a projeção.</p> : null}
       <form className="space-y-5" onSubmit={handleSubmit}>
         <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError}
+          preciseObservation={Boolean(initialInput)}
           returnReference={input.returnType === "NOMINAL" && input.outputMode === "NOMINAL" ? (
             <SelicReference
               key={JSON.stringify([referenceDate, input.asOfDate, input.source, input.goalId])}

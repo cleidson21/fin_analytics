@@ -8,6 +8,38 @@ completo de UX, começando por Controle Financeiro, estão em
 Diagnóstico, correções e revisão de UX ficam para uma etapa futura.
 A fila oficial permanece vigente.
 
+## 2026-11-20 — simular com o aporte calculado
+
+O proprietário autorizou **Simular com este aporte** em 20/11/2026 na
+R6 / Jornada B, sobre o solver **10.3.4-B**, os endpoints **10.3.8-C** e
+a ADR-020. Em **Planning → Objetivo → Quanto aportar?**, a ação exige
+patrimônio declarado e um resultado atual e compatível em `SOLVED` ou
+`ZERO_CONTRIBUTION_REQUIRED`. Usa o aporte já arredondado pelo solver
+e reconcilia as premissas devolvidas com o request aceito.
+
+**Simular** recebe uma cópia em memória com patrimônio declarado, instante
+de observação, aporte certificado, data-base, horizonte, retorno, base
+de saída e inflação aplicável. O alvo permanece no solver. O formulário
+de destino fica editável, começa sem resultado e exige execução explícita.
+Voltar a **Objetivo** mantém o resultado de origem durante a jornada.
+Premissas obsoletas ou incompatíveis bloqueiam a ação. A sessão delimita o
+rascunho e respostas canceladas são descartadas. O escopo desta entrega é
+frontend. Os endpoints, os Engines e o inventário OpenAPI foram preservados.
+
+Validação com Python 3.14.0 e SQLite 3.54.1: 148 testes backend e 148 frontend
+aprovados. TypeScript, ESLint direcionado e build Webpack isolado com 38 rotas
+passaram. Playwright em 798 × 676 e 390 × 844 com backend real e SQLite
+descartável confirmou aporte certificado de R$ 1.000,01, projeção explícita
+após edição para R$ 1.200,01, preservação do solver, aporte zero, ausência de
+overflow ou requisições externas, descarte na saída da conta e HTTP 401 sem
+autenticação. Foram registradas capturas locais de solver, transferência,
+projeção e aporte zero nos dois tamanhos.
+
+Aceitação visual pendente. R6 continua aberta. A fila mantém o item 4,
+**R4-C/F activation prerequisites + R4-G pilot specification**, com R4-F
+operacional bloqueada, Perfil C não provisionado e gates de R7 e Portfolio
+Intelligence preservados.
+
 ## 2026-11-20 — comparar a partir da última projeção
 
 O proprietário autorizou o recorte R6 / Jornada B em 20/11/2026 no baseline

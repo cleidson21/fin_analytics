@@ -21,6 +21,7 @@ import { GoalPlanningCapability } from "./components/GoalPlanningCapability";
 import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
 import { ProjectionCapability } from "./components/ProjectionCapability";
 import type { ProjectionComparisonSeed } from "./components/projectionComparison";
+import type { PlanningInputState } from "./components/planningForm";
 import { GeminiPlanningLab } from "./components/GeminiPlanningLab";
 import { SimulatedComparison } from "./components/SimulatedComparison";
 import { RequiredContributionCapability } from "./components/RequiredContributionCapability";
@@ -87,12 +88,20 @@ function PlanningPageContent() {
   const [goalsExpiredIdentity, setGoalsExpiredIdentity] = useState<string | null>(null);
   const [comparisonTransfer, setComparisonTransfer] = useState<{ owner: string; seed: ProjectionComparisonSeed } | null>(null);
   const comparisonSeed = !authLoading && comparisonTransfer?.owner === identityKey ? comparisonTransfer.seed : undefined;
+  const [contributionTransfer, setContributionTransfer] = useState<{ owner: string; version: number; input: PlanningInputState } | null>(null);
+  const contributionVersion = useRef(0);
+  const contributionDraft = !authLoading && contributionTransfer?.owner === identityKey ? contributionTransfer : null;
+  const viewingContribution = activeIntention === "objective" && objectiveMode === "required";
+  const inContributionJourney = viewingContribution || activeIntention === "simulate" || Boolean(comparisonSeed && activeIntention === "compare");
   const activeGoals = goalsIdentity === identityKey && !authLoading ? goals : [];
 
-  useEffect(() => { setComparisonTransfer(null); }, [identityKey, authLoading]);
+  useEffect(() => { setComparisonTransfer(null); setContributionTransfer(null); }, [identityKey, authLoading]);
   useEffect(() => {
     if (activeIntention !== "compare") setComparisonTransfer(null);
   }, [activeIntention]);
+  useEffect(() => {
+    if (!inContributionJourney) setContributionTransfer(null);
+  }, [inContributionJourney]);
 
   useEffect(() => {
     let active = true;
@@ -163,12 +172,12 @@ function PlanningPageContent() {
     searchParamsString,
   ]);
 
-  function selectIntention(intention: PlanningIntention, preserveLocalState = Boolean(comparisonSeed)) {
+  function selectIntention(intention: PlanningIntention, preserveLocalState = Boolean(comparisonSeed || contributionDraft)) {
     const href = buildPlanningHref(
       pathname,
       new URLSearchParams(searchParamsString),
       intention,
-      intention === "objective" ? objectiveMode : "target",
+      intention === "objective" ? (contributionDraft ? "required" : objectiveMode) : "target",
     );
     // A query-only history change keeps the in-memory draft and projection mounted.
     if (preserveLocalState) window.history.pushState(null, "", href);
@@ -192,6 +201,14 @@ function PlanningPageContent() {
     setComparisonTransfer({ owner: identityKey, seed });
     selectIntention("compare", true);
     intentionRefs.current[intentionOptions.findIndex(option => option.value === "compare")]?.focus();
+  }
+
+  function simulateContribution(input: PlanningInputState) {
+    if (identityKey === null || authLoading) return;
+    contributionVersion.current += 1;
+    setContributionTransfer({ owner: identityKey, version: contributionVersion.current, input });
+    selectIntention("simulate", true);
+    intentionRefs.current[intentionOptions.findIndex(option => option.value === "simulate")]?.focus();
   }
 
   function moveTabFocus<T>(
@@ -289,13 +306,17 @@ function PlanningPageContent() {
           aria-labelledby={activeIntention === "objective" ? `planning-objective-${objectiveMode}` : `planning-intention-${activeIntention}`}
           aria-live="polite"
         >
-          {activeIntention === "simulate" || (activeIntention === "compare" && comparisonSeed) ? (
+          {activeIntention === "simulate" || (activeIntention === "compare" && comparisonSeed) || (viewingContribution && contributionDraft) ? (
             <div hidden={activeIntention !== "simulate"}>
-              <ProjectionCapability goals={activeGoals} onCompare={compareProjection} />
+              <ProjectionCapability key={contributionDraft?.version ?? "manual"} goals={activeGoals} onCompare={compareProjection} initialInput={contributionDraft?.input} />
             </div>
           ) : null}
           {activeIntention === "objective" && objectiveMode === "target" ? <TargetCapability goals={goals} /> : null}
-          {activeIntention === "objective" && objectiveMode === "required" ? <RequiredContributionCapability goals={goals} /> : null}
+          {viewingContribution || (contributionDraft && inContributionJourney) ? (
+            <div hidden={!viewingContribution}>
+              <RequiredContributionCapability goals={activeGoals} onSimulate={simulateContribution} />
+            </div>
+          ) : null}
           {activeIntention === "objective" && objectiveMode === "goals" ? (
             <GoalObjectiveEntry
               key={identityKey ?? "signed-out"}
