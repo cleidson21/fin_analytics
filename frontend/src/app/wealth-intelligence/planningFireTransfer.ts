@@ -1,11 +1,12 @@
 import type { FireFormState } from "./fire/components/fireForm";
 import type { ISODatetimeString } from "@/lib/planning";
+import type { ComparisonFireOrigin } from "./integratedReview";
 import { toInitialWealthSelector, toProjectionAssumptions, type PlanningInputState } from "./planning/components/planningForm";
 
 type FireProposalFields = Pick<FireFormState, "wealth" | "contribution" | "expectedReturn" | "returnType" | "inflation" | "horizon" | "asOfDate">;
 
 export type PlanningFireProposal = FireProposalFields & {
-  comparison?: Readonly<{ scenarioId: string; name: string; observedAt: ISODatetimeString }>;
+  comparison?: Readonly<{ scenarioId: string; name: string; observedAt: ISODatetimeString; origin?: ComparisonFireOrigin }>;
 };
 
 /** Transfer declared inputs only. No result, derived rate or projected wealth is accepted. */

@@ -8,6 +8,31 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — revisão integrada de Comparar e FIRE — 2026-11-20
+
+A autorização de 20/11/2026 permite que a seleção transitória da
+**Visão Geral** contenha uma revisão com dois resultados certificados
+vinculados, no recorte 10.R6 / TSK-10.3.6-A / 10.3.8-E / ADR-020 /
+ADR-025. A comparação de origem permanece íntegra. A transferência
+identifica explicitamente o cenário declarado escolhido, independente
+da referência. As premissas aceitas da origem são verificadas contra o
+request e a resposta da mesma execução de **Previsão de alcance**.
+
+Compatibilidade exige igualdade Decimal exata de patrimônio, aporte,
+retorno e inflação compartilhada, além de fonte declarada, natureza
+do retorno, horizonte, data-base e instante de observação compatíveis.
+Gasto, retirada e inflação complementar entram no FIRE como hipóteses
+próprias. Resultados mantêm BRL, bases de valores, data-base e Engines
+distintos. O painel apresenta as premissas e a proveniência de cada
+execução sem derivar métricas entre as duas bases.
+
+Ação explícita, sem novo POST ou persistência. A visualização avulsa
+permanece disponível. Alterar a comparação, confirmar outra transferência,
+editar ou reexecutar o FIRE invalida a revisão anterior. Estado exclusivo
+da sessão em memória. Expiração, logout, mudança de identidade e recarga
+descartam o vínculo. Validação em `CURRENT_STATE.md`. Aceitação visual
+pendente.
+
 ## R6 / Jornada B — continuar no FIRE com este cenário — 2026-11-20
 
 **IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e

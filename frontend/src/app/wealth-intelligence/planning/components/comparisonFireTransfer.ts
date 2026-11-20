@@ -47,6 +47,11 @@ export function proposeComparedScenario(
   if (!input) throw new Error(incompatible);
   return {
     ...proposePlanningFire(input, submittedAt),
-    comparison: { scenarioId, name, observedAt: wealth.observed_at },
+    comparison: {
+      scenarioId,
+      name,
+      observedAt: wealth.observed_at,
+      origin: { comparison: result, comparedAt: submittedAt.toISOString(), scenarioId, name, wealth, assumptions },
+    },
   };
 }

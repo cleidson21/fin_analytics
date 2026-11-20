@@ -10,8 +10,9 @@ import type { ProjectionComparisonSeed } from "./projectionComparison";
 const compare = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
 const proposeFire = vi.hoisted(() => vi.fn());
+const invalidateComparisonOrigin = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire }) }));
+vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire, invalidateComparisonOrigin }) }));
 vi.mock("@/lib/planning", () => ({ comparePlanningScenarios: compare }));
 vi.mock("./PlanningResults", () => ({
   ScenarioComparisonResult: ({ result, scenarioAction }: { result: ScenarioComparisonResponse; scenarioAction: (id: string, name: string) => ReactNode }) => (
@@ -32,6 +33,7 @@ const seed: ProjectionComparisonSeed = {
 beforeEach(() => {
   compare.mockReset();
   push.mockClear();
+  invalidateComparisonOrigin.mockClear();
   proposeFire.mockReset().mockReturnValue(true);
 });
 afterEach(cleanup);
@@ -87,10 +89,17 @@ describe("FIRE handoff from a certified comparison", () => {
     expect(proposeFire).toHaveBeenCalledExactlyOnceWith({
       wealth: "R$ 50.000,00", contribution: scenarioId === "scenario-1" ? "R$ 1.000,00" : "R$ 1.500,01",
       expectedReturn: "6", returnType: "NOMINAL", inflation: "", horizon: "12", asOfDate: "20/11/2026",
-      comparison: { scenarioId, name: scenarioId, observedAt: wealth?.source === "USER_PROVIDED_SCENARIO" ? wealth.observed_at : null },
+      comparison: {
+        scenarioId, name: scenarioId, observedAt: wealth?.source === "USER_PROVIDED_SCENARIO" ? wealth.observed_at : null,
+        origin: expect.objectContaining({
+          scenarioId, wealth, comparison: expect.objectContaining({ reference_scenario_id: "scenario-1" }),
+        }),
+      },
     });
     expect(push).toHaveBeenCalledExactlyOnceWith("/wealth-intelligence/fire");
+    invalidateComparisonOrigin.mockClear();
     editContribution(1, "1.200,00");
+    expect(invalidateComparisonOrigin).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: transfer })).toBeNull();
   });
 

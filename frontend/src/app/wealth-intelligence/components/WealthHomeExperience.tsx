@@ -632,13 +632,16 @@ function PlanningAndFireEntryPoints({
   selection: TransientAnalysisSelection | null;
   hasGoals: boolean;
 }) {
-  const planningSelected = selection?.domain === "PLANNING";
+  const integrated = selection?.kind === "INTEGRATED_REVIEW";
+  const planningSelected = selection?.domain === "PLANNING" || integrated;
   const fireSelected = selection?.domain === "FIRE";
   const items = [
     {
       title: "Planejamento",
       status: planningSelected ? "Análise selecionada na Visão Geral" : "Nenhum cenário selecionado",
-      href: planningSelected
+      href: integrated
+        ? "/wealth-intelligence/planning?intent=compare&from=wealth-home"
+        : planningSelected
         ? "/wealth-intelligence/planning?intent=simulate&from=wealth-home"
         : hasGoals
           ? "/wealth-intelligence/planning?intent=objective&task=goals&from=wealth-home"

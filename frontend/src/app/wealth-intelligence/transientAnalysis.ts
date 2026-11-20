@@ -1,4 +1,5 @@
 import type { FireAnalysisResponse } from "@/lib/fire";
+import type { IntegratedReview } from "./integratedReview";
 import type {
   ForwardProjectionResponse,
   GoalPlanningResponse,
@@ -13,7 +14,8 @@ export type TransientAnalysisCandidate =
   | { domain: "PLANNING"; kind: "REQUIRED_CONTRIBUTION"; result: RequiredContributionResponse }
   | { domain: "PLANNING"; kind: "GOAL"; result: GoalPlanningResponse }
   | { domain: "PLANNING"; kind: "COMPARISON"; result: ScenarioComparisonResponse }
-  | { domain: "FIRE"; kind: "FIRE_ANALYSIS"; result: FireAnalysisResponse };
+  | { domain: "FIRE"; kind: "FIRE_ANALYSIS"; result: FireAnalysisResponse }
+  | ({ domain: "FIRE"; kind: "INTEGRATED_REVIEW" } & IntegratedReview);
 
 export type TransientAnalysisSelection = TransientAnalysisCandidate & {
   selectedAt: string;
@@ -48,6 +50,7 @@ export function isSelectableAnalysis(candidate: TransientAnalysisCandidate): boo
 }
 
 export function transientAnalysisLabel(selection: TransientAnalysisSelection): string {
+  if (selection.kind === "INTEGRATED_REVIEW") return "Revisão integrada de Comparar e FIRE";
   if (selection.domain === "FIRE") return "Independência financeira";
   return {
     PROJECTION: "Projeção patrimonial",

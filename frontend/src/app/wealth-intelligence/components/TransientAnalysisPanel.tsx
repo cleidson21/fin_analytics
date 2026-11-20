@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { Trash2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { FireResults } from "../fire/components/FireResults";
 import {
@@ -12,8 +13,10 @@ import {
 } from "../planning/components/PlanningResults";
 import { useTransientAnalysis } from "../TransientAnalysisContext";
 import { transientAnalysisLabel, type TransientAnalysisSelection } from "../transientAnalysis";
+import { IntegratedReviewResult } from "./IntegratedReviewResult";
 
 function SelectedResult({ selection }: { selection: TransientAnalysisSelection }) {
+  if (selection.kind === "INTEGRATED_REVIEW") return <IntegratedReviewResult {...selection} />;
   if (selection.domain === "FIRE") {
     return <FireResults result={selection.result} />;
   }
@@ -33,6 +36,10 @@ function SelectedResult({ selection }: { selection: TransientAnalysisSelection }
 
 export function TransientAnalysisPanel() {
   const { selection, clearSelection } = useTransientAnalysis();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (selection?.kind === "INTEGRATED_REVIEW") heading.current?.focus();
+  }, [selection]);
   if (selection === null) return null;
 
   return (
@@ -50,10 +57,10 @@ export function TransientAnalysisPanel() {
               Resposta validada
             </span>
           </div>
-          <h2 id="transient-analysis-title" className="mt-2 text-lg font-semibold text-foreground">
+          <h2 id="transient-analysis-title" ref={heading} tabIndex={selection.kind === "INTEGRATED_REVIEW" ? -1 : undefined} className="mt-2 text-lg font-semibold text-foreground">
             {transientAnalysisLabel(selection)}
           </h2>
-          <p className="mt-1 text-[11px] text-muted-foreground">API determinística de {selection.domain === "FIRE" ? "FIRE" : "Planning"} · apenas nesta navegação · não é patrimônio atual</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">API determinística de {selection.kind === "INTEGRATED_REVIEW" ? "Planning e FIRE" : selection.domain === "FIRE" ? "FIRE" : "Planning"} · apenas nesta navegação · não é patrimônio atual</p>
         </div>
         <button
           type="button"

@@ -57,6 +57,14 @@ function parsePlainDecimal(value: string): DecimalParts | null {
   };
 }
 
+export function sameDecimal(left: string | null | undefined, right: string | null | undefined): boolean {
+  if (typeof left !== "string" || typeof right !== "string") return false;
+  const a = parsePlainDecimal(left);
+  const b = parsePlainDecimal(right);
+  return a !== null && b !== null && a.negative === b.negative && a.integer === b.integer
+    && a.fraction.replace(/0+$/, "") === b.fraction.replace(/0+$/, "");
+}
+
 function displayError(code: FinancialDisplayFormatError["code"]): never {
   throw new FinancialDisplayFormatError(code);
 }

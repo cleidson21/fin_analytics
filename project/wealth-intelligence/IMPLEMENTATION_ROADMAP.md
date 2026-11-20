@@ -74,17 +74,21 @@ frontend, 150 backend e Playwright com API real e dados sintéticos.
 Evidências em `CURRENT_STATE.md`. R6 continua aberta. A ordem oficial e
 os gates operacionais permanecem vigentes.
 
-**Prioridade funcional proposta para 10.R6, pendente de aceite do contrato.**
-Na **Visão Geral**, revisar em conjunto a comparação vigente e a análise
-FIRE executada a partir do cenário declarado selecionado. O recorte
-consolida a Jornada B e a recomposição de Wealth Home previstas em 10.R6.
-A Visão Geral hoje apresenta um resultado selecionado por vez. A proposta
-exige autorizar uma única revisão transitória com dois resultados vinculados
-pela execução da jornada, com exibição por ação explícita e premissas
-transferidas preservadas. Cada resultado mantém sua fonte, data-base e base
-de valores.
-O recorte reutiliza TSK-10.3.6-A, 10.3.8-E e ADR-025, sem novo cálculo ou
-persistência. A proposta não encerra R6 nem altera a fila oficial.
+### R6 / Jornada B — revisão integrada de Comparar e FIRE — 2026-11-20
+
+Autorizado em 20/11/2026 no recorte de recomposição da Visão Geral de
+10.R6, sobre TSK-10.3.6-A, 10.3.8-E, ADR-020 e ADR-025. O usuário pode
+selecionar explicitamente uma revisão transitória com a comparação e o
+FIRE comprovadamente executado a partir do cenário declarado escolhido.
+A correspondência usa a transferência confirmada e o request e a
+resposta FIRE da mesma execução. Cada resultado mantém fonte, data-base
+e base monetária. A exibição avulsa continua disponível. Contrato em
+`PLANNING_UX_CONTRACT.md`.
+
+**IMPLEMENTADA / VALIDADA LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.**
+Testes e demonstração com backend real e dados sintéticos em
+`CURRENT_STATE.md`. R6 segue aberta. A sequência oficial e os gates
+operacionais permanecem vigentes.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 

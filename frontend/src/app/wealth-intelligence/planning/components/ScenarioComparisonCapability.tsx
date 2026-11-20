@@ -47,7 +47,7 @@ function scenarioName(scenario: ScenarioDraft, index: number) {
 
 export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; seed?: ProjectionComparisonSeed }) {
   const router = useRouter();
-  const { proposeFire } = useTransientAnalysis();
+  const { proposeFire, invalidateComparisonOrigin } = useTransientAnalysis();
   const scenarioCounter = useRef(3);
   const advancedId = useId();
   const [scenarios, setScenarios] = useState<ScenarioDraft[]>(() =>
@@ -71,6 +71,7 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
   const result = accepted?.result ?? null;
 
   function invalidateResult() {
+    invalidateComparisonOrigin();
     controller.current?.abort();
     setLoading(false);
     setError(null);

@@ -1,5 +1,48 @@
 # Current Repository State
 
+## 2026-11-20 — revisão integrada de Comparar e FIRE na Visão Geral
+
+O proprietário autorizou em 20/11/2026 este recorte de recomposição de
+10.R6 / Jornada B, sobre TSK-10.3.6-A, 10.3.8-E, ADR-020 e ADR-025.
+Uma comparação bem-sucedida fornece o resultado original, a referência,
+o ID do cenário escolhido e as premissas canônicas daquele cenário. A
+transferência confirmada guarda essa origem em memória, vinculada ao
+usuário e token. Cada transferência possui identidade própria.
+
+Na resposta de **Previsão de alcance**, a verificação usa o request
+efetivamente submetido e os campos certificados devolvidos pelo FIRE.
+Conferem patrimônio declarado e seu instante de observação, data-base,
+aporte mensal, retorno e sua natureza, horizonte e inflação quando
+compartilhada. Usa equivalência textual Decimal sem tolerância. Gasto
+mensal, taxa de retirada e inflação complementada, quando necessária,
+são hipóteses próprias do FIRE. Datas e bases de valores permanecem
+identificadas por execução. Os horários exibidos registram o envio de
+cada cálculo. O vínculo usa a transferência e os snapshots, sem criar
+IDs no backend.
+
+**Revisar comparação e FIRE na Visão Geral** é uma ação explícita em
+uma resposta FIRE comprovadamente vinculada. O painel reutiliza as
+duas apresentações certificadas e identifica cenário, referência,
+premissas e proveniência. A seleção avulsa continua disponível. Edição
+ou nova execução invalida a revisão correspondente. Respostas antigas
+e vínculos com transferências substituídas ficam inelegíveis. Recarga,
+logout, troca de usuário/token e expiração descartam a revisão.
+Sem novos cálculos, persistência, fontes financeiras ou endpoints.
+
+Playwright em 798 × 676 e 390 × 844 com backend real e SQLite descartável
+comprovou A como referência e B como origem FIRE com aporte de
+R$ 1.500,00. Comparação em BRL nominal e FIRE em BRL real, com meta de
+R$ 240.000,00 e alcance projetado em 29/02/2036. Com aporte alterado para
+R$ 2.000,00, apenas a revisão avulsa ficou disponível. FIRE independente,
+logout, recarga, exibição avulsa de ambas as análises e zero POST na
+abertura da revisão foram verificados. Sem tráfego externo ou overflow.
+
+Validação direcionada em Python 3.14.0 e SQLite 3.54.1, 211 testes
+frontend e 143 backend, TypeScript, ESLint e build Webpack isolado
+com 38 rotas. Aceitação visual pendente. R6 segue aberta. O item 4 mantém
+os gates de R4-F operacional e Perfil C. R7, Portfolio Intelligence e
+o backlog FIN-01–FIN-12 continuam nos estados anteriores.
+
 ## 2026-11-20 — continuar no FIRE com um cenário comparado
 
 **IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e

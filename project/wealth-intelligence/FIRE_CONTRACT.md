@@ -30,6 +30,14 @@ transferred observation instant. Reload and identity changes discard the
 in-memory context. The existing authenticated endpoint and Engine remain
 the authority for the calculation.
 
+The integrated Overview review authorized on 2026-11-20 uses the
+`PROJECTED_DATE` request and certified response to verify the confirmed
+comparison handoff. Spending, withdrawal rate and nominal inflation missing
+from the handoff remain FIRE-only inputs. An inflation assumption supplied
+by the source must match the executed request to retain the link. The review
+adds no FIRE calculation or output basis. Its display and session rules
+are in `PLANNING_UX_CONTRACT.md`.
+
 ## 1. Purpose and definition
 
 FIRE v1 answers deterministic questions about financial independence under explicit user assumptions. Financial independence means that one selected amount of eligible investment wealth is at least the real purchasing-power target derived from:

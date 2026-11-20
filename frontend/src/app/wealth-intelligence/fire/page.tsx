@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTransientAnalysis } from "../TransientAnalysisContext";
 import { transferLabels } from "../planningFireTransfer";
+import { verifyIntegratedReview, type ComparisonFireOrigin, type IntegratedReview } from "../integratedReview";
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { analyzeFire, type FireAnalysisType } from "@/lib/fire";
@@ -28,11 +29,17 @@ export default function FirePage() {
 }
 
 function FireSession() {
-  const { fireProposal, comparisonFireDraft, rememberFireForm, clearFireProposal } = useTransientAnalysis();
+  const {
+    fireProposal, comparisonFireDraft, rememberFireForm, clearFireProposal,
+    comparisonOrigin, invalidateComparisonOrigin, clearIntegratedReview,
+  } = useTransientAnalysis();
   const [form, setForm] = useState(() => comparisonFireDraft ?? createFireForm());
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [resultState, setResultState] = useState(createFireResultState);
+  const [appliedOrigin, setAppliedOrigin] = useState<ComparisonFireOrigin | null>(null);
+  const [integratedReview, setIntegratedReview] = useState<IntegratedReview | null>(null);
   const submissionVersion = useRef(0);
+  const formRevision = useRef(0);
   useEffect(() => { rememberFireForm(form); }, [form, rememberFireForm]);
   const currentSnapshot = JSON.stringify(form);
   const needsTransferredInflation = form.mode === "PROJECTED_DATE" && form.observedAt
@@ -43,13 +50,26 @@ function FireSession() {
       ? "Projetar data"
       : "Calcular aporte";
 
-  const patch = (value: Partial<typeof form>) => setForm((current) => ({
-    ...current,
-    ...value,
-    observedAt: (value.wealth !== undefined && value.wealth !== current.wealth)
-      || (value.source !== undefined && value.source !== current.source) ? undefined : current.observedAt,
-  }));
+  const activeOrigin = !fireProposal && appliedOrigin === comparisonOrigin ? appliedOrigin : null;
+  const review = integratedReview?.origin === activeOrigin ? integratedReview : null;
+
+  function invalidateReview() {
+    formRevision.current += 1;
+    setIntegratedReview(null);
+    clearIntegratedReview();
+  }
+
+  const patch = (value: Partial<typeof form>) => {
+    invalidateReview();
+    setForm((current) => ({
+      ...current,
+      ...value,
+      observedAt: (value.wealth !== undefined && value.wealth !== current.wealth)
+        || (value.source !== undefined && value.source !== current.source) ? undefined : current.observedAt,
+    }));
+  };
   const changeMode = (mode: FireAnalysisType) => {
+    if (mode !== form.mode) invalidateReview();
     setForm((current) => normalizeFireMode(current, mode));
     setErrors({});
   };
@@ -68,6 +88,9 @@ function FireSession() {
     }
 
     const submittedSnapshot = currentSnapshot;
+    invalidateReview();
+    const revision = formRevision.current;
+    const executedAt = new Date().toISOString();
     const submission = ++submissionVersion.current;
     setResultState((current) => beginFireSubmission(current));
     try {
@@ -75,6 +98,9 @@ function FireSession() {
       if (submission !== submissionVersion.current) return;
       if (!response) throw new Error("Não foi possível concluir a análise agora.");
       setResultState((current) => completeFireSubmission(current, response, submittedSnapshot));
+      if (revision === formRevision.current) {
+        setIntegratedReview(verifyIntegratedReview(activeOrigin, request, response, executedAt));
+      }
     } catch (error) {
       if (submission !== submissionVersion.current) return;
       setResultState((current) => failFireSubmission(
@@ -112,10 +138,12 @@ function FireSession() {
           <button type="button" className="min-h-11 rounded-xl border border-border px-4" onClick={() => {
             const { comparison, ...fields } = fireProposal;
             submissionVersion.current += 1;
+            invalidateReview();
+            setAppliedOrigin(comparison?.origin ?? null);
             setForm(current => ({ ...current, ...fields, observedAt: comparison?.observedAt, source: "USER_PROVIDED_SCENARIO", mode: "PROJECTED_DATE" }));
             setErrors({}); setResultState(createFireResultState()); clearFireProposal();
           }}>Confirmar e aplicar premissas</button>
-          <button type="button" className="ml-2 min-h-11 px-4" onClick={clearFireProposal}>Cancelar transferência</button>
+          <button type="button" className="ml-2 min-h-11 px-4" onClick={fireProposal.comparison?.origin ? invalidateComparisonOrigin : clearFireProposal}>Cancelar transferência</button>
         </section>}
         <form onSubmit={submit} className="rounded-2xl border border-border bg-muted/30 p-4 sm:p-5">
           <FireInputs value={form} errors={errors} onChange={patch} onMode={changeMode} />
@@ -134,9 +162,11 @@ function FireSession() {
           state={resultState}
           currentSnapshot={currentSnapshot}
           action={resultState.result ? (
-            <ShowOnWealthHomeButton
-              analysis={{ domain: "FIRE", kind: "FIRE_ANALYSIS", result: resultState.result }}
-            />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {review ? <ShowOnWealthHomeButton analysis={{ domain: "FIRE", kind: "INTEGRATED_REVIEW", ...review }} /> : null}
+              {activeOrigin && !review ? <p className="text-sm text-muted-foreground">Esta execução FIRE está disponível para revisão avulsa.</p> : null}
+              <ShowOnWealthHomeButton analysis={{ domain: "FIRE", kind: "FIRE_ANALYSIS", result: resultState.result }} />
+            </div>
           ) : null}
         />
       </main>
