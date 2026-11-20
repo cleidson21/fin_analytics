@@ -187,6 +187,101 @@ describe("GoalPlanningCapability", () => {
     expect(projectGoalMock).not.toHaveBeenCalled();
   });
 
+  it("copies only the horizon, keeps the original deadline, and submits the current value", async () => {
+    const target = { ...context1, target_date: "2027-02-10" };
+    getPlanningGoalContextMock.mockResolvedValueOnce(target);
+    render(<GoalPlanningCapability goals={goals} loadingGoals={false} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Meta" }), { target: { value: GOAL_1 } });
+    const summary = await waitForContext(target.name);
+    const horizon = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Horizonte (meses)" });
+    expect(within(summary).getByText("10/02/2027")).toBeTruthy();
+    expect(within(summary).getByText("Mês-alvo da meta 02/2027")).toBeTruthy();
+    expect(horizon.value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Opções avançadas/ }));
+    fireEvent.change(screen.getByLabelText("Data-base personalizada"), { target: { value: "20/11/2026" } });
+    fireEvent.change(screen.getByLabelText("Retorno esperado ao ano"), { target: { value: "8" } });
+    fireEvent.click(within(summary).getByRole("button", { name: "Usar aporte da meta" }));
+    fireEvent.click(within(summary).getByRole("button", { name: "Usar mês da meta como horizonte" }));
+    expect(horizon.value).toBe("3");
+    expect(screen.getByText(/Horizonte copiado da meta Reserva de emergência/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>("Aporte mensal").value).toBe("R$ 750,00");
+    expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("8");
+    fireEvent.change(horizon, { target: { value: "6" } });
+    expect(screen.getByText(/Horizonte editado\. Referência original/).textContent).toContain("3 meses");
+    expect(projectGoalMock).not.toHaveBeenCalled();
+    expect(getPlanningGoalContextMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Analisar meta" }));
+    await waitFor(() => expect(projectGoalMock).toHaveBeenCalledTimes(1));
+    expect(projectGoalMock).toHaveBeenCalledWith(GOAL_1, {
+      initial_wealth: { source: "GOAL_CURRENT_AMOUNT" },
+      assumptions: {
+        as_of_date: "2026-11-20", scenario_monthly_contribution: "750.00", expected_return_rate: "0.08",
+        return_type: "NOMINAL", output_mode: "NOMINAL", inflation_rate: null, horizon_months: 6,
+        target_date: null, rate_basis: "EFFECTIVE_ANNUAL", contribution_timing: "END_OF_MONTH",
+      },
+      target_value_basis: null,
+    });
+    expect(within(summary).getByText("10/02/2027")).toBeTruthy();
+  });
+
+  it("keeps the chosen horizon across base and Goal changes and presents the new eligible reference", async () => {
+    render(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />);
+    const summary = await waitForContext(context1.name);
+    fireEvent.click(screen.getByRole("button", { name: /Opções avançadas/ }));
+    const base = screen.getByLabelText("Data-base personalizada");
+    fireEvent.change(base, { target: { value: "20/09/2028" } });
+    fireEvent.click(within(summary).getByRole("button", { name: "Usar mês da meta como horizonte" }));
+    const field = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Horizonte (meses)" });
+    expect(field.value).toBe("3");
+    fireEvent.change(field, { target: { value: "6" } });
+    fireEvent.change(base, { target: { value: "20/10/2028" } });
+    expect(within(summary).getByText("2 meses")).toBeTruthy();
+    expect(field.value).toBe("6");
+    expect(screen.queryByText(/Horizonte editado|Horizonte copiado/)).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Meta" }), { target: { value: GOAL_2 } });
+    fireEvent.click(await screen.findByRole("button", { name: "Aplicar dados desta meta" }));
+    const next = await waitForContext(context2.name);
+    expect(within(next).getByText("Mês-alvo da meta 07/2027")).toBeTruthy();
+    expect(within(next).getByText(/precisa ser posterior/)).toBeTruthy();
+    expect(within(next).queryByRole("button", { name: "Usar mês da meta como horizonte" })).toBeNull();
+    expect(field.value).toBe("6");
+    expect(projectGoalMock).not.toHaveBeenCalled();
+  });
+
+  it("handles an invalid deadline without preventing a manual horizon", async () => {
+    getPlanningGoalContextMock.mockResolvedValueOnce({ ...context1, target_date: "2027-02-29" });
+    render(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />);
+    const summary = await waitForContext(context1.name);
+    expect(within(summary).getByText("O prazo cadastrado da meta é inválido.")).toBeTruthy();
+    expect(within(summary).queryByRole("button", { name: "Usar mês da meta como horizonte" })).toBeNull();
+    const field = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Horizonte (meses)" });
+    fireEvent.change(field, { target: { value: "6" } });
+    expect(field.value).toBe("6");
+  });
+
+  it("updates the suggestion at local midnight and keeps a copied horizon as a manual value", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 30, 23, 59, 59));
+      getPlanningGoalContextMock.mockResolvedValueOnce({ ...context1, target_date: "2027-02-10" });
+      await act(async () => render(<GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />));
+      const useHorizon = screen.getByRole("button", { name: "Usar mês da meta como horizonte" });
+      const field = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Horizonte (meses)" });
+      fireEvent.click(useHorizon);
+      expect(field.value).toBe("3");
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(screen.getByText("2 meses")).toBeTruthy();
+      expect(field.value).toBe("3");
+      expect(screen.queryByText(/Horizonte copiado/)).toBeNull();
+      fireEvent.click(useHorizon);
+      expect(field.value).toBe("2");
+      expect(projectGoalMock).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps edited assumptions and the active Goal until a pending switch is confirmed", async () => {
     render(
       <GoalPlanningCapability goals={goals} loadingGoals={false} initialGoalId={GOAL_1} />,

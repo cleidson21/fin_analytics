@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-20 — R6 / Jornada B, horizonte até o mês da meta
+
+O proprietário aprovou a adoção explícita do mês-alvo da meta como horizonte
+em 20/11/2026, no recorte de TSK-R6.1 e dos §§13 e 20 de
+`PLANNING_UX_CONTRACT.md`. **Usar mês da meta como horizonte** reutiliza
+o contexto autenticado e a data-base efetiva da projeção. O mês-base é o
+período zero. A ação copia de 1 a 1.200 competências civis e mantém o campo
+editável. Trocas de meta e data-base preservam o horizonte escolhido. O Engine
+permanece responsável pela classificação de atingimento.
+
+Implementado e validado. Testes e demonstração sintética em
+`CURRENT_STATE.md`. Próximo passo do recorte é a avaliação visual do
+proprietário. A R6 segue aberta e a fila oficial mantém o item 4,
+**R4-C/F activation prerequisites + R4-G pilot specification**, com os
+gates operacionais vigentes.
+
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 
 O proprietário autorizou o recorte da referência mensal descrito nos §§20–21
@@ -16,23 +32,8 @@ Aceite visual e funcional expresso em 20/11/2026 para o commit
 capturas apresentadas e do relatório técnico. O aceite encerra o recorte
 informativo. A evidência técnica da entrega está em `CURRENT_STATE.md`.
 
-### Próximo recorte proposto do Caminho B — horizonte até o mês da meta
-
-Vinculado a TSK-R6.1 (Goals → Planning) e aos §§13 e 20 do contrato UX,
-sem identificador próprio ou precedência formal. Em **Objetivo → Meta
-cadastrada**, propor a ação explícita **Usar mês da meta como horizonte**
-para evitar a contagem manual de meses. Reutilizar a data-alvo da meta
-no GET autenticado de contexto e a projeção de meta existente. O usuário
-mantém o horizonte editável e executa a análise por ação separada.
-
-Submeter à aprovação a contagem por competência civil a partir da data-base
-efetiva, somente para mês-alvo posterior e horizonte entre 1 e 1.200 meses.
-Mudanças na data-base ou na meta exigiriam nova adoção do preset. Para avaliar
-atingimento tardio, o usuário poderia estender manualmente o horizonte e
-continuaria recebendo a classificação certificada pelo Engine. Implementação
-aguarda aprovação específica do consumidor. A R6 segue aberta e a fila
-oficial mantém o item 4, **R4-C/F activation prerequisites + R4-G pilot
-specification**, com os gates operacionais vigentes.
+O recorte seguinte do Caminho B, horizonte até o mês da meta, recebeu
+aprovação específica e está registrado acima.
 
 ## 2026-11-19 — R6 / Jornada B, referência opcional da meta Selic
 

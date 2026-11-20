@@ -25,7 +25,7 @@ import {
   type PlanningGoalContext,
   type TargetValueBasis,
 } from "@/lib/planning";
-import { formatBRDate, formatBRLDecimalString } from "@/lib/planningLocale";
+import { formatBRDate, formatBRLDecimalString, formatReferenceMonth } from "@/lib/planningLocale";
 
 import {
   CapabilityEmpty,
@@ -33,7 +33,7 @@ import {
   CapabilityPanel,
   CapabilityResultState,
 } from "./CapabilityPanel";
-import { applyGoalContextPreset, getGoalContribution } from "./goalContext";
+import { applyGoalContextPreset, getGoalContribution, getGoalHorizon } from "./goalContext";
 import { PlanningInputs } from "./PlanningInputs";
 import { GoalPlanningResult } from "./PlanningResults";
 import {
@@ -56,10 +56,18 @@ function contextLoadMessage(error: unknown): string {
   return "Não foi possível carregar os dados desta meta.";
 }
 
-function GoalContextSummary({ context, currentContribution, copyContribution, disabled, realOutput }: {
+const goalActionClass = "min-h-10 rounded-lg border border-border px-3 py-2 font-semibold text-foreground hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+
+function goalHorizonLabel(months: number) {
+  return months === 1 ? "1 mês" : `${months.toLocaleString("pt-BR")} meses`;
+}
+
+function GoalContextSummary({ context, currentContribution, copyContribution, horizon, copyHorizon, disabled, realOutput }: {
   context: PlanningGoalContext;
   currentContribution: string;
   copyContribution: (value: string) => void;
+  horizon: ReturnType<typeof getGoalHorizon>;
+  copyHorizon: () => void;
   disabled: boolean;
   realOutput: boolean;
 }) {
@@ -87,7 +95,7 @@ function GoalContextSummary({ context, currentContribution, copyContribution, di
         <div><dt className="text-muted-foreground">Valor-alvo</dt><dd className="mt-0.5 font-medium text-foreground">{formatBRLDecimalString(context.target_amount)}</dd></div>
         <div><dt className="text-muted-foreground">Valor atual</dt><dd className="mt-0.5 font-medium text-foreground">{context.current_amount === null ? "Não informado" : formatBRLDecimalString(context.current_amount)}</dd></div>
         <div><dt className="text-muted-foreground">Aporte planejado</dt><dd className="mt-0.5 font-medium text-foreground">{contribution.value === null ? "Indisponível" : `${contribution.value}/mês`}</dd></div>
-        <div><dt className="text-muted-foreground">Data-alvo</dt><dd className="mt-0.5 font-medium text-foreground">{context.target_date === null ? "Não informada" : formatBRDate(context.target_date)}</dd></div>
+        <div><dt className="text-muted-foreground">Data-alvo</dt><dd className="mt-0.5 font-medium text-foreground">{horizon.targetDate ? formatBRDate(horizon.targetDate) : "Indisponível"}</dd></div>
       </dl>
       {context.current_amount === null ? (
         <p className="mt-3 text-xs leading-5 text-warning-foreground">
@@ -107,13 +115,27 @@ function GoalContextSummary({ context, currentContribution, copyContribution, di
               disabled={disabled}
               aria-describedby="goal-contribution-copy-description"
               onClick={() => { if (contribution.value !== null) copyContribution(contribution.value); }}
-              className="min-h-10 rounded-lg border border-border px-3 py-2 font-semibold text-foreground hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className={goalActionClass}
             >
               Usar aporte da meta
             </button>
           </>
         )}
-        <p>O prazo cadastrado e o horizonte da simulação são independentes.</p>
+      </div>
+      <div className="mt-3 space-y-2 border-t border-border pt-2 text-xs leading-5 text-muted-foreground">
+        {horizon.targetDate ? <p>Mês-alvo da meta {formatReferenceMonth(horizon.targetDate.slice(0, 7))}</p> : null}
+        {horizon.preset ? (
+          <>
+            <p id="goal-horizon-copy-description">
+              Preenche o horizonte editável com <strong className="text-foreground">{goalHorizonLabel(horizon.preset.months)}</strong>.
+              {" "}Data-base da projeção {formatBRDate(horizon.preset.asOfDate)}.
+            </p>
+            <button type="button" disabled={disabled} onClick={copyHorizon}
+              aria-describedby="goal-horizon-copy-description" className={goalActionClass}>
+              Usar mês da meta como horizonte
+            </button>
+          </>
+        ) : <p>{horizon.message}</p>}
       </div>
     </section>
   );
@@ -138,9 +160,15 @@ export function GoalPlanningCapability({
   const [contextLoading, setContextLoading] = useState(false);
   const [contextError, setContextError] = useState<string | null>(null);
   const [input, setInput] = useState<PlanningInputState>(createPlanningInput);
+  const [referenceNow, setReferenceNow] = useState(() => new Date());
   const [copiedContribution, setCopiedContribution] = useState<{
     goalName: string;
     value: string;
+    edited: boolean;
+  } | null>(null);
+  const [copiedHorizon, setCopiedHorizon] = useState<{
+    asOfDate: string;
+    months: number;
     edited: boolean;
   } | null>(null);
   const [locallyEdited, setLocallyEdited] = useState(false);
@@ -171,6 +199,7 @@ export function GoalPlanningCapability({
     setContextError(null);
     setInput(createPlanningInput());
     setCopiedContribution(null);
+    setCopiedHorizon(null);
     setLocallyEdited(false);
     setTargetBasis("");
     setResult(null);
@@ -203,6 +232,7 @@ export function GoalPlanningCapability({
     setInput((current) => applyGoalContextPreset(current, nextContext));
     setGoalId(nextContext.goal_id);
     setContext(nextContext);
+    setCopiedHorizon(null);
     setPendingGoalId(null);
     setPendingContext(null);
     setContextLoading(false);
@@ -270,6 +300,14 @@ export function GoalPlanningCapability({
     void loadContext(initialGoalId, false);
   }, [authLoading, identityKey, initialGoalId, loadContext]);
 
+  useEffect(() => {
+    if (!context || input.asOfDate.trim()) return;
+    const midnight = new Date(referenceNow);
+    midnight.setHours(24, 0, 0, 0);
+    const timer = setTimeout(() => setReferenceNow(new Date()), Math.max(0, midnight.getTime() - Date.now()));
+    return () => clearTimeout(timer);
+  }, [context, input.asOfDate, referenceNow]);
+
   if (stateIdentity !== identityKey) {
     return (
       <CapabilityPanel title="Metas existentes">
@@ -277,6 +315,10 @@ export function GoalPlanningCapability({
       </CapabilityPanel>
     );
   }
+
+  const horizon = context && getGoalHorizon(context.target_date, input.asOfDate, referenceNow);
+  const visibleHorizonOrigin = copiedHorizon?.asOfDate === horizon?.preset?.asOfDate
+    ? copiedHorizon : null;
 
   function clearFieldError(field: PlanningInputField) {
     setFieldErrors((current) => {
@@ -296,6 +338,13 @@ export function GoalPlanningCapability({
     if (copiedContribution && nextInput.monthlyContribution !== input.monthlyContribution) {
       setCopiedContribution({ ...copiedContribution, edited: true });
     }
+    if (copiedHorizon) {
+      if (nextInput.asOfDate !== input.asOfDate) {
+        setCopiedHorizon(null);
+      } else if (nextInput.horizonMonths !== input.horizonMonths) {
+        setCopiedHorizon({ ...copiedHorizon, edited: true });
+      }
+    }
     setInput(nextInput);
     markEdited();
   }
@@ -305,6 +354,22 @@ export function GoalPlanningCapability({
     setInput((current) => ({ ...current, monthlyContribution: value }));
     setCopiedContribution({ goalName: context.name, value, edited: false });
     clearFieldError("monthlyContribution");
+    markEdited();
+  }
+
+  function copyGoalHorizon() {
+    if (!context || contextLoading || pendingGoalId !== null || loading || authLoading || identityKey === null) return;
+    const now = new Date();
+    const { preset } = getGoalHorizon(context.target_date, input.asOfDate, now);
+    if (preset?.asOfDate !== horizon?.preset?.asOfDate) {
+      setReferenceNow(now);
+      setCopiedHorizon(null);
+      return;
+    }
+    if (!preset) return;
+    setInput((current) => ({ ...current, horizonMonths: preset.months }));
+    setCopiedHorizon({ ...preset, edited: false });
+    clearFieldError("horizonMonths");
     markEdited();
   }
 
@@ -332,6 +397,7 @@ export function GoalPlanningCapability({
     setError(null);
 
     const submittedAt = new Date();
+    if (!input.asOfDate.trim()) setReferenceNow(submittedAt);
     let request: GoalPlanningRequest;
     try {
       request = {
@@ -347,6 +413,9 @@ export function GoalPlanningCapability({
       throw caught;
     }
 
+    if (copiedHorizon && copiedHorizon.asOfDate !== request.assumptions.as_of_date) {
+      setCopiedHorizon(null);
+    }
     const sequence = ++submissionSequence.current;
     const submittedIdentity = identityKey;
     const submittedGoalId = goalId;
@@ -441,11 +510,13 @@ export function GoalPlanningCapability({
           </section>
         ) : null}
 
-        {context && !contextLoading && pendingGoalId === null ? (
+        {context && horizon && !contextLoading && pendingGoalId === null ? (
           <GoalContextSummary
             context={context}
             currentContribution={input.monthlyContribution}
             copyContribution={copyGoalContribution}
+            horizon={horizon}
+            copyHorizon={copyGoalHorizon}
             disabled={loading || authLoading}
             realOutput={input.outputMode === "REAL"}
           />
@@ -459,6 +530,14 @@ export function GoalPlanningCapability({
           fieldErrors={fieldErrors}
           onFieldChange={clearFieldError}
         />
+        {context && horizon?.targetDate && visibleHorizonOrigin && !contextLoading && pendingGoalId === null ? (
+          <p role="status" className="break-words text-xs text-muted-foreground">
+            {visibleHorizonOrigin.edited ? "Horizonte editado. Referência original " : "Horizonte copiado da meta "}
+            {context.name} · {formatReferenceMonth(horizon.targetDate.slice(0, 7))}
+            {" · "}{goalHorizonLabel(visibleHorizonOrigin.months)}
+            {" · "}data-base {formatBRDate(visibleHorizonOrigin.asOfDate)}.
+          </p>
+        ) : null}
         {copiedContribution ? (
           <p role="status" className="break-words text-xs text-muted-foreground">
             {copiedContribution.edited ? "Aporte editado na simulação. Referência original: " : "Aporte copiado da meta: "}

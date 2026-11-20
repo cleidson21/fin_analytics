@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { PlanningGoalContext } from "@/lib/planning";
 
-import { applyGoalContextPreset, getGoalContribution } from "./goalContext";
-import { createPlanningInput } from "./planningForm";
+import { applyGoalContextPreset, getGoalContribution, getGoalHorizon } from "./goalContext";
+import { createPlanningInput, toProjectionAssumptions } from "./planningForm";
 
 const context: PlanningGoalContext = {
   goal_id: "abcdefab-1234-5678-90ab-abcdefabcdef",
@@ -82,5 +82,46 @@ describe("Goal contribution eligibility", () => {
   ])("refuses incompatible or unconfirmed basis %j", (basis) => {
     const planned_contribution_basis = basis ? { ...context.planned_contribution_basis, ...basis } : undefined;
     expect(getGoalContribution({ ...context, planned_contribution_basis } as PlanningGoalContext).value).toBeNull();
+  });
+});
+
+describe("Goal horizon by civil month", () => {
+  const localNow = new Date(2026, 10, 20, 23, 45);
+
+  it.each([
+    ["2026-11-20", "2026-12-01", 1],
+    ["2026-12-31", "2027-01-01", 1],
+    ["2026-11-20", "2027-02-10", 3],
+    ["2024-01-31", "2024-02-29", 1],
+    ["1999-12-31", "2000-01-01", 1],
+    ["2026-11-20", "2126-11-30", 1200],
+  ])("counts from %s to %s as %i monthly cycles", (asOfDate, targetDate, months) => {
+    expect(getGoalHorizon(targetDate, asOfDate.split("-").reverse().join("/"), localNow)).toEqual({
+      targetDate, preset: { asOfDate, months }, message: null,
+    });
+  });
+
+  it.each([
+    ["2026-11-30", "20/11/2026", /posterior/],
+    ["2026-10-01", "20/11/2026", /posterior/],
+    ["2126-12-01", "20/11/2026", /1\.200/],
+    ["2027-02-01", "31/11/2026", /data-base válida/],
+    [null, "20/11/2026", /sem prazo/],
+    ["2027-02-29", "20/11/2026", /prazo cadastrado da meta é inválido/],
+    ["2027-02", "20/11/2026", /prazo cadastrado da meta é inválido/],
+    ["0000-02-01", "20/11/2026", /prazo cadastrado da meta é inválido/],
+  ])("refuses target %s with base %s", (target, base, message) => {
+    const result = getGoalHorizon(target, base, localNow);
+    expect(result.preset).toBeNull();
+    expect(result.message).toMatch(message);
+  });
+
+  it("uses the same local civil date as the submitted assumptions when the base is blank", () => {
+    const preset = getGoalHorizon("2027-02-10", "", localNow).preset;
+    const request = toProjectionAssumptions({
+      ...createPlanningInput(), horizonMonths: preset?.months, expectedReturnRate: "0", monthlyContribution: "0",
+    }, localNow);
+    expect(request).toMatchObject({ as_of_date: "2026-11-20", horizon_months: 3, target_date: null });
+    expect(request.as_of_date).toBe(preset?.asOfDate);
   });
 });

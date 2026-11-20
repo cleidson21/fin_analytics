@@ -149,7 +149,7 @@ function isValidCivilDate(year: number, month: number, day: number): boolean {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
-function parseIsoDate(value: string): { year: string; month: string; day: string } | null {
+export function parseIsoDate(value: string): { year: string; month: string; day: string } | null {
   const match = ISO_DATE.exec(value);
   if (!match) {
     return null;

@@ -1,5 +1,40 @@
 # Current Repository State
 
+## 2026-11-20 — mês-alvo da meta como horizonte no Planning
+
+O proprietário autorizou em 20/11/2026 o recorte da R6 / Jornada B vinculado
+à TSK-R6.1 e aos §§13 e 20 do contrato UX. Baseline em `develop`
+`2ea783ebe5b86b78f11e1e879e1cc54fa4263bd5`. Em **Planning → Objetivo →
+Meta cadastrada**, a data-alvo do GET autenticado de contexto fornece o
+mês-alvo. **Usar mês da meta como horizonte** copia de 1 a 1.200 competências
+civis para o horizonte editável. O mês da data-base efetiva é o período zero.
+
+A data-base usa o mesmo resolvedor do POST de projeção, com dia civil
+local para **Usar hoje**. O dia original do prazo permanece visível.
+Prazo ausente, inválido, no mês-base ou anterior, além do limite ou com
+data-base inválida preserva a entrada manual. Troca de meta ou data-base
+preserva o horizonte e invalida a indicação de origem. A interface distingue
+cópia e edição posterior. **Analisar meta** envia as premissas atuais pelo
+POST existente, sem gravar em Goals ou alterar o Engine.
+
+Validação em Python 3.14.0 e SQLite 3.54.1 com 213 testes backend aprovados.
+Uma verificação antiga do inventário OpenAPI falhou por listar rotas
+desatualizadas no baseline; foi excluída da reexecução direcionada, que
+incluiu o teste de inventário vigente. Passaram 137 testes frontend,
+TypeScript, ESLint direcionado e build Webpack isolado com 38 páginas.
+O aviso de dimensões do Recharts é preexistente.
+
+Playwright passou com API real e SQLite descartável em 798 × 676 e
+390 × 844. A meta fictícia com data-alvo 10/02/2027 preencheu 3 meses
+com base em 20/11/2026. A edição para 6 meses foi preservada na troca
+de meta e de data-base. Foram demonstrados prazo inelegível, um único
+POST explícito por viewport com 6 meses e resposta `PROJECTED_LATE`.
+O contexto da meta permaneceu idêntico, sem overflow ou tráfego externo.
+Capturas e evidência JSON estão em `r6-goal-horizon` nos artefatos Codex.
+
+Aceitação visual pendente. R6 segue aberta. R4-F operacional, Perfil C,
+R7 e Portfolio Intelligence preservam seus gates.
+
 ## 2026-11-19 — IPCA mensal informativo no Planning
 
 O proprietário autorizou a finalidade `PLANNING_IPCA_MONTHLY_REFERENCE`

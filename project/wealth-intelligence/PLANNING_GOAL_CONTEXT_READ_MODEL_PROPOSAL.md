@@ -128,9 +128,11 @@ pristine:
    untouched and explicit;
 9. do not execute the Goal Planning POST.
 
-`target_date` is displayed only. It is not converted to `horizon_months`, copied
-to the simulation target date, or compared with the client clock. A future
-date-to-horizon rule requires a separate approved deterministic contract.
+`target_date` remains a cadastral fact. Loading or switching a Goal leaves
+the scenario's horizon and target date unchanged. The explicit R6 / Journey B
+target-month preset is governed by the 2026-11-20 addendum in
+[PLANNING_UX_CONTRACT.md](PLANNING_UX_CONTRACT.md). It uses the existing
+context read contract.
 
 Edits affect only the transient form. They never PATCH/PUT the Goal and never
 persist a Planning scenario.

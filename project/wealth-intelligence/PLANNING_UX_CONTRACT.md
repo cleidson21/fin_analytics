@@ -8,6 +8,30 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — horizonte até o mês da meta — 2026-11-20
+
+O proprietário autorizou em 20/11/2026 este recorte da TSK-R6.1 para as
+seções 13 e 20. Em **Planning → Objetivo → Meta cadastrada**, a leitura
+autenticada de contexto fornece a data-alvo da meta própria. A interface
+preserva a data original e mostra seu mês. O resolvedor da data-base é o
+mesmo da submissão da projeção. Campo vazio ou **Usar hoje** usa o dia civil
+local, e a data personalizada é validada pelo formulário.
+
+O mês-base é o período zero da ADR-020. **Usar mês da meta como horizonte**
+conta as competências a partir do mês seguinte até o mês-alvo inclusive.
+A aplicação exige uma data-base válida, prazo válido, mês-alvo posterior e
+intervalo de 1 a 1.200 meses. A ação preenche somente o campo editável de
+horizonte. Prazos inelegíveis mantêm o horizonte manual. O preset representa
+um horizonte mensal de simulação. A data-alvo cadastrada permanece original.
+
+A indicação de cópia conserva meta, mês-alvo, data-base e quantidade
+aplicada enquanto o contexto coincide. Edição posterior é indicada.
+Troca de meta ou data-base preserva o valor escolhido e invalida a
+indicação de origem. O usuário pode ampliar o horizonte para avaliar
+atingimento tardio. **Analisar meta** permanece uma ação separada e
+envia somente as premissas do contrato existente. A classificação usa
+o Engine. Goals e o estado cadastrado ficam intactos. Aceitação visual pendente.
+
 ## R6 / Jornada B — IPCA mensal informativo — 2026-11-19
 
 **R6 / Jornada B — Referência IPCA Mensal BCB/SGS 433 — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
@@ -446,7 +470,7 @@ Goal selection shows server-owned name, type, lifecycle status, target, and dead
 - The user still chooses an analysis horizon under the current contract.
 - Goal planned contribution is displayed as a Goal fact but is not silently copied into the scenario contribution.
 
-The explicit contribution-only action follows the R6 addendum above. A deadline preset still requires its own contract under section 20.
+The explicit contribution and target-month actions follow their R6 addenda above.
 
 ## 14. Scenario Comparison — shared context plus differentiators
 
@@ -547,7 +571,7 @@ These are optional contracts, not prerequisites for the frontend-only implementa
 
 1. **Certified portfolio preview** — an authenticated, ownership/as-of-aware preview returning the same certified fact/provenance semantics as Planning. Until approved, the browser must not call Investments/MyProfit endpoints for a preview.
 2. **Planning assumption references** — certified reference facts with `value`, `source`, `reference date`, `semantic type`, and an explicit user opt-in. Historical facts must be labeled as context, never forecasts.
-3. **Goal-derived presets** — an explicit rule for applying Goal deadline/planned contribution to a scenario without destroying late-status semantics or confusing stored intent with a chosen assumption.
+3. **Goal-derived presets** — apply the approved contribution and target-month rules in the R6 addenda above. Preserve late-status semantics and distinguish stored intent from a chosen assumption.
 
 ## 21. Assumption assistance and existing macro data
 
