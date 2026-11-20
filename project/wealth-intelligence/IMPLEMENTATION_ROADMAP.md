@@ -9,9 +9,43 @@ armazenamento R3-F1. A cópia editável depende de corte temporal, proveniência
 valor válido e frescor confirmado. A mudança da observação não altera a hipótese
 escolhida. Market e o Engine preservados. Evidências em `CURRENT_STATE.md`.
 
-Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação:
-aceite visual deste recorte. A posição do item 4 e os bloqueios de R4-F
-operacional, R7 e 10.5-B não se alteram. A fase R6 permanece aberta.
+**R6 / Jornada B — Referência Selic BCB/SGS 432 no Planning — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
+
+Aceite expresso em 19/11/2026 para o commit
+`80d92d20d0850426923b4a9fd4b92e670dfa9023`, baseado no relatório e nas três
+capturas examinadas pelo proprietário e pelo revisor. A data, a fonte e o frescor
+informam a ação explícita. O retorno escolhido permanece editável e independente
+de novas observações da meta de política monetária. A entrada manual segue
+disponível. O item 4 e os gates de R4-F operacional, R7 e 10.5-B permanecem.
+A fase R6 continua aberta.
+
+### Próximo recorte proposto do Caminho B — IPCA mensal em Planning
+
+**R6 / Jornada B, contrato UX §§20–21, sem identificador próprio.** Proposta
+pendente de decisão. A SGS 433 contém variação mensal observada do IPCA, com
+fonte IBGE via BCB/SGS. A matriz da ADR-029 autoriza essa série para Market.
+O campo de inflação da ADR-020 recebe uma premissa anual efetiva explícita
+quando o retorno é nominal e a saída é real.
+
+**Opção recomendada.** Autorizar via complemento da ADR-029 a leitura
+autenticada da SGS 433 para Planning. Em **Planning → Simular → Opções
+avançadas**, junto de **Inflação esperada ao ano**, oferecer **Consultar IPCA
+mensal** nas projeções de retorno nominal e saída real. Usar o serviço R3-F1
+para ler a última competência elegível com fim do período até a data-base
+e conhecimento até o instante UTC da consulta. Exibir variação mensal,
+competência original, fonte e frescor conforme a política vigente. Exibir
+ausência ou frescor inconclusivo sem promover o valor a premissa anual.
+A inflação anual permanece manual. Sem cópia, anualização ou coleta.
+
+**Alternativa.** Adiar a integração até a aprovação de uma referência anual
+governada e de um contrato de adoção explícita para a simulação. A série mensal
+existente não tem a base exigida pelo campo anual.
+
+**Aceitação proposta.** Validar com dados sintéticos uma competência elegível,
+uma observação conhecida após o corte, ausência de referência e preservação
+da entrada e do payload de inflação anual após consulta ou mudança de data.
+Demonstrar o formulário em desktop e celular. A implementação depende da
+aprovação da finalidade Planning para a SGS 433 e deste recorte informativo.
 
 ## 2026-11-19 — R6 / Jornada B, aporte planejado da meta
 

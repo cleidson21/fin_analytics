@@ -30,9 +30,21 @@ externo observado. Capturas anotadas como demonstração e evidência JSON em
 `r6-selic-planning` nos artefatos Codex. Servidores encerrados e raízes
 exclusivas verificadas e removidas.
 
-Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação
-do recorte é o aceite visual do proprietário. R6 permanece aberta. R4-F
-operacional, Perfil C, R7 e Portfolio Intelligence conservam seus gates.
+**R6 / Jornada B — Referência Selic BCB/SGS 432 no Planning — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**
+
+Aceite expresso em 19/11/2026 da interface e do comportamento no commit
+`80d92d20d0850426923b4a9fd4b92e670dfa9023`. O aceite considera o relatório
+técnico e as três capturas examinadas pelo proprietário e pelo revisor
+(referência atualizada, disponível e com frescor não confirmado). Os testes
+automatizados são evidência da entrega original. Ajustes estéticos são não
+bloqueantes.
+
+A interface preserva a finalidade ADR-029 e apresenta a meta de política
+monetária com fonte, data e frescor. A adoção é explícita e editável. Nova
+observação preserva a premissa escolhida e a entrada manual continua disponível.
+O Engine mantém seu contrato. O aceite encerra este recorte. R6 permanece
+aberta e os gates R4-F operacional, Perfil C, R7 e Portfolio Intelligence seguem
+vigentes. A proposta do próximo consumidor do Caminho B está no roadmap.
 
 ## 2026-11-19 — verificação pontual dos tipos Next
 
