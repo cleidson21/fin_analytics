@@ -8,6 +8,22 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — meta Selic opcional — 2026-11-19
+
+Em **Planning → Simular**, na projeção nominal com data-base de hoje,
+**Consultar referência** apresenta a meta Selic SGS 432 do Banco Central do
+Brasil, sua data de observação, unidade e frescor. A extensão aprovada da
+ADR-029 delimita o GET autenticado de leitura. Uma data histórica ou futura
+mantém o fluxo manual. A consulta não inicia coleta.
+
+**Usar como hipótese** está disponível quando a consulta confirma elegibilidade
+e frescor governado. A ação copia o percentual observado para **Retorno
+esperado ao ano** como hipótese editável. Alterar referência, taxa ou origem
+mantém as premissas explícitas e separa a taxa observada do valor digitado.
+Alterar data, escopo da projeção ou sessão invalida a referência em tela e
+descarta a resposta pendente. A simulação continua por **Executar projeção**,
+com a representação decimal existente e sem metadados de referência no POST.
+
 ## R6 / Jornada B — aporte planejado da meta — 2026-11-19
 
 **Aceito funcionalmente pelo proprietário em 19/11/2026**, para o commit

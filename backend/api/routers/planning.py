@@ -1,6 +1,6 @@
 """Authenticated transient endpoints over the certified Planning engines."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -17,6 +17,7 @@ from backend.api.dependencies.planning import (
     get_goal_budget_context_service,
 )
 from backend.api.planning_errors import raise_planning_error
+from backend.api.planning_selic_reference import planning_selic_now, read_planning_selic_reference
 from backend.api.planning_mapping import (
     build_goal_batch_contribution_assumptions,
     build_goal_budget_assumptions,
@@ -35,6 +36,7 @@ from backend.api.planning_mapping import (
 )
 from backend.application.dtos.planning_dto import (
     PortfolioSourcePreviewResponseDTO,
+    PlanningSelicReferenceDTO,
     ForwardProjectionResponseDTO,
     GoalBudgetContextResponseDTO,
     GoalBatchContributionPreviewRequestDTO,
@@ -687,6 +689,26 @@ async def get_goal_progress(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Goal progress could not be loaded.",
         ) from None
+
+
+@router.get("/selic-reference", response_model=PlanningSelicReferenceDTO)
+def planning_selic_reference(
+    request: Request,
+    response: Response,
+    current_user: CurrentPlanningUser,
+    db: PlanningReadSession,
+    as_of_date: date,
+    local_now: Annotated[datetime, Depends(planning_selic_now)],
+) -> PlanningSelicReferenceDTO:
+    """Read the current-date policy-rate reference without a provider call."""
+    headers = {"Cache-Control": "no-store"}
+    response.headers.update(headers)
+    if list(request.query_params.keys()) != ["as_of_date"] or len(request.query_params.getlist("as_of_date")) != 1:
+        raise HTTPException(422, detail={"code": "SELIC_REFERENCE_INVALID_REQUEST"}, headers=headers)
+    try:
+        return read_planning_selic_reference(db, as_of_date, local_now)
+    except Exception:
+        raise HTTPException(503, detail={"code": "SELIC_REFERENCE_READ_FAILED"}, headers=headers) from None
 
 
 @router.get("/portfolio-source-preview", response_model=PortfolioSourcePreviewResponseDTO)

@@ -2,12 +2,13 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ForwardProjectionResponse, PlanningExplanationResponse } from "@/lib/planning";
+import type { ForwardProjectionResponse, PlanningExplanationResponse, PlanningSelicReference } from "@/lib/planning";
+import { formatBRDate, formatLocalISODate } from "@/lib/planningLocale";
 import fixture from "./planningExplanationFixture.json";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire: vi.fn() }) }));
-const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn() }));
+const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn(), selic: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "session" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {
   class AuthError extends Error {}
@@ -15,7 +16,9 @@ const errors = vi.hoisted(() => {
   return { AuthError, APIRequestError };
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
-vi.mock("@/lib/planning", () => ({ projectPlanning: api.project, explainPlanningProjection: api.explain }));
+vi.mock("@/lib/planning", () => ({
+  projectPlanning: api.project, explainPlanningProjection: api.explain, getPlanningSelicReference: api.selic,
+}));
 vi.mock("@/lib/api", () => errors);
 vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioComparisonChart: () => null }));
 vi.mock("@/app/wealth-intelligence/components/ShowOnWealthHomeButton", () => ({ ShowOnWealthHomeButton: () => null }));
@@ -29,10 +32,109 @@ beforeEach(() => {
   projection.explanation_reference.expires_at = new Date(Date.now() + 300000).toISOString();
   api.project.mockReset().mockResolvedValue(projection);
   api.explain.mockReset().mockResolvedValue(structuredClone(fixture.explanation));
+  api.selic.mockReset().mockResolvedValue(selicReference());
 });
 afterEach(cleanup);
 
-function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+function change(label: string | RegExp, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+
+function selicReference(value = "12.35"): PlanningSelicReference {
+  const today = formatLocalISODate(new Date());
+  return {
+    status: "AVAILABLE", as_of_date: today, freshness: "CURRENT", consulted_at: new Date().toISOString(),
+    observation: {
+      provider: "BCB_SGS", series_id: "432", unit: "PERCENT_PER_YEAR", value,
+      observation_date: today, known_from: new Date(Date.now() - 60_000).toISOString(),
+      source_url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados", license_id: "test-fixture",
+    },
+  };
+}
+
+describe("Optional Planning Selic assumption", () => {
+  it("adopts an exact percentage only by click and keeps edits after refreshing", async () => {
+    api.selic.mockResolvedValueOnce(selicReference()).mockResolvedValueOnce(selicReference("13.25"));
+    render(<ProjectionCapability goals={[]} />);
+    const field = screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano");
+    expect(api.selic).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    expect(await screen.findByText("Frescor confirmado na consulta.")).toBeTruthy();
+    expect(screen.getByText("12,35% a.a.")).toBeTruthy();
+    expect(screen.getByText(new RegExp(formatBRDate(formatLocalISODate(new Date())) + " · Banco Central do Brasil"))).toBeTruthy();
+    expect(field.value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Usar como hipótese" }));
+    expect(field.value).toBe("12,35");
+    expect(screen.getByText(/Hipótese copiada da meta Selic/)).toBeTruthy();
+    change("Retorno esperado ao ano", "10,25");
+    expect(screen.getByText(/Retorno editado/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Consultar novamente" }));
+    await screen.findByText("13,25% a.a.");
+    expect(field.value).toBe("10,25");
+    expect(api.project).not.toHaveBeenCalled();
+
+    change("Patrimônio inicial", "50.000,00");
+    change("Aporte mensal", "1.000,00");
+    change("Horizonte (meses)", "12");
+    fireEvent.click(screen.getByRole("button", { name: "Executar projeção" }));
+    await waitFor(() => expect(api.project).toHaveBeenCalledOnce());
+    expect(api.project.mock.calls[0][0].assumptions.expected_return_rate).toBe("0.1025");
+  });
+
+  it.each([
+    ["without freshness", { ...selicReference(), status: "UNCONFIRMED_FRESHNESS", freshness: "UNKNOWN" }, /Frescor não confirmado/],
+    ["absent", { ...selicReference(), status: "NO_OBSERVATION", freshness: null, observation: null }, /Não há observação elegível/],
+    ["wrong series", { ...selicReference(), observation: { ...selicReference().observation, series_id: "11" } }, /Não foi possível ler/],
+    ["temporally invalid", { ...selicReference(), status: "TEMPORALLY_INCOMPATIBLE", freshness: null, observation: null }, /não é compatível com a data-base/],
+  ])("keeps manual entry when the reference is %s", async (_name, response, message) => {
+    api.selic.mockResolvedValueOnce(response);
+    render(<ProjectionCapability goals={[]} />);
+    change("Retorno esperado ao ano", "9,00");
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Usar como hipótese" })).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("9,00");
+  });
+
+  it("discards an in-flight reference on date change and keeps the scenario input", async () => {
+    let resolve!: (value: PlanningSelicReference) => void;
+    api.selic.mockImplementationOnce(() => new Promise(value => { resolve = value; }));
+    render(<ProjectionCapability goals={[]} />);
+    change("Retorno esperado ao ano", "7,5");
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    expect(screen.getByText("Consultando referência…")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Opções avançadas/ }));
+    change(/Data-base personalizada/, "18/11/2025");
+    expect(screen.getByText(/apenas para a data-base de hoje/)).toBeTruthy();
+    expect(api.selic.mock.calls[0][1].aborted).toBe(true);
+    await act(async () => resolve(selicReference()));
+    expect(screen.queryByText("12,35% a.a.")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("7,5");
+  });
+
+  it("clears adopted data on session change and exposes safe read failures", async () => {
+    const view = render(<ProjectionCapability goals={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Usar como hipótese" }));
+    auth.token = "other-session";
+    view.rerender(<ProjectionCapability goals={[]} />);
+    expect(screen.queryByText(/Hipótese copiada/)).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("");
+    api.selic.mockRejectedValueOnce(new Error("private detail"));
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    expect(await screen.findByText("Não foi possível ler a referência governada.")).toBeTruthy();
+    expect(screen.queryByText("private detail")).toBeNull();
+  });
+
+  it("keeps the premise and clears its Selic metadata when the projection source changes", async () => {
+    render(<ProjectionCapability goals={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Consultar referência" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Usar como hipótese" }));
+    change("Origem do patrimônio inicial", "GOAL_CURRENT_AMOUNT");
+    expect(screen.queryByText(/Hipótese copiada/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Usar como hipótese" })).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("12,35");
+  });
+});
+
 async function calculate() {
   change("Patrimônio inicial", "50.000,00");
   change("Aporte mensal", "1.000,00");

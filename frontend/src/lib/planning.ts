@@ -116,6 +116,30 @@ export async function getPortfolioSourcePreview(asOfDate: ISODateString, signal:
   return preview;
 }
 
+export interface PlanningSelicReference {
+  status: "AVAILABLE" | "NO_OBSERVATION" | "UNCONFIRMED_FRESHNESS" | "DATE_OUT_OF_SCOPE"
+    | "TEMPORALLY_INCOMPATIBLE" | "INVALID_OBSERVATION";
+  as_of_date: ISODateString;
+  consulted_at: ISODatetimeString;
+  freshness: "CURRENT" | "UNKNOWN" | "STALE" | null;
+  observation: {
+    provider: "BCB_SGS";
+    series_id: "432";
+    unit: "PERCENT_PER_YEAR";
+    value: DecimalString;
+    observation_date: ISODateString;
+    known_from: ISODatetimeString;
+    source_url: string;
+    license_id: string;
+  } | null;
+}
+
+export function getPlanningSelicReference(asOfDate: ISODateString, signal: AbortSignal) {
+  return requestFromAPI<PlanningSelicReference>(
+    `/planning/selic-reference?as_of_date=${encodeURIComponent(asOfDate)}`, { signal },
+  );
+}
+
 export interface UserProvidedInitialWealthSelector {
   source: "USER_PROVIDED_SCENARIO";
   amount: DecimalString;

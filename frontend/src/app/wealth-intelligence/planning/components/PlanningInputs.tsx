@@ -21,6 +21,7 @@ type PlanningInputsProps = {
   fieldErrors?: Partial<Record<PlanningInputField, string>>;
   onFieldChange?: (field: PlanningInputField) => void;
   advancedSlot?: ReactNode;
+  returnReference?: ReactNode;
   comparisonScenario?: boolean;
   comparisonOutputMode?: OutputMode;
   onReturnTypeChange?: (returnType: ReturnType) => void;
@@ -41,6 +42,7 @@ export function PlanningInputs({
   fieldErrors = {},
   onFieldChange,
   advancedSlot,
+  returnReference,
   comparisonScenario = false,
   comparisonOutputMode,
   onReturnTypeChange,
@@ -174,24 +176,27 @@ export function PlanningInputs({
           />
           <FieldError id={`${idPrefix}-contribution-error`} message={fieldErrors.monthlyContribution} />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
-          Retorno esperado ao ano
-          <div className="relative">
-            <input
-              required
-              aria-label="Retorno esperado ao ano"
-              value={value.expectedReturnRate}
-              onChange={(event) => patch({ expectedReturnRate: event.target.value }, "expectedReturnRate")}
-              placeholder="Ex.: 8,5"
-              inputMode="decimal"
-              aria-describedby={fieldErrors.expectedReturnRate ? `${idPrefix}-return-error` : `${idPrefix}-return-help`}
-              className={`${inputClassName} pr-14`}
-            />
-            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">% a.a.</span>
-          </div>
-          <span id={`${idPrefix}-return-help`} className="text-xs font-normal text-muted-foreground">Ex.: 8,5 = 8,5% ao ano.</span>
-          <FieldError id={`${idPrefix}-return-error`} message={fieldErrors.expectedReturnRate} />
-        </label>
+        <div className="min-w-0 space-y-2">
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
+            Retorno esperado ao ano
+            <div className="relative">
+              <input
+                required
+                aria-label="Retorno esperado ao ano"
+                value={value.expectedReturnRate}
+                onChange={(event) => patch({ expectedReturnRate: event.target.value }, "expectedReturnRate")}
+                placeholder="Ex.: 8,5"
+                inputMode="decimal"
+                aria-describedby={fieldErrors.expectedReturnRate ? `${idPrefix}-return-error` : `${idPrefix}-return-help`}
+                className={`${inputClassName} pr-14`}
+              />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">% a.a.</span>
+            </div>
+            <span id={`${idPrefix}-return-help`} className="text-xs font-normal text-muted-foreground">Ex.: 8,5 = 8,5% ao ano.</span>
+            <FieldError id={`${idPrefix}-return-error`} message={fieldErrors.expectedReturnRate} />
+          </label>
+          {returnReference}
+        </div>
         {!comparisonScenario ? (
           <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
             Horizonte (meses)

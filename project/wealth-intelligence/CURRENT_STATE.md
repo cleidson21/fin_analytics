@@ -1,5 +1,39 @@
 # Current Repository State
 
+## 2026-11-19 — meta Selic como hipótese opcional no Planning
+
+O proprietário aprovou a extensão da ADR-029 para a leitura autenticada da
+SGS 432 no Planning. Baseline develop `9cf477e7b7a4c3a12fc3b7414bbcb0d0007ff7d9`.
+O GET `/api/v1/planning/selic-reference` usa o serviço R3-F1 e o armazenamento
+governado de observações. Exige a data civil atual e usa o instante UTC da
+consulta como corte de conhecimento. Retorna a proveniência, a data da
+observação, a taxa percentual como string decimal e o frescor. Última
+observação conhecida sem frescor confirmado é visível com a condição explícita
+e não pode ser copiada. Ausência de tabela ou falha de leitura retorna erro
+sanitizado sem consultar o provedor.
+
+Na projeção nominal, **Consultar referência** e **Usar como hipótese** são
+ações distintas. A cópia identifica a seleção de uma hipótese editável de
+retorno, preserva as outras premissas e deixa o cálculo no botão existente.
+Mudança de origem, data, modo ou sessão invalida a referência em tela.
+Mercado, fórmulas e DTO de cálculo permanecem no contrato anterior.
+
+Validação: 78 testes backend em Python 3.14.0 e SQLite 3.54.1, 58 frontend,
+TypeScript, ESLint direcionado, compilação Python e build Webpack isolado
+com 38 páginas geradas. O aviso de dimensões Recharts permaneceu não fatal.
+Playwright passou em 798 × 676 e 390 × 844 com backend real e SQLite
+descartável. A referência sintética mudou de 12,34% para 13,45%, preservando
+o retorno editado de 11,25%. Sem frescor comprovado, a ação foi retirada e
+o campo manual permaneceu utilizável. Um POST de projeção por viewport só
+ocorreu após clique e levou a fração `0.1125`. Sem overflow ou tráfego
+externo observado. Capturas anotadas como demonstração e evidência JSON em
+`r6-selic-planning` nos artefatos Codex. Servidores encerrados e raízes
+exclusivas verificadas e removidas.
+
+Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação
+do recorte é o aceite visual do proprietário. R6 permanece aberta. R4-F
+operacional, Perfil C, R7 e Portfolio Intelligence conservam seus gates.
+
 ## 2026-11-19 — verificação pontual dos tipos Next
 
 O TSC do checkout passou antes e depois da correção. Os erros de sintaxe da

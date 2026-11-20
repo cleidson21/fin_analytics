@@ -1,5 +1,18 @@
 # Implementation Roadmap — Wealth OS
 
+## 2026-11-19 — R6 / Jornada B, referência opcional da meta Selic
+
+O proprietário aprovou a meta Selic SGS 432 como referência de adoção explícita
+na projeção nominal, conforme a extensão ADR-029 e o adendo do contrato UX.
+Em Planning → Simular, a consulta autenticada para a data-base de hoje usa o
+armazenamento R3-F1. A cópia editável depende de corte temporal, proveniência,
+valor válido e frescor confirmado. A mudança da observação não altera a hipótese
+escolhida. Market e o Engine preservados. Evidências em `CURRENT_STATE.md`.
+
+Estado `IMPLEMENTADO / VALIDADO / ACEITAÇÃO VISUAL PENDENTE`. Próxima ação:
+aceite visual deste recorte. A posição do item 4 e os bloqueios de R4-F
+operacional, R7 e 10.5-B não se alteram. A fase R6 permanece aberta.
+
 ## 2026-11-19 — R6 / Jornada B, aporte planejado da meta
 
 O proprietário resolveu a escolha do Caminho B e autorizou o recorte de
@@ -15,11 +28,8 @@ commit `114156f4f454a8c53a8401d3fe7187d0c0fa94cd`, pelo comportamento demonstrad
 e relatado. O aceite fecha este recorte. A R6 continua aberta e o item 4 da fila
 continua com os gates de R4-F operacional, R7 e 10.5-B preservados.
 
-Continuidade prevista no Caminho B, seção 21 do contrato UX: meta Selic
-BCB/SGS 432 como referência explícita para **Retorno esperado ao ano** na
-projeção nominal. Proposta pendente de aprovação específica da finalidade
-Planning na matriz ADR-029 e da regra de adoção da taxa de política monetária
-como hipótese anual efetiva escolhida pelo usuário. Nenhum consumidor ativado.
+O recorte seguinte do Caminho B, referência opcional da meta Selic, foi
+autorizado e entregue no registro acima.
 
 ## 2026-11-19 — repriorização limitada R6 / Jornada B
 

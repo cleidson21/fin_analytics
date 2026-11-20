@@ -1389,6 +1389,26 @@ R3-H remains deferred.
 
 ---
 
+### ADR-029 — complemento R6 / Jornada B: meta Selic para Planning
+
+**Status:** ACEITO pelo proprietário em 19/11/2026.
+
+A finalidade `PLANNING_SELIC_TARGET_REFERENCE` autoriza exclusivamente leitura
+pontual de `BCB_SGS_SELIC_TARGET` (BCB/SGS 432) para a projeção nominal do
+Planning. Os propósitos Market e o catálogo R3 permanecem vigentes. A consulta
+autenticada usa o armazenamento governado existente. A data-base deve ser o
+dia civil atual da aplicação e o corte de conhecimento é o instante UTC da
+consulta. O período selecionado conserva sua data de origem. Cópia requer valor
+e proveniência válidos e frescor CURRENT pelo critério R3-F1, com evidência de
+sucesso até a consulta.
+
+A meta do Copom é observação de política monetária, expressa em percentual ao
+ano, sem moeda própria. A ação explícita **Usar como hipótese** autoriza uma
+premissa editável de retorno nominal anual com o mesmo valor numérico. O
+contrato ADR-020 determina sua representação e interpretação no Engine. A
+adoção não certifica retorno observado de carteira, previsão ou garantia.
+Atualização da referência e perda de elegibilidade preservam o campo manual.
+
 ## ADR-030: Hybrid AI Runtime Foundation and Assisted Local Setup
 
 **Status:** `ACCEPTED — R4.0 CONTRACT APPROVED / DOCUMENTATION IN PROGRESS`

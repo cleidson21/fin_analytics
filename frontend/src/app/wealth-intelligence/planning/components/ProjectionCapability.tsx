@@ -18,10 +18,12 @@ import { PlanningInputs } from "./PlanningInputs";
 import { ProjectionResult } from "./PlanningResults";
 import { ProjectionExplanation } from "./ProjectionExplanation";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
+import { SelicReference } from "./SelicReference";
 import {
   createPlanningInput,
   PlanningInputError,
   portfolioSourceUnavailableMessage,
+  resolveAsOfDate,
   toInitialWealthSelector,
   toProjectionAssumptions,
   type PlanningInputField,
@@ -46,6 +48,8 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
   const [resultPreview, setResultPreview] = useState<PortfolioSourcePreview | null>(null);
   const portfolioPreview = usePortfolioSourcePreview(input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT", input.asOfDate);
   const currentSnapshot = JSON.stringify(input);
+  let referenceDate: string | null = null;
+  try { referenceDate = resolveAsOfDate(input.asOfDate, new Date()); } catch { /* The existing form reports invalid dates. */ }
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { sequence.current += 1; controller.current?.abort(); }, []);
@@ -106,7 +110,19 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
   return (
     <CapabilityPanel title="Projeção">
       <form className="space-y-5" onSubmit={handleSubmit}>
-        <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError} />
+        <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError}
+          returnReference={input.returnType === "NOMINAL" && input.outputMode === "NOMINAL" ? (
+            <SelicReference
+              key={JSON.stringify([referenceDate, input.asOfDate, input.source, input.goalId])}
+              asOfDate={referenceDate}
+              currentReturn={input.expectedReturnRate}
+              onAdopt={expectedReturnRate => {
+                updateInput({ ...input, expectedReturnRate });
+                clearFieldError("expectedReturnRate");
+              }}
+            />
+          ) : null}
+        />
         <PortfolioPreview state={portfolioPreview.state} onRefresh={portfolioPreview.refresh} />
         <div className="flex justify-end border-t border-border pt-4">
         <button type="submit" disabled={loading} className="inline-flex min-h-10 min-w-40 items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-200 disabled:cursor-not-allowed disabled:opacity-60">

@@ -547,6 +547,28 @@ class PlannedGoalContributionBasisDTO(BaseModel):
     source: Literal["GOAL_PLANNED_CONTRIBUTION"] = "GOAL_PLANNED_CONTRIBUTION"
 
 
+class PlanningSelicObservationDTO(BaseModel):
+    provider: Literal["BCB_SGS"]
+    series_id: Literal["432"]
+    unit: Literal["PERCENT_PER_YEAR"]
+    value: str
+    observation_date: date
+    known_from: datetime
+    source_url: str
+    license_id: str
+
+
+class PlanningSelicReferenceDTO(BaseModel):
+    status: Literal[
+        "AVAILABLE", "NO_OBSERVATION", "UNCONFIRMED_FRESHNESS", "DATE_OUT_OF_SCOPE",
+        "TEMPORALLY_INCOMPATIBLE", "INVALID_OBSERVATION",
+    ]
+    as_of_date: date
+    consulted_at: datetime
+    freshness: Literal["CURRENT", "UNKNOWN", "STALE"] | None = None
+    observation: PlanningSelicObservationDTO | None = None
+
+
 class PlanningGoalContextResponseDTO(BaseModel):
     """Minimum owned-Goal context used only to seed transient Planning inputs."""
 
