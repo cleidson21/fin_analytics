@@ -10,6 +10,11 @@
 
 ## R6 / Jornada B — simular com este aporte — 2026-11-20
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`012dbb1a7a4704816dba5b309fd2038dc114bfe3`, após apresentação do relatório
+técnico e das quatro capturas.
+
 O proprietário autorizou a transferência explícita de **Objetivo → Quanto
 aportar?** para **Simular**, no escopo de **10.3.4-B**, **10.3.8-C** e
 ADR-020. A ação aparece para patrimônio declarado quando houver resultado
@@ -34,8 +39,10 @@ Mudanças nas entradas normalizadas, na origem ou na data-base efetiva
 invalidam a transferência do resultado anterior. Mudar de sessão descarta
 o rascunho e impede a publicação de respostas em trânsito da sessão anterior.
 
-Validação automatizada e demonstração sintética em desktop e celular
-concluídas. Evidências em `CURRENT_STATE.md`. Aceitação visual pendente.
+Validação com 148 testes frontend, 148 backend e demonstração sintética
+Playwright em desktop e celular. Evidências em `CURRENT_STATE.md`.
+O posicionamento da ação e o destaque da origem das premissas ficam para a
+revisão futura de UX como ajustes estéticos não bloqueantes.
 
 ## R6 / Jornada B — comparar a partir desta projeção — 2026-11-20
 

@@ -5,10 +5,16 @@
 Os relatos do proprietário FIN-01 a FIN-12 e a iniciativa de inventário
 completo de UX, começando por Controle Financeiro, estão em
 [DEFERRED_ISSUES_AND_UX_REVIEW.md](DEFERRED_ISSUES_AND_UX_REVIEW.md).
-Diagnóstico, correções e revisão de UX ficam para uma etapa futura.
+Diagnóstico e correções ficam para uma etapa futura. O inventário só começa
+após autorização do proprietário.
 A fila oficial permanece vigente.
 
 ## 2026-11-20 — simular com o aporte calculado
+
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`012dbb1a7a4704816dba5b309fd2038dc114bfe3`, com base no relatório técnico
+e nas quatro capturas apresentadas.
 
 O proprietário autorizou **Simular com este aporte** em 20/11/2026 na
 R6 / Jornada B, sobre o solver **10.3.4-B**, os endpoints **10.3.8-C** e
@@ -35,8 +41,10 @@ overflow ou requisições externas, descarte na saída da conta e HTTP 401 sem
 autenticação. Foram registradas capturas locais de solver, transferência,
 projeção e aporte zero nos dois tamanhos.
 
-Aceitação visual pendente. R6 continua aberta. A fila mantém o item 4,
-**R4-C/F activation prerequisites + R4-G pilot specification**, com R4-F
+O posicionamento da ação junto ao resultado do solver e o destaque da
+origem das premissas em **Simular** ficam como ajustes estéticos não
+bloqueantes para a revisão futura de UX. R6 continua aberta. A fila mantém o
+item 4, **R4-C/F activation prerequisites + R4-G pilot specification**, com R4-F
 operacional bloqueada, Perfil C não provisionado e gates de R7 e Portfolio
 Intelligence preservados.
 

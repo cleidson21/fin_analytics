@@ -43,16 +43,28 @@ patrimônio declarado em `SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`. O
 alvo fica no solver. O usuário pode revisar a cópia editável em **Simular**
 e executa a projeção em clique separado.
 
-**IMPLEMENTADO / VALIDADO LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.** A
-transferência em memória reutiliza os adaptadores do Planning e o POST
-existente. A validação cobriu precisão, fontes, data-base, obsolescência,
-sessão, edição independente e a execução explícita em desktop e celular.
-Evidências em `CURRENT_STATE.md` e contrato em `PLANNING_UX_CONTRACT.md`.
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`012dbb1a7a4704816dba5b309fd2038dc114bfe3`, com base no relatório técnico
+e nas quatro capturas apresentadas. A transferência em memória preserva o
+aporte certificado e as premissas compatíveis. Passaram 148 testes frontend,
+148 backend e a demonstração Playwright em desktop e celular. Evidências e
+ajustes estéticos não bloqueantes em `CURRENT_STATE.md`. Contrato em
+`PLANNING_UX_CONTRACT.md`.
 
 R6 segue aberta e a fila oficial mantém o item 4,
 **R4-C/F activation prerequisites + R4-G pilot specification**, com os
 gates operacionais. Os relatos FIN-01 a FIN-12 e o inventário futuro de UX
 estão em [DEFERRED_ISSUES_AND_UX_REVIEW.md](DEFERRED_ISSUES_AND_UX_REVIEW.md).
+
+**Próxima prioridade proposta da Jornada B, pendente de aprovação específica.**
+Levar um cenário de patrimônio declarado, escolhido explicitamente a partir
+de uma comparação vigente (TSK-10.3.6-A e 10.3.8-E), para a revisão
+transitória de **Previsão de alcance** no FIRE, nos limites da ADR-025.
+A proposta reaproveita o fluxo aceito de **Simular → FIRE** e os contratos
+de cálculo vigentes. A aprovação deve estender a origem da proposta a
+**Comparar**, preservando a escolha individual do cenário, a confirmação no
+FIRE e o cálculo em clique separado. A ordem oficial permanece vigente.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 
