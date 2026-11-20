@@ -42,9 +42,33 @@ explícitas por viewport, sem tráfego externo ou overflow horizontal.
 Capturas e evidência JSON estão em `r6-projection-comparison` nos artefatos
 Codex.
 
-Aceitação visual pendente. R6 segue aberta. R4-F operacional continua
-bloqueada, o Perfil C segue sem provisionamento e os gates de R7 e
-Portfolio Intelligence permanecem vigentes.
+**R6 / Jornada B — Comparar a partir desta projeção —
+IMPLEMENTADO / VALIDADO / ACEITO PELO PROPRIETÁRIO.**
+
+Aceite visual e funcional expresso em 20/11/2026 para o commit
+`cb0cce283ce158300087c49360f5d22d252983fa`, com base no relatório técnico
+e nas três capturas avaliadas. Os 94 testes frontend, 132 testes backend,
+Playwright, TypeScript, ESLint e build são evidências da entrega original.
+O recorte abrange patrimônio declarado e o seletor MyProfit. O aviso
+preexistente de dimensões do Recharts segue como pendência não bloqueante.
+R6 segue aberta. R4-F operacional continua bloqueada, o Perfil C segue
+sem provisionamento e os gates de R7 e Portfolio Intelligence permanecem
+vigentes.
+
+### Manutenção do inventário OpenAPI de Planning
+
+Reproduzidas três falhas de inventário OpenAPI e uma falha da lista de rotas
+do router em expectativas que ainda registravam dez caminhos. Nove
+caminhos adicionados pelos contratos de Health, laboratórios R4-G, explicação
+demonstrativa, prévia MyProfit, Selic e IPCA já constavam do inventário
+vigente. O histórico das rotas e a comparação com o contrato confirmaram
+obsolescência das expectativas.
+
+`tests/unit/planning_openapi_contract.py` concentra a expectativa explícita
+de 19 caminhos e 20 operações. O router e os quatro testes OpenAPI
+compartilham essa lista. Os asserts de autenticação, métodos e esquema
+permanecem. As seis suítes direcionadas passaram com 157 testes, incluindo
+as quatro verificações corrigidas. A API e seus gates permanecem vigentes.
 
 ## 2026-11-20 — mês-alvo da meta como horizonte no Planning
 

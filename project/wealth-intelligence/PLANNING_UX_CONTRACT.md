@@ -10,6 +10,12 @@
 
 ## R6 / Jornada B — comparar a partir desta projeção — 2026-11-20
 
+**IMPLEMENTADO / VALIDADO / ACEITO PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`cb0cce283ce158300087c49360f5d22d252983fa`, com base no relatório técnico
+e nas três capturas avaliadas. O recorte aceito abrange patrimônio
+declarado e MyProfit nos limites descritos abaixo.
+
 O proprietário autorizou em 20/11/2026 a transferência explícita de
 **Simular** para **Comparar**, sobre TSK-10.3.6-A, 10.3.8-E e §14. A ação
 usa o request do último cálculo aceito enquanto os valores normalizados do
@@ -33,7 +39,7 @@ a comparação, sem substituir a fonte. A transferência usa memória da
 sessão e os parâmetros de navegação contêm apenas a intenção. Sair do
 comparador encerra o rascunho transferido. Voltar a Simular preserva seu
 formulário original. Mudança de sessão ou recarregamento descarta a
-transferência. Aceitação visual pendente.
+transferência.
 
 ## R6 / Jornada B — horizonte até o mês da meta — 2026-11-20
 

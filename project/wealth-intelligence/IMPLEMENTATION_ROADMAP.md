@@ -26,10 +26,35 @@ corresponda ao request aceito. Reutiliza **TSK-10.3.6-A**, **10.3.8-E** e
 explicitamente. Patrimônio declarado mantém valor e instante exatos.
 MyProfit transfere o seletor governado, revalidado pelo POST existente.
 
-Implementado e validado. Testes e demonstração sintética em
-`CURRENT_STATE.md`. O próximo passo deste recorte é a avaliação visual do proprietário.
-R6 segue aberta e a fila oficial mantém o item 4, **R4-C/F activation
-prerequisites + R4-G pilot specification**, com os gates operacionais.
+**IMPLEMENTADO / VALIDADO / ACEITO PELO PROPRIETÁRIO.** Aceite visual e
+funcional de 20/11/2026 para o commit
+`cb0cce283ce158300087c49360f5d22d252983fa`, com base no relatório técnico
+e nas três capturas avaliadas. A sessão protege o rascunho, e mudanças de
+premissa invalidam resultados anteriores. Os 94 testes frontend, 132
+backend e a demonstração Playwright da entrega constam de `CURRENT_STATE.md`.
+
+### Próximo recorte proposto do Caminho B — simular com o aporte calculado
+
+Vinculado ao solver **10.3.4-B**, aos endpoints **10.3.8-C** e à ADR-020,
+sem identificador próprio ou precedência formal. Hoje **Objetivo → Quanto
+aportar?** calcula o aporte mínimo, e o usuário redigita as premissas
+para ver a trajetória em **Simular**. A ação **Simular com este aporte**
+levaria o aporte mensal certificado e as premissas compatíveis ao
+formulário editável, com projeção executada em clique separado.
+
+Recorte inicial proposto para patrimônio declarado e resultado atual em
+`SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`. Preservar Decimal, data-base,
+instante de observação, horizonte, retorno, base de saída e inflação
+aplicável. O alvo permanece no resultado do solver. Usar a transferência
+transitória de Planning, os adaptadores de formulário e o POST de projeção
+existente. A aceitação sintética em desktop e celular deve comprovar
+cópia exata, edição independente, execução explícita, resultado
+certificado e bloqueio de transferência obsoleta ou de outra sessão.
+
+A adoção do aporte calculado como premissa editável aguarda aprovação
+específica do proprietário. R6 segue aberta e a fila oficial mantém o
+item 4, **R4-C/F activation prerequisites + R4-G pilot specification**,
+com os gates operacionais.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 
