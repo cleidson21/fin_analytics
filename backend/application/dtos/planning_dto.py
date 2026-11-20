@@ -569,6 +569,29 @@ class PlanningSelicReferenceDTO(BaseModel):
     observation: PlanningSelicObservationDTO | None = None
 
 
+class PlanningIpcaObservationDTO(BaseModel):
+    provider: Literal["BCB_SGS"]
+    series_id: Literal["433"]
+    unit: Literal["PERCENT_MONTHLY_CHANGE"]
+    source_name: Literal["IBGE"]
+    value: str
+    reference_period_end: date
+    known_from: datetime
+    source_url: str
+    license_id: str
+
+
+class PlanningIpcaReferenceDTO(BaseModel):
+    status: Literal[
+        "AVAILABLE", "NO_OBSERVATION", "UNCONFIRMED_FRESHNESS", "DATE_OUT_OF_SCOPE",
+        "TEMPORALLY_INCOMPATIBLE", "INVALID_OBSERVATION",
+    ]
+    as_of_date: date
+    consulted_at: datetime
+    freshness: Literal["CURRENT", "UNKNOWN", "STALE"] | None = None
+    observation: PlanningIpcaObservationDTO | None = None
+
+
 class PlanningGoalContextResponseDTO(BaseModel):
     """Minimum owned-Goal context used only to seed transient Planning inputs."""
 

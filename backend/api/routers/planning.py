@@ -17,6 +17,7 @@ from backend.api.dependencies.planning import (
     get_goal_budget_context_service,
 )
 from backend.api.planning_errors import raise_planning_error
+from backend.api.planning_ipca_reference import planning_ipca_now, read_planning_ipca_reference
 from backend.api.planning_selic_reference import planning_selic_now, read_planning_selic_reference
 from backend.api.planning_mapping import (
     build_goal_batch_contribution_assumptions,
@@ -36,6 +37,7 @@ from backend.api.planning_mapping import (
 )
 from backend.application.dtos.planning_dto import (
     PortfolioSourcePreviewResponseDTO,
+    PlanningIpcaReferenceDTO,
     PlanningSelicReferenceDTO,
     ForwardProjectionResponseDTO,
     GoalBudgetContextResponseDTO,
@@ -709,6 +711,26 @@ def planning_selic_reference(
         return read_planning_selic_reference(db, as_of_date, local_now)
     except Exception:
         raise HTTPException(503, detail={"code": "SELIC_REFERENCE_READ_FAILED"}, headers=headers) from None
+
+
+@router.get("/ipca-reference", response_model=PlanningIpcaReferenceDTO)
+def planning_ipca_reference(
+    request: Request,
+    response: Response,
+    current_user: CurrentPlanningUser,
+    db: PlanningReadSession,
+    as_of_date: date,
+    local_now: Annotated[datetime, Depends(planning_ipca_now)],
+) -> PlanningIpcaReferenceDTO:
+    """Read the current-date monthly IPCA reference from local observation history."""
+    headers = {"Cache-Control": "no-store"}
+    response.headers.update(headers)
+    if len(request.query_params.multi_items()) != 1:
+        raise HTTPException(422, detail={"code": "IPCA_REFERENCE_INVALID_REQUEST"}, headers=headers)
+    try:
+        return read_planning_ipca_reference(db, as_of_date, local_now)
+    except Exception:
+        raise HTTPException(503, detail={"code": "IPCA_REFERENCE_READ_FAILED"}, headers=headers) from None
 
 
 @router.get("/portfolio-source-preview", response_model=PortfolioSourcePreviewResponseDTO)

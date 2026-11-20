@@ -22,6 +22,7 @@ type PlanningInputsProps = {
   onFieldChange?: (field: PlanningInputField) => void;
   advancedSlot?: ReactNode;
   returnReference?: ReactNode;
+  inflationReference?: ReactNode;
   comparisonScenario?: boolean;
   comparisonOutputMode?: OutputMode;
   onReturnTypeChange?: (returnType: ReturnType) => void;
@@ -43,6 +44,7 @@ export function PlanningInputs({
   onFieldChange,
   advancedSlot,
   returnReference,
+  inflationReference,
   comparisonScenario = false,
   comparisonOutputMode,
   onReturnTypeChange,
@@ -258,22 +260,25 @@ export function PlanningInputs({
             </label>
           ) : null}
           {showInflation ? (
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
-              Inflação esperada
-              <div className="relative">
-                <input
-                  required
-                  value={value.inflationRate}
-                  onChange={(event) => patch({ inflationRate: event.target.value }, "inflationRate")}
-                  placeholder="Ex.: 4"
-                  inputMode="decimal"
-                  aria-describedby={fieldErrors.inflationRate ? `${idPrefix}-inflation-error` : undefined}
-                  className={`${inputClassName} pr-14`}
-                />
-                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">% a.a.</span>
-              </div>
-              <FieldError id={`${idPrefix}-inflation-error`} message={fieldErrors.inflationRate} />
-            </label>
+            <div className="min-w-0 space-y-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">
+                Inflação esperada
+                <div className="relative">
+                  <input
+                    required
+                    value={value.inflationRate}
+                    onChange={(event) => patch({ inflationRate: event.target.value }, "inflationRate")}
+                    placeholder="Ex.: 4"
+                    inputMode="decimal"
+                    aria-describedby={fieldErrors.inflationRate ? `${idPrefix}-inflation-error` : undefined}
+                    className={`${inputClassName} pr-14`}
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">% a.a.</span>
+                </div>
+                <FieldError id={`${idPrefix}-inflation-error`} message={fieldErrors.inflationRate} />
+              </label>
+              {inflationReference}
+            </div>
           ) : null}
           {!comparisonScenario ? (
             <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground/90">

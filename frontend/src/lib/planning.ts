@@ -116,9 +116,11 @@ export async function getPortfolioSourcePreview(asOfDate: ISODateString, signal:
   return preview;
 }
 
+type PlanningReferenceStatus = "AVAILABLE" | "NO_OBSERVATION" | "UNCONFIRMED_FRESHNESS"
+  | "DATE_OUT_OF_SCOPE" | "TEMPORALLY_INCOMPATIBLE" | "INVALID_OBSERVATION";
+
 export interface PlanningSelicReference {
-  status: "AVAILABLE" | "NO_OBSERVATION" | "UNCONFIRMED_FRESHNESS" | "DATE_OUT_OF_SCOPE"
-    | "TEMPORALLY_INCOMPATIBLE" | "INVALID_OBSERVATION";
+  status: PlanningReferenceStatus;
   as_of_date: ISODateString;
   consulted_at: ISODatetimeString;
   freshness: "CURRENT" | "UNKNOWN" | "STALE" | null;
@@ -137,6 +139,30 @@ export interface PlanningSelicReference {
 export function getPlanningSelicReference(asOfDate: ISODateString, signal: AbortSignal) {
   return requestFromAPI<PlanningSelicReference>(
     `/planning/selic-reference?as_of_date=${encodeURIComponent(asOfDate)}`, { signal },
+  );
+}
+
+export interface PlanningIpcaReference {
+  status: PlanningReferenceStatus;
+  as_of_date: ISODateString;
+  consulted_at: string;
+  freshness: "CURRENT" | "UNKNOWN" | "STALE" | null;
+  observation: {
+    provider: "BCB_SGS";
+    series_id: "433";
+    unit: "PERCENT_MONTHLY_CHANGE";
+    source_name: "IBGE";
+    value: string;
+    reference_period_end: ISODateString;
+    known_from: string;
+    source_url: string;
+    license_id: string;
+  } | null;
+}
+
+export function getPlanningIpcaReference(asOfDate: ISODateString, signal: AbortSignal) {
+  return requestFromAPI<PlanningIpcaReference>(
+    `/planning/ipca-reference?as_of_date=${encodeURIComponent(asOfDate)}`, { signal },
   );
 }
 

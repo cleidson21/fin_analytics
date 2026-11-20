@@ -2,13 +2,13 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ForwardProjectionResponse, PlanningExplanationResponse, PlanningSelicReference } from "@/lib/planning";
+import type { ForwardProjectionResponse, PlanningExplanationResponse, PlanningIpcaReference, PlanningSelicReference } from "@/lib/planning";
 import { formatBRDate, formatLocalISODate } from "@/lib/planningLocale";
 import fixture from "./planningExplanationFixture.json";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire: vi.fn() }) }));
-const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn(), selic: vi.fn() }));
+const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn(), selic: vi.fn(), ipca: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "session" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {
   class AuthError extends Error {}
@@ -18,6 +18,7 @@ const errors = vi.hoisted(() => {
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/planning", () => ({
   projectPlanning: api.project, explainPlanningProjection: api.explain, getPlanningSelicReference: api.selic,
+  getPlanningIpcaReference: api.ipca,
 }));
 vi.mock("@/lib/api", () => errors);
 vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioComparisonChart: () => null }));
@@ -33,6 +34,7 @@ beforeEach(() => {
   api.project.mockReset().mockResolvedValue(projection);
   api.explain.mockReset().mockResolvedValue(structuredClone(fixture.explanation));
   api.selic.mockReset().mockResolvedValue(selicReference());
+  api.ipca.mockReset().mockResolvedValue(ipcaReference());
 });
 afterEach(cleanup);
 
@@ -132,6 +134,99 @@ describe("Optional Planning Selic assumption", () => {
     expect(screen.queryByText(/Hipótese copiada/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Usar como hipótese" })).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>("Retorno esperado ao ano").value).toBe("12,35");
+  });
+});
+
+function ipcaReference(value = "0.35"): PlanningIpcaReference {
+  return {
+    status: "AVAILABLE", as_of_date: formatLocalISODate(new Date()), freshness: "CURRENT",
+    consulted_at: new Date().toISOString(),
+    observation: {
+      provider: "BCB_SGS", series_id: "433", unit: "PERCENT_MONTHLY_CHANGE", source_name: "IBGE", value,
+      reference_period_end: "2026-10-31", known_from: "2026-11-10T12:00:00Z",
+      source_url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados", license_id: "ODbL",
+    },
+  };
+}
+
+function openInflationField() {
+  fireEvent.click(screen.getByRole("button", { name: /Opções avançadas/ }));
+  change("Base de saída", "REAL");
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "Inflação esperada" });
+}
+
+function consultIpca() {
+  fireEvent.click(screen.getByRole("button", { name: "Consultar IPCA mensal" }));
+}
+
+describe("Informational monthly IPCA", () => {
+  it("fetches by action, refreshes only the displayed observation and submits the manual annual rate", async () => {
+    api.ipca.mockResolvedValueOnce(ipcaReference()).mockResolvedValueOnce(ipcaReference("-0.05"));
+    render(<ProjectionCapability goals={[]} />);
+    expect(screen.queryByRole("button", { name: "Consultar IPCA mensal" })).toBeNull();
+    const field = openInflationField();
+    change(/Inflação esperada/, "4,50");
+    expect(api.ipca).not.toHaveBeenCalled();
+    consultIpca();
+    await screen.findByText("0,35% no mês");
+    expect(screen.getByText(/Competência 10\/2026 · IBGE \/ BCB\/SGS 433/)).toBeTruthy();
+    expect(screen.getByText("Frescor confirmado na consulta.")).toBeTruthy();
+    expect(field.value).toBe("4,50");
+    expect(screen.queryByRole("button", { name: /Usar como hipótese|Aplicar IPCA/ })).toBeNull();
+    change(/Inflação esperada/, "5,00");
+    consultIpca();
+    await screen.findByText("-0,05% no mês");
+    expect(field.value).toBe("5,00");
+    expect(api.project).not.toHaveBeenCalled();
+    await calculate();
+    const request = api.project.mock.calls[0][0];
+    expect(request.assumptions.inflation_rate).toBe("0.05");
+    expect(JSON.stringify(request)).not.toMatch(/IPCA|433|-0\.05/);
+  });
+
+  it.each([
+    ["unknown", { ...ipcaReference(), status: "UNCONFIRMED_FRESHNESS", freshness: "UNKNOWN" }, /Frescor não confirmado/, true],
+    ["stale", { ...ipcaReference(), status: "UNCONFIRMED_FRESHNESS", freshness: "STALE" }, /Observação desatualizada/, true],
+    ["absent", { ...ipcaReference(), status: "NO_OBSERVATION", freshness: null, observation: null }, /Não há observação elegível/, false],
+    ["incompatible", { ...ipcaReference(), observation: { ...ipcaReference().observation, series_id: "432" } }, /Não foi possível consultar/, false],
+    ["read error", null, /Não foi possível consultar/, false],
+  ])("preserves manual entry when IPCA is %s", async (_name, response, message, visible) => {
+    if (response) api.ipca.mockResolvedValueOnce(response);
+    else api.ipca.mockRejectedValueOnce(new Error("private storage detail"));
+    render(<ProjectionCapability goals={[]} />);
+    const field = openInflationField();
+    change(/Inflação esperada/, "4,50");
+    consultIpca();
+    await screen.findByText(message);
+    expect(Boolean(screen.queryByText("0,35% no mês"))).toBe(visible);
+    expect(screen.queryByText("private storage detail")).toBeNull();
+    expect(field.value).toBe("4,50");
+    expect(api.project).not.toHaveBeenCalled();
+  });
+
+  it.each(["date", "source", "session"])("aborts a pending consultation when the %s changes", async (context) => {
+    let resolve!: (value: PlanningIpcaReference) => void;
+    api.ipca.mockImplementationOnce(() => new Promise(value => { resolve = value; }));
+    const view = render(<ProjectionCapability goals={[]} />);
+    const field = openInflationField();
+    change(/Inflação esperada/, "4,50");
+    consultIpca();
+    expect(screen.getByRole("status").textContent).toContain("Consultando IPCA mensal");
+    if (context === "date") {
+      change(/Data-base personalizada/, "18/11/2025");
+      expect(screen.getByText(/apenas para a data-base de hoje/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Consultar IPCA mensal" })).toBeNull();
+    } else if (context === "source") {
+      change("Origem do patrimônio inicial", "GOAL_CURRENT_AMOUNT");
+    } else {
+      auth.token = "new-session";
+      view.rerender(<ProjectionCapability goals={[]} />);
+    }
+    expect(api.ipca.mock.calls[0][1].aborted).toBe(true);
+    await act(async () => resolve(ipcaReference()));
+    expect(screen.queryByText("0,35% no mês")).toBeNull();
+    if (context !== "session") expect(field.value).toBe("4,50");
+    expect(api.project).not.toHaveBeenCalled();
   });
 });
 

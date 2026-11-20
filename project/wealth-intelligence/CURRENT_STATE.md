@@ -1,5 +1,37 @@
 # Current Repository State
 
+## 2026-11-19 — IPCA mensal informativo no Planning
+
+O proprietário autorizou a finalidade `PLANNING_IPCA_MONTHLY_REFERENCE`
+no complemento da ADR-029. Baseline develop
+`cc36c251306f54f4cedc54419e7b4302b4f343aa`. O GET autenticado
+`/api/v1/planning/ipca-reference` consulta a SGS 433 no armazenamento
+R3-F1, para a data-base civil atual. O corte usa fim da competência até
+a data-base e conhecimento até o instante UTC da consulta. O DTO conserva
+a variação como string decimal, a proveniência e o estado de frescor.
+Última observação elegível com frescor inconclusivo tem esse estado visível.
+
+Em **Planning → Simular → Opções avançadas**, **Consultar IPCA mensal**
+está disponível com retorno nominal e saída real. Competência, variação
+mensal, fonte e frescor ficam junto da hipótese anual editável. A consulta
+preserva o campo e o payload financeiro da projeção. O Engine, Market e a
+referência Selic conservam seus contratos.
+
+Validação: 76 testes backend em Python 3.14.0 e SQLite 3.54.1, 67 frontend,
+TypeScript, ESLint direcionado, compilação Python e build Webpack isolado
+com 38 páginas. Permaneceu o aviso preexistente de dimensões do Recharts.
+Playwright passou em 798 × 676 e 390 × 844 com backend real e SQLite
+descartável. A competência fictícia 10/2026 passou de 0,35% a −0,05%.
+Foram demonstrados frescor confirmado, inconclusivo e ausência de
+observação. A hipótese anual foi editada de 4,50% para 5,00% e ficou
+independente da referência. Houve quatro GETs de IPCA e um POST de
+projeção por viewport, somente após clique, com inflação anual `0.05`.
+Sem overflow horizontal ou tráfego externo. Seis capturas e evidência
+JSON estão em `r6-ipca-planning` nos artefatos Codex.
+
+Aceitação visual pendente. R6 segue aberta. R4-F operacional, Perfil C,
+R7 e Portfolio Intelligence conservam seus gates.
+
 ## 2026-11-19 — meta Selic como hipótese opcional no Planning
 
 O proprietário aprovou a extensão da ADR-029 para a leitura autenticada da
@@ -44,7 +76,7 @@ monetária com fonte, data e frescor. A adoção é explícita e editável. Nova
 observação preserva a premissa escolhida e a entrada manual continua disponível.
 O Engine mantém seu contrato. O aceite encerra este recorte. R6 permanece
 aberta e os gates R4-F operacional, Perfil C, R7 e Portfolio Intelligence seguem
-vigentes. A proposta do próximo consumidor do Caminho B está no roadmap.
+vigentes. O recorte seguinte do Caminho B está registrado acima.
 
 ## 2026-11-19 — verificação pontual dos tipos Next
 

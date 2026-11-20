@@ -1409,6 +1409,26 @@ contrato ADR-020 determina sua representação e interpretação no Engine. A
 adoção não certifica retorno observado de carteira, previsão ou garantia.
 Atualização da referência e perda de elegibilidade preservam o campo manual.
 
+### ADR-029 — complemento R6 / Jornada B: IPCA mensal informativo em Planning
+
+**Status:** ACEITO pelo proprietário em 19/11/2026.
+
+`PLANNING_IPCA_MONTHLY_REFERENCE` autoriza exclusivamente a leitura
+autenticada de `BCB_SGS_IPCA_MONTHLY` (SGS 433, IBGE via BCB) em Planning.
+A consulta usa R3-F1 para a data-base civil atual da aplicação. O fim da
+competência deve ser igual ou anterior à data-base e a observação deve ser
+conhecida até o instante UTC da consulta. A competência identifica o mês
+medido. O instante de conhecimento registra quando o sistema conheceu a
+observação.
+
+A interface pode apresentar a última observação elegível com o estado de
+frescor retornado pela política governada. Frescor confirmado exige evidência
+de sucesso até a consulta. Valores mensais negativos, zero e positivos seguem
+as regras da série. A observação serve à consulta, com fonte e unidade
+mensal. A decisão exclui cópia, anualização, acumulação, previsão, recomendação
+e preenchimento da hipótese anual. O cálculo ADR-020 continua usando a
+hipótese anual escolhida pelo usuário. Market e a extensão Selic seguem vigentes.
+
 ## ADR-030: Hybrid AI Runtime Foundation and Assisted Local Setup
 
 **Status:** `ACCEPTED — R4.0 CONTRACT APPROVED / DOCUMENTATION IN PROGRESS`

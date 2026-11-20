@@ -8,6 +8,22 @@
 
 **Scope:** post-10.3 frontend experience; no financial-engine, API, persistence, FIRE, Portfolio Intelligence, or LLM implementation
 
+## R6 / Jornada B — IPCA mensal informativo — 2026-11-19
+
+Em **Planning → Simular → Opções avançadas**, com **Tipo de retorno Nominal**
+e **Base de saída Real**, **Consultar IPCA mensal** lê a observação elegível
+da SGS 433 para a data-base atual conforme o complemento da ADR-029. A
+apresentação mostra variação em percentual no mês, competência, IBGE /
+BCB/SGS 433 e frescor. A última observação conhecida pode ser exibida com
+frescor inconclusivo ou desatualizado explicitamente identificado.
+
+Carregamento, erro e ausência de referência ficam no painel informativo.
+Troca de origem, meta, data-base, modo ou sessão invalida a leitura.
+Datas históricas e futuras mantêm a hipótese anual manual. Consultar e
+atualizar preservam a hipótese editável. **Executar projeção** usa o valor
+anual definido no formulário. A variação mensal fica fora do payload da
+projeção. Aceitação visual pendente.
+
 ## R6 / Jornada B — meta Selic opcional — 2026-11-19
 
 **R6 / Jornada B — Referência Selic BCB/SGS 432 no Planning — IMPLEMENTADA, VALIDADA E ACEITA PELO PROPRIETÁRIO.**

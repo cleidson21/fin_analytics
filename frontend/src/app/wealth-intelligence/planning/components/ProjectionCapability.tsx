@@ -19,6 +19,7 @@ import { ProjectionResult } from "./PlanningResults";
 import { ProjectionExplanation } from "./ProjectionExplanation";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import { SelicReference } from "./SelicReference";
+import { IpcaReference } from "./IpcaReference";
 import {
   createPlanningInput,
   PlanningInputError,
@@ -122,6 +123,12 @@ function ProjectionSession({ goals }: { goals: Goal[] }) {
               }}
             />
           ) : null}
+          inflationReference={
+            <IpcaReference
+              key={JSON.stringify([referenceDate, input.asOfDate, input.source, input.goalId])}
+              asOfDate={referenceDate}
+            />
+          }
         />
         <PortfolioPreview state={portfolioPreview.state} onRefresh={portfolioPreview.refresh} />
         <div className="flex justify-end border-t border-border pt-4">

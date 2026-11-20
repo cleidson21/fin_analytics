@@ -11,6 +11,7 @@ from .enums import RegistryKey
 
 class ExternalReferencePurpose(str, Enum):
     PLANNING_SELIC_TARGET_REFERENCE = "PLANNING_SELIC_TARGET_REFERENCE"
+    PLANNING_IPCA_MONTHLY_REFERENCE = "PLANNING_IPCA_MONTHLY_REFERENCE"
     MARKET_INTEREST_RATE_REFERENCE = "MARKET_INTEREST_RATE_REFERENCE"
     MARKET_INFLATION_REFERENCE = "MARKET_INFLATION_REFERENCE"
     MARKET_FX_REFERENCE = "MARKET_FX_REFERENCE"
@@ -23,6 +24,9 @@ EXTERNAL_REFERENCE_PURPOSE_ALLOWLIST: Mapping[
     {
         ExternalReferencePurpose.PLANNING_SELIC_TARGET_REFERENCE: frozenset(
             {RegistryKey.BCB_SGS_SELIC_TARGET}
+        ),
+        ExternalReferencePurpose.PLANNING_IPCA_MONTHLY_REFERENCE: frozenset(
+            {RegistryKey.BCB_SGS_IPCA_MONTHLY}
         ),
         ExternalReferencePurpose.MARKET_INTEREST_RATE_REFERENCE: frozenset(
             {

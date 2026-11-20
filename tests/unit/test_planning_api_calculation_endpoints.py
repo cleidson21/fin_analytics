@@ -608,6 +608,7 @@ def test_openapi_exposes_the_approved_planning_surfaces():
 
     assert planning_paths == {
         "/api/v1/planning/selic-reference": ["get"],
+        "/api/v1/planning/ipca-reference": ["get"],
         "/api/v1/planning/portfolio-source-preview": ["get"],
         "/api/v1/planning/goals/budget-context": ["get"],
         "/api/v1/planning/goals/budget-context/session": ["post"],
