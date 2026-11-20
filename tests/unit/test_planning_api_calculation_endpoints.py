@@ -22,6 +22,7 @@ from backend.domains.planning.required_contribution_solver import (
 )
 from backend.domains.planning.target_solver import TargetAchievementSolver
 from backend.main import app
+from planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
 
 
 USER_ID = UUID("00000000-0000-0000-0000-000000000111")
@@ -606,27 +607,7 @@ def test_openapi_exposes_the_approved_planning_surfaces():
         if path.startswith("/api/v1/planning")
     }
 
-    assert planning_paths == {
-        "/api/v1/planning/selic-reference": ["get"],
-        "/api/v1/planning/ipca-reference": ["get"],
-        "/api/v1/planning/portfolio-source-preview": ["get"],
-        "/api/v1/planning/goals/budget-context": ["get"],
-        "/api/v1/planning/goals/budget-context/session": ["post"],
-        "/api/v1/planning/goals/overview": ["get"],
-        "/api/v1/planning/goals/batch-contribution-preview": ["post"],
-        "/api/v1/planning/goals/budget-preview": ["post"],
-        "/api/v1/planning/goals/{goal_id}/context": ["get"],
-        "/api/v1/planning/goals/{goal_id}/progress": ["get"],
-        "/api/v1/planning/goals/{goal_id}/projection": ["post"],
-        "/api/v1/planning/projection": ["post"],
-        "/api/v1/planning/projection/explanation": ["post"],
-        "/api/v1/planning/ai-lab/comparison": ["get"],
-        "/api/v1/planning/ai-lab/gemini-explanation/latest": ["get"],
-        "/api/v1/planning/ai-lab/gemini-explanation": ["get", "post"],
-        "/api/v1/planning/required-contribution": ["post"],
-        "/api/v1/planning/scenarios/compare": ["post"],
-        "/api/v1/planning/target-achievement": ["post"],
-    }
+    assert planning_paths == APPROVED_PLANNING_OPERATIONS
     projection_schema = schema["components"]["schemas"]["ProjectionRequestDTO"]
     serialized_request_schema = str(projection_schema)
     assert "INVESTMENT_PORTFOLIO_SNAPSHOT" in serialized_request_schema

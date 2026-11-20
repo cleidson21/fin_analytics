@@ -20,6 +20,7 @@ from backend.domains.planning.facts import GoalPlanningFact
 from backend.domains.planning.readers import PlanningGoalReadQuery
 from backend.domains.planning.scenario_comparison import ScenarioComparisonEngine
 from backend.main import app
+from planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
 
 
 USER_ID = UUID("00000000-0000-0000-0000-000000000411")
@@ -457,18 +458,7 @@ def test_endpoint_requires_authentication_and_openapi_exposes_only_approved_oper
         for path, operations in schema["paths"].items()
         if path.startswith("/api/v1/planning")
     }
-    assert planning_paths == {
-        "/api/v1/planning/goals/overview": ["get"],
-        "/api/v1/planning/goals/batch-contribution-preview": ["post"],
-        "/api/v1/planning/goals/budget-preview": ["post"],
-        "/api/v1/planning/goals/{goal_id}/context": ["get"],
-        "/api/v1/planning/goals/{goal_id}/progress": ["get"],
-        "/api/v1/planning/goals/{goal_id}/projection": ["post"],
-        "/api/v1/planning/projection": ["post"],
-        "/api/v1/planning/required-contribution": ["post"],
-        "/api/v1/planning/scenarios/compare": ["post"],
-        "/api/v1/planning/target-achievement": ["post"],
-    }
+    assert planning_paths == APPROVED_PLANNING_OPERATIONS
     request_schema = schema["components"]["schemas"]["ScenarioComparisonRequestDTO"]
     assert request_schema["properties"]["target_amount"]["anyOf"][0]["type"] == "string"
     scenario_schema = schema["components"]["schemas"]["ScenarioDefinitionRequestDTO"]

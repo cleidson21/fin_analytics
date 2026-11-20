@@ -43,6 +43,7 @@ from backend.domains.planning.facts import (
     PlanningFactProvenance,
 )
 from backend.main import app
+from planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
 
 
 def _assumptions_payload(**overrides):
@@ -311,16 +312,7 @@ def test_router_keeps_the_relative_prefix_and_only_approved_planning_routes():
     assert router.prefix == "/planning"
     assert router.tags == ["Planning"]
     assert {route.path for route in router.routes} == {
-        "/planning/goals/overview",
-        "/planning/goals/batch-contribution-preview",
-        "/planning/goals/budget-preview",
-        "/planning/goals/{goal_id}/context",
-        "/planning/goals/{goal_id}/progress",
-        "/planning/goals/{goal_id}/projection",
-        "/planning/projection",
-        "/planning/target-achievement",
-        "/planning/required-contribution",
-        "/planning/scenarios/compare",
+        path.removeprefix("/api/v1") for path in APPROVED_PLANNING_OPERATIONS
     }
 
 
@@ -344,18 +336,7 @@ def test_app_starts_and_planning_openapi_has_no_fake_or_unapproved_operation():
         for path, operations in response.json()["paths"].items()
         if path.startswith("/api/v1/planning")
     }
-    assert planning_paths == {
-        "/api/v1/planning/goals/overview": ["get"],
-        "/api/v1/planning/goals/batch-contribution-preview": ["post"],
-        "/api/v1/planning/goals/budget-preview": ["post"],
-        "/api/v1/planning/goals/{goal_id}/context": ["get"],
-        "/api/v1/planning/goals/{goal_id}/progress": ["get"],
-        "/api/v1/planning/goals/{goal_id}/projection": ["post"],
-        "/api/v1/planning/projection": ["post"],
-        "/api/v1/planning/required-contribution": ["post"],
-        "/api/v1/planning/scenarios/compare": ["post"],
-        "/api/v1/planning/target-achievement": ["post"],
-    }
+    assert planning_paths == APPROVED_PLANNING_OPERATIONS
 
 
 def test_openapi_schema_primitives_are_strings_and_selector_includes_only_approved_sources():

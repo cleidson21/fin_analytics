@@ -19,6 +19,7 @@ from backend.domains.planning.goal_planning import GoalPlanningService
 from backend.domains.planning.readers import PlanningGoalReadQuery
 from backend.domains.planning.target_solver import TargetAchievementSolver
 from backend.main import app
+from planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
 
 
 USER_ID = UUID("00000000-0000-0000-0000-000000000411")
@@ -703,18 +704,7 @@ def test_openapi_exposes_goal_endpoint_without_scenario_comparison():
         if path.startswith("/api/v1/planning")
     }
 
-    assert planning_paths == {
-        "/api/v1/planning/goals/overview": ["get"],
-        "/api/v1/planning/goals/batch-contribution-preview": ["post"],
-        "/api/v1/planning/goals/budget-preview": ["post"],
-        "/api/v1/planning/goals/{goal_id}/context": ["get"],
-        "/api/v1/planning/goals/{goal_id}/progress": ["get"],
-        "/api/v1/planning/goals/{goal_id}/projection": ["post"],
-        "/api/v1/planning/projection": ["post"],
-        "/api/v1/planning/required-contribution": ["post"],
-        "/api/v1/planning/scenarios/compare": ["post"],
-        "/api/v1/planning/target-achievement": ["post"],
-    }
+    assert planning_paths == APPROVED_PLANNING_OPERATIONS
     request_schema = schema["components"]["schemas"]["GoalPlanningRequestDTO"]
     serialized = str(request_schema)
     assert "INVESTMENT_PORTFOLIO_SNAPSHOT" in serialized
