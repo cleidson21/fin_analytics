@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "synthetic" }, token: "test", isLoading: false }) }));
-vi.mock("../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ fireProposal: null, clearFireProposal: vi.fn() }) }));
+vi.mock("../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ fireProposal: null, rememberFireForm: vi.fn(), clearFireProposal: vi.fn() }) }));
 const analyzeFireMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/fire", () => ({ analyzeFire: analyzeFireMock }));

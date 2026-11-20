@@ -57,14 +57,19 @@ R6 segue aberta e a fila oficial mantém o item 4,
 gates operacionais. Os relatos FIN-01 a FIN-12 e o inventário futuro de UX
 estão em [DEFERRED_ISSUES_AND_UX_REVIEW.md](DEFERRED_ISSUES_AND_UX_REVIEW.md).
 
-**Próxima prioridade proposta da Jornada B, pendente de aprovação específica.**
-Levar um cenário de patrimônio declarado, escolhido explicitamente a partir
-de uma comparação vigente (TSK-10.3.6-A e 10.3.8-E), para a revisão
-transitória de **Previsão de alcance** no FIRE, nos limites da ADR-025.
-A proposta reaproveita o fluxo aceito de **Simular → FIRE** e os contratos
-de cálculo vigentes. A aprovação deve estender a origem da proposta a
-**Comparar**, preservando a escolha individual do cenário, a confirmação no
-FIRE e o cálculo em clique separado. A ordem oficial permanece vigente.
+### R6 / Jornada B — continuar no FIRE com este cenário — 2026-11-20
+
+Autorizado pelo proprietário em 20/11/2026. O recorte de TSK-10.3.6-A,
+10.3.8-E e ADR-025 estende a origem da revisão de **Simular** para
+**Comparar**, com escolha explícita de um cenário declarado por vez.
+O adaptador, o contexto transitório e o endpoint FIRE existentes são
+reutilizados. Confirmar aplica as premissas compatíveis em **Previsão
+de alcance**. Cancelar preserva o formulário. A execução é explícita.
+
+**IMPLEMENTADO / VALIDADO LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.**
+Evidências automatizadas e demonstração sintética em desktop e celular
+constam de `CURRENT_STATE.md`. R6 continua aberta. A ordem oficial e os
+gates operacionais permanecem vigentes.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 

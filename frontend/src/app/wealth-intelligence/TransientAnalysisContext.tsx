@@ -21,6 +21,7 @@ import {
 } from "./transientAnalysis";
 
 import type { PlanningFireProposal } from "./planningFireTransfer";
+import type { FireFormState } from "./fire/components/fireForm";
 
 type OwnedSelection = {
   ownerUserId: string;
@@ -31,6 +32,8 @@ type OwnedSelection = {
 type TransientAnalysisContextValue = {
   fireSessionExpired: boolean;
   fireProposal: PlanningFireProposal | null;
+  comparisonFireDraft: FireFormState | null;
+  rememberFireForm: (form: FireFormState) => void;
   proposeFire: (proposal: PlanningFireProposal) => boolean;
   clearFireProposal: () => void;
   selection: TransientAnalysisSelection | null;
@@ -38,6 +41,7 @@ type TransientAnalysisContextValue = {
   clearSelection: () => void;
 };
 
+type OwnedFireDraft = { userId: string; token: string; form: FireFormState };
 const TransientAnalysisContext = createContext<TransientAnalysisContextValue | null>(null);
 
 function sessionExpiry(token: string | null): number | null {
@@ -50,12 +54,15 @@ function sessionExpiry(token: string | null): number | null {
 export function TransientAnalysisProvider({ children }: { children: ReactNode }) {
   const { user, token, isLoading } = useAuth();
   const [ownedSelection, setOwnedSelection] = useState<OwnedSelection | null>(null);
-  const [pendingFire, setPendingFire] = useState<{ userId: string; token: string; proposal: PlanningFireProposal } | null>(null);
+  const [pendingFire, setPendingFire] = useState<{ userId: string; token: string; proposal: PlanningFireProposal; draft: FireFormState | null } | null>(null);
+  const fireDraft = useRef<OwnedFireDraft | null>(null);
   const [expiredToken, setExpiredToken] = useState<string | null>(null);
   const userId = user?.id ?? null;
   const expiresAt = sessionExpiry(token);
   const fireSessionExpired = token !== null && expiredToken === token;
-  const fireProposal = !isLoading && !fireSessionExpired && pendingFire?.userId === userId && pendingFire?.token === token ? pendingFire.proposal : null;
+  const ownedFire = !isLoading && !fireSessionExpired && pendingFire?.userId === userId && pendingFire?.token === token ? pendingFire : null;
+  const fireProposal = ownedFire?.proposal ?? null;
+  const comparisonFireDraft = ownedFire?.draft ?? null;
   const clearFireProposal = useCallback(() => setPendingFire(null), []);
   const pathname = usePathname();
   const previousPath = useRef(pathname);
@@ -67,17 +74,26 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
     if (!token || expiresAt === null) return;
     const timer = setTimeout(() => {
       clearFireProposal();
+      fireDraft.current = null;
       setExpiredToken(token);
     }, Math.max(0, expiresAt - Date.now()));
     return () => clearTimeout(timer);
   }, [token, expiresAt, clearFireProposal]);
+  const rememberFireForm = useCallback((form: FireFormState) => {
+    if (isLoading || !userId || !token || (expiresAt !== null && expiresAt <= Date.now())) return;
+    fireDraft.current = { userId, token, form: { ...form } };
+  }, [isLoading, userId, token, expiresAt]);
   const proposeFire = useCallback((proposal: PlanningFireProposal) => {
     if (isLoading || !userId || !token || (expiresAt !== null && expiresAt <= Date.now())) return false;
-    setPendingFire({ userId, token, proposal: { ...proposal } });
+    const prior = fireDraft.current;
+    // Restore the same-session FIRE fields when the comparison arrives from another route.
+    const draft = proposal.comparison && prior?.userId === userId && prior.token === token ? prior.form : null;
+    setPendingFire({ userId, token, proposal: { ...proposal }, draft });
     return true;
   }, [isLoading, userId, token, expiresAt]);
   useEffect(() => {
     if (pendingFire && (isLoading || pendingFire.userId !== userId || pendingFire.token !== token)) setPendingFire(null);
+    if (fireDraft.current && (isLoading || fireDraft.current.userId !== userId || fireDraft.current.token !== token)) fireDraft.current = null;
   }, [isLoading, pendingFire, userId, token]);
 
   const selection =
@@ -122,8 +138,8 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
 
   const clearSelection = useCallback(() => setOwnedSelection(null), []);
   const value = useMemo(
-    () => ({ selection, selectAnalysis, clearSelection, fireProposal, proposeFire, clearFireProposal, fireSessionExpired }),
-    [clearSelection, selectAnalysis, selection, fireProposal, proposeFire, clearFireProposal, fireSessionExpired],
+    () => ({ selection, selectAnalysis, clearSelection, fireProposal, comparisonFireDraft, rememberFireForm, proposeFire, clearFireProposal, fireSessionExpired }),
+    [clearSelection, selectAnalysis, selection, fireProposal, comparisonFireDraft, rememberFireForm, proposeFire, clearFireProposal, fireSessionExpired],
   );
 
   return (

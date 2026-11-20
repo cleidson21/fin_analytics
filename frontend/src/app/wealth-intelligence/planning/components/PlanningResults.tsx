@@ -270,7 +270,9 @@ export function GoalPlanningResult({ result }: { result: GoalPlanningResponse })
   );
 }
 
-function ScenarioResultCard({ entry, referenceScenarioId, index }: { entry: ScenarioComparisonEntry; referenceScenarioId: string; index: number }) {
+type ScenarioAction = (scenarioId: string, name: string) => ReactNode;
+
+function ScenarioResultCard({ entry, referenceScenarioId, index, scenarioAction }: { entry: ScenarioComparisonEntry; referenceScenarioId: string; index: number; scenarioAction?: ScenarioAction }) {
   const reference = entry.scenario_id === referenceScenarioId;
   const name = entry.label?.trim() || `Cenário ${index + 1}`;
   const accent = [
@@ -326,11 +328,12 @@ function ScenarioResultCard({ entry, referenceScenarioId, index }: { entry: Scen
       </div>
 
       <InitialWealthProvenance fact={entry.initial_wealth_fact} />
+      {scenarioAction?.(entry.scenario_id, name)}
     </article>
   );
 }
 
-export function ScenarioComparisonResult({ result }: { result: ScenarioComparisonResponse }) {
+export function ScenarioComparisonResult({ result, scenarioAction }: { result: ScenarioComparisonResponse; scenarioAction?: ScenarioAction }) {
   return (
     <section aria-live="polite" className="mt-8 space-y-5">
       <ResultHero
@@ -340,9 +343,10 @@ export function ScenarioComparisonResult({ result }: { result: ScenarioCompariso
         valueKind="text"
         detail={`Referência definida por você · ${result.horizon_months} meses`}
       ><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-400/10 text-sky-700 dark:text-sky-300"><GitCompareArrows aria-hidden="true" size={17} /></span></ResultHero>
+      {scenarioAction ? <p className="text-sm text-muted-foreground">Ao continuar no FIRE, você revisa as premissas do cenário antes de confirmar e calcular.</p> : null}
       <div className="grid gap-4 xl:grid-cols-2">
         {result.entries.map((entry, index) => (
-          <ScenarioResultCard key={entry.scenario_id} entry={entry} referenceScenarioId={result.reference_scenario_id} index={index} />
+          <ScenarioResultCard key={entry.scenario_id} entry={entry} referenceScenarioId={result.reference_scenario_id} index={index} scenarioAction={scenarioAction} />
         ))}
       </div>
       <div className="mt-8">

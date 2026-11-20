@@ -2,14 +2,23 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ScenarioComparisonResponse } from "@/lib/planning";
+import type { ReactNode } from "react";
+import type { ScenarioComparisonRequest, ScenarioComparisonResponse } from "@/lib/planning";
 import { createPlanningInput } from "./planningForm";
 import type { ProjectionComparisonSeed } from "./projectionComparison";
 
 const compare = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+const proposeFire = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire }) }));
 vi.mock("@/lib/planning", () => ({ comparePlanningScenarios: compare }));
 vi.mock("./PlanningResults", () => ({
-  ScenarioComparisonResult: ({ result }: { result: ScenarioComparisonResponse }) => <p>Resultado {result.reference_scenario_id}</p>,
+  ScenarioComparisonResult: ({ result, scenarioAction }: { result: ScenarioComparisonResponse; scenarioAction: (id: string, name: string) => ReactNode }) => (
+    <><p>Resultado {result.reference_scenario_id}</p>{result.entries?.map(entry => (
+      <div key={entry.scenario_id}>{scenarioAction(entry.scenario_id, entry.scenario_id)}</div>
+    ))}</>
+  ),
 }));
 vi.mock("@/app/wealth-intelligence/components/ShowOnWealthHomeButton", () => ({ ShowOnWealthHomeButton: () => null }));
 
@@ -20,7 +29,11 @@ const seed: ProjectionComparisonSeed = {
   sharedContext: { asOfDate: "20/11/2026", horizonMonths: 12, outputMode: "NOMINAL", includeTarget: false, targetAmount: "" },
 };
 
-beforeEach(() => compare.mockReset());
+beforeEach(() => {
+  compare.mockReset();
+  push.mockClear();
+  proposeFire.mockReset().mockReturnValue(true);
+});
 afterEach(cleanup);
 
 function editContribution(scenario: number, value: string) {
@@ -31,6 +44,90 @@ function editContribution(scenario: number, value: string) {
 function runComparison() {
   fireEvent.click(screen.getByRole("button", { name: "Comparar cenários" }));
 }
+
+function comparisonResponse(request: ScenarioComparisonRequest) {
+  const assumptions = request.scenarios[0].assumptions;
+  return {
+    ...request,
+    as_of_date: assumptions.as_of_date,
+    horizon_months: assumptions.horizon_months,
+    output_mode: assumptions.output_mode,
+    contribution_timing: assumptions.contribution_timing,
+    entries: request.scenarios.map(scenario => ({
+      ...scenario,
+      initial_wealth_fact: {
+        source: scenario.initial_wealth.source,
+        scope: scenario.initial_wealth.source,
+        amount: scenario.initial_wealth.source === "USER_PROVIDED_SCENARIO" ? scenario.initial_wealth.amount : "35000.00",
+        as_of: { observed_at: scenario.initial_wealth.source === "USER_PROVIDED_SCENARIO" ? scenario.initial_wealth.observed_at : null },
+      },
+      projection_result: { final_wealth: "79999.99" },
+      final_wealth_delta: "10000.00",
+    })),
+  };
+}
+
+const transfer = /Continuar no FIRE com este cenário/;
+
+describe("FIRE handoff from a certified comparison", () => {
+  it.each(["scenario-1", "scenario-2"])("uses %s independently of the reference", async scenarioId => {
+    compare.mockImplementation(async request => comparisonResponse(request));
+    render(<ScenarioComparisonCapability goals={[]} seed={seed} />);
+    expect(screen.queryByRole("button", { name: transfer })).toBeNull();
+    editContribution(2, "1.500,01");
+    fireEvent.change(screen.getByLabelText("Referência"), { target: { value: "scenario-1" } });
+    runComparison();
+    const actions = await screen.findAllByRole("button", { name: transfer });
+    expect(actions).toHaveLength(2);
+    expect(proposeFire).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: `Continuar no FIRE com este cenário — ${scenarioId}` }));
+    const request = compare.mock.calls[0][0] as ScenarioComparisonRequest;
+    const wealth = request.scenarios.find(scenario => scenario.scenario_id === scenarioId)?.initial_wealth;
+    expect(wealth?.source).toBe("USER_PROVIDED_SCENARIO");
+    expect(proposeFire).toHaveBeenCalledExactlyOnceWith({
+      wealth: "R$ 50.000,00", contribution: scenarioId === "scenario-1" ? "R$ 1.000,00" : "R$ 1.500,01",
+      expectedReturn: "6", returnType: "NOMINAL", inflation: "", horizon: "12", asOfDate: "20/11/2026",
+      comparison: { scenarioId, name: scenarioId, observedAt: wealth?.source === "USER_PROVIDED_SCENARIO" ? wealth.observed_at : null },
+    });
+    expect(push).toHaveBeenCalledExactlyOnceWith("/wealth-intelligence/fire");
+    editContribution(1, "1.200,00");
+    expect(screen.queryByRole("button", { name: transfer })).toBeNull();
+  });
+
+  it("offers only the declared scenario in a mixed comparison and invalidates on reference change", async () => {
+    compare.mockImplementation(async request => comparisonResponse(request));
+    render(<ScenarioComparisonCapability goals={[]} seed={seed} />);
+    fireEvent.change(screen.getAllByLabelText("Origem do patrimônio inicial")[1], {
+      target: { value: "INVESTMENT_PORTFOLIO_SNAPSHOT" },
+    });
+    fireEvent.change(screen.getByLabelText("Referência"), { target: { value: "scenario-2" } });
+    runComparison();
+    expect(await screen.findByRole("button", { name: transfer })).toHaveProperty("textContent", "Continuar no FIRE com este cenário");
+    expect(screen.getByText(/use um cenário com patrimônio inicial declarado/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Referência"), { target: { value: "scenario-1" } });
+    expect(screen.queryByRole("button", { name: transfer })).toBeNull();
+  });
+
+  it("rejects inconsistently echoed assumptions and preserves explicit inflation on the other scenario", async () => {
+    compare.mockImplementation(async request => {
+      const response = comparisonResponse(request);
+      response.entries[0].assumptions = { ...response.entries[0].assumptions, scenario_monthly_contribution: "123.45" };
+      return response;
+    });
+    const realSeed: ProjectionComparisonSeed = {
+      input: { ...seed.input, expectedReturnRate: "6,1234567", inflationRate: "4,1234567" },
+      sharedContext: { ...seed.sharedContext, outputMode: "REAL" },
+    };
+    render(<ScenarioComparisonCapability goals={[]} seed={realSeed} />);
+    fireEvent.change(screen.getByLabelText("Referência"), { target: { value: "scenario-1" } });
+    runComparison();
+    fireEvent.click(await screen.findByRole("button", { name: transfer }));
+    expect(screen.getByText(/premissas da comparação não são compatíveis/)).toBeTruthy();
+    expect(proposeFire.mock.calls[0][0]).toMatchObject({
+      expectedReturn: "6,1234567", inflation: "4,1234567", comparison: { scenarioId: "scenario-2" },
+    });
+  });
+});
 
 describe("Seeded comparison", () => {
   it("takes independent copies and executes only after the user selects a reference and submits", async () => {

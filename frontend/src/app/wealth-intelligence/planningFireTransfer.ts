@@ -1,7 +1,12 @@
 import type { FireFormState } from "./fire/components/fireForm";
+import type { ISODatetimeString } from "@/lib/planning";
 import { toInitialWealthSelector, toProjectionAssumptions, type PlanningInputState } from "./planning/components/planningForm";
 
-export type PlanningFireProposal = Pick<FireFormState, "wealth" | "contribution" | "expectedReturn" | "returnType" | "inflation" | "horizon" | "asOfDate">;
+type FireProposalFields = Pick<FireFormState, "wealth" | "contribution" | "expectedReturn" | "returnType" | "inflation" | "horizon" | "asOfDate">;
+
+export type PlanningFireProposal = FireProposalFields & {
+  comparison?: Readonly<{ scenarioId: string; name: string; observedAt: ISODatetimeString }>;
+};
 
 /** Transfer declared inputs only. No result, derived rate or projected wealth is accepted. */
 export function proposePlanningFire(input: PlanningInputState, now = new Date()): PlanningFireProposal {
@@ -23,7 +28,7 @@ export function proposePlanningFire(input: PlanningInputState, now = new Date())
     horizon: String(assumptions.horizon_months), asOfDate: `${day}/${month}/${year}` };
 }
 
-export const transferLabels: Record<keyof PlanningFireProposal, string> = {
+export const transferLabels: Record<keyof FireProposalFields, string> = {
   wealth: "Patrimônio inicial declarado (R$)", contribution: "Aporte mensal no fim do mês (R$)",
   expectedReturn: "Retorno efetivo anual (%)", returnType: "Natureza do retorno",
   inflation: "Inflação efetiva anual (%)", horizon: "Horizonte da projeção (meses)", asOfDate: "Data-base",

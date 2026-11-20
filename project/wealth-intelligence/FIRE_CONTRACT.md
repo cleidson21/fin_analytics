@@ -10,9 +10,25 @@
 
 **Implementation status:** IMPLEMENTED — existing FIRE service, endpoint and three-mode UI.
 Planning → FIRE declared-scenario continuity added under the bounded 10.R6 authorization of 2026-11-13.
+The authorization of 2026-11-20 extends this continuity to **Comparar** for one explicitly selected declared-wealth scenario from a current successful comparison (TSK-10.3.6-A / 10.3.8-E).
 Current validation and acceptance evidence is owned by CURRENT_STATE.md.
 
 This document is the canonical implementation contract for the Phase 10.4 FIRE MVP. It authorizes later implementation decomposition only after user review. It does not itself authorize production changes.
+
+**Comparar → FIRE review.** The existing in-memory review identifies the
+selected scenario independently of the comparison reference. It carries
+accepted declared wealth, its observation instant, the projection as-of
+date, recurring contribution, horizon, and compatible annual return and
+inflation assumptions. Projected wealth, comparison deltas and Planning
+targets remain outside the FIRE proposal. Allocation of retirement spending
+and selection of the withdrawal rate remain FIRE inputs. FIRE output
+remains real. Nominal return requires explicit inflation if the scenario
+lacks a transferable assumption. Confirming applies the proposal in
+`PROJECTED_DATE` without submission, while cancelling preserves the prior
+same-session form. Editing the wealth amount or its origin discards the
+transferred observation instant. Reload and identity changes discard the
+in-memory context. The existing authenticated endpoint and Engine remain
+the authority for the calculation.
 
 ## 1. Purpose and definition
 

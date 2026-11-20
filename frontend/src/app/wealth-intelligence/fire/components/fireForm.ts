@@ -5,7 +5,7 @@ import {
   parseBRLMoneyInput,
   parseBRPercentInputToFraction,
 } from "@/lib/planningLocale";
-import type { DecimalString, ISODateString, ReturnType } from "@/lib/planning";
+import type { DecimalString, ISODateString, ISODatetimeString, ReturnType } from "@/lib/planning";
 import type { FireAnalysisRequest, FireAnalysisType, FireInitialWealthSelector } from "@/lib/fire";
 
 export type FireInputField = "wealth" | "spending" | "withdrawalRate" | "contribution" | "expectedReturn" | "inflation" | "horizon" | "desiredDate" | "asOfDate";
@@ -13,6 +13,7 @@ export type FireFormState = {
   mode: FireAnalysisType;
   source: FireInitialWealthSelector["source"];
   wealth: string;
+  observedAt?: ISODatetimeString;
   spending: string;
   withdrawalRate: string;
   contribution: string;
@@ -69,7 +70,7 @@ function asOfDate(value: string, submittedAt: Date): ISODateString {
 
 function source(input: FireFormState, submittedAt: Date): FireInitialWealthSelector {
   if (input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT") return { source: "INVESTMENT_PORTFOLIO_SNAPSHOT" };
-  return { source: "USER_PROVIDED_SCENARIO", amount: money(input.wealth, "wealth"), observed_at: submittedAt.toISOString() };
+  return { source: "USER_PROVIDED_SCENARIO", amount: money(input.wealth, "wealth"), observed_at: input.observedAt ?? submittedAt.toISOString() };
 }
 
 export function normalizeFireMode(input: FireFormState, mode: FireAnalysisType): FireFormState {

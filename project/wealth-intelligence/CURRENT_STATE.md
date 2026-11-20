@@ -1,5 +1,44 @@
 # Current Repository State
 
+## 2026-11-20 — continuar no FIRE com um cenário comparado
+
+O proprietário autorizou em 20/11/2026 a extensão da origem da proposta
+**Planning → FIRE** em R6 / Jornada B, sobre TSK-10.3.6-A, 10.3.8-E
+e ADR-025. Cada cartão elegível de **Planning → Comparar** oferece
+**Continuar no FIRE com este cenário**. A escolha é pelo identificador
+do cenário e independe da referência. A proposta exige uma comparação
+vigente e confere as premissas e o fato declarado devolvidos pelo
+backend contra o request aceito.
+
+A transferência usa o adaptador e o `TransientAnalysisContext` existentes.
+A revisão identifica a origem, o cenário e o instante de observação.
+Confirmar preenche **Previsão de alcance** com patrimônio inicial
+declarado, aporte, retorno, horizonte, data-base e inflação compatível,
+preservando os campos exclusivos do FIRE. O instante de observação é
+enviado no seletor existente enquanto o patrimônio declarado for
+mantido. Cancelar preserva o formulário da sessão. Editar a comparação
+invalida a transferência antiga. Troca de sessão ou expiração descarta
+a proposta e o rascunho. O cálculo exige clique em **Projetar data**.
+Para retorno nominal, inflação ausente exige entrada explícita.
+
+Playwright 798 × 676 e 390 × 844 com backend real e SQLite sintético:
+A como referência, B selecionado, R$ 50.000,00 de patrimônio inicial,
+R$ 1.500,00 de aporte e retorno nominal de 6% a.a. Cancelamento,
+confirmação, inflação pendente, invalidação por edição e logout foram
+verificados. Cada viewport enviou um só POST FIRE após clique explícito,
+com inflação de 4% a.a. informada na demonstração. O endpoint retornou
+alvo de R$ 240.000,00 em valores reais e alcance em fevereiro de 2036.
+Sem overflow horizontal ou requisições externas.
+
+Validação direcionada com 137 testes frontend e 150 backend,
+Python 3.14.0 e SQLite 3.54.1, TypeScript, ESLint e build Webpack de
+38 rotas em cópia isolada. MyProfit e valores de Goals permanecem fora
+da transferência. APIs, Engines, fórmulas e inventário OpenAPI preservados.
+Aceitação visual pendente. R6 segue aberta e o item 4 da fila oficial
+mantém seus gates. R4-F operacional bloqueada, Perfil C não provisionado
+e gates de R7 e Portfolio Intelligence preservados. O backlog FIN-01–FIN-12
+e o inventário futuro de UX permanecem intactos.
+
 ## 2026-11-20 — pendências para estabilização futura
 
 Os relatos do proprietário FIN-01 a FIN-12 e a iniciativa de inventário

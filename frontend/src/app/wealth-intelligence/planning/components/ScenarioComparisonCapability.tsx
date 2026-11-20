@@ -2,15 +2,18 @@
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { BarChart3, ChevronDown, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import type { Goal } from "@/app/goals/types";
+import { useTransientAnalysis } from "../../TransientAnalysisContext";
 import { ShowOnWealthHomeButton } from "@/app/wealth-intelligence/components/ShowOnWealthHomeButton";
 import {
   comparePlanningScenarios,
   type OutputMode,
   type ScenarioArchetype,
-  type ScenarioComparisonResponse,
 } from "@/lib/planning";
+import { formatLocalISODate } from "@/lib/planningLocale";
+import { proposeComparedScenario, type AcceptedComparison } from "./comparisonFireTransfer";
 
 import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultState } from "./CapabilityPanel";
 import { PlanningInputs } from "./PlanningInputs";
@@ -43,6 +46,8 @@ function scenarioName(scenario: ScenarioDraft, index: number) {
 }
 
 export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; seed?: ProjectionComparisonSeed }) {
+  const router = useRouter();
+  const { proposeFire } = useTransientAnalysis();
   const scenarioCounter = useRef(3);
   const advancedId = useId();
   const [scenarios, setScenarios] = useState<ScenarioDraft[]>(() =>
@@ -55,19 +60,55 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
   );
   const [referenceScenarioId, setReferenceScenarioId] = useState("");
   const [sharedAdvancedOpen, setSharedAdvancedOpen] = useState(false);
-  const [result, setResult] = useState<ScenarioComparisonResponse | null>(null);
+  const [accepted, setAccepted] = useState<AcceptedComparison | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
   const [scenarioFieldErrors, setScenarioFieldErrors] = useState<Record<string, Partial<Record<PlanningInputField, string>>>>({});
   const [sharedFieldErrors, setSharedFieldErrors] = useState<SharedFieldErrors>({});
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  const result = accepted?.result ?? null;
 
   function invalidateResult() {
     controller.current?.abort();
     setLoading(false);
     setError(null);
-    setResult(null);
+    setAccepted(null);
+    setTransferError(null);
+  }
+
+  function dateStillCurrent(comparison: AcceptedComparison) {
+    return Boolean(sharedContext.asOfDate.trim())
+      || formatLocalISODate(comparison.submittedAt) === formatLocalISODate(new Date());
+  }
+
+  function scenarioFireAction(scenarioId: string, name: string) {
+    if (!accepted) return null;
+    if (!dateStillCurrent(accepted)) {
+      return <p className="text-sm text-muted-foreground">Execute novamente a comparação para usar a data-base atual.</p>;
+    }
+
+    try {
+      const proposal = proposeComparedScenario(accepted, scenarioId, name);
+      return (
+        <button type="button" aria-label={`Continuar no FIRE com este cenário — ${name}`}
+          className="min-h-11 rounded-xl border border-border px-4 text-left text-sm font-semibold text-foreground hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => {
+            if (!dateStillCurrent(accepted)) {
+              setTransferError("Execute novamente a comparação para usar a data-base atual.");
+            } else if (proposeFire(proposal)) {
+              router.push("/wealth-intelligence/fire");
+            } else {
+              setTransferError("Sua sessão não permite iniciar a revisão no FIRE. Entre novamente.");
+            }
+          }}>
+          Continuar no FIRE com este cenário
+        </button>
+      );
+    } catch (error) {
+      return <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Cenário indisponível para o FIRE."}</p>;
+    }
   }
 
   const containsRealReturn = scenarios.some((scenario) => scenario.input.returnType === "REAL");
@@ -143,9 +184,10 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
     if (!referenceScenarioId) return;
     invalidateResult();
 
+    const submittedAt = new Date();
     let request;
     try {
-      request = buildScenarioComparisonRequest(scenarios, sharedContext, referenceScenarioId, new Date());
+      request = buildScenarioComparisonRequest(scenarios, sharedContext, referenceScenarioId, submittedAt);
     } catch (caught) {
       if (caught instanceof ScenarioComparisonBuildError) {
         if (caught.scope === "shared") {
@@ -171,7 +213,7 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
       const response = await comparePlanningScenarios(request, abort.signal);
       if (abort.signal.aborted) return;
       if (!response) throw new Error("Scenario comparison response is unavailable");
-      setResult(response);
+      setAccepted({ request, result: response, submittedAt });
     } catch {
       if (abort.signal.aborted) return;
       setError(
@@ -326,8 +368,9 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
         </div>
       </form>
       {error ? <CapabilityError message={error} onDismiss={() => setError(null)} /> : null}
+      {transferError ? <CapabilityError message={transferError} onDismiss={() => setTransferError(null)} /> : null}
       <CapabilityResultState hasResult={result !== null} loading={loading} dirty={false} loadingLabel="Comparando cenários" empty={<CapabilityEmpty>Revise os cenários e escolha uma referência antes de comparar.</CapabilityEmpty>} action={result && error === null ? <ShowOnWealthHomeButton analysis={{ domain: "PLANNING", kind: "COMPARISON", result }} /> : null}>
-        {result ? <ScenarioComparisonResult result={result} /> : null}
+        {result ? <ScenarioComparisonResult result={result} scenarioAction={scenarioFireAction} /> : null}
       </CapabilityResultState>
     </CapabilityPanel>
   );
