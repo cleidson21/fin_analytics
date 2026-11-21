@@ -92,14 +92,18 @@ das oito capturas apresentadas. Evidências de 211 testes frontend,
 143 backend e Playwright com backend real e SQLite descartável em
 `CURRENT_STATE.md`. R6 segue aberta.
 
-**Avaliação de consolidação da Jornada B em 20/11/2026.** A matriz em
-`CURRENT_STATE.md` sustenta a consolidação funcional do recorte aceito.
-A referência Health foi validada em ambiente descartável e a aceitação
-da demonstração real cobriu a apresentação indisponível. A disponibilidade
-de uma referência Health real elegível continua sujeita a seu gate
-operacional. Recomenda-se submeter ao proprietário o encerramento
-delimitado das entregas aceitas. O estado formal do cartão da Jornada B,
-a sequência oficial e os demais gates permanecem vigentes.
+**Encerramento funcional delimitado da Jornada B em 20/11/2026.** Após
+análise da matriz de 15 capacidades no commit
+`16e044d5073c98aeb138ed3a4b3302392c649a0c`, o proprietário aprovou
+expressamente a consolidação e o encerramento dos nove incrementos aceitos.
+O escopo, a matriz, as evidências e os aceites anteriores constam de
+`CURRENT_STATE.md`.
+
+Health R6.5 conserva a validação descartável, a evidência real
+`INVALID_AMOUNT`, os gates operacionais e o orçamento manual. Capacidade
+sustentável `10.3.7-A`, vínculo Goal → FIRE e persistência de cenários
+mantêm seus estados anteriores. R6 / 10.R6 seguem abertas. A posição
+oficial permanece no item 4, sob os gates vigentes.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 
@@ -3034,11 +3038,12 @@ evidence, not tests rerun by this realignment.
 - **Tests / manual:** partial/closed months, gross-vs-observed income, stale and
   missing data, source switching, explicit Use/override, two identities; verify
   that a reference is never represented as guaranteed forward affordability.
-- **Acceptance / AI / state / next:** provenance and assumptions remain distinct;
-  no AI required; `PARTIALLY IMPLEMENTED / BOUNDED SLICES USER ACCEPTED` for the
-  dedicated Health reference and declared Planning → FIRE. Current evidence and
-  limits are in CURRENT_STATE.md. Further consumers require bounded approval;
-  sustainable capacity and Goal → FIRE financial linkage remain separately gated.
+- **Acceptance / AI / state / next:** provenance and assumptions remain distinct,
+  with no AI required. The owner approved bounded functional closure of the
+  nine accepted increments on 2026-11-20. The Health operational boundary remains
+  open. See CURRENT_STATE.md for the approved scope and preserved evidence.
+  R6 remains open. Further consumers require bounded approval, and sustainable
+  capacity and Goal → FIRE financial linkage remain separately gated.
 
 #### R4-C/F prerequisite — Journey C / operational safety contract
 

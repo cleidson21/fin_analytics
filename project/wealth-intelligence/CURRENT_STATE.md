@@ -1,5 +1,44 @@
 # Current Repository State
 
+## 2026-11-20 — encerramento funcional delimitado da Jornada B
+
+**FINANALYTICS V3 — R6 / JORNADA B — FLUXOS FUNCIONAIS ACEITOS CONSOLIDADOS E ENCERRADOS EM RECORTE DELIMITADO, POR APROVAÇÃO EXPRESSA DO PROPRIETÁRIO EM 20/11/2026.**
+
+A decisão foi tomada após análise da matriz documental de 15 capacidades,
+registrada no commit `16e044d5073c98aeb138ed3a4b3302392c649a0c`. O
+encerramento abrange os nove incrementos abaixo, nos limites dos contratos
+e aceites anteriores:
+
+- Prévia patrimonial MyProfit, reutilização do aporte planejado de Goals e
+  horizonte a partir do mês-alvo da meta.
+- Referência Selic opcional e referência IPCA mensal informativa.
+- Transferência Simular → Comparar, transferência do aporte calculado pelo
+  solver → Simular, transferência de cenário comparado → FIRE e revisão
+  integrada de Comparar e FIRE na Visão Geral.
+
+A matriz de 15 capacidades, as evidências e os commits anteriores foram
+preservados. Simular → FIRE conserva o aceite do contrato próprio.
+A explicação financeira demonstrativa pertence à R4-G / Jornada C.
+
+Health R6.5 conserva a validação em ambiente descartável e a evidência de
+indisponibilidade real `INVALID_AMOUNT`. Uma referência operacional
+continua condicionada a dados elegíveis, titularidade, competência fechada,
+certificação vigente e sessão de leitura autorizada. O último estado
+operacional documentado é desligado. O orçamento manual segue disponível.
+A capacidade sustentável `10.3.7-A` continua adiada por insuficiência de
+contrato e dados. Goal → FIRE requer reconciliação própria da ADR-025.
+Persistência de cenários permanece proposta futura, sujeita a contrato de
+persistência e ciclo de vida.
+
+R6 / 10.R6 seguem formalmente abertas. O item 4 da fila oficial continua
+sendo os pré-requisitos R4-C/F e a especificação do piloto R4-G, sob as
+condições vigentes. R4-F operacional segue bloqueada, Perfil C continua sem
+provisionamento, R7 permanece bloqueada e Portfolio Intelligence permanece
+pausada. As políticas de IA LIVE e os contratos dos Engines e das fontes
+certificadas permanecem vigentes. A próxima decisão do proprietário é
+delimitar e autorizar, no item 4, o contrato operacional do Perfil C,
+incluindo a custódia independente da referência P5.
+
 ## 2026-11-20 — revisão integrada de Comparar e FIRE na Visão Geral
 
 **IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
@@ -83,14 +122,11 @@ encerramento dessa jornada. O conjunto aceito sustenta a consolidação
 funcional delimitada dos fluxos entregues. A disponibilidade operacional
 da referência Health continua pendente conforme a fronteira acima.
 10.3.7-A, Goal → FIRE e persistência têm decisões próprias e ficam
-fora do recorte recomendado para encerramento.
+fora do recorte aprovado para encerramento.
 
-**Recomendação A, pendente de decisão do proprietário:** aprovar o
-encerramento delimitado da Jornada B para as entregas aceitas e registrar
-a fronteira operacional Health em aberto. A avaliação mantém o estado
-formal do cartão da Jornada B e de 10.R6. A fila oficial continua no
-item 4, com R4-C encerrada, R4-F operacional bloqueada, Perfil C sem
-provisionamento e R7 e 10.5-B preservados.
+O proprietário aprovou a recomendação de encerramento delimitado em
+20/11/2026. O registro de encerramento acima mantém a fronteira operacional
+Health em aberto e a posição da fila oficial.
 
 ## 2026-11-20 — continuar no FIRE com um cenário comparado
 
