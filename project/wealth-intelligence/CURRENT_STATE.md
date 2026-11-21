@@ -1,16 +1,18 @@
 # Current Repository State
 
-## 2026-11-21 — Cenários salvos de Planning V1, proposta documental
+## 2026-11-21 — Cenários salvos de Planning V1, contrato aprovado
 
-**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO PROPOSTO — IMPLEMENTAÇÃO NÃO AUTORIZADA.**
+**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTAÇÃO PENDENTE DE AUTORIZAÇÃO EXPRESSA.**
 
-O proprietário autorizou repriorização exclusivamente documental para
-propor salvamento e retomada de premissas declaradas em Simular.
-ADR-021 e 10.3.8-A conservam a API transitória. O recorte proposto é
-determinístico e independente de IA, P5 e Perfil C. O item 4 permanece
-na fila oficial com C2 bloqueado por infraestrutura. O próximo passo é
-o aceite do contrato e a autorização específica da implementação.
-[Proposta V1](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+O proprietário aprovou o contrato em 21/11/2026. A repriorização foi
+exclusivamente documental. D1 disciplina exclusão e ciclo de vida da
+conta. D2 fixa deduplicação por intenção em 24 horas. D3 exige revisão
+otimista. D4 preserva a hipótese adotada e exige novo cálculo explícito.
+ADR-021 e 10.3.8-A conservam as APIs de cálculo transitórias. O recorte
+é determinístico e independente de IA, P5 e Perfil C. A ordem da fila
+permanece, com C2 bloqueado por infraestrutura. O próximo passo é a
+autorização específica de implementação.
+[Contrato aprovado](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
 ## 2026-11-21 — Marco C1 do item 4 aprovado pelo proprietário
 

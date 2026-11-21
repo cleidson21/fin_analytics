@@ -1,13 +1,15 @@
 # Planning — Cenários salvos V1
 
-**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO PROPOSTO — IMPLEMENTAÇÃO NÃO AUTORIZADA.**
+**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTAÇÃO PENDENTE DE AUTORIZAÇÃO EXPRESSA.**
 
-Em 21/11/2026, o proprietário autorizou a repriorização apenas para elaborar
-esta proposta. A ADR-021 e o recorte 10.3.8-A mantêm
-`PERSISTENCE DEFERRED — TRANSIENT API FIRST`. A API certificada de cálculo
-continua transitória. Esta proposta trata da decisão futura sobre um recurso
-separado de persistência. O contrato de UX já existente está bloqueado no
-escopo que exclui persistência e continua vigente. [ADR-021 e 10.3.8-A](DECISION_LOG.md#adr-021-planning-scenario-semantics-and-lifecycle)
+Em 21/11/2026, o proprietário aprovou expressamente, com D1–D4, o contrato
+da proposta registrada em `581ba84a6f32a1b187feb06b658db1d55480e5d9`.
+A repriorização abrange o contrato, exclusivamente documental. A decisão
+original da ADR-021 e de 10.3.8-A,
+`PERSISTENCE DEFERRED — TRANSIENT API FIRST`, fica preservada no histórico.
+O aceite prevê um recurso separado de persistência futura. As APIs de
+cálculo continuam transitórias e o contrato de UX vigente conserva seu
+escopo. [ADR-021 e 10.3.8-A](DECISION_LOG.md#adr-021-planning-scenario-semantics-and-lifecycle)
  · [Planning UX §23](PLANNING_UX_CONTRACT.md#23-persistence).
 
 ## 1. Escopo e contrato executável
@@ -36,7 +38,7 @@ O salvamento valida entradas. Um resultado só existe depois da execução.
 - **Identidade e estado.** O servidor atribui UUID estável, `owner_id` da
   identidade autenticada, `contract_version = 1`, `revision` iniciada em 1
   e datas UTC de criação e atualização. Nome obrigatório após retirar
-  espaços nas extremidades. Recomenda-se 1 a 120 caracteres, com repetição
+  espaços nas extremidades. Limite de 120 caracteres, com repetição
   permitida. Nome é rótulo editável. Lista ordenada por atualização mais
   recente, com UUID como desempate. Não há categorias nem estados de
   rascunho persistido, arquivado ou ativo.
@@ -83,13 +85,16 @@ O salvamento valida entradas. Um resultado só existe depois da execução.
   declarada. Isso conserva a natureza hipotética. A proveniência numérica
   de uma mera cópia nunca deve ser exibida como digitação manual verificada,
   como observação verificada ou como vínculo sincronizado. [Autoridade e origem](DATA_AND_SOURCE_OF_TRUTH.md#planning-api-source-boundary-tsk-1038-a).
-- **Referências externas.** Como V1, guardar a premissa aceita e a sua
+- **Referências externas (D4).** A Selic consultada e adotada pelo usuário
+  torna-se hipótese fixa do cenário. Guardar a premissa aceita e a sua
   classificação, sem guardar observação, versão, competência, frescor ou
   certificado de Selic/IPCA. O fluxo Selic atual entrega ao formulário
   a taxa adotada, sem gravar uma linhagem certificada na premissa. Se houve
   adoção conhecida nesta sessão, informar antes de salvar que será fixa
   como hipótese e sem vínculo histórico persistido. Na retomada, o rótulo
-  geral é “Hipótese salva”, sem inferir origem manual ou atualidade externa.
+  geral é “Hipótese salva”, sem inferir origem manual ou Selic vigente.
+  Retomar preserva Selic adotada, retorno, inflação, data-base e horizonte
+  e não consulta nem atualiza Selic ou IPCA automaticamente.
   As consultas continuam independentes. Uma nova consulta é explícita e
   explica o frescor da observação retornada. Adotar outra Selic exige
   ação explícita e usa as regras vigentes de elegibilidade. IPCA continua
@@ -124,31 +129,42 @@ mono-usuário. [Fronteira de autenticação](../../backend/api/dependencies/plan
   titular. A retomada informa incompatibilidade e preserva os dados em
   edição. Migração de versão exige contrato próprio e descarta coerção
   silenciosa ou perda parcial.
-- **Atualizar e renomear.** A mesma operação substitui o conjunto
+- **Atualizar e renomear (D3).** A mesma operação substitui o conjunto
   explícito ou muda o nome, sempre com `expected_revision`. Comparar e
   gravar na mesma transação. Cada alteração confirmada incrementa a
-  revisão. Revisão antiga retorna conflito, preserva o rascunho no
-  cliente e oferece releitura e reaplicação explícita. Não há merge
+  revisão. Revisão antiga retorna `409` sem alteração. O cliente explica
+  que o cenário mudou desde a última leitura, preserva o rascunho e exige
+  nova leitura e decisão consciente antes de reaplicar. Não há merge
   automático. A revisão do recurso é independente da versão de contrato.
-- **Excluir.** Recomenda-se exclusão física do cenário por confirmação
-  do titular e revisão esperada, seguida de `404` para leitura e mutação.
-  A V1 dispensa arquivamento, lixeira, restauração de cenário e expiração
-  automática. A alternativa de arquivamento reversível retém dados e
-  exige estados, política de retenção e fluxo de restauração próprios.
-  A exclusão remove as premissas da base ativa e não altera fontes de
-  origem, outras entidades, backups sujeitos à política já aplicável
-  ou trilhas de auditoria existentes. As premissas ficam retidas enquanto
-  o cenário existir, sujeito à política de ciclo de vida da conta a
-  aprovar. Nenhum registro de histórico de conteúdo é necessário.
+- **Excluir (D1).** A exclusão individual é definitiva na V1 e exige
+  confirmação explícita do titular e revisão esperada atual. A verificação
+  da revisão e a remoção ocorrem na mesma transação. A V1 dispensa
+  arquivamento, lixeira, restauração de cenário e expiração automática.
+  Cenário inexistente, excluído ou de outro titular recebe o mesmo `404`.
+- **Ciclo de vida da conta (D1).** Encerramento de sessão e desativação
+  de conta preservam os cenários. A exclusão definitiva da identidade
+  deverá abranger seus cenários e registros auxiliares conforme a
+  política governada de eliminação de dados associados. A revisão
+  da fronteira de identidade não encontrou fluxo de exclusão definitiva
+  de conta. Integrar essa eliminação é obrigação futura do fluxo
+  governado de exclusão de identidade. A V1 fica sem mecanismo de
+  exclusão de contas. [Autenticação vigente](../../backend/api/dependencies/auth.py).
+- **Retenção e auditoria.** A exclusão remove as premissas da base ativa.
+  A trilha de auditoria, as fontes e os backups seguem suas regras
+  próprias. A retenção-alvo P4 de 24 meses civis pertence ao sink de
+  auditoria de IA, sem extensão às premissas. A revisão não identificou
+  conflito com a exclusão individual de cenário. A regra de eliminação
+  da identidade deverá respeitar a retenção aplicável a backups e
+  evidências de auditoria. [Retenção P4](AI_AND_LLM.md#r4-f--p4--retenção-e-admissão-de-escritas--2026-11-16).
 
-**Estratégia de versão recomendada.** A atualização direta com revisão
+**Estratégia de versão aprovada (D3).** A atualização direta com revisão
 otimista guarda um único conteúdo atual. Tem baixo volume e fornece autoria,
 timestamps e detecção de concorrência, sem recuperar versões sobrescritas.
 Revisões imutáveis permitem auditoria de conteúdo e recuperação, ao custo
 de duplicação, retenção e política de eliminação. Um híbrido de conteúdo
 atual com histórico limitado facilita desfazer alterações recentes, mas
 adiciona regras de corte e restauração. Os contratos vigentes não exigem
-histórico financeiro para a V1. Recomenda-se começar com atualização direta.
+histórico financeiro para a V1.
 
 ## 4. API futura proposta
 
@@ -159,17 +175,39 @@ Resumo inclui `id`, nome, revisão, versão e timestamps. O detalhe também
 inclui as premissas canônicas. Respostas com cenários são privadas e sem
 cache compartilhado. Nenhum endpoint recebe resultado certificado.
 
-- **POST na coleção.** Grava e retorna `201` com detalhe. A criação usa
-  `Idempotency-Key` opaca por intenção, única no escopo do titular. Um
-  recibo mínimo local (chave, titular, ID e prazo) é gravado atomicamente
-  com o cenário.
-  Durante a janela proposta de 24 horas, repetir com a mesma chave e
-  payload validado equivalente retorna o mesmo recurso (`200` se ainda na
-  revisão inicial). Chave reutilizada com entrada distinta ou recurso
-  já alterado retorna `409`. Se o cenário já foi excluído, retorna `404`
-  sem recriá-lo. O recibo não contém nome, dados financeiros ou hash das
-  premissas e tem retenção limitada ao prazo de reenvio a aprovar.
-  Essa janela delimita a garantia de deduplicação.
+- **POST na coleção (D2).** Cada intenção de criar usa uma
+  `Idempotency-Key` explícita, opaca e única por proprietário
+  autenticado e operação de criação. A primeira criação válida grava
+  atomicamente cenário e comprovante mínimo de criação e retorna
+  `201`. O comprovante identifica o cenário, a revisão inicial e o
+  instante de criação. A janela de 24 horas começa no primeiro commit
+  bem-sucedido e não se renova com reenvios.
+- **Equivalência da criação (D2).** Comparar o payload completo validado
+  em forma canônica, incluindo nome aparado, moeda e valores Decimal
+  exatos, enums, opção de inflação ausente ou nula quando inaplicável,
+  data-base, instante equivalente e horizonte. Ordenação de chaves JSON
+  e zeros decimais não significativos após validação não alteram a
+  equivalência. Campos inválidos, frações de centavo e fontes vedadas
+  são recusados antes da normalização. Data-base e instante efetivos são
+  fixados na primeira intenção e repetidos no reenvio.
+- **Reenvio (D2).** Dentro das 24 horas, mesma chave e mesmo payload
+  canônico retornam `200` com o comprovante da criação original,
+  inclusive se o cenário foi editado. O cliente usa GET para o conteúdo
+  atual. Mesma chave com payload diferente retorna `409`. Uma nova
+  chave permite nova criação com o mesmo nome e as mesmas premissas.
+  Se a criação original foi excluída, o reenvio equivalente retorna o
+  mesmo `404` de cenário ausente e não recria o cenário.
+- **Retenção do comprovante (D2).** Manter somente escopo da operação,
+  proprietário, chave, identificador, revisão inicial, instante de
+  criação, prazo e o
+  comparador autenticado do payload original. A implementação deverá
+  propor uma impressão criptográfica com chave de aplicação segregada
+  por finalidade, suficiente para comparar sem guardar cópia das
+  premissas e sem depender do P5. O comparador permanece válido durante
+  a janela mesmo após edição ou exclusão individual. Expirado o prazo,
+  o comprovante perde efeito e deve ser eliminado. A chave anterior
+  deixa de proteger contra duplicação. O cliente consulta o estado em
+  caso de dúvida e só usa nova chave por nova intenção explícita.
 - **GET na coleção.** `200` com resumos próprios ordenados. Lista vazia
   retorna lista vazia. **GET por ID** retorna `200` com detalhe para
   retomada ou `409` com código de incompatibilidade após verificar
@@ -206,7 +244,7 @@ conflito e incompatibilidade. Recarga pode descartar edição não salva.
 Logout ou troca de usuário limpa cenários, edições e requisições pendentes.
 Respostas tardias só se aplicam à mesma sessão e seleção.
 
-Retomar invalida o resultado anterior e a elegibilidade de suas transferências
+Retomar invalida o resultado anterior (D4) e a elegibilidade de suas transferências
 em **Simular**, inclusive se as premissas carregadas coincidirem. A operação
 aplica premissas, sem disparar nova projeção, referências externas,
 publicação na Visão Geral ou transferência automática. Uma nova execução
@@ -232,7 +270,7 @@ Esta repriorização é documental e mantém a fila oficial.
 
 ## 6. Incremento futuro e aprovações
 
-Após aceite do contrato e autorização específica, um único incremento
+Após autorização expressa de implementação, um único incremento
 entregaria persistência local com migração, repositório e APIs próprios,
 isolamento por titular e transações, mais salvar/listar/retomar/editar/excluir
 em Simular. Excluem-se persistência de Comparar/FIRE, compartilhamento,
@@ -246,24 +284,25 @@ assistida por IA.
    origem hipotética. Verificar zero e limites de escala e horizonte.
 2. Listar e operar somente sobre registros do titular. Testar autenticação,
    validação de payload, resposta indistinguível para IDs de outra conta
-   e exclusão com confirmação e revisão.
+   e exclusão com confirmação e revisão. Encerramento de sessão e conta
+   desativada preservam os registros (D1).
 3. Provar ausência de duplicação em reenvio dentro da janela, conflitos
    concorrentes, rollback transacional e recuperação de resposta perdida,
-   sem ressurreição de item excluído no prazo de reenvio.
+   sem ressurreição de item excluído no prazo de reenvio. Cobrir reenvio
+   equivalente após edição, conflito por payload diferente, nova chave
+   com payload idêntico, expiração e revisão obsoleta em PUT e DELETE.
 4. Recusar versão/premissa incompatível sem preencher parcialmente o
    formulário. Troca de sessão e respostas tardias não expõem dados.
 5. Retomar e editar sem executar nem mostrar resultado de outro cenário.
    Calcular somente no clique explícito e verificar o resultado certificado
    com o Engine inalterado. Confirmar zero I/O de IA e provedores externos
-   no fluxo de salvar/retomar/calcular a premissa declarada.
+   no fluxo de salvar/retomar/calcular a premissa declarada. Preservar
+   Selic adotada sem atualizar retorno, inflação, data-base ou horizonte.
 6. Regressões de ADR-020 e transferências da Jornada B, com testes unitários,
    integração de API e validação visual em desktop e celular.
 
-**Decisões do proprietário.** Aprovar separadamente o recorte de
-premissas declaradas e horizonte em meses, a regra de data-base congelada,
-o tratamento de referências como hipóteses sem linhagem externa persistida,
-os nomes repetíveis e o limite proposto, revisão otimista, exclusão direta
-sem arquivo, destino dos cenários no ciclo de vida da conta e a janela
-proposta de reenvio. A aprovação do contrato e a autorização do incremento
-funcional são decisões explícitas. Nenhuma etapa de implementação ou
-validação funcional foi executada neste recorte documental.
+**Prontidão.** O contrato com D1–D4 está aprovado para orientar um
+incremento delimitado. O desenho físico e o mecanismo do comprovante
+pertencem ao incremento futuro. A integração com exclusão definitiva
+da identidade fica vinculada ao respectivo fluxo governado futuro.
+Falta a autorização expressa de implementação. Este recorte foi documental.

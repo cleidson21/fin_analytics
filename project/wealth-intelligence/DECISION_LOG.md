@@ -412,6 +412,13 @@ The transient API is deterministic relative to its complete request and the serv
 
 **10.3.8 execution split:** `10.3.8-A` locks this contract. `10.3.8-B` adds the authenticated Planning router, strict Decimal-string DTO primitives, source-selector boundary, response mappers, dependency wiring, and error mapping. `10.3.8-C` adds Forward Projection, Target Achievement, and Required Contribution endpoints. `10.3.8-D` adds the owned Goal Planning endpoint. `10.3.8-E` adds Scenario Comparison. `10.3.8-F` performs independent API integration/OpenAPI/security-boundary validation and stabilization. Persistence is not an implementation subphase until a separate contract is approved.
 
+**Cenários salvos V1 — aceite contratual de 21/11/2026.** O proprietário
+aprovou expressamente a evolução documental separada de ADR-021/10.3.8-A
+com D1–D4. A decisão histórica acima e as APIs de cálculo transitórias
+foram preservadas. O aceite abrange premissas declaradas em Simular.
+A implementação depende de autorização expressa.
+[Contrato aprovado](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+
 **Planning API foundation implementation — TSK-10.3.8-B (2026-09-20):** The app now includes the intentionally endpoint-free relative `/planning` router under `/api/v1`; empty-router registration is not a healthcheck or public financial capability. Shared annotations retain existing JWT authentication and give future certified readers the synchronous request-scoped `get_db` session without changing readers, auth, or global error behavior. API DTO primitives accept only finite, plain JSON decimal strings and preserve their declared Decimal exponent until the domain validates it. Date-only inputs are strict ISO dates; user-provided provenance is an explicit ISO date-time without clock/timezone invention. The only public initial-wealth selectors are user-provided amount/timestamp and Goal ID; portfolio snapshots and caller-authored certified facts are structurally excluded. Pure mappers expose approved source/as-of/provenance without `source_table`; local translation maps validation to `422` and arithmetic/invariant failures to generic `500`. No engine, reader, database operation, endpoint, persistence, migration, or capacity logic was called or created.
 
 **Planning API foundation independent validation — TSK-10.3.8-B-V (2026-09-20):** VALIDATED. Independent JSON parsing, source-forgery, declared-scale, mapper serialization, startup/OpenAPI, dependency-boundary, and regression checks passed. The foundation remains endpoint-free; no financial engine, persistence, capacity capability, or global API behavior was added.
