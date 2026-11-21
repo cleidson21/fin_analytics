@@ -2,6 +2,8 @@
 
 # Keep this inventory explicit so unexpected routes and methods still fail the tests.
 APPROVED_PLANNING_OPERATIONS = {
+    "/api/v1/planning/saved-scenarios": ["get", "post"],
+    "/api/v1/planning/saved-scenarios/{scenario_id}": ["delete", "get", "put"],
     "/api/v1/planning/selic-reference": ["get"],
     "/api/v1/planning/ipca-reference": ["get"],
     "/api/v1/planning/portfolio-source-preview": ["get"],

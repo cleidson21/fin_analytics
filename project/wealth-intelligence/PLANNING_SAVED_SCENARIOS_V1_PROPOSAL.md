@@ -1,10 +1,12 @@
 # Planning — Cenários salvos V1
 
-**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTAÇÃO PENDENTE DE AUTORIZAÇÃO EXPRESSA.**
+**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTADO — ACEITE DO PROPRIETÁRIO PENDENTE.**
 
 Em 21/11/2026, o proprietário aprovou expressamente, com D1–D4, o contrato
 da proposta registrada em `581ba84a6f32a1b187feb06b658db1d55480e5d9`.
-A repriorização abrange o contrato, exclusivamente documental. A decisão
+A repriorização inicial abrangeu apenas o contrato. Em autorização
+expressa posterior de 21/11/2026, o proprietário liberou a implementação
+delimitada. A decisão
 original da ADR-021 e de 10.3.8-A,
 `PERSISTENCE DEFERRED — TRANSIENT API FIRST`, fica preservada no histórico.
 O aceite prevê um recurso separado de persistência futura. As APIs de
@@ -166,9 +168,9 @@ atual com histórico limitado facilita desfazer alterações recentes, mas
 adiciona regras de corte e restauração. Os contratos vigentes não exigem
 histórico financeiro para a V1.
 
-## 4. API futura proposta
+## 4. API de cenários salvos
 
-Base candidata `/api/v1/planning/saved-scenarios`, separada de cálculo
+Base `/api/v1/planning/saved-scenarios`, separada de cálculo
 e de `/scenarios/compare`. Payload completo de gravação é
 `name` e `projection` (subconjunto declarado de `ProjectionRequestDTO`).
 Resumo inclui `id`, nome, revisão, versão e timestamps. O detalhe também
@@ -200,12 +202,15 @@ cache compartilhado. Nenhum endpoint recebe resultado certificado.
 - **Retenção do comprovante (D2).** Manter somente escopo da operação,
   proprietário, chave, identificador, revisão inicial, instante de
   criação, prazo e o
-  comparador autenticado do payload original. A implementação deverá
-  propor uma impressão criptográfica com chave de aplicação segregada
-  por finalidade, suficiente para comparar sem guardar cópia das
-  premissas e sem depender do P5. O comparador permanece válido durante
+  comparador autenticado do payload original. A implementação usa
+  HMAC com chave derivada da configuração de autenticação e segregada
+  por finalidade, sem guardar cópia das premissas ou depender do P5.
+  Em rotação da raiz de autenticação, comprovante antigo cujo HMAC
+  não puder ser verificado recebe conflito, sem criar outra linha.
+  O comparador permanece válido durante
   a janela mesmo após edição ou exclusão individual. Expirado o prazo,
-  o comprovante perde efeito e deve ser eliminado. A chave anterior
+  o comprovante perde efeito e é eliminado na próxima criação bem-sucedida.
+  A chave anterior
   deixa de proteger contra duplicação. O cliente consulta o estado em
   caso de dúvida e só usa nova chave por nova intenção explícita.
 - **GET na coleção.** `200` com resumos próprios ordenados. Lista vazia
@@ -268,16 +273,16 @@ por infraestrutura, O1–O5 pendentes e gates existentes seguem vigentes.
 Esta repriorização é documental e mantém a fila oficial.
 [Proteção de operações condicionadas a P5](SECURITY_AND_GOVERNANCE.md#indisponibilidade-e-evidência-administrativa).
 
-## 6. Incremento futuro e aprovações
+## 6. Incremento e validação
 
 Após autorização expressa de implementação, um único incremento
-entregaria persistência local com migração, repositório e APIs próprios,
+entregou persistência local com migração, repositório e APIs próprios,
 isolamento por titular e transações, mais salvar/listar/retomar/editar/excluir
 em Simular. Excluem-se persistência de Comparar/FIRE, compartilhamento,
 importação/exportação, agendamento, cálculo em segundo plano e criação
 assistida por IA.
 
-**Aceitação futura, com dados sintéticos em SQLite descartável**
+**Critérios de aceitação, com dados sintéticos em SQLite descartável**
 
 1. Salvar premissas, sair e retomá-las em outra sessão do mesmo usuário,
    preservando Decimal, nominal/real, data-base, instante, horizonte e
@@ -301,8 +306,8 @@ assistida por IA.
 6. Regressões de ADR-020 e transferências da Jornada B, com testes unitários,
    integração de API e validação visual em desktop e celular.
 
-**Prontidão.** O contrato com D1–D4 está aprovado para orientar um
-incremento delimitado. O desenho físico e o mecanismo do comprovante
-pertencem ao incremento futuro. A integração com exclusão definitiva
+**Estado.** Implementação delimitada na migração `6fd2e1b4a9c7`,
+com validação de regressão e navegador registrada em
+[CURRENT_STATE.md](CURRENT_STATE.md). A integração com exclusão definitiva
 da identidade fica vinculada ao respectivo fluxo governado futuro.
-Falta a autorização expressa de implementação. Este recorte foi documental.
+O aceite visual e formal do proprietário permanece pendente.

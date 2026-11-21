@@ -102,7 +102,10 @@ from backend.domains.planning.target_basis import TargetValueBasis
 from backend.domains.planning.target_solver import TargetAchievementSolver
 
 
+from backend.api.routers.planning_saved_scenarios import router as saved_scenarios_router
+
 router = APIRouter(prefix="/planning", tags=["Planning"])
+router.include_router(saved_scenarios_router)
 
 
 @router.get("/goals/budget-context", response_model=GoalBudgetContextResponseDTO,

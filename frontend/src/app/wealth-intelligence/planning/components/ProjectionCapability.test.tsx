@@ -9,6 +9,7 @@ import fixture from "./planningExplanationFixture.json";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../TransientAnalysisContext", () => ({ useTransientAnalysis: () => ({ proposeFire: vi.fn() }) }));
 const api = vi.hoisted(() => ({ project: vi.fn(), explain: vi.fn(), selic: vi.fn(), ipca: vi.fn() }));
+const saved = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), detail: vi.fn(), put: vi.fn(), remove: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: "owner" } as { id: string } | null, token: "session" as string | null, isLoading: false }));
 const errors = vi.hoisted(() => {
   class AuthError extends Error {}
@@ -21,6 +22,10 @@ vi.mock("@/lib/planning", () => ({
   getPlanningIpcaReference: api.ipca,
 }));
 vi.mock("@/lib/api", () => errors);
+vi.mock("@/lib/savedPlanningScenarios", () => ({
+  listSavedScenarios: saved.list, createSavedScenario: saved.create, getSavedScenario: saved.detail,
+  updateSavedScenario: saved.put, deleteSavedScenario: saved.remove,
+}));
 vi.mock("./PlanningCharts", () => ({ ProjectionChart: () => null, ScenarioComparisonChart: () => null }));
 vi.mock("@/app/wealth-intelligence/components/ShowOnWealthHomeButton", () => ({ ShowOnWealthHomeButton: () => null }));
 
@@ -35,10 +40,87 @@ beforeEach(() => {
   api.explain.mockReset().mockResolvedValue(structuredClone(fixture.explanation));
   api.selic.mockReset().mockResolvedValue(selicReference());
   api.ipca.mockReset().mockResolvedValue(ipcaReference());
+  saved.list.mockReset().mockResolvedValue([]);
+  saved.create.mockReset();
+  saved.detail.mockReset();
+  saved.put.mockReset();
+  saved.remove.mockReset();
 });
 afterEach(cleanup);
 
 function change(label: string | RegExp, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+
+function savedItem() {
+  return { id: "synthetic", revision: 1, name: "Cenário sintético", contract_version: 1,
+    created_at: "2026-11-21T10:00:00Z", updated_at: "2026-11-21T10:00:00Z" };
+}
+
+async function openSaved() {
+  fireEvent.click(screen.getByRole("button", { name: "Meus cenários" }));
+  await waitFor(() => expect(screen.queryByText("Carregando cenários…")).toBeNull());
+}
+
+it("validates the name and retries the same creation with its original key and temporal payload", async () => {
+  render(<ProjectionCapability goals={[]} />);
+  await openSaved();
+  expect(screen.getByText("Nenhum cenário salvo.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar cenário" }));
+  expect(await screen.findByText("Informe um nome de 1 a 120 caracteres.")).toBeTruthy();
+  change("Nome do cenário", "Cenário sintético");
+  change("Patrimônio inicial", "150,25");
+  change("Aporte mensal", "5");
+  change("Retorno esperado ao ano", "6");
+  change("Horizonte (meses)", "12");
+  saved.create.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(savedItem());
+  fireEvent.click(screen.getByRole("button", { name: "Salvar cenário" }));
+  await screen.findByText(/Confira a conexão/);
+  fireEvent.click(screen.getByRole("button", { name: "Salvar cenário" }));
+  await screen.findByText("Cenário salvo.");
+  expect(saved.create.mock.calls[0].slice(0, 2)).toEqual(saved.create.mock.calls[1].slice(0, 2));
+  expect(api.project).not.toHaveBeenCalled();
+});
+
+it("resumes fixed premises, reports a stale revision and requires confirmation for deletion", async () => {
+  const item = savedItem();
+  saved.list.mockResolvedValue([item]);
+  saved.detail.mockResolvedValue({ ...item, provenance: "ASSUMPTION", projection: {
+    initial_wealth: { source: "USER_PROVIDED_SCENARIO", amount: "10.50", observed_at: "2026-11-20T08:30:00-03:00" },
+    assumptions: { as_of_date: "2026-11-20", scenario_monthly_contribution: "42", expected_return_rate: "0.0600",
+      return_type: "NOMINAL", output_mode: "NOMINAL", inflation_rate: null, horizon_months: 12, target_date: null,
+      rate_basis: "EFFECTIVE_ANNUAL", contribution_timing: "END_OF_MONTH" },
+  } });
+  saved.detail.mockRejectedValueOnce(new errors.APIRequestError(404, "synthetic"));
+  render(<ProjectionCapability goals={[]} />);
+  await openSaved();
+  fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
+  await screen.findByText("Cenário indisponível. Atualize a lista.");
+  fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
+  await screen.findByText(/Cenário retomado/);
+  expect((screen.getByLabelText("Aporte mensal") as HTMLInputElement).value).toBe("R$ 42,00");
+  expect(api.project).not.toHaveBeenCalled();
+  change("Nome do cenário", "Edição local");
+  saved.put.mockRejectedValueOnce(new errors.APIRequestError(409, "synthetic"));
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar cenário" }));
+  await screen.findByText(/O cenário mudou/);
+  expect((screen.getByLabelText("Nome do cenário") as HTMLInputElement).value).toBe("Edição local");
+  fireEvent.click(screen.getByRole("button", { name: "Executar projeção" }));
+  await waitFor(() => expect(api.project).toHaveBeenCalledTimes(1));
+  expect(api.project.mock.calls[0][0].assumptions.as_of_date).toBe("2026-11-20");
+  await screen.findByText(/Patrimônio projetado em/);
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
+  await screen.findByText(/Cenário retomado/);
+  confirm.mockRestore();
+  expect(screen.queryByText(/Patrimônio projetado em/)).toBeNull();
+  expect(api.project).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: /^Excluir$/ }));
+  expect(saved.remove).not.toHaveBeenCalled();
+  saved.remove.mockResolvedValue(undefined);
+  saved.list.mockResolvedValue([]);
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+  await screen.findByText("Cenário excluído.");
+  expect(saved.remove).toHaveBeenCalledWith(item.id, 1, expect.any(AbortSignal));
+});
 
 function selicReference(value = "12.35"): PlanningSelicReference {
   const today = formatLocalISODate(new Date());

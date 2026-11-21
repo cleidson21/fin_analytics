@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import get_args
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
@@ -311,7 +311,9 @@ def test_local_error_mapping_preserves_existing_detail_convention_without_global
 def test_router_keeps_the_relative_prefix_and_only_approved_planning_routes():
     assert router.prefix == "/planning"
     assert router.tags == ["Planning"]
-    assert {route.path for route in router.routes} == {
+    application = FastAPI()
+    application.include_router(router)
+    assert set(application.openapi()["paths"]) == {
         path.removeprefix("/api/v1") for path in APPROVED_PLANNING_OPERATIONS
     }
 

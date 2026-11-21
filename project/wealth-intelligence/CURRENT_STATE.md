@@ -1,18 +1,24 @@
 # Current Repository State
 
-## 2026-11-21 — Cenários salvos de Planning V1, contrato aprovado
+## 2026-11-21 — Cenários salvos de Planning V1
 
-**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTAÇÃO PENDENTE DE AUTORIZAÇÃO EXPRESSA.**
+**CENÁRIOS SALVOS V1 — IMPLEMENTAÇÃO AUTORIZADA EM 21/11/2026.**
 
-O proprietário aprovou o contrato em 21/11/2026. A repriorização foi
-exclusivamente documental. D1 disciplina exclusão e ciclo de vida da
-conta. D2 fixa deduplicação por intenção em 24 horas. D3 exige revisão
-otimista. D4 preserva a hipótese adotada e exige novo cálculo explícito.
-ADR-021 e 10.3.8-A conservam as APIs de cálculo transitórias. O recorte
-é determinístico e independente de IA, P5 e Perfil C. A ordem da fila
-permanece, com C2 bloqueado por infraestrutura. O próximo passo é a
-autorização específica de implementação.
-[Contrato aprovado](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+**IMPLEMENTADO / VALIDADO AUTOMATICAMENTE E EM NAVEGADOR / ACEITE DO PROPRIETÁRIO PENDENTE.**
+Simular salva, lista, retoma, atualiza e exclui premissas declaradas.
+O recurso separado de persistência conserva D1–D4. A atualização usa PUT
+com revisão e payload completo, como definido no contrato aprovado.
+Retomar invalida o resultado e conserva a execução explícita.
+ADR-021 e 10.3.8-A conservam as APIs de cálculo transitórias.
+
+Migração Alembic `6fd2e1b4a9c7` validada com upgrade, downgrade e reupgrade
+em SQLite 3.54.1 descartável. Passaram 220 testes backend e 445 frontend
+na seleção de regressão, mais o Playwright com JWT e backend real em
+798×676 e 390×844. O Playwright cobriu reabrir após recarga, calcular
+explicitamente, atualizar, preservar edição em conflito, excluir e
+transferir uma nova projeção a Comparar. Engines e dados reais foram preservados.
+A ordem da fila, C2 bloqueado e os gates de IA, R7 e 10.5-B permanecem.
+[Contrato D1–D4 e fronteiras](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
 ## 2026-11-21 — Marco C1 do item 4 aprovado pelo proprietário
 

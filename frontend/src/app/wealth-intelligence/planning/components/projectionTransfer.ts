@@ -32,7 +32,47 @@ function localObservation(instant: string) {
   return `${formatLocalISODate(date)}T${time}.${String(date.getMilliseconds()).padStart(3, "0")}`;
 }
 
-export function seedProjectionInput(accepted: AcceptedProjection): PlanningInputState | null {
+function equivalentDecimal(left: string, right: string) {
+  function canonical(value: string) {
+    const [integer, fraction = ""] = value.split(".");
+    const whole = integer.replace(/^(-?)0+(?=\d)/, "$1");
+    const decimals = fraction.replace(/0+$/, "");
+    return decimals ? `${whole}.${decimals}` : whole === "-0" ? "0" : whole;
+  }
+  return canonical(left) === canonical(right);
+}
+
+function savedProjectionRoundTrips(input: PlanningInputState, { request, submittedAt }: AcceptedProjection) {
+  if (request.initial_wealth.source !== "USER_PROVIDED_SCENARIO") return false;
+  const original = request.initial_wealth;
+  const fractionalSeconds = original.observed_at.match(/T\d{2}:\d{2}:\d{2}[.,](\d+)/)?.[1] ?? "";
+  if (/[1-9]/.test(fractionalSeconds.slice(3))) return false;
+  try {
+    const wealth = toInitialWealthSelector(input, submittedAt);
+    const restored = toProjectionAssumptions(input, submittedAt);
+    const expected = request.assumptions;
+    return wealth.source === "USER_PROVIDED_SCENARIO"
+      && equivalentDecimal(wealth.amount, original.amount)
+      && new Date(original.observed_at).toISOString() === wealth.observed_at
+      && restored.as_of_date === expected.as_of_date
+      && restored.horizon_months === expected.horizon_months
+      && restored.target_date === expected.target_date
+      && restored.rate_basis === expected.rate_basis
+      && restored.contribution_timing === expected.contribution_timing
+      && restored.return_type === expected.return_type
+      && restored.output_mode === expected.output_mode
+      && equivalentDecimal(restored.expected_return_rate, expected.expected_return_rate)
+      && equivalentDecimal(restored.scenario_monthly_contribution, expected.scenario_monthly_contribution)
+      && (restored.inflation_rate === null || expected.inflation_rate === null
+        ? restored.inflation_rate === expected.inflation_rate
+        : equivalentDecimal(restored.inflation_rate, expected.inflation_rate));
+  } catch (error) {
+    if (error instanceof PlanningInputError || error instanceof RangeError) return false;
+    throw error;
+  }
+}
+
+export function seedProjectionInput(accepted: AcceptedProjection, saved = false): PlanningInputState | null {
   const { initial_wealth: wealth, assumptions } = accepted.request;
   if (wealth.source === "GOAL_CURRENT_AMOUNT") return null;
 
@@ -50,5 +90,8 @@ export function seedProjectionInput(accepted: AcceptedProjection): PlanningInput
     outputMode: assumptions.output_mode,
   };
   // Verify representability with the form adapters, including ambiguous local timestamps.
-  return projectionStillCurrent(input, accepted, accepted.submittedAt) ? input : null;
+  const compatible = saved
+    ? savedProjectionRoundTrips(input, accepted)
+    : projectionStillCurrent(input, accepted, accepted.submittedAt);
+  return compatible ? input : null;
 }

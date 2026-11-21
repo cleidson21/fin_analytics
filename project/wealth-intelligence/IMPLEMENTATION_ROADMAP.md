@@ -2932,14 +2932,15 @@ sujeitas aos respectivos contratos e autorizações. Avançar um item
 posterior exige repriorização expressa e delimitada.
 [Aceite e ficha de infraestrutura](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c).
 
-**Planning — cenários salvos V1 (21/11/2026), repriorização documental.**
-O proprietário aprovou expressamente o contrato com D1–D4, vinculado à
-ADR-021 e à decisão 10.3.8-A.
-Estado **CONTRATO APROVADO / IMPLEMENTAÇÃO PENDENTE DE AUTORIZAÇÃO EXPRESSA**.
+**Planning — cenários salvos V1 (21/11/2026).**
+O proprietário aprovou o contrato com D1–D4 e autorizou expressamente a
+implementação delimitada na mesma data. Estado **IMPLEMENTADO / VALIDADO /
+ACEITE DO PROPRIETÁRIO PENDENTE**.
 O recorte determinístico de premissas declaradas independe de P5 e Perfil C.
-O próximo passo é a autorização específica do incremento. A ordem da fila,
-as APIs transitórias e os gates vigentes permanecem.
-[Contrato aprovado](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+A migração foi exercitada somente em SQLite descartável. O próximo passo
+do incremento é o aceite do proprietário. A ordem da fila, as APIs
+transitórias e os gates vigentes permanecem.
+[Contrato D1–D4](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
 and malformed-identity HTTP 500; the bounded correction is `IMPLEMENTED /

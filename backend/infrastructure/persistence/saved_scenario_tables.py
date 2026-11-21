@@ -1,0 +1,36 @@
+"""Separate storage for declared Planning assumptions and creation receipts."""
+import sqlalchemy as sa
+
+from backend.database.base import Base
+
+
+saved_scenarios = sa.Table(
+    "planning_saved_scenarios", Base.metadata,
+    sa.Column("id", sa.Uuid, primary_key=True),
+    sa.Column("owner_id", sa.Uuid, sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
+    sa.Column("name", sa.String(120), nullable=False),
+    sa.Column("projection", sa.Text, nullable=False),
+    sa.Column("contract_version", sa.Integer, nullable=False),
+    sa.Column("revision", sa.Integer, nullable=False),
+    sa.Column("created_at", sa.String(32), nullable=False),
+    sa.Column("updated_at", sa.String(32), nullable=False),
+    sa.CheckConstraint("length(name) BETWEEN 1 AND 120", name="ck_planning_saved_name"),
+    sa.CheckConstraint("revision >= 1", name="ck_planning_saved_revision"),
+    sa.CheckConstraint("contract_version >= 1", name="ck_planning_saved_contract"),
+    sa.Index("ix_planning_saved_owner_order", "owner_id", "updated_at", "id"),
+)
+
+creation_receipts = sa.Table(
+    "planning_scenario_creation_receipts", Base.metadata,
+    sa.Column("owner_id", sa.Uuid, sa.ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True),
+    sa.Column("request_key", sa.String(128), primary_key=True),
+    # No FK to the scenario: a deleted scenario's receipt survives for its retry window.
+    sa.Column("scenario_id", sa.Uuid, nullable=False),
+    sa.Column("fingerprint", sa.String(64), nullable=False),
+    sa.Column("created_at", sa.String(32), nullable=False),
+    sa.Column("expires_at", sa.String(32), nullable=False),
+    sa.CheckConstraint("length(request_key) BETWEEN 1 AND 128", name="ck_planning_receipt_key"),
+    sa.CheckConstraint("length(fingerprint) = 64", name="ck_planning_receipt_fingerprint"),
+    sa.CheckConstraint("expires_at > created_at", name="ck_planning_receipt_expiry"),
+    sa.Index("ix_planning_receipt_expiry", "expires_at"),
+)

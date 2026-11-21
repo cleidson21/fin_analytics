@@ -17,6 +17,7 @@ import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultStat
 import { PlanningInputs } from "./PlanningInputs";
 import { ProjectionResult } from "./PlanningResults";
 import { ProjectionExplanation } from "./ProjectionExplanation";
+import { SavedScenarios } from "./SavedScenarios";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import { SelicReference } from "./SelicReference";
 import { IpcaReference } from "./IpcaReference";
@@ -52,6 +53,7 @@ function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) 
   const [submittedSnapshot, setSubmittedSnapshot] = useState<string | null>(null);
   const [acceptedProjection, setAcceptedProjection] = useState<AcceptedProjection | null>(null);
   const [resultPreview, setResultPreview] = useState<PortfolioSourcePreview | null>(null);
+  const [resumed, setResumed] = useState(false);
   const portfolioPreview = usePortfolioSourcePreview(input.source === "INVESTMENT_PORTFOLIO_SNAPSHOT", input.asOfDate);
   const currentSnapshot = JSON.stringify(input);
   let referenceDate: string | null = null;
@@ -63,6 +65,17 @@ function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) 
   function updateInput(next: PlanningInputState) {
     if (next.source !== input.source || next.asOfDate !== input.asOfDate) portfolioPreview.refresh();
     sequence.current += 1; controller.current?.abort(); setLoading(false); setInput(next);
+  }
+
+  function resumeSavedInput(next: PlanningInputState) {
+    updateInput(next);
+    setResult(null);
+    setAcceptedProjection(null);
+    setSubmittedSnapshot(null);
+    setResultPreview(null);
+    setError(null);
+    setFieldErrors({});
+    setResumed(true);
   }
 
   function clearFieldError(field: PlanningInputField) {
@@ -130,7 +143,7 @@ function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) 
       {initialInput ? <p role="status" className="text-sm text-muted-foreground">Premissas iniciadas a partir do aporte calculado. Revise os valores antes de executar a projeção.</p> : null}
       <form className="space-y-5" onSubmit={handleSubmit}>
         <PlanningInputs value={input} onChange={updateInput} goals={goals} idPrefix="projection" fieldErrors={fieldErrors} onFieldChange={clearFieldError}
-          preciseObservation={Boolean(initialInput)}
+          preciseObservation={Boolean(initialInput) || resumed}
           returnReference={input.returnType === "NOMINAL" && input.outputMode === "NOMINAL" ? (
             <SelicReference
               key={JSON.stringify([referenceDate, input.asOfDate, input.source, input.goalId])}
@@ -157,6 +170,7 @@ function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) 
         </button>
         </div>
       </form>
+      <SavedScenarios input={input} onResume={resumeSavedInput} />
       <button type="button" disabled={input.source !== "USER_PROVIDED_SCENARIO" || loading}
         className="my-3 min-h-11 rounded-xl border border-border px-4 text-sm disabled:opacity-50"
         onClick={() => {
