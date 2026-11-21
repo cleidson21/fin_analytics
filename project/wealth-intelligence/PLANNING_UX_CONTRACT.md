@@ -10,6 +10,11 @@
 
 ## R6 / Jornada B — revisão integrada de Comparar e FIRE — 2026-11-20
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`9d4082886585ced9411795027543271397be647a`, após análise do relatório
+técnico e das oito capturas apresentadas.
+
 A autorização de 20/11/2026 permite que a seleção transitória da
 **Visão Geral** contenha uma revisão com dois resultados certificados
 vinculados, no recorte 10.R6 / TSK-10.3.6-A / 10.3.8-E / ADR-020 /
@@ -30,8 +35,8 @@ Ação explícita, sem novo POST ou persistência. A visualização avulsa
 permanece disponível. Alterar a comparação, confirmar outra transferência,
 editar ou reexecutar o FIRE invalida a revisão anterior. Estado exclusivo
 da sessão em memória. Expiração, logout, mudança de identidade e recarga
-descartam o vínculo. Validação em `CURRENT_STATE.md`. Aceitação visual
-pendente.
+descartam o vínculo. Evidências de 211 testes frontend, 143 backend e
+Playwright com backend real e SQLite descartável em `CURRENT_STATE.md`.
 
 ## R6 / Jornada B — continuar no FIRE com este cenário — 2026-11-20
 

@@ -85,10 +85,21 @@ resposta FIRE da mesma execução. Cada resultado mantém fonte, data-base
 e base monetária. A exibição avulsa continua disponível. Contrato em
 `PLANNING_UX_CONTRACT.md`.
 
-**IMPLEMENTADA / VALIDADA LOCALMENTE / ACEITAÇÃO VISUAL PENDENTE.**
-Testes e demonstração com backend real e dados sintéticos em
-`CURRENT_STATE.md`. R6 segue aberta. A sequência oficial e os gates
-operacionais permanecem vigentes.
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 no commit
+`9d4082886585ced9411795027543271397be647a`, após análise do relatório e
+das oito capturas apresentadas. Evidências de 211 testes frontend,
+143 backend e Playwright com backend real e SQLite descartável em
+`CURRENT_STATE.md`. R6 segue aberta.
+
+**Avaliação de consolidação da Jornada B em 20/11/2026.** A matriz em
+`CURRENT_STATE.md` sustenta a consolidação funcional do recorte aceito.
+A referência Health foi validada em ambiente descartável e a aceitação
+da demonstração real cobriu a apresentação indisponível. A disponibilidade
+de uma referência Health real elegível continua sujeita a seu gate
+operacional. Recomenda-se submeter ao proprietário o encerramento
+delimitado das entregas aceitas. O estado formal do cartão da Jornada B,
+a sequência oficial e os demais gates permanecem vigentes.
 
 ## 2026-11-19 — R6 / Jornada B, IPCA mensal informativo
 

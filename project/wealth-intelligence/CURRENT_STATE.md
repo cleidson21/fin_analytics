@@ -2,6 +2,11 @@
 
 ## 2026-11-20 — revisão integrada de Comparar e FIRE na Visão Geral
 
+**IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO.** Aceite visual e
+funcional expresso em 20/11/2026 para o commit
+`9d4082886585ced9411795027543271397be647a`, após análise do relatório
+técnico e das oito capturas apresentadas.
+
 O proprietário autorizou em 20/11/2026 este recorte de recomposição de
 10.R6 / Jornada B, sobre TSK-10.3.6-A, 10.3.8-E, ADR-020 e ADR-025.
 Uma comparação bem-sucedida fornece o resultado original, a referência,
@@ -39,9 +44,53 @@ abertura da revisão foram verificados. Sem tráfego externo ou overflow.
 
 Validação direcionada em Python 3.14.0 e SQLite 3.54.1, 211 testes
 frontend e 143 backend, TypeScript, ESLint e build Webpack isolado
-com 38 rotas. Aceitação visual pendente. R6 segue aberta. O item 4 mantém
+com 38 rotas. R6 segue aberta. O item 4 mantém
 os gates de R4-F operacional e Perfil C. R7, Portfolio Intelligence e
 o backlog FIN-01–FIN-12 continuam nos estados anteriores.
+
+## 2026-11-20 — avaliação documental da consolidação funcional da Jornada B
+
+A matriz usa as evidências das entregas originais. O aceite se aplica ao
+recorte indicado em cada linha. A conferência não reexecutou testes,
+consultas operacionais ou validações de certificados.
+
+| Capacidade | Tarefa ou contrato | Implementação | Validação registrada | Aceite do proprietário | Evidência | Pendência contratada | Dependência ou gate |
+|---|---|---|---|---|---|---|---|
+| Prévia patrimonial MyProfit | ADR-023 e adendo de Planning | Implementada | 127 frontend, 68 backend e Playwright | Recorte aceito em 16/11 | `78c3ede` | — | Escopo, competência e leitura autenticada do resolver ADR-023 |
+| Aporte planejado da meta | TSK-R6.1 e contrato UX §§13 e 20 | Implementada | 39 frontend, 114 backend e Playwright | Aceite funcional em 19/11 | `114156f` | — | Meta do usuário e aporte nominal mensal em BRL |
+| Horizonte pelo mês-alvo | TSK-R6.1, ADR-020 e contrato UX §§13 e 20 | Implementada | 137 frontend, 213 backend e Playwright | Visual e funcional em 20/11 | `8a25b56` | — | Data-base efetiva, competência civil e horizonte elegível |
+| Selic como hipótese opcional | ADR-029 e adendo de Planning | Implementada | 58 frontend, 78 backend e Playwright | Visual e funcional em 19/11 | `80d92d2` | — | SGS 432 elegível, com corte temporal e frescor |
+| IPCA mensal informativo | ADR-029, R3-F1 e contrato UX §§20–21 | Implementada | 67 frontend, 76 backend e Playwright | Visual e funcional em 20/11 | `bdd1e2c` | — | SGS 433, leitura autenticada e indicação de frescor |
+| Simular → Comparar | TSK-10.3.6-A, 10.3.8-E e contrato UX §14 | Implementada | 94 frontend, 132 backend e Playwright | Visual e funcional em 20/11 | `cb0cce2` | — | Projeção vigente e sessão. O backend revalida a origem MyProfit |
+| Solver de aporte → Simular | 10.3.4-B, 10.3.8-C e ADR-020 | Implementada | 148 frontend, 148 backend e Playwright | Visual e funcional em 20/11 | `012dbb1` | — | Estado `SOLVED` ou `ZERO_CONTRIBUTION_REQUIRED`, patrimônio declarado e premissas correspondentes |
+| Simular → FIRE | 10.R6 e ADR-025 | Implementada | 62 testes Vitest e E2E sintético | Aceite manual relatado em 13/11 | `6bd4c93` | — | Patrimônio declarado, revisão e execução explícitas |
+| Comparar → FIRE | TSK-10.3.6-A, 10.3.8-E e ADR-025 | Implementada | 137 frontend, 150 backend e Playwright | Visual e funcional em 20/11 | `feec56d` | — | Comparação vigente, cenário declarado e confirmação no FIRE |
+| Revisão integrada na Visão Geral | 10.R6, TSK-10.3.6-A, 10.3.8-E, ADR-020 e ADR-025 | Implementada | 211 frontend, 143 backend e Playwright com SQLite descartável | Visual e funcional em 20/11 | `9d40828` e oito capturas avaliadas | — | Vínculo entre as duas execuções, equivalência das premissas e sessão ativa |
+| Referência mensal Health no orçamento R6.5 | R2 B5/B7, allowlist `GOAL`, contrato de orçamento e cartão da Jornada B | Implementada com condição operacional pendente | Cópia e edição validadas em ambiente descartável. Consulta real retornou `INVALID_AMOUNT` | Relato manual aceito para a apresentação indisponível em 13/11 | Registros de 12 e 13/11 neste documento e [evidência sintética](evidence/HEALTH_GOAL_BUDGET_CONTEXT_2026-11-09.json) | Disponibilidade de valor elegível na operação real ficou sem evidência | Titularidade, período fechado, valor válido, certificado vigente e sessão read-only autorizada. Último estado registrado desligado |
+| Capacidade sustentável de aporte | TSK-10.3.7-A | Bloqueada por gate de dados e contrato | Evidência Health cobre fatos realizados | — | [Decisão 10.3.7-A](DECISION_LOG.md#adr-021-planning-scenario-semantics-and-lifecycle) | Política prospectiva e dados suficientes, caso o recorte seja retomado | Continua adiada no roadmap |
+| Vinculação financeira Goal → FIRE | ADR-025 e cartão da Jornada B | Bloqueada por gate contratual | — | — | [Contrato FIRE](FIRE_CONTRACT.md) e cartão no roadmap | Reconciliação própria de origem, titularidade e semântica financeira | Autorização e contrato próprios |
+| Retomar ou salvar cenários | ADR-021, 10.3.8-A e contrato UX §23 | Proposta futura ainda não autorizada | — | — | [Contrato UX](PLANNING_UX_CONTRACT.md#23-persistence) | Lifecycle, ownership e persistência ainda sem contrato aprovado | Mantém-se fora dos recortes aceitos |
+| Explicação financeira demonstrativa | R4-G / Jornada C, TSK-R6-AI-PLANNING-01 | Fora do escopo da Jornada B. Implementada no recorte próprio | Apresentação certificada com dados fictícios e Fake | Visual em 18/11, no escopo demonstrado | `b7b9dac` | Recortes operacionais de R4-G têm gates próprios | R4-F operacional segue bloqueada |
+
+Os fluxos aceitos permitem revisar uma meta e reaproveitar suas premissas,
+calcular aporte e simular, comparar cenários, levar um cenário declarado
+ao FIRE e revisar a comparação e o FIRE vinculados na Visão Geral.
+O orçamento A/B de metas continua utilizável com uma hipótese manual.
+
+O cartão da Jornada B em `IMPLEMENTATION_ROADMAP.md` documenta a
+composição e seus critérios. O roadmap não define marco numerado de
+encerramento dessa jornada. O conjunto aceito sustenta a consolidação
+funcional delimitada dos fluxos entregues. A disponibilidade operacional
+da referência Health continua pendente conforme a fronteira acima.
+10.3.7-A, Goal → FIRE e persistência têm decisões próprias e ficam
+fora do recorte recomendado para encerramento.
+
+**Recomendação A, pendente de decisão do proprietário:** aprovar o
+encerramento delimitado da Jornada B para as entregas aceitas e registrar
+a fronteira operacional Health em aberto. A avaliação mantém o estado
+formal do cartão da Jornada B e de 10.R6. A fila oficial continua no
+item 4, com R4-C encerrada, R4-F operacional bloqueada, Perfil C sem
+provisionamento e R7 e 10.5-B preservados.
 
 ## 2026-11-20 — continuar no FIRE com um cenário comparado
 
