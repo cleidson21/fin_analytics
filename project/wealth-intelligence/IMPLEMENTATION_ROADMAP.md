@@ -2932,6 +2932,14 @@ sujeitas aos respectivos contratos e autorizações. Avançar um item
 posterior exige repriorização expressa e delimitada.
 [Aceite e ficha de infraestrutura](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c).
 
+**Planning — cenários salvos V1 (21/11/2026), repriorização documental.**
+O proprietário autorizou a proposta de contrato vinculada à ADR-021 e à
+decisão 10.3.8-A. Estado **CONTRATO PROPOSTO / IMPLEMENTAÇÃO NÃO AUTORIZADA**.
+O recorte determinístico de premissas declaradas independe de P5 e Perfil C.
+O próximo passo é o aceite do contrato e a autorização específica do
+incremento. A fila, a decisão de API transitória e os gates vigentes
+permanecem. [Proposta V1](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
 and malformed-identity HTTP 500; the bounded correction is `IMPLEMENTED /
 VALIDATED / COMMITTED / PUSHED` at `1684ecc57dd66ff0280a31bb6d5688645b26c503`.
