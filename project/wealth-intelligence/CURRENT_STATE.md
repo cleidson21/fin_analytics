@@ -4,7 +4,7 @@
 
 **CENÁRIOS SALVOS V1 — IMPLEMENTAÇÃO AUTORIZADA EM 21/11/2026.**
 
-**IMPLEMENTADO / VALIDADO AUTOMATICAMENTE E EM NAVEGADOR / ACEITE DO PROPRIETÁRIO PENDENTE.**
+**PLANNING — CENÁRIOS SALVOS V1 — IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO EM 21/11/2026.**
 Simular salva, lista, retoma, atualiza e exclui premissas declaradas.
 O recurso separado de persistência conserva D1–D4. A atualização usa PUT
 com revisão e payload completo, como definido no contrato aprovado.
@@ -17,6 +17,36 @@ na seleção de regressão, mais o Playwright com JWT e backend real em
 798×676 e 390×844. O Playwright cobriu reabrir após recarga, calcular
 explicitamente, atualizar, preservar edição em conflito, excluir e
 transferir uma nova projeção a Comparar. Engines e dados reais foram preservados.
+
+O proprietário aprovou expressamente o commit de implementação
+`63a2af5f12ab6963625023d4956c9fccd120058d` em 21/11/2026 após avaliar
+D1–D4, as evidências técnicas e as seis capturas de lista, retomada e
+conflito em desktop e celular. A condição adicional de proteção
+**Simular → FIRE** foi confirmada na verificação dirigida:
+
+- **A — Projeção anterior e retomada.** O resultado visível de A foi
+  removido ao retomar B. Revisar no FIRE mostrou somente as premissas
+  declaradas de B, sem projeção automática ou execução FIRE.
+- **B — Nova execução.** A nova projeção explícita de B respondeu `200`.
+  A revisão aplicou as premissas e, somente após **Projetar data**,
+  o FIRE recebeu o patrimônio inicial declarado de B e respondeu `200`.
+- **C — Edição posterior.** Alterar o aporte após calcular B sinalizou
+  o resultado obsoleto. A revisão FIRE leu o aporte editado, sem
+  reaproveitar o resultado ou disparar cálculos.
+
+Passaram 68 testes Vitest dirigidos em `ProjectionCapability.test.tsx`,
+`planningFireTransfer.test.ts` e `planningFireFlow.test.tsx`. No
+Playwright dirigido com backend real, JWT sintético e SQLite 3.54.1
+descartável, houve três projeções e uma análise FIRE, todas explícitas,
+e zero chamadas externas ou LIVE. O registro `verificacao-fire.json`
+e as capturas da revisão FIRE acompanham as evidências da V1. A ação
+**Continuar análise no FIRE** utiliza as premissas atuais declaradas.
+Resultados projetados e certificações ficam fora da transferência.
+
+O encerramento abrange somente a V1 e conserva as exclusões de
+persistência de resultados, Comparar e FIRE. Os dois pontos visuais
+não bloqueantes seguem no
+[backlog de UX](DEFERRED_ISSUES_AND_UX_REVIEW.md#inventário-futuro-de-ux).
 A ordem da fila, C2 bloqueado e os gates de IA, R7 e 10.5-B permanecem.
 [Contrato D1–D4 e fronteiras](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 

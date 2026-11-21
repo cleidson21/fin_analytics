@@ -1,6 +1,6 @@
 # Planning — Cenários salvos V1
 
-**PLANNING — CENÁRIOS SALVOS V1 — CONTRATO APROVADO — IMPLEMENTADO — ACEITE DO PROPRIETÁRIO PENDENTE.**
+**PLANNING — CENÁRIOS SALVOS V1 — IMPLEMENTADA / VALIDADA / ACEITA PELO PROPRIETÁRIO EM 21/11/2026.**
 
 Em 21/11/2026, o proprietário aprovou expressamente, com D1–D4, o contrato
 da proposta registrada em `581ba84a6f32a1b187feb06b658db1d55480e5d9`.
@@ -310,4 +310,5 @@ assistida por IA.
 com validação de regressão e navegador registrada em
 [CURRENT_STATE.md](CURRENT_STATE.md). A integração com exclusão definitiva
 da identidade fica vinculada ao respectivo fluxo governado futuro.
-O aceite visual e formal do proprietário permanece pendente.
+O aceite visual e formal do proprietário foi confirmado após a
+[verificação da proteção FIRE](CURRENT_STATE.md#2026-11-21--cenários-salvos-de-planning-v1).

@@ -2934,12 +2934,15 @@ posterior exige repriorização expressa e delimitada.
 
 **Planning — cenários salvos V1 (21/11/2026).**
 O proprietário aprovou o contrato com D1–D4 e autorizou expressamente a
-implementação delimitada na mesma data. Estado **IMPLEMENTADO / VALIDADO /
-ACEITE DO PROPRIETÁRIO PENDENTE**.
+implementação delimitada na mesma data. Estado **IMPLEMENTADA / VALIDADA /
+ACEITA PELO PROPRIETÁRIO EM 21/11/2026** para o commit
+`63a2af5f12ab6963625023d4956c9fccd120058d`. A proteção Simular → FIRE
+após retomada e edição foi confirmada conforme
+[evidência dirigida](CURRENT_STATE.md#2026-11-21--cenários-salvos-de-planning-v1).
 O recorte determinístico de premissas declaradas independe de P5 e Perfil C.
-A migração foi exercitada somente em SQLite descartável. O próximo passo
-do incremento é o aceite do proprietário. A ordem da fila, as APIs
-transitórias e os gates vigentes permanecem.
+A migração foi exercitada somente em SQLite descartável. O encerramento
+é delimitado à V1. A ordem da fila, as APIs transitórias e os gates
+vigentes permanecem.
 [Contrato D1–D4](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion

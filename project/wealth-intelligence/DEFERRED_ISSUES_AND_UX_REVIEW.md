@@ -73,3 +73,11 @@ para avaliar quando houver autorização para o inventário:
 - Navegação horizontal com opções parcialmente ocultas em telas pequenas.
 - Oportunidade de compactar a apresentação das premissas transferidas.
 - Esclarecer o significado do selo **Em construção** nos resultados FIRE.
+
+Observações não bloqueantes do aceite de **Cenários Salvos V1** em 21/11/2026,
+para a futura estabilização:
+
+- Apresentar o instante declarado em formato legível no lugar do ISO 8601
+  exibido ao usuário.
+- Ajustar a mensagem “Informe as premissas para visualizar a trajetória”
+  quando a retomada já tiver preenchido o formulário.
