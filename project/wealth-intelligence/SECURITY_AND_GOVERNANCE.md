@@ -1,5 +1,423 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-20 — Marco C1 — contrato operacional proposto do Perfil C
+
+**Estado: CONTRATO PROPOSTO.** Em 20/11/2026, o proprietário autorizou a
+delimitação documental da custódia independente P5. A aprovação de 17/11/2026
+abrange o Perfil C como arquitetura-alvo. A implantação, O1–O5, o provisionamento
+e a ativação dependem de decisões específicas. O item 4 da fila oficial conserva
+sua posição. [ADR-030](DECISION_LOG.md#adr-030-addendum--perfil-c-de-confiança-p5--2026-11-17)
+ · [Fila oficial](IMPLEMENTATION_ROADMAP.md).
+
+### Base verificada e limites
+
+- R4-C está encerrada em seu escopo original. R4-F/F1 e P1–P5 têm contratos
+  documentados e mecanismos implementados e validados em isolamento.
+  P1/P2 delimitam a custódia local das chaves HMAC. P3 fixa a identidade da
+  raiz privada, arquivos e handles, com mutex entre escritores cooperantes e
+  SQLite transacional. P4 aplica a admissão e a reserva para RESULT, com
+  1 GiB, alerta de 80% e retenção-alvo de 24 meses civis. Falha de observação
+  impede admissão. [Contratos de IA](AI_AND_LLM.md).
+- O sink isolado autentica com HMAC-SHA-256 a gênese, cada evento e o selo
+  da ponta. O domínio de evento vincula store, sequência, IDs de evento e
+  requisição, etapa INTENT/RESULT, ID da chave, MAC anterior e payload
+  canônico. A releitura valida o vínculo INTENT/RESULT e confirma o commit.
+  HMAC comprova integridade sob a chave simétrica. A custódia dessa chave
+  pode também produzir MACs, e uma cópia integral antiga pode ser válida.
+  [Sink e cadeia](../../backend/integrations/ai/sqlite_audit.py).
+- Em P5, Ed25519 autentica o corpo canônico, com domínio, versão e finalidade,
+  de CHECKPOINT, PREPARED e manifesto de backup. A autoridade emite sob chave
+  própria. A verificação recebe a chave pública por fora da evidência e
+  compara o checkpoint com o prefixo HMAC, a ponta confirmada e o cache.
+  Assinatura válida comprova origem e integridade sob o pin confiável.
+  Atualidade requer leitura autenticada e fresca da ponta. Continuidade
+  exige vínculo com o predecessor e uma posição confiável preservada.
+  [Implementação isolada](../../backend/integrations/ai/audit_preservation.py).
+- A autoridade descartável usa processo separado, avanço por comparação
+  com a ponta esperada, arquivos gravados de forma exclusiva com fsync e
+  âncora do proprietário fora da port para reabertura. Todos os processos
+  da prova Windows compartilham o SID. A prova cobre separação lógica,
+  troca de banco/cache, fork, perda de resposta e recuperação em cópia
+  sob aquela âncora. A independência de administrador, chave, continuidade
+  após perda do ambiente e autenticidade do canal operacional seguem
+  pendentes. O piloto sintético R4-G tem escopo próprio.
+  [Fixture](../../tests/unit/p5_reference_fixture.py) · [Testes existentes](../../tests/unit/test_ai_audit_preservation.py).
+
+### Fronteira, papéis e credenciais propostas
+
+O critério é que controlar o banco, os arquivos e as credenciais do
+FinAnalytics não permita modificar a ponta aceita, emitir pela chave do
+custodiante, trocar o pin do verificador ou reinicializar a instalação
+sob a mesma identidade. A aplicação ainda pode interromper o fluxo ou
+propor novos estados usando suas permissões legítimas. A custódia prova
+continuidade de posições aceitas. A veracidade de eventos novos permanece
+sujeita aos controles do produtor, do runtime e da finalidade.
+
+- **A, FinAnalytics. Produtor:** o sink cria e confirma INTENT/RESULT sob
+  P1–P4. Usa o material HMAC conforme a custódia existente e escreve apenas
+  no escopo da trilha primária e do cache autorizado. Perdeu acesso, suspende
+  a capacidade e solicita recuperação sob P1/P2. Sua autoridade exclui
+  emissão Ed25519, alteração de referências aceitas e administração de B/C.
+- **A, publicador:** papel lógico que pode compartilhar o processo do
+  produtor. Usa credencial de cliente limitada à instalação, a solicitar
+  preparo/confirmação e ler o estado necessário. Envia somente compromissos
+  e metadados mínimos. Sua credencial exclui exportação de chaves, reset,
+  escrita retroativa, avanço fora do protocolo e acesso a outras instalações.
+  Perda ou comprometimento exige suspensão, revogação e reemissão com
+  vinculação à ponta sobrevivente.
+- **B, custodiante e assinante:** identidade de serviço segregada com a
+  chave privada Ed25519 e posse do estado confirmado. Autoriza o publicador
+  pelo vínculo de instalação e aceita somente o sucessor válido. Mantém
+  aceites, histórico verificável e estado pendente durável. Pode consultar
+  metadados do próprio domínio. Seu acesso exclui o banco primário, dados
+  financeiros, chaves HMAC e poderes rotineiros de exclusão ou retroação.
+  Recupera a partir de evidência preservada fora de A e sob decisão humana.
+- **C, verificador:** execução e configuração confiáveis fora do controle
+  administrativo de A. Usa pin introduzido por via independente e credencial
+  de leitura restrita em B, com acesso somente leitura à evidência primária
+  de auditoria em cópia/snapshot consistente. Deve validar HMAC por um
+  verificador autorizado sob P1/P2 e vincular essa validação à mesma cópia,
+  sem delegar o laudo a um processo sob controle do publicador.
+  Se o caminho de verificação de HMAC exigir nova concessão, reconciliar a
+  custódia antes de provisionar. A chave simétrica tem poder de emissão
+  equivalente quando acessível. O papel de verificação exclui publicar,
+  assinar, editar a origem e reancorar. Na recuperação, reinstala configuração
+  e pin a partir de evidência preservada fora de A, com validação humana.
+- **Administrador de confiança:** o proprietário aprova bootstrap, vínculos,
+  revogação, rotação e recuperação. A identidade administrativa usada
+  para essas operações é distinta da identidade da aplicação. Entra de
+  forma excepcional, com aprovação e trilha verificável fora de A.
+  A função permite gerir credenciais e autorizar transições, preservando
+  histórico, pin e limites de sequência. Administrador privilegiado de
+  B/C continua no modelo de confiança. Um único proprietário pode exercer
+  funções distintas se mantiver credenciais e poderes segregados.
+
+### Alternativas de implantação
+
+As alternativas descrevem lugares de implantação. Os Perfis A/B/C da
+ADR-030 descrevem propriedades de confiança. O Perfil C exige a propriedade
+acima em qualquer implantação. O Perfil B continua sem autorização como
+substituto. A ADR-030 deixa o meio em aberto.
+
+- **Mesmo dispositivo, identidades segregadas.** Pode isolar credenciais,
+  escrita e verificação do processo comum e do SID/UID da aplicação se
+  permissões e administração realmente impedirem acesso cruzado. Favorece
+  operação sem rede e tem baixo custo material. Exige controles nativos
+  Windows/Linux, testes sob a identidade real de A e recuperação que
+  preserve a âncora fora do estado restaurável de A. Administração
+  compartilhada e restauração integral podem eliminar a independência.
+  Pasta, tabela, conta ou processo adicional sozinho é evidência insuficiente.
+- **Outro dispositivo local, com administração e credenciais segregadas
+  — recomendado condicionalmente.** B permanece sob controle do proprietário,
+  fora do sistema restaurável e das credenciais de A. C consulta B por caminho
+  autenticado e conserva seu pin e limite mínimo confiáveis fora de A. A
+  reescrita no host principal deixa evidência verificável mesmo após rollback
+  integral daquele host. Rede local autenticada pode bastar para o fluxo
+  ativo. Sem canal verificável, operações protegidas param. Exige dispositivo,
+  acesso segregado, manutenção, respaldo e ensaio de recuperação. Portabilidade
+  depende da interface lógica e dos controles comprovados em cada host.
+  Perda de B, ataques privilegiados contra B/C e comprometimento conjunto
+  de suas credenciais continuam riscos. C exige bootstrap independente mesmo
+  quando executado em ambiente administrativo de confiança junto de B.
+- **Custódia externa.** Domínio administrativo, chave e histórico fora do
+  dispositivo podem atender ao Perfil C se o cliente for restrito, o
+  avanço monotônico verificável e o operador incapaz de reescrever o
+  histórico pelo fluxo normal. Verificação precisa de canal, pin e evidência
+  de continuidade recuperável independentemente da aplicação. Exige avaliação
+  de fornecedor, jurisdição, retenção/saída de metadados, revogação, recuperação,
+  custos recorrentes e disponibilidade. Aumenta a dependência de rede e de
+  terceiros. Nenhum fornecedor ou envio de dados faz parte desta proposta.
+
+O contrato lógico reaproveita a semântica de `ReferencePort`. A mediação do
+canal e do bootstrap exigirá reconciliação explícita se a port atual for
+insuficiente. Em Windows já há evidência isolada de custódia P1/P2, P3 e
+medição nativa P4. O núcleo da política P4 é portável. Linux precisa de
+provas próprias de identidade, permissões, proteção contra substituição de
+arquivos, locking, flush, SQLite e custódia/medição. Contêineres ficam em
+10.11, com avaliação futura de privilégios, volumes, secrets e separação
+  em relação à administração do host. Socket, DPAPI, pipe, serviço ou
+contêiner é uma decisão de implantação e exige evidência própria.
+Nenhuma plataforma recebeu nova certificação nesta etapa.
+
+### Referência mínima e aceitação durável
+
+- **Contratado:** CHECKPOINT V1 usa `format`, `kind`, `store_id`,
+  `chain_id` da gênese, `sequence`, `chain_mac`, `key_id` HMAC,
+  `epoch` da autoridade, `previous` como digest do checkpoint anterior,
+  `issued_at` UTC e `verification_key` como fingerprint. A assinatura
+  está no envelope. O digest SHA-256 dos bytes do checkpoint é seu
+  identificador de conteúdo. PREPARED vincula alvo, base anterior, época,
+  ID de transição e emissão. `ReferenceAnchor` associa chave pública,
+  digest/inventário do ledger, checkpoint e pendência na prova isolada.
+  O manifesto de backup vincula snapshot, digest/tamanho e checkpoint.
+- **Necessário na operação, pendente de contrato de implantação:** vínculo
+  autenticado entre instalação, store/cadeia/época, autoridade e pin
+  inicial. Evidência recuperável da aceitação durável em B vinculada à
+  transição e ao digest confirmado. Leitura autenticada e fresca, vinculação
+  da resposta à consulta (ou garantia equivalente do canal), estado de
+  rejeição/incerteza consultável e limite mínimo confiável fora de A.
+  A sequência e o predecessor determinam continuidade. Timestamps sozinhos
+  são insuficientes. Se a emissão assinada e o registro de commit de B
+  comprovarem a aceitação, dispensar timestamp de aceite duplicado. Se forem
+  instantes distintos, registrar a aceitação autenticada no custodiante.
+  A identidade do custodiante pode residir no vínculo confiável, sem ser
+  repetida no checkpoint. A posição mínima e a prova de aceites posteriores
+  ao último backup devem sobreviver aos modos de perda para os quais se
+  reivindicar recuperação. O desenho posterior precisa demonstrar como
+  essa prova persiste, inclusive após reinício e perda de resposta. Esta
+  proposta define propriedades da evidência, sem adotar um novo schema
+  ou algoritmo.
+- **Opcionais:** ID opaco de correlação administrativa, classificadores
+  mínimos de falha e versão da política de verificação, desde que úteis
+  para recuperação e auditáveis. **Excluídos:** prompts, respostas, saldos,
+  posições, IDs pessoais desnecessários, credenciais, chaves privadas,
+  material HMAC e caminhos sensíveis.
+
+Sob as verificações P3/P4, o publicador pede PREPARED a B, condicionado ao
+digest atual, mesma instalação/cadeia/época e sucessor exato. B persiste
+o preparo exclusivo. A produz o evento, confirma SQLite e relê em conexão
+nova. B conclui o preparo, grava o estado aceito com durabilidade comprovada
+e retorna evidência vinculada àquela transição. A grava o cache e verifica
+a posição. Só então o sink confirma o recibo durável. Uma gravação local,
+um PREPARED ou a mera posse do checkpoint assinado não substituem o
+aceite durável e atual de B.
+
+Publicação futura deve reconhecer a mesma transição e o mesmo compromisso
+sem criar novo avanço. Na ausência de resposta, o cliente bloqueia e, sob
+procedimento de reconciliação, consulta o estado autenticado. Falha antes
+do aceite conserva a última ponta confirmada e a possível pendência. Falha
+depois do aceite recupera a evidência já aceita pela mesma identidade de
+transição. Falhas parciais entre SQLite, B e cache mantêm contenção. Um
+ack fora de ordem ou conflitante não autoriza publicação nem recuo.
+Predecessor errado, fork, lacuna e regressão são recusados e auditados
+em B. Nenhum caso autoriza replay de dispatch, forjar RESULT, apagar
+PREPARED ou resolver incerteza automaticamente. A idempotência consultável
+do protocolo operacional é requisito futuro. O canal descartável atual se
+invalida diante de resposta incerta e `complete` exige o preparo pendente.
+
+### Verificação, bootstrap e recuperação
+
+1. **Verificar.** C obtém evidência primária consistente e verifica schema,
+   integridade SQLite, HMAC e vínculo dos eventos pela fronteira aprovada.
+   Consulta B por um canal fora do controle de A. Autentica a origem e
+   confere instalação, chave, época, atualidade e posição mínima. Confere
+   finalidade, assinatura, predecessor/histórico, sequência, compromisso
+   local e cache sobre um estado consistente. Guarda
+   diagnóstico externo à trilha examinada. Um verificador cujo software
+   ou pin esteja comprometido não produz evidência confiável.
+2. **Interpretar o diagnóstico existente.** `VERIFIED` exige coincidência
+   nas verificações aplicáveis. `DIVERGED` cobre cadeia incompatível ou
+   compromisso divergente. `ROLLBACK_DETECTED` cobre histórico primário
+   inferior ao confirmado. `CHECKPOINT_INVALID` cobre evidência de
+   checkpoint inválida. `INCOMPLETE` cobre pendência, avanço sem conclusão
+   ou cache faltante quando a ponta restante coincide. `REFERENCE_UNAVAILABLE`
+   cobre falha de leitura, ausência ou autenticação indisponível. Uma ponta
+   recebida abaixo do limite confiável deve ser recusada, registrando a causa
+   de anti-rollback sem substituir a ponta. `RECOVERY_REQUIRED` conserva
+   a semântica existente de recuperação, inclusive backup antigo íntegro.
+   Incerteza e indisponibilidade têm diagnóstico distinto de adulteração
+   comprovada. O adaptador operacional deverá preservar as causas seguras
+   sem criar códigos de estado nesta etapa.
+3. **Bootstrap futuro.** O proprietário verifica, fora de A, identidade da
+   instalação, domínio custodiante, chave pública por canal independente e
+   evidência de que é primeira instalação. Aprova a gênese HMAC verificada
+   em sequência zero. B registra vínculo, época, âncora e início aceito.
+   C recebe pin e estado mínimo por canal separado da evidência examinada.
+   Preservar registro da decisão e da ponta fora de A, com cópia de recuperação
+   também separada. Instalação cadastrada, registro de origem inconsistente,
+   diretório anterior sem âncora ou evidência incompleta interrompem a
+   adoção. O vínculo entre instalação, cadeia e autoridade permite recusar
+   cadeia paralela assinada para outra instalação. A port cotidiana não
+   tem bootstrap.
+4. **Rotacionar e revogar.** Aprovada pelo proprietário, a rotação preserva
+   sequência, digest anterior, vínculo da instalação e chaves públicas
+   históricas, com transição verificável e novo pin estabelecido fora de A.
+   A rotação HMAC segue P1/P2, mantendo verificabilidade histórica. Em
+   suspeita de comprometimento, bloquear o emissor e delimitar a última
+   ponta independentemente comprovada, com evidência de época e revogação.
+   Validar a transição por autoridade independente da credencial suspeita.
+   Sem delimitação confiável, congelar o intervalo afetado. Perda de
+   credencial de cliente exige revogação e reemissão, preservando a ponta.
+5. **Recuperar.** Restaurar primeiro em cópia. Verificar manifesto, cadeia,
+   ponto e pendência diante da âncora independente mais recente comprovável.
+   Um backup anterior permanece evidência histórica. Se B for perdido,
+   recuperar somente quando for possível comprovar a ponta aceita mais
+   recente e a continuidade usando evidências preservadas fora do ambiente
+   perdido. Uma cópia íntegra com intervalo posterior incerto tem valor
+   histórico e deixa o gate fechado. Troca de dispositivo ou migração Windows→Linux exige
+   aprovação de vínculo, provas da custódia no destino e validação antes
+   de qualquer substituição. Se a continuidade for insanável, preservar a
+   trilha antiga e a incerteza. Somente autorização humana pode iniciar
+   uma cadeia identificada separadamente, sem atestar continuidade anterior.
+   Preservar recusa de recuperação automática de journal e de replay de
+   INTENT/RESULT. [Protocolo de preservação e recuperação](AI_AND_LLM.md#r4-f--p5--preservação-backup-e-recuperação-isolados--2026-11-16).
+
+### Indisponibilidade e evidência administrativa
+
+- Consultas comuns e Engines determinísticos seguem seus próprios gates.
+  Consultas de evidências antigas podem apresentar a posição e a data da
+  última verificação com a limitação explícita. Uma cópia local conserva
+  valor diagnóstico. A leitura como atual exige confirmação independente.
+- Com B ou rede indisponível, referência faltante/antiga, acesso recusado,
+  assinatura inválida, divergência, pendência ou falta de aceitação, o
+  requisito P5 fica insatisfeito. Recusar a operação protegida que depende
+  dessa verificação, bloqueando dispatch quando o INTENT não for confirmado
+  e a publicação de sucesso se o RESULT não for confirmado. Preservar a
+  incerteza se a execução já ocorreu. Retorno exige confirmação atual e
+  revalidação dos demais gates. Ativação exige decisão humana específica.
+- Registrar em B e, para verificação, em C, somente metadados necessários.
+  Identificar operação (solicitação, aceite, rejeição, consulta, divergência,
+  autenticação, rotação/revogação, recuperação, rollback, interrupção e
+  retorno), resultado, papel/identidade técnica, vínculo, UTC, digest e
+  posição indispensáveis. Preservar a evidência externa a A de eventos
+  administrativos e limites de sequência. Se B estiver inalcançável, a
+  observação de falha em C não certifica alteração em B. Usar allowlist
+  e manter essas evidências fora de telemetria remota e de conteúdo pessoal.
+  Retenção e capacidade de B/C, cópias e frequência de checagem são decisões
+  operacionais pendentes. Os limites P4 se aplicam ao sink existente.
+
+### Ameaças e evidências futuras
+
+Cada item delimita ativo e adversário, controle existente, exigência operacional,
+evidência esperada e limite residual. A evidência existente é isolada.
+
+1. **Evidência primária.** Escrita indevida sobre evento. HMAC e selo P3
+   detectam mutação. C valida cópia pelo ponto independente. Alteração
+   sintética deve ser recusada. Novos eventos sob credencial válida continuam
+   sujeitos aos controles do produtor.
+2. **Exclusão de checkpoint.** Escritor apaga cache ou tenta apagar B.
+   P5 detecta cache/inventário incompleto. Só B administra sua persistência.
+   Testar remoção detectada e exclusão recusada sob A. Disponibilidade
+   pode ser afetada.
+3. **Checkpoint anterior.** Atacante substitui cache por envelope válido
+   antigo. P5 consulta ponta fora do cache. C mantém posição mínima e prova
+   frescor. Reapresentar checkpoint antigo deve falhar. Perda de todas as
+   âncoras confiáveis impede provar atualidade.
+4. **Reescrita da trilha.** Atacante restaura banco ou produz fork com HMAC.
+   P5 compara prefixos. B preserva ponta fora de A. Replay de snapshot e
+   fork devem dar rollback/divergência. A garantia alcança posições ancoradas.
+5. **Replay de assinatura.** Interceptador reapresenta envelope genuíno.
+   Domínio, finalidade, predecessor e assinatura restringem seu uso.
+   Resposta fresca vinculada e limite preservado são obrigatórios.
+   Repetição antiga não deve liberar verificação ou duplicar avanço.
+6. **Substituição de B.** Atacante injeta autoridade ou raiz alternativa.
+   Fixture reabre com âncora exata. Fixar vínculo, pin e estado mínimo fora
+   de A. Uma instância alternativa deve ser recusada. Comprometimento
+   conjunto de autoridade e bootstrap fica além da garantia.
+7. **Credencial da aplicação comprometida.** Cliente autorizado pode
+   solicitar avanço válido. A port exclui bootstrap e chave privada.
+   Escopos e revogação limitam leitura/escrita à instalação. Testar recusa de
+   administração, assinatura arbitrária, reset e escopo alheio.
+   Persistem negação de serviço e propostas de novos eventos.
+8. **Chave de assinatura comprometida.** Atacante pode forjar autenticidade.
+   Ed25519 e pin pressupõem custódia. Preservar trilha, histórico de
+   transições, revogação e âncora independente. Provar recusa de novos
+   aceites sob chave revogada. Intervalo sem evidência independente permanece
+   incerto.
+9. **Verificador comprometido.** Atores locais tentam trocar código, pin ou
+   laudo. O teste existente injeta chave confiável. C exige configuração e
+   execução segregadas. Alteração sob identidade de A deve ser recusada.
+   Comprometimento de C invalida o laudo de C.
+10. **Arquivos/SQLite locais.** Processo pode alterar caminhos, journal ou
+    raiz. P3 usa identidade, handles, journal e mutex. Validar sob a
+    identidade de implantação e correlacionar com B. Testar substituição
+    e recuperação contida. Privilégio no host A pode comprometer evidência
+    local e impedir o serviço.
+11. **Rede indisponível ou interceptada.** Perda/atraso de resposta ameaça
+    certeza de aceite. Canal de fixture invalida resposta incerta. Exigir
+    canal autenticado com recusa segura. Interrupção e retorno devem
+    impedir dispatch indevido e exigir revalidação. Latência afeta operação.
+12. **Perda de B.** Falha ou destruição do dispositivo ameaça a ponta.
+    P5 valida backup em cópia e âncora conhecida. Exigir recuperação
+    independente e atual. Perda simulada deve conter e recuperar somente
+    com prova suficiente. Sem posição confiável, a continuidade fica bloqueada.
+13. **Rollback de B.** Operador tenta restaurar estado assinado obsoleto.
+    Fixture requer âncora exata na reabertura. Preservar posição mínima fora
+    do domínio restaurado. Reabertura antiga deve ser recusada. Perda conjunta
+    das cópias e do limite confiável impede a confirmação.
+14. **Bootstrap incorreto.** Erro humano ou ator troca pin/instalação em
+    primeira adoção. Fixture exige gênese zero para bootstrap explícito.
+    Validar histórico e canal fora de A. Chave trocada, registro existente
+    ou evidência incompleta devem interromper adoção. A primeira vinculação
+    depende da confiança no procedimento humano.
+15. **Instalação alheia.** Atacante usa evidência autêntica de outro contexto.
+    P5 compara store e cadeia. Autenticação deve vincular instalação, port,
+    pin, época e credencial. Testar recusa cruzada com assinaturas válidas.
+    Erro na identificação inicial requer reconciliação.
+16. **Ordem e relógio.** Ator reordena checkpoint, modifica emissão ou relógio.
+    P5 assina metadados e usa sucessor e predecessor esperados. Exigir
+    proteção contra respostas fora de ordem e tempo inconclusivo. Testar
+    lacuna, divergência de digest e atraso, sem aceitar avanço ou sucesso.
+    Um relógio isolado não prova atualidade.
+
+### Plano futuro e decisão do proprietário
+
+Antes de nova execução, confirmar recurso de custódia, responsável
+administrativo, isolamento de identidades, credenciais por finalidade,
+canal de publicação/leitura, inicialização verificável e recuperação
+independente. Após autorização específica, preparar ambiente descartável,
+realizar bootstrap sintético, publicar referência e verificar de C.
+Exercitar adulteração, indisponibilidade, rollback, restauração e isolamento.
+Só depois avaliar os gates aplicáveis. Parar se A controlar B ou o pin de C,
+se não houver ponta durável e fresca comprovável, se houver conflito de
+instalação/época, se restauração retroceder ou se qualquer capacidade
+protegida prosseguir sob falha. Nenhuma etapa do plano foi executada.
+
+**Aceitação futura em isolamento.** A lista identifica as provas mínimas
+e o resultado esperado em cada caso.
+
+1. Referência válida coincide com trilha, histórico e cache, resultando em `VERIFIED`.
+2. Assinatura inválida é recusada com evidência de falha criptográfica.
+3. Checkpoint alterado é recusado por assinatura, digest ou inconsistência do cache.
+4. Evento primário alterado falha na validação da cadeia.
+5. Referência independente alterada falha no pin, assinatura, âncora ou vínculo.
+6. Referência ausente impede verificação atual, com diagnóstico distinguível.
+7. B indisponível impede verificação atual, com evidência de interrupção.
+8. Credencial de leitura inválida recebe recusa, sem exposição de metadados.
+9. Escrita sem escopo recebe recusa e deixa a ponta confirmada inalterada.
+10. Tentativa de reescrita retroativa recebe recusa auditável e não muda a ponta.
+11. Referência antiga é recusada diante da posição mínima confiável.
+12. Ordem incorreta ou resposta fora de ordem não avança a ponta.
+13. Repetição idêntica recupera o mesmo aceite, sem novo avanço; conflito é recusado.
+14. Falhas parciais antes/depois do commit ou aceite preservam o estado verificável, sem recibo de sucesso indevido.
+15. Rotação autorizada preserva o histórico e comprova a transição.
+16. Revogação bloqueia uso futuro da chave afetada, preservando prova histórica.
+17. Recuperação em cópia preserva a última posição comprovável, sem promover backup antigo.
+18. Troca de instalação exige vínculo e validação explícitos, com a trilha antiga identificável.
+19. Produtor/publicador não podem usar a chave B, apagar história, editar pin ou reancorar.
+20. Reabertura preserva verificação da cadeia e a posição mínima.
+21. Contexto de outra instalação é recusado, ainda que assinado corretamente.
+22. Falhas deixam os gates fechados e mantêm zero dispatch/publicação indevidos. Funções independentes seguem seus contratos.
+
+**Prontidão, em ordem.** `CONTRATO PROPOSTO` é o estado atual.
+`CONTRATO APROVADO` exige aceite explícito do desenho e dos riscos.
+`PROVISIONAMENTO AUTORIZADO` exige escopo e permissão próprios.
+`PROVISIONADO` exige configuração efetiva sob esse escopo.
+`VALIDADO EM ISOLAMENTO` exige revisão das evidências acima.
+`PRONTO PARA ANÁLISE DE ATIVAÇÃO` exige custódia, operação, recuperação,
+gates R4-C/F e requisitos de finalidade/provedor comprovados.
+`ATIVAÇÃO AUTORIZADA` exige nova decisão expressa e gates aplicáveis
+satisfeitos. Evidência sintética e aceite contratual mantêm estados distintos.
+
+**Decisão recomendada.** Aprovar o contrato lógico com B em dispositivo local
+distinto, condicionado à confirmação de recurso, administração e credenciais
+segregadas. Confirmar responsável pelo bootstrap, rotação/revogação, cópias e
+recuperação, acesso de C e manutenção. Aprovar publicação monotônica com
+aceite durável verificável, verificação fresca e recusa durante indisponibilidade.
+Aceitar explicitamente custo do dispositivo, manutenção e risco residual
+de perda e privilégio em B/C, antes de definir um provisionamento isolado em
+autorização própria. A disponibilidade de outro dispositivo ou domínio
+administrativo ainda não está confirmada. Na sua ausência, conservar o
+bloqueio. Avaliar segregação no mesmo dispositivo somente se o proprietário
+confirmar o modelo de ameaça e houver prova de isolamento suficiente para a
+ADR-030. Qualquer redução da garantia exige reconciliação específica.
+
+R4-F operacional segue bloqueada, Perfil C permanece sem provisionamento,
+R7 e Portfolio Intelligence continuam bloqueados e as políticas de IA LIVE
+permanecem vigentes. P1–P5, Engines, backlog FIN-01 a FIN-12 e o encerramento
+delimitado da Jornada B conservam seus registros. A proposta e as referências
+foram revisadas documentalmente, sem teste novo ou mudança operacional.
+
 ## 2026-11-18 — R4-G, fronteira Gemini simulada reconciliada
 
 Autorização expressa restrita à composição certificada offline. A factory exige

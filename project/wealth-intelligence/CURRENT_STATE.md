@@ -1,5 +1,28 @@
 # Current Repository State
 
+## 2026-11-20 — Marco C1 do item 4, contrato operacional do Perfil C proposto
+
+O proprietário autorizou a delimitação documental do contrato operacional do
+Perfil C e da custódia independente P5 em 20/11/2026. A ADR-030 mantém o
+Perfil C como arquitetura-alvo aprovada. R4-C está encerrada em seu escopo
+original e os mecanismos P3/P4/P5 permanecem validados em isolamento. O teste
+P5 com processos sob o mesmo SID demonstrou separação lógica. A independência
+operacional da referência, do assinante e da autoridade de recuperação ainda
+precisa ser comprovada.
+
+O estado desta etapa é **CONTRATO PROPOSTO**. A recomendação é custódia
+em dispositivo local distinto, condicionada a recurso disponível e
+administração segregada. O proprietário deve decidir o contrato e confirmar
+esses pré-requisitos. Provisionamento e ativação exigem autorizações próprias.
+Modelo de ameaças, alternativas, responsabilidades, fluxo de aceite,
+recuperação e critérios de validação estão no
+[contrato proposto do Marco C1](SECURITY_AND_GOVERNANCE.md#2026-11-20--marco-c1--contrato-operacional-proposto-do-perfil-c).
+
+R4-F operacional segue bloqueada, Perfil C sem provisionamento, O1–O5
+pendentes, R7 bloqueada e Portfolio Intelligence pausada. O item 4 da fila
+oficial conserva sua posição. Esta etapa foi documental. Os contratos aceitos
+e o encerramento delimitado da Jornada B permanecem vigentes.
+
 ## 2026-11-20 — encerramento funcional delimitado da Jornada B
 
 **FINANALYTICS V3 — R6 / JORNADA B — FLUXOS FUNCIONAIS ACEITOS CONSOLIDADOS E ENCERRADOS EM RECORTE DELIMITADO, POR APROVAÇÃO EXPRESSA DO PROPRIETÁRIO EM 20/11/2026.**
