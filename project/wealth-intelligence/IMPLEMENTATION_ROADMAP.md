@@ -2922,11 +2922,14 @@ time; an unmet gate stops that task rather than silently selecting another phase
 aceitou o contrato lógico de `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`,
 com segundo dispositivo local sob administração segregada como arquitetura
 preferencial. O Marco C2 permanece não autorizado e não iniciado.
-A próxima decisão é identificar o dispositivo e o responsável pela
-administração, confirmar as condições da ficha e autorizar separadamente
-o provisionamento isolado. Validação operacional e ativação têm gates
-próprios. O1–O5 permanecem pendentes, a IA operacional continua bloqueada
-e a ordem oficial permanece inalterada.
+**PERFIL C — MARCO C2: BLOCKED BY INFRASTRUCTURE AVAILABILITY.**
+Em 21/11/2026, o proprietário informou a indisponibilidade de um segundo
+equipamento. O item 4 mantém sua posição. Para retomar C2, é necessário
+dispor de equipamento segregado e obter autorização de provisionamento.
+A ativação permanece não autorizada, O1–O5 seguem pendentes e R4-F
+operacional continua bloqueada. Tarefas que independem de P5 permanecem
+sujeitas aos respectivos contratos e autorizações. Avançar um item
+posterior exige repriorização expressa e delimitada.
 [Aceite e ficha de infraestrutura](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c).
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion

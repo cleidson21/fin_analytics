@@ -7,14 +7,20 @@ Perfil C de `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`, com preferência
 por segundo dispositivo local sob administração segregada. A custódia
 independente da referência P5 e da chave privada Ed25519, a verificação
 independente e a recusa por atualidade inconclusiva são requisitos aprovados.
-O dispositivo e sua segregação operacional permanecem por confirmar.
+
+**PERFIL C — MARCO C2: BLOCKED BY INFRASTRUCTURE AVAILABILITY.**
+Em 21/11/2026, o proprietário informou que não dispõe de um segundo
+equipamento para custódia independente da referência P5. A retomada de C2
+depende de equipamento segregado e de autorização específica. O computador
+principal fica fora dessa função.
 
 Marco C1 **CONTRATO APROVADO**. Marco C2 **NÃO AUTORIZADO / NÃO INICIADO**.
 Perfil C sem provisionamento. R4-F operacional segue bloqueada, O1–O5
 pendentes, R7 bloqueada e Portfolio Intelligence pausada. P3/P4/P5
-conservam a validação isolada. A próxima decisão no item 4 é identificar
-o candidato, designar a administração segregada e aprovar o escopo de
-provisionamento isolado em autorização própria.
+conservam a validação isolada. A ativação permanece não autorizada.
+A indisponibilidade de infraestrutura se aplica ao trabalho que depende
+da custódia P5. Tarefas independentes seguem seus contratos e
+autorizações, com repriorização expressa para avançar fora da ordem oficial.
 [Aceite](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c)
  · [Ficha do Marco C2](SECURITY_AND_GOVERNANCE.md#ficha-de-infraestrutura-do-marco-c2).
 
