@@ -1,8 +1,192 @@
 # Security, Privacy & AI Governance
 
+## 2026-11-21 — Aceite do Marco C1 do Perfil C
+
+**FINANALYTICS V3 — R4-C/F — MARCO C1 — CONTRATO LÓGICO OPERACIONAL DO PERFIL C APROVADO PELO PROPRIETÁRIO — PROVISIONAMENTO NÃO AUTORIZADO.**
+
+Em 21/11/2026, o proprietário aprovou expressamente o contrato lógico
+documentado em `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`. O segundo
+dispositivo local, sob domínio administrativo segregado, é a arquitetura
+preferencial. A aprovação abrange custódia independente da referência P5,
+chave privada Ed25519 sob controle do custodiante, distribuição autenticada
+da chave pública por canal independente e continuidade monotônica da ponta
+aceita. Abrange também verificação de atualidade, rollback, replay e
+divergência, bootstrap confiável, rotação e recuperação controladas.
+Operações condicionadas a P5 ficam bloqueadas sempre que a atualidade da
+referência não puder ser comprovada. Os riscos residuais e as provas
+previstas permanecem os do Marco C1. A validação operacional exigirá
+evidências da implantação antes de qualquer ativação.
+
+Disponibilidade do segundo dispositivo e segregação efetiva ainda são
+desconhecidas. O Marco C2 permanece **não iniciado e não autorizado**.
+O Perfil C segue sem custodiante provisionado, O1–O5 continuam pendentes
+e R4-F operacional permanece bloqueada. A ADR-030 conserva seu escopo.
+[Proposta aceita](#2026-11-20--marco-c1--contrato-operacional-proposto-do-perfil-c).
+
+### Ficha de infraestrutura do Marco C2
+
+Ficha para avaliar um candidato e delimitar futura autorização de
+provisionamento isolado. A escolha do dispositivo, do sistema operacional,
+dos mecanismos de implantação e dos responsáveis continua pendente.
+
+**Hardware e sistema**
+
+- **Processamento e memória.** O custodiante precisa manter o estado
+  confirmado e pendente, serializar transições, calcular resumos
+  criptográficos, assinar com Ed25519 e responder a consultas autenticadas.
+  São operações de CPU. O papel de custodiante dispensa GPU, modelo de IA,
+  frontend e Engines financeiros. CPU e RAM devem sustentar o pico de
+  publicação e consulta previsto, a manutenção do estado e a verificação
+  de integridade após reinício. Fixar mínimos depois de medir a composição
+  candidata com histórico representativo. O protótipo descartável confere
+  o inventário e relê evidências, de modo que o custo observado em uma
+  cadeia curta não dimensiona uma cadeia longa.
+- **Armazenamento.** Exigir persistência local privada com confirmação
+  durável de escrita e capacidade para histórico de aceites, transições
+  pendentes, material de custódia protegido e registros administrativos,
+  com espaço para verificação e recuperação. Dimensionar pelo volume
+  observado de eventos, tamanho de evidências, retenção aprovada,
+  crescimento e espaço de trabalho para cópias. A quota e a
+  retenção-alvo de P4 pertencem ao sink. Orçamento, retenção e frequência
+  de backup do custodiante continuam decisões próprias. A validação deverá
+  comprovar a durabilidade após interrupção e a contenção com espaço esgotado.
+- **Sistema operacional.** Windows é candidato com evidência isolada da
+  fronteira P3/P4/P5, inclusive o limite de mesmo SID. Linux também é
+  candidato e precisa demonstrar os controles de custódia, isolamento,
+  escrita durável e reabertura na composição escolhida. Avaliar sistema
+  com manutenção de segurança viável, identidades segregáveis e controles
+  de acesso verificáveis. A plataforma de B pode diferir da plataforma de A.
+  Serviço Windows, DPAPI, pipes e Docker conservam seu estado no roadmap.
+- **Disponibilidade e rede local.** O custodiante deve estar alcançável
+  durante publicação, confirmação e consulta atuais. Disponibilidade
+  contínua só será necessária se a janela de operação aprovada exigir
+  essas operações a qualquer momento. O dispositivo precisa demonstrar
+  retomada segura ao ligar e após suspensão, perda de energia ou de conexão.
+  Delimitar os participantes (publicador, custodiante e verificador), os
+  fluxos autenticados de publicação/consulta e o acesso administrativo
+  separado. Uma rede local com autenticação entre os domínios pode bastar.
+  A operação sem internet depende de manter esses fluxos, a referência de
+  tempo, as credenciais e a manutenção de modo local. Sem canal local
+  verificável, o requisito P5 fica insatisfeito durante a interrupção.
+- **Relógio.** Registrar UTC para emissão, decisões administrativas e
+  diagnóstico. Definir fonte de tempo confiável e viável na rede candidata,
+  inclusive sem internet, e como detectar perda de confiança no relógio
+  após reinício ou longos períodos desligado. A ordem decorre da sequência
+  e do predecessor. A atualidade exige resposta vinculada à consulta
+  autenticada e posição mínima preservada, conforme C1. Horário plausível
+  sozinho é insuficiente. Se a atualidade ficar inconclusiva, manter o
+  bloqueio.
+- **Backup e recuperação.** Preservar fora dos estados sujeitos à mesma
+  perda ou restauração as evidências da instalação, do pin, das transições
+  e da ponta mais recente aceita. Delimitar cópia protegida, acesso,
+  retenção, responsabilidade, frequência e reconciliação de aceites após
+  a última cópia. Validar recuperação primeiro em cópia, também para perda
+  ou troca do dispositivo. Uma cópia íntegra sem prova da ponta mais
+  recente tem valor histórico e mantém o bloqueio. A política de proteção
+  de chaves deve definir continuidade por recuperação controlada ou
+  transição aprovada de chave, segundo os limites de C1.
+
+**Fronteira e administração**
+
+- **Separação física.** O custodiante B deve ficar fora do host principal A
+  e da imagem restaurável de A na arquitetura preferencial. Avaliar também
+  falhas correlacionadas, como restauração compartilhada ou perda conjunta
+  de equipamento e cópias.
+- **Separação de credenciais.** Designar administração própria para A e para
+  B. Usar identidades administrativas segregadas e credenciais de serviço
+  separadas das administrativas. A identidade de A recebe apenas
+  permissão de solicitar publicação no vínculo autorizado e consultar o
+  estado necessário. O administrador de B controla o provisionamento futuro.
+  Bootstrap, rotação, revogação e recuperação exigem autorização humana e
+  trilha externa a A. O mesmo proprietário pode exercer os dois papéis com
+  identidades distintas. Sessão ou credencial privilegiada acessível pelos
+  dois ambientes volta a acoplar a autoridade. Comprometimento simultâneo
+  dos domínios fica fora da garantia.
+- **Separação de autoridade.** O publicador pode propor o sucessor.
+  Somente B aceita e confirma a mudança. A e o caminho cotidiano de B
+  ficam sem poder de exclusão, reescrita retroativa ou reinicialização
+  unilateral da cadeia. A recuperação usa papel administrativo excepcional,
+  evidência independente e autorização. O uso de dois equipamentos deixa
+  a independência pendente até que os poderes efetivos sejam comprovados.
+- **Separação da verificação.** O verificador C precisa de execução e
+  configuração fora do controle de A, leitura autorizada da evidência e
+  credencial de consulta restrita em B. O pin e o limite mínimo confiável
+  são introduzidos por via independente. Evidência futura deverá comprovar
+  os acessos permitidos, as recusas sob A e a impossibilidade de A modificar
+  a âncora de C, inclusive após reinício e restauração.
+
+**Chaves e operação**
+
+- **Chaves.** A chave privada Ed25519 fica no domínio B, acessível somente
+  pelo custodiante autorizado conforme o mecanismo de proteção a aprovar.
+  Excluir acesso pelo processo principal, pela credencial do publicador e
+  por backups sob controle de A. Identificar a chave pelo fingerprint
+  `verification_key` no envelope P5 e pelo vínculo confiável da instalação.
+  O futuro bootstrap autenticará a chave pública por canal independente.
+  Rotação preservará histórico e transição verificável. Revogação bloqueará
+  uso futuro da chave afetada e exigirá delimitação da última ponta
+  comprovada. A política deve delimitar quem autoriza, quem executa e qual
+  evidência permite recuperar ou trocar a chave.
+- **Ciclo futuro.** Aprovar identidade da instalação e ponto inicial em
+  bootstrap segregado. Receber a solicitação de avanço, confirmar aceitação
+  durável, consultar a ponta atual e confrontá-la com a trilha e o pin em C.
+  Em falha ou indisponibilidade, preservar a última ponta e eventuais
+  pendências, recusar operação protegida e recuperar somente após
+  reconciliação verificável. Registrar somente metadados técnicos
+  necessários de bootstrap, publicação, aceite, consulta, recusa,
+  interrupção, rotação e recuperação. Os cenários de teste e critérios de
+  prontidão do C1 seguem aplicáveis.
+
+**Cenários para avaliação**
+
+- **Computador secundário já disponível.** Se houver candidato, verificar
+  quem pode administrá-lo, acessos e cópias compartilhados, suspensão,
+  disponibilidade no horário de uso e armazenamento independente.
+- **Equipamento dedicado de baixo consumo.** Verificar durabilidade da
+  mídia, reinício seguro, atualização do sistema, relógio e possibilidade
+  de recuperação. Baixo consumo pode ajudar na disponibilidade. A compra
+  e a capacidade suportada dependem da avaliação.
+- **Dispositivo Linux segregado.** Verificar identidade, permissões reais,
+  isolamento do estado, persistência e recuperação em seu sistema de
+  arquivos. A portabilidade lógica sustenta a candidatura. A composição
+  operacional nessa plataforma ainda requer evidência própria.
+- **Outra implantação.** Avaliar somente mediante decisão explícita que
+  preserve as quatro separações exigidas, a integridade fora da restauração
+  de A e a atualidade verificável. Manter a preferência por avaliar primeiro
+  um segundo dispositivo local comprovadamente segregável, se houver.
+  O critério de escolha é controle verificável da autoridade, persistência,
+  recuperação e disponibilidade local.
+
+**Condições para autorizar C2**
+
+1. Identificar o dispositivo candidato, suas características e uso atual.
+2. Confirmar o sistema operacional e a capacidade de mantê-lo.
+3. Designar responsáveis pela administração de A e B e pela verificação C.
+4. Delimitar como comprovar separação de identidades, credenciais e poderes.
+5. Aprovar a política de bootstrap e distribuição autenticada do pin.
+6. Aprovar proteção, rotação e revogação das chaves.
+7. Aprovar backup, responsabilidade e política de recuperação.
+8. Delimitar conectividade local, acesso administrativo, janelas de
+   funcionamento e operação sem internet.
+9. Autorizar explicitamente os testes isolados, com dados e chaves sintéticos.
+10. Definir critérios de interrupção e de rollback do provisionamento
+    isolado. Se houver escopo compartilhado, falha de segregação, perda
+    de confirmação durável ou incerteza sobre a ponta, interromper e
+    preservar as evidências. Desfazer somente recursos criados para a
+    fase isolada, dentro do escopo autorizado e sem retroceder referência
+    aceita ou promover estado de teste a operacional.
+11. Obter autorização expressa para iniciar o provisionamento isolado.
+
+Para a decisão, o proprietário deverá informar se há candidato, qual é
+seu sistema, capacidade e uso atual, quem o administra e como poderá
+mantê-lo disponível na rede local. Também deverá indicar onde seriam
+custodiadas as cópias e quem teria autoridade para recuperar. A avaliação
+prescinde do envio de senhas, chaves, tokens ou endereços sensíveis.
+[Base P3/P4/P5 e portabilidade](AI_AND_LLM.md).
+
 ## 2026-11-20 — Marco C1 — contrato operacional proposto do Perfil C
 
-**Estado: CONTRATO PROPOSTO.** Em 20/11/2026, o proprietário autorizou a
+**Estado da proposta em 20/11/2026: CONTRATO PROPOSTO.** O proprietário autorizou a
 delimitação documental da custódia independente P5. A aprovação de 17/11/2026
 abrange o Perfil C como arquitetura-alvo. A implantação, O1–O5, o provisionamento
 e a ativação dependem de decisões específicas. O item 4 da fila oficial conserva
@@ -389,7 +573,7 @@ e o resultado esperado em cada caso.
 21. Contexto de outra instalação é recusado, ainda que assinado corretamente.
 22. Falhas deixam os gates fechados e mantêm zero dispatch/publicação indevidos. Funções independentes seguem seus contratos.
 
-**Prontidão, em ordem.** `CONTRATO PROPOSTO` é o estado atual.
+**Prontidão, em ordem.** `CONTRATO PROPOSTO` era o estado em 20/11/2026.
 `CONTRATO APROVADO` exige aceite explícito do desenho e dos riscos.
 `PROVISIONAMENTO AUTORIZADO` exige escopo e permissão próprios.
 `PROVISIONADO` exige configuração efetiva sob esse escopo.
@@ -399,7 +583,7 @@ gates R4-C/F e requisitos de finalidade/provedor comprovados.
 `ATIVAÇÃO AUTORIZADA` exige nova decisão expressa e gates aplicáveis
 satisfeitos. Evidência sintética e aceite contratual mantêm estados distintos.
 
-**Decisão recomendada.** Aprovar o contrato lógico com B em dispositivo local
+**Decisão recomendada em 20/11/2026.** Aprovar o contrato lógico com B em dispositivo local
 distinto, condicionado à confirmação de recurso, administração e credenciais
 segregadas. Confirmar responsável pelo bootstrap, rotação/revogação, cópias e
 recuperação, acesso de C e manutenção. Aprovar publicação monotônica com

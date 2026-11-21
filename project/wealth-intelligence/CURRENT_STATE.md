@@ -1,5 +1,23 @@
 # Current Repository State
 
+## 2026-11-21 — Marco C1 do item 4 aprovado pelo proprietário
+
+O proprietário aprovou em 21/11/2026 o contrato lógico operacional do
+Perfil C de `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`, com preferência
+por segundo dispositivo local sob administração segregada. A custódia
+independente da referência P5 e da chave privada Ed25519, a verificação
+independente e a recusa por atualidade inconclusiva são requisitos aprovados.
+O dispositivo e sua segregação operacional permanecem por confirmar.
+
+Marco C1 **CONTRATO APROVADO**. Marco C2 **NÃO AUTORIZADO / NÃO INICIADO**.
+Perfil C sem provisionamento. R4-F operacional segue bloqueada, O1–O5
+pendentes, R7 bloqueada e Portfolio Intelligence pausada. P3/P4/P5
+conservam a validação isolada. A próxima decisão no item 4 é identificar
+o candidato, designar a administração segregada e aprovar o escopo de
+provisionamento isolado em autorização própria.
+[Aceite](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c)
+ · [Ficha do Marco C2](SECURITY_AND_GOVERNANCE.md#ficha-de-infraestrutura-do-marco-c2).
+
 ## 2026-11-20 — Marco C1 do item 4, contrato operacional do Perfil C proposto
 
 O proprietário autorizou a delimitação documental do contrato operacional do
@@ -10,10 +28,11 @@ P5 com processos sob o mesmo SID demonstrou separação lógica. A independênci
 operacional da referência, do assinante e da autoridade de recuperação ainda
 precisa ser comprovada.
 
-O estado desta etapa é **CONTRATO PROPOSTO**. A recomendação é custódia
+O estado em 20/11/2026 era **CONTRATO PROPOSTO**. A recomendação era custódia
 em dispositivo local distinto, condicionada a recurso disponível e
-administração segregada. O proprietário deve decidir o contrato e confirmar
-esses pré-requisitos. Provisionamento e ativação exigem autorizações próprias.
+administração segregada. A decisão do contrato e a confirmação desses
+pré-requisitos estavam pendentes. Provisionamento e ativação exigem
+autorizações próprias.
 Modelo de ameaças, alternativas, responsabilidades, fluxo de aceite,
 recuperação e critérios de validação estão no
 [contrato proposto do Marco C1](SECURITY_AND_GOVERNANCE.md#2026-11-20--marco-c1--contrato-operacional-proposto-do-perfil-c).

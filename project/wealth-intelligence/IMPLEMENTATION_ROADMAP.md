@@ -2918,13 +2918,16 @@ time; an unmet gate stops that task rather than silently selecting another phase
 | 4 | R4-C/F activation prerequisites + R4-G pilot specification | Complete the bounded operational contract and applicable provider/pilot gates over the existing audit mechanisms | R4-C `CLOSED`; F1/P1–P5 `IMPLEMENTED / VALIDATED IN ISOLATION`, including approved P4 retention/capacity and P5 preservation; commits and historical tests in CURRENT_STATE.md. Operational custody/reference/deployment, O1–O5 decisions and applicable R4-G gates remain pending; operational AI blocked |
 | 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched warmup, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; R2 compact call completed but failed exact-value validation; full call skipped, round closed, no automatic retry |
 
-**Item 4, Marco C1 (20/11/2026) — CONTRATO PROPOSTO.** A delimitação documental
-autorizada detalha a custódia independente P5 do Perfil C aprovado na ADR-030.
-A próxima decisão é o aceite do contrato operacional e a confirmação do
-domínio de custódia e da administração segregada. Provisionamento, validação
-operacional e ativação têm gates próprios. O1–O5 permanecem pendentes, a IA
-operacional continua bloqueada e a ordem oficial permanece inalterada.
-[Proposta e critérios de prontidão](SECURITY_AND_GOVERNANCE.md#2026-11-20--marco-c1--contrato-operacional-proposto-do-perfil-c).
+**Item 4, Marco C1 (21/11/2026) — CONTRATO APROVADO.** O proprietário
+aceitou o contrato lógico de `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`,
+com segundo dispositivo local sob administração segregada como arquitetura
+preferencial. O Marco C2 permanece não autorizado e não iniciado.
+A próxima decisão é identificar o dispositivo e o responsável pela
+administração, confirmar as condições da ficha e autorizar separadamente
+o provisionamento isolado. Validação operacional e ativação têm gates
+próprios. O1–O5 permanecem pendentes, a IA operacional continua bloqueada
+e a ordem oficial permanece inalterada.
+[Aceite e ficha de infraestrutura](SECURITY_AND_GOVERNANCE.md#2026-11-21--aceite-do-marco-c1-do-perfil-c).
 
 The separately authorized TSK-SEC-JWT-01 reproduced access/refresh confusion
 and malformed-identity HTTP 500; the bounded correction is `IMPLEMENTED /
