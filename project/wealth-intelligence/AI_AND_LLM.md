@@ -3575,3 +3575,41 @@ strict fixture-value fidelity remain unresolved. Proceed only with separately
 authorized isolated R4-C/F guard/durable minimized-audit development and its
 existing retention/HMAC/persistence gates; activate no real dispatch. Do not
 reimplement the adapter or silently relax the financial validators.
+
+### R4-D.3 — suspensão das validações Qwen — 2026-11-22
+
+**Estado técnico:** `R4-D.3 — ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`.
+
+- `VALIDATION ATTEMPTS SUSPENDED BY OWNER — 2026-11-22`
+- `COMPACT FIDELITY INCONCLUSIVE / RESIDENT PREFILL TIMEOUT`
+
+**R4-D.3-R2, 01/11/2026.** O `qwen3.5:4b-q4_K_M` já estava residente.
+A chamada compacta concluiu em 51,085 s, com 320 tokens de prefill em
+45,560 s e 178 tokens gerados em 5,347 s. O validador da fixture reprovou
+os valores exatos com `OUTPUT_SOURCE_INVALID / synthetic_values`. A resposta
+rejeitada dessa rodada não foi preservada. A divergência específica permanece
+indeterminada.
+
+**Nova linha de base com modelo residente, 22/11/2026.** Ollama 0.40.17,
+`LOCAL_ONLY`, em loopback. O manifesto atual em disco (`0bfd9b30…`) referencia
+o manifesto histórico (`d8b0f5e9…`), que a API anuncia. O blob dos pesos
+(`a9d0a3e1…`) teve seu SHA-256 verificado. O runner selecionou CUDA na RTX
+5060 com 33/33 camadas transferidas para a GPU. Uma carga sem geração foi
+concluída em 28,309 s. O mesmo processo do runner foi confirmado residente
+antes e depois da única chamada compacta. O log do runner registrou prefill
+parcial de 316 dos 320 tokens em cerca de 59,59 s. A operação expirou na janela
+de 60 s e nenhum token de resposta chegou ao executor. A validação factual
+ficou `NOT_PERFORMED`. Não houve retry, chamada completa ou inferência remota.
+
+**Evidências existentes.** A R2 está documentada na seção anterior. Para
+22/11, o diretório local não versionado
+`%TEMP%/finanalytics-r4d3-resident-cf2f52a914a349808a17b55846e68bd0/`
+contém `preflight.json`, `resident-round/round-report.json`,
+`resident-round/compact-server-events.txt` e `compact-resident/report.json`.
+As evidências não foram copiadas para o repositório.
+
+O proprietário suspendeu temporariamente novas validações desse modelo no
+ambiente atual e preservou o adaptador. A decisão é de priorização. A qualidade
+factual do modelo segue sem aceite e o despacho operacional continua bloqueado.
+Qualquer retomada requer autorização expressa, justificativa técnica delimitada
+e aplicação dos critérios originais de desempenho e fidelidade.

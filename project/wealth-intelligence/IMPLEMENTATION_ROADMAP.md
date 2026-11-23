@@ -2916,7 +2916,7 @@ time; an unmet gate stops that task rather than silently selecting another phase
 | 2 | R6.5-B — backend | One transient orchestration of owned Goals, explicit equal-total allocations, budget accounting, and certified per-Goal scenario effects | `IMPLEMENTED / FOCUSED TESTS PASSED / COMMITTED / PUSHED` at `b59e2af63fbc6a093bafa4a50a375571a1877ab6`; 192 new / 946 relevant regression tests were passed before publication; no deploy |
 | 3 | R6.5-C — product integration | Select Goals → distribute budget → compare effects → review transient result in Objetivo → Meta cadastrada | `IMPLEMENTED / AUTOMATED GATES PASSED / USER ACCEPTED / COMMITTED / PUSHED` at `0ac08c11ba4a05342641c0c9365977c9d2c727e6`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`; 69 focused and 292 complete frontend tests, TypeScript/ESLint/build passed previously |
 | 4 | R4-C/F activation prerequisites + R4-G pilot specification | Complete the bounded operational contract and applicable provider/pilot gates over the existing audit mechanisms | R4-C `CLOSED`; F1/P1–P5 `IMPLEMENTED / VALIDATED IN ISOLATION`, including approved P4 retention/capacity and P5 preservation; commits and historical tests in CURRENT_STATE.md. Operational custody/reference/deployment, O1–O5 decisions and applicable R4-G gates remain pending; operational AI blocked |
-| 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched warmup, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; R2 compact call completed but failed exact-value validation; full call skipped, round closed, no automatic retry |
+| 5 | R4-D / D.3 — local adapter and bounded offline validation | One provider-neutral Ollama adapter; matched load, compact fixture and raw timings | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`; `VALIDATION ATTEMPTS SUSPENDED BY OWNER — 2026-11-22`. R2 failed exact-value validation. The resident round ended with `COMPACT FIDELITY INCONCLUSIVE / RESIDENT PREFILL TIMEOUT`. [Evidence](AI_AND_LLM.md#r4-d3--suspensão-das-validações-qwen--2026-11-22). |
 
 **Item 4, Marco C1 (21/11/2026) — CONTRATO APROVADO.** O proprietário
 aceitou o contrato lógico de `0213f2cd0a18f3a0903030c0dd69af5d9f3beb62`,
@@ -3113,10 +3113,12 @@ evidence, not tests rerun by this realignment.
   Evidence and limitations are owned by `AI_AND_LLM.md`, R4-D.3 execution record.
   Advance R4-F guard/durable-audit prerequisites under a separate scope; do not
   repeat this adapter implementation or claim live model quality as passed.
-  **Performance backlog / round closed:** loaded-model prefill and exact-value
-  fidelity remain unresolved. No automatic next Qwen test round. Recommend the
-  isolated R4-C/F guard and durable minimized-audit work under its own gates,
-  preserving the prohibition on real dispatch.
+  **Performance backlog / validation suspended by owner (2026-11-22):** the
+  approved model loaded in 28.309 s, but prefill exhausted the compact request's
+  60 s deadline with that runner resident. No output token reached the client.
+  The adapter and original acceptance criteria remain in place. Any resumption
+  requires separate owner authorization. Item 4 keeps its queue position and
+  operational gates. [Suspension record](AI_AND_LLM.md#r4-d3--suspensão-das-validações-qwen--2026-11-22).
 
 #### TSK-R6-AI-PLANNING-02 — development Planning explanation HTTP/UI
 

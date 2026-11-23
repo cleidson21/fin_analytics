@@ -1,5 +1,20 @@
 # Current Repository State
 
+## 2026-11-22 — suspensão das validações Qwen da R4-D.3
+
+O proprietário suspendeu temporariamente novas validações do Qwen 3.5 4B
+no ambiente atual em 22/11/2026. O adaptador permanece implementado e testado
+com mocks. Estado técnico: `R4-D.3 — ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`.
+
+- `VALIDATION ATTEMPTS SUSPENDED BY OWNER — 2026-11-22`
+- `COMPACT FIDELITY INCONCLUSIVE / RESIDENT PREFILL TIMEOUT`
+
+A avaliação residente expirou sem primeiro token. A R2 anterior completou
+a chamada compacta e reprovou a igualdade literal. A decisão de suspensão
+preserva os critérios de aceite e os gates operacionais. Retomar exige nova
+autorização expressa, um motivo técnico delimitado e os critérios originais
+de desempenho e fidelidade. [Registro técnico e evidências](AI_AND_LLM.md#r4-d3--suspensão-das-validações-qwen--2026-11-22).
+
 ## 2026-11-21 — Cenários salvos de Planning V1
 
 **CENÁRIOS SALVOS V1 — IMPLEMENTAÇÃO AUTORIZADA EM 21/11/2026.**
@@ -3451,7 +3466,7 @@ boundary are owned by `SECURITY_AND_GOVERNANCE.md`; SEC-DEP is not closed.
 | 10.R4-A Provider-Neutral Contracts | `CLOSED / PUSHED` |
 | 10.R4-B Authorization, Tools & Minimal Context | `CLOSED / PUSHED` |
 | 10.R4-C Audit & Telemetry Boundary | `CLOSED / PUSHED` |
-| 10.R4-D Ollama Local Adapter | `R4-D.3 ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED / COMPACT EXACT-VALUE FAIL / NO OPERATIONAL DISPATCH` |
+| 10.R4-D Ollama Local Adapter | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED / VALIDATION ATTEMPTS SUSPENDED BY OWNER — 2026-11-22`. R2: `COMPACT EXACT-VALUE FAIL`. Rodada residente: `COMPACT FIDELITY INCONCLUSIVE / RESIDENT PREFILL TIMEOUT`. Despacho operacional bloqueado. |
 | 10.R5 technical implementation/checkpoint | `IMPLEMENTED / AUTOMATED GATES PASSED / COMMITTED / PUSHED` |
 | 10.R5 visual acceptance / closure | `USER VISUAL ACCEPTANCE APPROVED FOR CURRENT BASELINE / CLOSED` |
 | 10.R6 general gate | `SATISFIED / READY FOR EXPLICITLY CONTRACTED INCREMENTS` |
