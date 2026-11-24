@@ -155,9 +155,11 @@ e proveniência. A SGS 1 tem finalidade de referência. A proteção do
 FIN-01 cobre recortes sem valor confiável. As decisões D1–D10 aprovadas em
 24/11/2026 estabeleceram normalização compartilhada e disponibilidade por
 indicador e competência no Health. A ativação e a validação em leitura
-foram concluídas para a conta revisada. O aceite do proprietário permanece
-pendente.
+foram concluídas para a conta revisada. O proprietário aprovou o recorte
+funcional em 24/11/2026. A continuidade da certificação permanece pendente
+de renovação autorizada. A verificação da ACL atual do `.env` foi satisfatória.
 [Contrato e ativação](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre)
+ · [Verificação operacional](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional)
  · [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
 
 ## Seletor global de moeda de apresentação

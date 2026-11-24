@@ -16,7 +16,7 @@ moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
 formatação da interface exibiu o total em reais.
 [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
 
-**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / OWNER ACCEPTANCE PENDING**
+**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / FUNCTIONALLY ACCEPTED BY OWNER — 2026-11-24 / OPERATIONAL VERIFICATION PENDING**
 
 Em 24/11/2026, o proprietário aprovou D1–D10 após conferir o principal de
 duas operações em fatura. A resolução centralizada usa primeiro o valor
@@ -47,7 +47,41 @@ a homologação.
 
 A inspeção usou SQLite 3.54.1 em `mode=ro` e `query_only=ON`. Os arquivos
 financeiros comparados conservaram os mesmos hashes antes e após a
-homologação. O aceite formal está pendente.
+homologação. Em 24/11/2026, o proprietário aprovou o recorte funcional
+homologado, incluindo D1–D10, ativação real, consumidores e preservação de
+valores originais e IOF independente.
+
+**Verificação operacional de 24/11/2026 · situação B.** O certificado
+monetário está válido até **30/11/2026 às 19h45 (America/Bahia)**. O prazo
+de seis dias preservou o limite de vigência do certificado anterior.
+A [ADR-031](DECISION_LOG.md#adr-031-certified-personal-local-pierre-ledger-scope)
+e o [contrato de certificação](SECURITY_AND_GOVERNANCE.md#certification-contract-and-trust-boundary)
+definem autorização revogável de 1 a 30 dias. A declaração monetária integra
+o certificado e não tem prazo próprio. No vencimento, as rotas protegidas
+de Dashboard, Transações e Governança recusam acesso, assim como importação
+e histórico certificados. No Health, contribuições que dependem da moeda
+da conta tornam indisponíveis os resultados dependentes. Leituras BRL
+nativas e indicadores independentes válidos permanecem elegíveis.
+Os registros financeiros observados permanecem preservados.
+
+A renovação exige intervenção do operador antes de cada vencimento. Com a
+aplicação parada e autorização específica, usar `scripts.certify_local_ledger`
+com `prepare`, `verify-review` e `certify`. A revisão é nova. As declarações
+já aprovadas podem ser reaproveitadas após cotejo privado da identidade da
+conta, do proprietário, da instalação, do banco, da conexão e dos escopos.
+Isso dispensa repetir a prova das mesmas compras quando a evidência continua
+aplicável. Validar o novo certificado em destino privado, manter as capacidades
+aprovadas, preservar o anterior para reversão enquanto vigente, trocar o
+apontamento e reiniciar. O fluxo atual exige revisão manual e carece de aviso
+antecipado identificado. A pendência de encerramento é autorizar a renovação
+assistida antes do vencimento e definir quem acompanha o prazo.
+
+A ACL atual do `.env` é adequada ao ambiente pessoal-local. O arquivo
+pertence ao operador local e as permissões herdadas de controle total
+abrangem apenas o proprietário e `LocalSystem`. A verificação nativa dos
+tokens confirmou leitura pelos processos backend e frontend, ambos sob
+a identidade do proprietário. A equivalência histórica permanece
+indeterminada. Nesta verificação, a ACL e o certificado permaneceram intactos.
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

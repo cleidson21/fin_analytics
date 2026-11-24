@@ -2880,12 +2880,13 @@ etapa trata integridade dos dados financeiros e a segunda, estabilidade
 operacional. A revisão geral de UX/UI permanece adiada e a homologação
 integrada depende das etapas anteriores e de autorização futura.
 
-**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / OWNER ACCEPTANCE PENDING**.
+**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / FUNCTIONALLY ACCEPTED BY OWNER — 2026-11-24 / OPERATIONAL VERIFICATION PENDING**.
 As decisões D1–D10 foram aprovadas em 24/11/2026. A normalização centralizada
 foi ativada para a conta revisada e homologada em leitura nos recortes
-afetados, inclusive no Health. Outros casos seguem sujeitos à proteção para
-valores indisponíveis. O seletor global BRL/USD fica no backlog futuro de
-apresentação. [Evidências e limitações](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional).
+afetados, inclusive no Health. A ACL atual foi considerada adequada.
+A continuidade depende de renovação manual autorizada antes do vencimento.
+O seletor global BRL/USD fica no backlog futuro de apresentação.
+[Evidências e limitação operacional](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)
