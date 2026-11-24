@@ -3072,12 +3072,13 @@ evidence, not tests rerun by this realignment.
   R6 remains open. Further consumers require bounded approval, and sustainable
   capacity and Goal → FIRE financial linkage remain separately gated.
 
-**10.R6 — GOAL → FIRE — ALTERNATIVE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING.**
-Em 23/11/2026, o proprietário aprovou D1–D5 e autorizou a implementação
-delimitada da navegação contextual. O incremento foi validado com releitura
-autenticada de Goals, confirmação e descarte em sessão e execução explícita
-com payload FIRE idêntico com ou sem contexto. A R6 continua aberta.
-As alternativas B e C, a ordem da fila e os gates preservam seus estados.
+**10.R6 — GOAL → FIRE — ALTERNATIVE A — IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER — 2026-11-23**
+Após a consolidação contratual em `2b1e25ae3013d512abd9d8a76f283beeba2c33bb`,
+o proprietário aceitou a implementação `985cafeec1731849720ddac93dfa44daa5549bbe`
+em 23/11/2026, com base na validação técnica e nas sete capturas. O
+encerramento limita-se à navegação contextual da Alternativa A, conforme
+D1–D5 e as dez invariantes do FIRE_CONTRACT §24.1. A R6 continua aberta.
+As alternativas B e C, a ordem oficial da fila e os gates preservam seus estados.
 [Evidências no estado atual](CURRENT_STATE.md#2026-11-23--goal--fire-contextual-implementado)
  · [Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire)
  · [Proposta e histórico da decisão](GOAL_TO_FIRE_CONTRACT_RECONCILIATION_PROPOSAL.md).

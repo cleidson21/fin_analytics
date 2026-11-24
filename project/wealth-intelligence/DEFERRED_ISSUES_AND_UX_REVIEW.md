@@ -70,7 +70,10 @@ evidências de validação. A revisão e o redesenho ficam para uma etapa futura
 Observações não bloqueantes do aceite de **Comparar → FIRE** em 20/11/2026,
 para avaliar quando houver autorização para o inventário:
 
-- Navegação horizontal com opções parcialmente ocultas em telas pequenas.
+- **UX-1 — Navegação superior mobile.** Opções da navegação horizontal ficam
+  parcialmente ocultas em telas pequenas, também observado no aceite de
+  **Goal → FIRE — Alternativa A** em 23/11/2026, a 390 × 844. Avaliar o
+  comportamento responsivo da navegação global.
 - Oportunidade de compactar a apresentação das premissas transferidas.
 - Esclarecer o significado do selo **Em construção** nos resultados FIRE.
 
@@ -81,3 +84,16 @@ para a futura estabilização:
   exibido ao usuário.
 - Ajustar a mensagem “Informe as premissas para visualizar a trajetória”
   quando a retomada já tiver preenchido o formulário.
+
+Observações não bloqueantes do aceite de **Goal → FIRE — Alternativa A**
+em 23/11/2026, além de UX-1, para futura estabilização:
+
+- **UX-2 — Seletor dos modos FIRE mobile.** A 390 × 844, o seletor horizontal
+  deixa opções parcialmente ocultas. Avaliar uma apresentação que assegure
+  acesso adequado aos três modos.
+- **UX-3 — Padronização terminológica.** Avaliar o uso de “Metas” no lugar
+  de “Goals” no contexto visual FIRE, preservando os identificadores técnicos
+  e os contratos internos.
+- **UX-4 — Redundância textual.** A mensagem “Meta não alcançada dentro do
+  horizonte analisado” aparece no título e na descrição do resultado.
+  Avaliar a remoção da repetição na revisão de UX.

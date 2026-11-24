@@ -2,7 +2,7 @@
 
 ## 2026-11-23 — Goal → FIRE contextual implementado
 
-**10.R6 — GOAL → FIRE — ALTERNATIVE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING.**
+**10.R6 — GOAL → FIRE — ALTERNATIVE A — IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER — 2026-11-23**
 
 O proprietário autorizou a implementação em 23/11/2026 após a aprovação de
 D1–D5 no commit `2b1e25ae3013d512abd9d8a76f283beeba2c33bb`. Metas próprias
@@ -13,10 +13,11 @@ ou descarta o vínculo visual. Apenas ID, nome, categoria e estado compõem
 o contexto em memória da sessão.
 
 O fluxo conserva as premissas e a origem patrimonial FIRE. O POST de
-cálculo fica restrito aos campos financeiros vigentes. O descarte mantém o
-estado financeiro, inclusive a sinalização de um resultado já obsoleto.
-Uma meta indisponível na releitura permite retomar o FIRE avulso por nova
-ação explícita.
+cálculo fica restrito aos campos financeiros vigentes e exclui `goal_id`
+e `GOAL_CURRENT_AMOUNT`. O contexto visual é transitório, sem persistência
+adicional. O descarte mantém o estado financeiro, inclusive a sinalização
+de um resultado já obsoleto. Uma meta indisponível na releitura permite
+retomar o FIRE avulso por nova ação explícita.
 
 Passaram 408 testes frontend (12 direcionados ao incremento), 55 testes
 de API Goals/FIRE no runtime SQLite 3.54.1, TypeScript, ESLint direcionado e
@@ -24,11 +25,22 @@ build Webpack isolado com a fonte Inter do cache local. O Playwright com
 backend real, JWT e SQLite 3.54.1 descartável validou o fluxo em 798×676 e
 390×844, com dois POSTs explícitos e idênticos por viewport, resposta
 financeira equivalente, descarte com resultado preservado e meta removida
-com `404`. Sete capturas acompanham a entrega.
-[Roteiro Playwright](../../tests/e2e/goal_fire_context.cjs).
+com `404`. A validação preservou os fluxos anteriores, Engines, APIs,
+schemas financeiros e migrations. [Roteiro Playwright](../../tests/e2e/goal_fire_context.cjs)
+ · [Testes direcionados](../../frontend/src/app/wealth-intelligence/goalFireFlow.test.tsx).
 
-B e C permanecem fora do escopo. A R6 continua aberta. A fila, os aceites
-anteriores e os gates seguem vigentes.
+O proprietário aprovou expressamente o commit de implementação
+`985cafeec1731849720ddac93dfa44daa5549bbe` em 23/11/2026, após avaliar o
+relatório técnico e as sete capturas desktop/mobile. O aceite integral do
+recorte cobre D1–D5 e as dez invariantes do FIRE_CONTRACT §24.1. As capturas
+`01-goals-elegivel-desktop.png` a `07-fire-meta-removida-desktop.png` são
+os artefatos da entrega em
+`%LOCALAPPDATA%/Temp/finanalytics-goal-fire-a278ad4fdcad4289848d14f14d695e23/visual`.
+As quatro observações visuais são não bloqueantes e ficam adiadas no
+[backlog de UX](DEFERRED_ISSUES_AND_UX_REVIEW.md#inventário-futuro-de-ux).
+
+O encerramento cobre a Alternativa A. B e C permanecem fora do escopo.
+A R6 continua aberta. A fila, os aceites anteriores e os gates seguem vigentes.
 [Decisão ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23)
  · [Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire).
 

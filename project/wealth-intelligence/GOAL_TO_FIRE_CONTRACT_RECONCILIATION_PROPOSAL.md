@@ -2,13 +2,14 @@
 
 **ALTERNATIVE A APPROVED BY OWNER — 2026-11-23**
 
-**CONTRACT APPROVED / IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**
+**10.R6 — GOAL → FIRE — ALTERNATIVE A — IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER — 2026-11-23**
 
 O proprietário aprovou D1–D5 em 23/11/2026. A proposta original está
 preservada em `136ba13e49a2096da28b8aae73d20a43ef429197`, sobre o baseline
 `develop` de `386b8be7b681ff4ee16223501b430a9ce2769d15`. A decisão oficial
 está no [adendo ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23)
-e o [FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire) governa o recorte.
+e o [FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire) governa o recorte,
+consolidado em `2b1e25ae3013d512abd9d8a76f283beeba2c33bb`.
 
 **A — APROVADA**, contexto sem valores. **B — NÃO APROVADA**, revisão com
 transferência de hipóteses ou premissas de Goals. **C — NÃO APROVADA**,
@@ -242,8 +243,11 @@ em 23/11/2026. O incremento implementa a navegação, a releitura autenticada,
 a confirmação e o descarte de contexto previstos no
 [FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire). A implementação
 é frontend e reutiliza as APIs existentes e o estado transitório da sessão.
-O aceite da entrega pelo proprietário está pendente.
-[Registro da implementação e validação](CURRENT_STATE.md#2026-11-23--goal--fire-contextual-implementado).
+Em 23/11/2026, o proprietário aceitou expressamente a implementação
+`985cafeec1731849720ddac93dfa44daa5549bbe` após avaliar o relatório técnico e
+as sete capturas. O encerramento cobre a Alternativa A sob D1–D5 e as dez
+invariantes do §24.1. A R6 continua aberta.
+[Registro do aceite e evidências](CURRENT_STATE.md#2026-11-23--goal--fire-contextual-implementado).
 
 B e C permanecem fora do escopo. A ordem da fila, os aceites anteriores e
 os gates continuam sob seus respectivos contratos.
