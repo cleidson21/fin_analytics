@@ -2,7 +2,7 @@
 
 **ALTERNATIVE A APPROVED BY OWNER — 2026-11-23**
 
-**CONTRACT APPROVED / IMPLEMENTATION NOT AUTHORIZED**
+**CONTRACT APPROVED / IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**
 
 O proprietário aprovou D1–D5 em 23/11/2026. A proposta original está
 preservada em `136ba13e49a2096da28b8aae73d20a43ef429197`, sobre o baseline
@@ -237,9 +237,13 @@ A matriz abaixo preserva os cenários anteriores ao aceite. As indicações da
 
 ## 8. Aceite e limites
 
-O contrato A está aprovado. A implementação aguarda autorização separada.
-O menor incremento é a navegação e exibição contextual do
-[FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire). O recorte dispensa
-mudança de Engines, DTOs, APIs, schemas, migrations ou persistência.
-B e C permanecem fora do escopo. A ordem da fila, os aceites anteriores e os
-gates continuam sob seus respectivos contratos.
+O proprietário autorizou separadamente a implementação da Alternativa A
+em 23/11/2026. O incremento implementa a navegação, a releitura autenticada,
+a confirmação e o descarte de contexto previstos no
+[FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire). A implementação
+é frontend e reutiliza as APIs existentes e o estado transitório da sessão.
+O aceite da entrega pelo proprietário está pendente.
+[Registro da implementação e validação](CURRENT_STATE.md#2026-11-23--goal--fire-contextual-implementado).
+
+B e C permanecem fora do escopo. A ordem da fila, os aceites anteriores e
+os gates continuam sob seus respectivos contratos.

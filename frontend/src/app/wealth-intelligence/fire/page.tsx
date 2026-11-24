@@ -12,6 +12,7 @@ import { analyzeFire, type FireAnalysisType } from "@/lib/fire";
 
 import { ShowOnWealthHomeButton } from "../components/ShowOnWealthHomeButton";
 import { FireInputs } from "./components/FireInputs";
+import { GoalFireContextPanel, useGoalFireReview } from "./components/GoalFireContextPanel";
 import { buildFireRequest, createFireForm, FireInputError, normalizeFireMode } from "./components/fireForm";
 import {
   beginFireSubmission,
@@ -25,15 +26,17 @@ export default function FirePage() {
   const { user, token, isLoading } = useAuth();
   const { fireSessionExpired } = useTransientAnalysis();
   if (isLoading || !user || !token || fireSessionExpired) return <p>Entre na sua conta para analisar FIRE.</p>;
-  return <FireSession key={`${user.id}:${token}`} />;
+  return <FireSession key={`${user.id}:${token}`} userId={user.id} />;
 }
 
-function FireSession() {
+function FireSession({ userId }: { userId: string }) {
   const {
     fireProposal, comparisonFireDraft, rememberFireForm, clearFireProposal,
     comparisonOrigin, invalidateComparisonOrigin, clearIntegratedReview,
+    goalFire, clearGoalFire, getGoalFireDraft,
   } = useTransientAnalysis();
-  const [form, setForm] = useState(() => comparisonFireDraft ?? createFireForm());
+  const [form, setForm] = useState(() => comparisonFireDraft ?? (goalFire && getGoalFireDraft()) ?? createFireForm());
+  const goalReview = useGoalFireReview(goalFire ?? null, userId, clearGoalFire);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [resultState, setResultState] = useState(createFireResultState);
   const [appliedOrigin, setAppliedOrigin] = useState<ComparisonFireOrigin | null>(null);
@@ -76,7 +79,7 @@ function FireSession() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (fireProposal) return;
+    if (fireProposal || !goalReview.canSubmit || resultState.pending) return;
     setErrors({});
 
     let request;
@@ -88,6 +91,8 @@ function FireSession() {
     }
 
     const submittedSnapshot = currentSnapshot;
+    const beforeValidation = formRevision.current;
+    if (goalFire && (!await goalReview.revalidate() || beforeValidation !== formRevision.current)) return;
     invalidateReview();
     const revision = formRevision.current;
     const executedAt = new Date().toISOString();
@@ -114,6 +119,7 @@ function FireSession() {
     <PageLayout title="Independência Financeira" subtitle="" hideTitle>
       <main className="mx-auto w-full max-w-5xl py-2">
         <h1 className="sr-only">Independência Financeira</h1>
+        <GoalFireContextPanel review={goalReview} />
         {fireProposal && <section aria-label="Revisar premissas do Planning" className="mb-4 rounded-2xl border border-border p-4 space-y-3">
           <h2 className="font-semibold">Revisar premissas do Planning</h2>
           {fireProposal.comparison && (
@@ -151,7 +157,7 @@ function FireSession() {
           <div className="mt-5 flex justify-end border-t border-border pt-4">
             <button
               type="submit"
-              disabled={resultState.pending || Boolean(fireProposal)}
+              disabled={resultState.pending || Boolean(fireProposal) || !goalReview.canSubmit}
               className="w-full rounded-xl bg-violet-300 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {resultState.pending ? "Calculando…" : submitLabel}

@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import { GOAL_STATUS_LABELS, GOAL_TYPE_LABELS, type Goal } from "./types";
+import { goalFireContextFor } from "../wealth-intelligence/goalFireContext";
+import { useGoalFireEntry } from "../wealth-intelligence/TransientAnalysisContext";
 
 const BRL = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -45,6 +47,8 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
+  const fireEntry = useGoalFireEntry();
+  const canContinueInFire = fireEntry?.goalFireOwnerId && goalFireContextFor(goal, fireEntry.goalFireOwnerId);
   const status = STATUS_CONFIG[goal.status];
   const hasCurrentAmount = goal.current_amount !== null && goal.current_amount !== undefined;
   const hasGovernedProgress = hasCurrentAmount
@@ -153,6 +157,17 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           <Target aria-hidden="true" className="size-3.5" />
           Simular esta meta
         </Link>
+        {canContinueInFire ? (
+          <Link
+            href="/wealth-intelligence/fire"
+            onNavigate={(event) => {
+              if (!fireEntry.startGoalFire(goal)) event.preventDefault();
+            }}
+            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-violet-300/20 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 dark:text-violet-300"
+          >
+            Continuar no FIRE
+          </Link>
+        ) : null}
         <button
           type="button"
           onClick={() => onEdit(goal)}

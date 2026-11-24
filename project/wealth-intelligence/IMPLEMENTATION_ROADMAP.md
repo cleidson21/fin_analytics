@@ -3072,12 +3072,14 @@ evidence, not tests rerun by this realignment.
   R6 remains open. Further consumers require bounded approval, and sustainable
   capacity and Goal → FIRE financial linkage remain separately gated.
 
-**10.R6 — GOAL → FIRE — ALTERNATIVE A CONTRACT APPROVED / IMPLEMENTATION PENDING AUTHORIZATION.**
-Em 23/11/2026, o proprietário aprovou D1–D5 para navegação contextual sem
-transferência financeira. As alternativas B e C ficaram fora do aceite.
-A repriorização permanece delimitada. A ordem da fila, os aceites anteriores
-e os gates continuam vigentes.
-[Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire)
+**10.R6 — GOAL → FIRE — ALTERNATIVE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING.**
+Em 23/11/2026, o proprietário aprovou D1–D5 e autorizou a implementação
+delimitada da navegação contextual. O incremento foi validado com releitura
+autenticada de Goals, confirmação e descarte em sessão e execução explícita
+com payload FIRE idêntico com ou sem contexto. A R6 continua aberta.
+As alternativas B e C, a ordem da fila e os gates preservam seus estados.
+[Evidências no estado atual](CURRENT_STATE.md#2026-11-23--goal--fire-contextual-implementado)
+ · [Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire)
  · [Proposta e histórico da decisão](GOAL_TO_FIRE_CONTRACT_RECONCILIATION_PROPOSAL.md).
 
 #### R4-C/F prerequisite — Journey C / operational safety contract

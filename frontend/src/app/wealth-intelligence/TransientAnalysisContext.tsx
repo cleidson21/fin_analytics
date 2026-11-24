@@ -23,6 +23,7 @@ import {
 import type { PlanningFireProposal } from "./planningFireTransfer";
 import type { FireFormState } from "./fire/components/fireForm";
 import type { ComparisonFireOrigin } from "./integratedReview";
+import { goalFireContextFor, type GoalFireCandidate, type GoalFireContext } from "./goalFireContext";
 
 type OwnedSelection = {
   ownerUserId: string;
@@ -37,6 +38,11 @@ type TransientAnalysisContextValue = {
   rememberFireForm: (form: FireFormState) => void;
   proposeFire: (proposal: PlanningFireProposal) => boolean;
   clearFireProposal: () => void;
+  goalFireOwnerId: string | null;
+  goalFire: GoalFireContext | null;
+  startGoalFire: (candidate: GoalFireCandidate) => boolean;
+  clearGoalFire: (goal: GoalFireContext) => void;
+  getGoalFireDraft: () => FireFormState | null;
   comparisonOrigin: ComparisonFireOrigin | null;
   invalidateComparisonOrigin: () => void;
   clearIntegratedReview: () => void;
@@ -60,17 +66,36 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
   const [ownedSelection, setOwnedSelection] = useState<OwnedSelection | null>(null);
   const [ownedOrigin, setOwnedOrigin] = useState<{ userId: string; token: string; origin: ComparisonFireOrigin } | null>(null);
   const [pendingFire, setPendingFire] = useState<{ userId: string; token: string; proposal: PlanningFireProposal; draft: FireFormState | null } | null>(null);
+  const [ownedGoalFire, setOwnedGoalFire] = useState<{ userId: string; token: string; goal: GoalFireContext } | null>(null);
   const fireDraft = useRef<OwnedFireDraft | null>(null);
   const [expiredToken, setExpiredToken] = useState<string | null>(null);
   const userId = user?.id ?? null;
   const expiresAt = sessionExpiry(token);
   const fireSessionExpired = token !== null && expiredToken === token;
+  const goalFireOwnerId = !isLoading && !fireSessionExpired && token ? userId : null;
+  const goalFire = goalFireOwnerId && ownedGoalFire?.userId === goalFireOwnerId
+    && ownedGoalFire.token === token ? ownedGoalFire.goal : null;
   const ownedFire = !isLoading && !fireSessionExpired && pendingFire?.userId === userId && pendingFire?.token === token ? pendingFire : null;
   const fireProposal = ownedFire?.proposal ?? null;
   const comparisonFireDraft = ownedFire?.draft ?? null;
   const comparisonOrigin = !isLoading && !fireSessionExpired && ownedOrigin?.userId === userId
     && ownedOrigin?.token === token ? ownedOrigin.origin : null;
   const clearFireProposal = useCallback(() => setPendingFire(null), []);
+  const clearGoalFire = useCallback((goal: GoalFireContext) => {
+    setOwnedGoalFire(current => current?.goal === goal ? null : current);
+  }, []);
+  const startGoalFire = useCallback((candidate: GoalFireCandidate) => {
+    if (!goalFireOwnerId || !token || (expiresAt !== null && expiresAt <= Date.now())) return false;
+    const goal = goalFireContextFor(candidate, goalFireOwnerId);
+    if (!goal) return false;
+    clearFireProposal();
+    setOwnedGoalFire({ userId: goalFireOwnerId, token, goal });
+    return true;
+  }, [goalFireOwnerId, token, expiresAt, clearFireProposal]);
+  const getGoalFireDraft = useCallback(() => {
+    const prior = fireDraft.current;
+    return goalFire && prior?.userId === userId && prior.token === token ? prior.form : null;
+  }, [goalFire, userId, token]);
   const clearIntegratedReview = useCallback(() => {
     setOwnedSelection(current => current?.selection.kind === "INTEGRATED_REVIEW" ? null : current);
   }, []);
@@ -82,13 +107,18 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
   const pathname = usePathname();
   const previousPath = useRef(pathname);
   useEffect(() => {
-    if (previousPath.current === "/wealth-intelligence/fire" && pathname !== previousPath.current) clearFireProposal();
+    if (previousPath.current === "/wealth-intelligence/fire" && pathname !== previousPath.current) {
+      clearFireProposal();
+      setOwnedGoalFire(null);
+    }
+    if (pathname !== "/wealth-intelligence/goals" && pathname !== "/wealth-intelligence/fire") setOwnedGoalFire(null);
     previousPath.current = pathname;
   }, [pathname, clearFireProposal]);
   useEffect(() => {
     if (!token || expiresAt === null) return;
     const timer = setTimeout(() => {
       clearFireProposal();
+      setOwnedGoalFire(null);
       setOwnedOrigin(null);
       clearIntegratedReview();
       fireDraft.current = null;
@@ -111,6 +141,7 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
       next.comparison = { ...next.comparison, origin: { ...next.comparison.origin } };
     }
     setPendingFire({ userId, token, proposal: next, draft });
+    setOwnedGoalFire(null);
     const origin = next.comparison?.origin;
     setOwnedOrigin(origin ? { userId, token, origin } : null);
     clearIntegratedReview();
@@ -118,9 +149,10 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
   }, [isLoading, userId, token, expiresAt, clearIntegratedReview]);
   useEffect(() => {
     if (pendingFire && (isLoading || pendingFire.userId !== userId || pendingFire.token !== token)) setPendingFire(null);
+    if (ownedGoalFire && (isLoading || ownedGoalFire.userId !== userId || ownedGoalFire.token !== token)) setOwnedGoalFire(null);
     if (ownedOrigin && (isLoading || ownedOrigin.userId !== userId || ownedOrigin.token !== token)) setOwnedOrigin(null);
     if (fireDraft.current && (isLoading || fireDraft.current.userId !== userId || fireDraft.current.token !== token)) fireDraft.current = null;
-  }, [isLoading, pendingFire, ownedOrigin, userId, token]);
+  }, [isLoading, pendingFire, ownedGoalFire, ownedOrigin, userId, token]);
 
   const selection =
     ownedSelection !== null &&
@@ -170,9 +202,11 @@ export function TransientAnalysisProvider({ children }: { children: ReactNode })
     () => ({
       selection, selectAnalysis, clearSelection, fireProposal, comparisonFireDraft, rememberFireForm, proposeFire, clearFireProposal,
       fireSessionExpired, comparisonOrigin, invalidateComparisonOrigin, clearIntegratedReview,
+      goalFireOwnerId, goalFire, startGoalFire, clearGoalFire, getGoalFireDraft,
     }),
     [clearSelection, selectAnalysis, selection, fireProposal, comparisonFireDraft, rememberFireForm, proposeFire, clearFireProposal,
-      fireSessionExpired, comparisonOrigin, invalidateComparisonOrigin, clearIntegratedReview],
+      fireSessionExpired, comparisonOrigin, invalidateComparisonOrigin, clearIntegratedReview,
+      goalFireOwnerId, goalFire, startGoalFire, clearGoalFire, getGoalFireDraft],
   );
 
   return (
@@ -188,4 +222,8 @@ export function useTransientAnalysis() {
     throw new Error("useTransientAnalysis must be used within TransientAnalysisProvider");
   }
   return context;
+}
+
+export function useGoalFireEntry() {
+  return useContext(TransientAnalysisContext);
 }

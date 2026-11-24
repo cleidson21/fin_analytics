@@ -1,14 +1,34 @@
 # Current Repository State
 
-## 2026-11-23 — contrato Goal → FIRE contextual aprovado
+## 2026-11-23 — Goal → FIRE contextual implementado
 
-**10.R6 — GOAL → FIRE — ALTERNATIVE A CONTRACT APPROVED / IMPLEMENTATION PENDING AUTHORIZATION.**
+**10.R6 — GOAL → FIRE — ALTERNATIVE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING.**
 
-Em 23/11/2026, o proprietário aprovou D1–D5 para navegação contextual a
-partir de meta própria ativa de Aposentadoria ou Independência Financeira.
-As origens, premissas e o POST de cálculo FIRE foram preservados. B e C
-permanecem fora do aceite. O incremento ainda não foi implementado.
-A fila, os aceites anteriores e os gates seguem vigentes.
+O proprietário autorizou a implementação em 23/11/2026 após a aprovação de
+D1–D5 no commit `2b1e25ae3013d512abd9d8a76f283beeba2c33bb`. Metas próprias
+`ACTIVE` de Aposentadoria ou Independência Financeira oferecem **Continuar
+no FIRE**. A aplicação relê a meta pela API autenticada de Goals ao entrar
+e antes de uma execução explícita com contexto ativo. O usuário confirma
+ou descarta o vínculo visual. Apenas ID, nome, categoria e estado compõem
+o contexto em memória da sessão.
+
+O fluxo conserva as premissas e a origem patrimonial FIRE. O POST de
+cálculo fica restrito aos campos financeiros vigentes. O descarte mantém o
+estado financeiro, inclusive a sinalização de um resultado já obsoleto.
+Uma meta indisponível na releitura permite retomar o FIRE avulso por nova
+ação explícita.
+
+Passaram 408 testes frontend (12 direcionados ao incremento), 55 testes
+de API Goals/FIRE no runtime SQLite 3.54.1, TypeScript, ESLint direcionado e
+build Webpack isolado com a fonte Inter do cache local. O Playwright com
+backend real, JWT e SQLite 3.54.1 descartável validou o fluxo em 798×676 e
+390×844, com dois POSTs explícitos e idênticos por viewport, resposta
+financeira equivalente, descarte com resultado preservado e meta removida
+com `404`. Sete capturas acompanham a entrega.
+[Roteiro Playwright](../../tests/e2e/goal_fire_context.cjs).
+
+B e C permanecem fora do escopo. A R6 continua aberta. A fila, os aceites
+anteriores e os gates seguem vigentes.
 [Decisão ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23)
  · [Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire).
 
