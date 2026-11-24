@@ -96,7 +96,7 @@ dados reais nem a cobertura histórica. [Agregação de governança e Dashboard]
 
 ### FIN-01 — correção do recorte legado
 
-**FIN-01 — PARTIALLY REMEDIATED / HEALTH CONTRACT DECISION PENDING**
+**FIN-01 — PARTIALLY REMEDIATED / BRL NORMALIZATION PENDING**
 
 Transações e Governança exibem valor, sinal e moeda nativa. Quando a
 moeda é indeterminada, o valor aparece sem símbolo e com aviso. Os
@@ -128,6 +128,41 @@ incompatível. [DTOs Health](../../backend/application/dtos/financial_health_res
 
 FIN-03 conserva a decisão de composição patrimonial. Câmbio, remediação
 histórica, migrations e alteração de RAW ficam fora da entrega.
+
+### FIN-01 — normalização em BRL
+
+Em 24/11/2026, o proprietário esclareceu que despesas internacionais devem
+integrar o controle financeiro em BRL, preservando valor e moeda originais.
+A inspeção local somente leitura mostrou que o importador guarda
+`amount_in_account_currency` em `transactions.extra_json`. O modelo de conta
+do Pierre carece de moeda explícita. O valor alternativo, com representação
+textual ou numérica, ainda exige comprovação de moeda, significado e situação
+de liquidação. Lançamentos de IOF têm identidade própria. A fatura pode
+agrupar compras e IOF sem identificar qual cobrança pertence a qual compra.
+[Mapeamento RAW](../../backend/domains/pierre/mapper.py#L50)
+ · [Modelos Pierre](../../backend/domains/pierre/models.py).
+
+A estratégia proposta prioriza o valor nativo em BRL e, para compras em
+outra moeda, o valor BRL observado por operação quando corroborado pela
+fonte. A consolidação deve contabilizar uma representação por operação e
+preservar o IOF separado conforme a evidência de inclusão, com atenção a
+pagamentos de fatura. Estimativa por cotação histórica exige contrato que
+defina fonte, data-base, direção, dias sem observação, arredondamento Decimal
+e proveniência. A SGS 1 tem finalidade de referência. A proteção do
+FIN-01 cobre recortes sem valor confiável. Uma normalização comum para os
+consumidores deve respeitar a decisão ainda pendente sobre indisponibilidade
+por indicador e competência no Health. Implementação e aceite definitivo
+seguem pendentes. [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+
+## Seletor global de moeda de apresentação
+
+Feature futura solicitada pelo proprietário em 24/11/2026. BRL é o padrão
+e a alternância BRL/USD deve seguir o padrão visual do seletor de tema.
+O modo de apresentação usa cotação atual disponível com fonte, data-base
+e indicação de validade. Preserva os valores originais, os dados
+persistidos e os resultados certificados. Essa visualização fica separada
+da normalização histórica em BRL usada para contabilização. A solução de
+taxa e o escopo visual dependem de aprovação futura.
 
 ## Inventário futuro de UX
 

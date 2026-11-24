@@ -2880,13 +2880,16 @@ etapa trata integridade dos dados financeiros e a segunda, estabilidade
 operacional. A revisão geral de UX/UI permanece adiada e a homologação
 integrada depende das etapas anteriores e de autorização futura.
 
-FIN-01 é o primeiro diagnóstico, com mistura de USD e BRL reproduzida na
-leitura agregada. **FIN-01 — PARTIALLY REMEDIATED / HEALTH CONTRACT DECISION
-PENDING**. O recorte legado foi implementado e validado, com aceite do
-proprietário pendente. Health depende de regra de indisponibilidade por
-indicador e competência. Cada correção exige escopo e aprovação próprios.
+**FIN-01 — PARTIALLY REMEDIATED / BRL NORMALIZATION PENDING**. A proteção
+legada permanece em vigor. A investigação de 24/11/2026 encontrou valor na
+moeda da conta preservado no RAW local, com semântica de liquidação ainda
+por comprovar. BRL é a base desejada para consolidar despesas internacionais.
+O aceite definitivo e a decisão de indisponibilidade do Health continuam
+pendentes. O seletor global BRL/USD fica no backlog futuro de apresentação.
+Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
-[Triagem e validação do primeiro recorte](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--correção-do-recorte-legado).
+[Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)
+ · [Seletor futuro](DEFERRED_ISSUES_AND_UX_REVIEW.md#seletor-global-de-moeda-de-apresentação).
 
 ## Bounded checkpoint — R6-AI-PLANNING-03-LIVE, 2026-11-03
 

@@ -13,11 +13,20 @@ permanece pendente.
 **FIN-01** foi selecionado e reproduzido com Pierre simulado, JWT sintético e
 SQLite 3.54.1 descartável. A importação e a leitura por transação preservaram
 moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
-formatação da interface exibiu o total em reais. O alcance sobre dados
-reais permanece sem verificação.
+formatação da interface exibiu o total em reais.
 [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
 
-**FIN-01 — PARTIALLY REMEDIATED / HEALTH CONTRACT DECISION PENDING**
+**FIN-01 — PARTIALLY REMEDIATED / BRL NORMALIZATION PENDING**
+
+Em 24/11/2026, o proprietário esclareceu que BRL é a moeda-base do controle
+financeiro, inclusive para despesas internacionais. A proteção do commit
+`5e3f37a55af316d8674358d101c92f9e5e2714f1` continua em vigor. A inspeção
+somente leitura encontrou valor na moeda da conta em `extra_json`, com
+liquidação em BRL ainda por comprovar. O aceite definitivo permanece
+pendente. A proposta prioriza o valor BRL comprovado por operação e
+condiciona a estimativa histórica a contrato próprio. A decisão do Health
+sobre indisponibilidade por indicador e competência continua pendente.
+[Complementação do diagnóstico](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl).
 
 Em 24/11/2026, o recorte legado de Pierre, Transações, Governança,
 Dashboard, ritmo de gastos, categorias e mapa de calor foi implementado
