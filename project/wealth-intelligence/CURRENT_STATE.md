@@ -16,16 +16,38 @@ moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
 formatação da interface exibiu o total em reais.
 [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
 
-**FIN-01 — BRL NORMALIZATION IMPLEMENTED / REAL ACTIVATION AND OWNER ACCEPTANCE PENDING**
+**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / OWNER ACCEPTANCE PENDING**
 
 Em 24/11/2026, o proprietário aprovou D1–D10 após conferir o principal de
 duas operações em fatura. A resolução centralizada usa primeiro o valor
 nativo em BRL e, em conta BRL certificada, o principal informado pelo
 Pierre, preservando RAW, IOF independente e provisoriedade. O Health
 preserva indicadores independentes, distingue lacunas de zeros e bloqueia
-derivados que dependem de contribuições indisponíveis. A ativação requer
-declaração privada e autorização específica. O aceite formal está pendente.
+derivados que dependem de contribuições indisponíveis.
 [Autoridade monetária e procedimento](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre).
+
+Em 24/11/2026, a declaração monetária foi ativada por certificado privado
+para uma única conta revisada, no mesmo vínculo de titularidade, instalação
+e banco. As capacidades preexistentes e o certificado anterior foram
+preservados. A reversão consiste em parar a aplicação, restaurar o
+apontamento anterior da configuração local, verificar a vigência do
+certificado anterior e iniciar a aplicação.
+
+As seis compras internacionais existentes foram normalizadas na leitura.
+Os dois principais conferidos em fatura corresponderam, a operação pendente
+permaneceu provisória e os seis lançamentos independentes de IOF mantiveram
+suas classificações. Os pagamentos de fatura identificados no intervalo
+permaneceram excluídos das despesas. A comparação de cinco competências
+confirmou os mesmos totais para os recortes equivalentes de Dashboard,
+Governança e Health. A sessão autenticada confirmou Dashboard, Transações
+com origem e moeda original, Categorias, Governança e Health. Capturas
+reais ficaram fora do Git. Os avisos de hidratação do menu de usuário e
+de carregamento da fonte local no modo de desenvolvimento não impediram
+a homologação.
+
+A inspeção usou SQLite 3.54.1 em `mode=ro` e `query_only=ON`. Os arquivos
+financeiros comparados conservaram os mesmos hashes antes e após a
+homologação. O aceite formal está pendente.
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
@@ -35,13 +57,12 @@ totalizaram R$ 134,59 no caso sintético. O Health manteve a receita válida
 quando uma contribuição de despesa ficou indisponível. O build mantém o
 aviso de dimensão inicial de gráfico e o ESLint mantém avisos preexistentes.
 
-No primeiro recorte de 24/11/2026, Pierre, Transações, Governança,
-Dashboard, ritmo de gastos, categorias e mapa de calor foi implementado
-e validado. Um total BRL só é publicado quando todo o recorte contribuinte
-é BRL. Havendo contribuição incompatível, o total dependente
-fica indisponível e os indicadores independentes seguem válidos. O
-campo legado `patrimonio` segue o saldo; sua composição permanece no FIN-03.
-As linhas exibem moeda nativa ou identificam moeda indeterminada.
+O primeiro recorte de 24/11/2026 validou a proteção de Pierre, Transações,
+Governança, Dashboard, ritmo de gastos, categorias e mapa de calor. Naquele
+recorte, um total só era publicado se todas as contribuições fossem nativas
+em BRL. Uma contribuição incompatível tornava o total dependente
+indisponível e preservava os indicadores independentes. O campo legado
+`patrimonio` segue o saldo. Sua composição permanece no FIN-03.
 
 Passaram 292 testes backend em SQLite 3.54.1 descartável, 15 frontend,
 TypeScript, ESLint direcionado e build Webpack isolado. O Playwright com
@@ -51,8 +72,8 @@ indisponibilidade e exibiu US$ 10,25 e R$ 20,50 nas linhas. A mudança de
 conta alternou entre os dois estados. O aceite do recorte está pendente.
 
 A exposição monetária do Health identificada naquele recorte foi tratada
-pela normalização compartilhada. Remediação histórica, FIN-03 e ativação
-real seguem fora da entrega.
+pela normalização compartilhada. Remediação histórica e FIN-03 seguem
+pendentes.
 [Histórico da proteção legada](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--correção-do-recorte-legado).
 
 O item 4 mantém sua posição na fila. Os gates da R4, do Perfil C, da R7 e

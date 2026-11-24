@@ -57,7 +57,7 @@ mantêm comparações com evidência suficiente e identificam as categorias
 bloqueadas. Referências que exigem fatos certificados ficam indisponíveis se
 o período depende de um valor indisponível ou provisório.
 
-**Ativação posterior.** Após autorização específica, preparar a revisão privada
+**Ativação e renovação.** Após autorização específica, preparar a revisão privada
 da instalação com `scripts/certify_local_ledger.py prepare`. Na entrada da conta
 revisada em `account_confirmations`, adicionar `monetary_authority` com
 `currency: BRL`, `source: OWNER_REVIEWED_STATEMENT`,
@@ -66,9 +66,11 @@ revisada em `account_confirmations`, adicionar `monetary_authority` com
 escopo, titularidade e inventário, verificar a revisão e emitir um novo
 certificado local com as capacidades já autorizadas em um destino privado novo.
 Preservar o certificado anterior para retorno reversível e apontar para o novo
-somente após a conferência autorizada. A declaração não requer migration nem
-reimportação. Até a ativação, a leitura continua protegida para contas sem
-declaração válida.
+somente após a conferência autorizada. Para reverter, parar a aplicação, restaurar
+somente o apontamento anterior de `LOCAL_LEDGER_CERTIFICATE_FILE`, conferir
+validade e vínculo do certificado anterior e iniciar a aplicação. A declaração
+dispensa migration e reimportação. A proteção continua aplicável às contas
+sem declaração válida.
 
 ## Canonical Smart Context taxonomy
 
