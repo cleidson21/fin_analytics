@@ -1,8 +1,12 @@
 # Pendências de estabilização e revisão de UX
 
-Registro de 20/11/2026. Os itens FIN-01 a FIN-12 são relatos ou dúvidas do
-proprietário, pendentes de diagnóstico. A correção e a ordem de execução
-dependem de decisão posterior. O registro preserva a fila oficial.
+Relatos originais registrados em 20/11/2026.
+
+**FUNCTIONAL STABILIZATION AUTHORIZED BY OWNER — 2026-11-23**
+
+FIN-01 a FIN-12 estão liberados para triagem e diagnóstico direcionado.
+Cada correção depende de aprovação própria. A ordem da fila oficial segue
+vigente.
 
 ## Dados financeiros e importações
 
@@ -56,6 +60,48 @@ dependem de decisão posterior. O registro preserva a fila oficial.
 - **FIN-12 — Console e Recharts.** Registrar o aviso de dimensões preexistente,
   mensagens encaminhadas por `RechartsConsoleWarningFix` e a necessidade de
   separar avisos, erros de API e cancelamentos esperados.
+
+## Triagem da estabilização
+
+- **Integridade financeira.** Diagnóstico inicial FIN-01, seguido de FIN-02
+  e FIN-03. FIN-04 trata cobertura por competência. Em FIN-07, o 403 do
+  proxy Pierre é previsto enquanto faltar escopo certificado para os
+  parcelamentos. Em FIN-09, verificar se o cancelamento esperado afeta a
+  jornada ativa.
+- **Estabilidade operacional.** Priorizar a verificação de identidade em
+  FIN-08 e do significado dos snapshots em FIN-06. Em FIN-05, separar
+  latência de falha de dados no mesmo diagnóstico. FIN-11 e FIN-12 seguem
+  para verificação de renderização e console. Em FIN-10, distinguir
+  `LAB_DISABLED` de indisponibilidade e avaliar a comunicação do motivo.
+- **Etapas posteriores.** Revisão completa de UX/UI adiada e homologação
+  integrada pendente. Autorizações de diagnóstico preservam os gates.
+
+### FIN-01 — primeiro diagnóstico
+
+No teste dirigido em SQLite 3.54.1 descartável, a importação autenticada com
+Pierre simulado preservou `10.25 USD` e `20.50 BRL` no ledger. As duas APIs
+de transações devolveram moeda e valor. Após classificação sintética como
+despesa, os resumos de governança e do Dashboard, o ritmo de gastos, o mapa
+de calor e as categorias retornaram `30.75` sem unidade monetária. A consulta
+de fluxo do Health produziu o mesmo agregado. O campo `patrimonio` do
+Dashboard devolveu `-30.75` porque utiliza o saldo líquido mensal. O
+formatador legado exibiu `R$ 30,75`.
+
+A causa demonstrada combina soma de moedas na leitura e rótulo BRL fixo
+na apresentação. A reprodução sintética distingue esse comportamento
+de perda de moeda na ingestão. A evidência não determina a extensão em
+dados reais nem a cobertura histórica. [Agregação de governança e Dashboard](../../backend/domains/pierre/repository.py#L387)
+ · [Agregação Health](../../backend/domains/health/repository.py#L33)
+ · [Formatação da interface](../../frontend/src/lib/utils.ts#L8).
+
+**Primeira correção proposta, pendente de aprovação.** Exibir moeda nativa
+nas transações e sinalizar totais BRL legados indisponíveis quando o
+recorte contribuinte incluir outra moeda ou moeda indeterminada.
+Preservar filtros, titularidade, classificação e valores RAW. Definir,
+na aprovação do recorte, a resposta de indisponibilidade dos agregados
+legados e de seus consumidores. Health e a definição de patrimônio total
+exigem tratamento próprio. Câmbio, histórico, migração e remediação de
+dados ficam fora da primeira correção.
 
 ## Inventário futuro de UX
 

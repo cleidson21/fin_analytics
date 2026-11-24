@@ -1,5 +1,26 @@
 # Current Repository State
 
+## 2026-11-23 — abertura da estabilização funcional
+
+**FUNCTIONAL STABILIZATION AUTHORIZED BY OWNER — 2026-11-23**
+
+O proprietário priorizou FIN-01 a FIN-12 antes da revisão completa de UX/UI
+e da expansão funcional. A autorização abrange triagem, diagnóstico
+direcionado e preparação de correções, com aprovação separada por
+incremento. A revisão geral de UX segue adiada e a homologação integrada
+permanece pendente.
+
+**FIN-01** foi selecionado e reproduzido com Pierre simulado, JWT sintético e
+SQLite 3.54.1 descartável. A importação e a leitura por transação preservaram
+moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
+formatação da interface exibiu o total em reais. O primeiro recorte de
+correção aguarda aprovação. O alcance sobre dados reais permanece sem
+verificação. [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
+
+O item 4 mantém sua posição na fila. Os gates da R4, do Perfil C, da R7 e
+de Portfolio Intelligence seguem vigentes. A R6 continua aberta e os
+aceites delimitados anteriores permanecem válidos.
+
 ## 2026-11-23 — Goal → FIRE contextual implementado
 
 **10.R6 — GOAL → FIRE — ALTERNATIVE A — IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER — 2026-11-23**

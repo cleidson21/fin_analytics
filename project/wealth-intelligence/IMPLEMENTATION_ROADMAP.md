@@ -2871,6 +2871,20 @@ There is no queued, independently authorized small follow-on AI Planning feature
 to execute automatically in this continuity task. A concrete next feature needs
 an explicit bounded work package; existing approved decisions need not be repeated.
 
+## Abertura da estabilização funcional — 2026-11-23
+
+**FUNCTIONAL STABILIZATION AUTHORIZED BY OWNER — 2026-11-23**
+
+Priorizar a triagem de FIN-01 a FIN-12 antes da expansão funcional. A primeira
+etapa trata integridade dos dados financeiros e a segunda, estabilidade
+operacional. A revisão geral de UX/UI permanece adiada e a homologação
+integrada depende das etapas anteriores e de autorização futura.
+
+FIN-01 é o primeiro diagnóstico, com mistura de USD e BRL reproduzida na
+leitura agregada. Cada correção exige escopo e aprovação próprios. O item 4
+mantém sua posição na fila oficial, sujeito aos gates operacionais.
+[Triagem e proposta do primeiro recorte](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
+
 ## Bounded checkpoint — R6-AI-PLANNING-03-LIVE, 2026-11-03
 
 The existing Gemini synthetic laboratory passed 17 Playwright E2E checks and one
