@@ -94,14 +94,40 @@ dados reais nem a cobertura histórica. [Agregação de governança e Dashboard]
  · [Agregação Health](../../backend/domains/health/repository.py#L33)
  · [Formatação da interface](../../frontend/src/lib/utils.ts#L8).
 
-**Primeira correção proposta, pendente de aprovação.** Exibir moeda nativa
-nas transações e sinalizar totais BRL legados indisponíveis quando o
-recorte contribuinte incluir outra moeda ou moeda indeterminada.
-Preservar filtros, titularidade, classificação e valores RAW. Definir,
-na aprovação do recorte, a resposta de indisponibilidade dos agregados
-legados e de seus consumidores. Health e a definição de patrimônio total
-exigem tratamento próprio. Câmbio, histórico, migração e remediação de
-dados ficam fora da primeira correção.
+### FIN-01 — correção do recorte legado
+
+**FIN-01 — PARTIALLY REMEDIATED / HEALTH CONTRACT DECISION PENDING**
+
+Transações e Governança exibem valor, sinal e moeda nativa. Quando a
+moeda é indeterminada, o valor aparece sem símbolo e com aviso. Os
+resumos legados retornam `null` nos valores e comparações monetárias
+afetados, com `currency_status: INCOMPATIBLE_CURRENCY`. No mapa de calor
+e na distribuição por categoria, o mesmo código é devolvido em HTTP
+422 sem alterar o formato da lista disponível. O filtro de Transações
+aplica a identidade composta da conta à listagem e ao resumo. A soma
+BRL válida usa Decimal antes da serialização legada.
+
+Validação em 24/11/2026 com SQLite 3.54.1 descartável e sem remediação
+histórica. Passaram 292 testes backend e 15 frontend, TypeScript,
+ESLint direcionado e build Webpack. O Playwright validou totais BRL,
+indisponibilidade no recorte misto, moeda nativa e alternância de conta
+nos dois tamanhos de tela. As oito capturas e `playwright-result.json`
+estão em
+`%LOCALAPPDATA%/Temp/finanalytics-fin01-377bdd8b8e934bdb8661465406201f8c/visual`.
+O aceite do recorte legado está pendente.
+
+**Health.** Os DTOs de caixa, histórico e categorias requerem valores
+monetários. O contrato distingue lacuna histórica de mês explicitamente
+zero e os serviços recebem fatos mensais em Decimal. A proteção exige
+autorizar uma semântica de indisponibilidade monetária por indicador e
+competência, incluindo o tratamento em histórico, médias, tendências e
+referências dependentes e a preservação dos resultados independentes.
+Até essa decisão, a leitura Health diagnosticada continua exposta à soma
+incompatível. [DTOs Health](../../backend/application/dtos/financial_health_response_dto.py#L7)
+ · [Contrato de dados Health](DATA_AND_SOURCE_OF_TRUTH.md#financial-health-data-semantics-lote-102).
+
+FIN-03 conserva a decisão de composição patrimonial. Câmbio, remediação
+histórica, migrations e alteração de RAW ficam fora da entrega.
 
 ## Inventário futuro de UX
 

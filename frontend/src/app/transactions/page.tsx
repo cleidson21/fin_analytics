@@ -25,7 +25,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
-import { formatCurrency } from "@/lib/utils";
+import { formatBrlTotal, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, type GovernanceMoneySummary } from "@/lib/ledgerMoney";
 import { getCurrentMonth, getMonthBounds } from "@/lib/period";
 import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
 
@@ -37,7 +37,8 @@ interface Transaction {
   natureza: string;
   subnatureza: string;
   account: string;
-  amount: number | string;
+  amount: number | string | null;
+  currency: string | null;
   economic_classification?: string | null;
   governance_status?: string;
 }
@@ -53,10 +54,20 @@ interface ReclassificationPayload {
   subnatureza: string;
 }
 
+interface LedgerAccount {
+  name: string;
+  provider: string;
+  external_id: string;
+}
+
+function accountKey(account: LedgerAccount) {
+  return JSON.stringify([account.provider, account.external_id]);
+}
+
 interface CatalogResponse {
   categories: string[];
   natures: string[];
-  accounts: string[];
+  accounts: LedgerAccount[];
 }
 
 const NATURE_LABELS: Record<string, string> = {
@@ -66,15 +77,6 @@ const NATURE_LABELS: Record<string, string> = {
   INVESTMENT: "Investimento",
   DIVIDEND: "Dividendo",
 };
-
-interface GovernanceSummary {
-  total_entrada: number;
-  total_saida: number;
-  resultado: number;
-  pending_count: number;
-  classified_count: number;
-  ignored_count: number;
-}
 
 const emptyPayload: ReclassificationPayload = {
   macro_categoria: "",
@@ -141,18 +143,13 @@ function TransactionsPageBody() {
   const [searchTerm, setSearchTerm] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [summary, setSummary] = useState({
-    income: 0,
-    expense: 0,
-    balance: 0,
-  });
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [form, setForm] = useState<ReclassificationPayload>(emptyPayload);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   // Governance KPIs — atualizados junto com loadData (período-preciso)
-  const [govSummary, setGovSummary] = useState<GovernanceSummary | null>(null);
+  const [govSummary, setGovSummary] = useState<GovernanceMoneySummary | null>(null);
 
   const currentPage = Math.floor(offset / limit) + 1;
   const hasPreviousPage = offset > 0;
@@ -192,7 +189,7 @@ function TransactionsPageBody() {
       try {
         const [categoriesResponse, accountsResponse] = await Promise.allSettled([
           fetchFromAPI<{ name: string }[]>("/categories"),
-          fetchFromAPI<{ name: string }[]>("/accounts")
+          fetchFromAPI<LedgerAccount[]>("/accounts")
         ]);
 
         if (!active) {
@@ -204,7 +201,7 @@ function TransactionsPageBody() {
           : [];
           
         const accs = accountsResponse.status === "fulfilled" && accountsResponse.value 
-          ? accountsResponse.value.map(a => a.name) 
+          ? accountsResponse.value
           : [];
 
         setCatalog({
@@ -224,19 +221,28 @@ function TransactionsPageBody() {
     };
   }, []);
 
+  const exactAccount = catalog.accounts.find(item => accountKey(item) === account);
+  const legacyMatches = catalog.accounts.filter(item => item.name === account);
+  const selectedAccount = account !== "all"
+    ? exactAccount ?? (legacyMatches.length === 1 ? legacyMatches[0] : undefined)
+    : undefined;
+  const accountId = selectedAccount?.external_id;
+  const accountProvider = selectedAccount?.provider;
+
   useEffect(() => {
     let active = true;
 
     async function loadData() {
       setLoading(true);
       setError(null);
+      setGovSummary(null);
 
       try {
-        if (startDate > endDate) {
+        if (startDate > endDate || (account !== "all" && !accountId)) {
           setTransactions([]);
           setTotal(0);
           setTotalPages(0);
-          setSummary({ income: 0, expense: 0, balance: 0 });
+
           return;
         }
 
@@ -247,6 +253,11 @@ function TransactionsPageBody() {
           page: String(Math.floor(offset / limit) + 1),
           page_size: String(limit),
         });
+
+        if (accountId && accountProvider) {
+          query.set("account_external_id", accountId);
+          query.set("account_provider", accountProvider);
+        }
 
         // Filtro de categoria (nome da categoria RAW)
         if (category !== "all") {
@@ -277,7 +288,8 @@ function TransactionsPageBody() {
           subnatureza: t.raw?.type ?? "",
           // Preferência: account_name (nome legível), fallback para account_external_id
           account: t.raw?.account_name || t.raw?.account_external_id || "—",
-          amount: t.raw?.amount ?? 0,
+          amount: t.raw?.amount ?? null,
+          currency: t.raw?.currency ?? null,
           // campos extras para cor/filtro
           economic_classification: t.governance?.economic_classification ?? "",
           governance_status: t.governance?.governance_status ?? "PENDING",
@@ -288,24 +300,13 @@ function TransactionsPageBody() {
         setTotalPages(Math.ceil((data?.total ?? mappedItems.length) / limit));
 
         // KPIs com os mesmos filtros da tabela — refletem exatamente o que está visível
-        const summaryParams = new URLSearchParams({
-          start_date: startDate,
-          end_date: endDate,
-        });
-        if (natureza !== "all") summaryParams.set("economic_classification", natureza);
-        if (category !== "all") summaryParams.set("category", category);
-
-        const summaryData = await fetchFromAPI<GovernanceSummary>(
+        const summaryParams = new URLSearchParams(query);
+        summaryParams.delete("page");
+        summaryParams.delete("page_size");
+        const summaryData = await fetchFromAPI<GovernanceMoneySummary>(
           `/governance/summary?${summaryParams.toString()}`
         );
-        if (active && summaryData) {
-          setGovSummary(summaryData);
-          setSummary({
-            income:  summaryData.total_entrada,
-            expense: summaryData.total_saida,
-            balance: summaryData.resultado,
-          });
-        }
+        if (active) setGovSummary(summaryData);
 
         if (!data) {
           setError("Não foi possível carregar o extrato.");
@@ -316,7 +317,7 @@ function TransactionsPageBody() {
         setTransactions([]);
         setTotal(0);
         setTotalPages(0);
-        setSummary({ income: 0, expense: 0, balance: 0 });
+        setGovSummary(null);
         setError(err instanceof Error ? err.message : "Falha ao carregar extrato");
       } finally {
         if (active) setLoading(false);
@@ -328,10 +329,8 @@ function TransactionsPageBody() {
     return () => {
       active = false;
     };
-  }, [account, category, endDate, limit, natureza, offset, startDate]);
+  }, [account, accountId, accountProvider, category, endDate, limit, natureza, offset, startDate]);
 
-  // Deduplica contas
-  const accountOptions = [...new Set(catalog.accounts)];
   // Categorias dinâmicas das transações carregadas
   const categoryOptions = useMemo(() => {
     const cats = transactions.map(t => t.category).filter(Boolean);
@@ -471,7 +470,7 @@ function TransactionsPageBody() {
             <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Entradas</p>
             <div className="mt-3 flex items-end justify-between gap-3">
               <p className="text-2xl font-semibold tracking-tight text-emerald-300">
-                {formatCurrency(summary.income)}
+                {loading || !govSummary ? "—" : formatBrlTotal(govSummary.total_entrada)}
               </p>
               <TrendingUp className="size-5 text-emerald-300" />
             </div>
@@ -480,16 +479,16 @@ function TransactionsPageBody() {
             <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Saídas</p>
             <div className="mt-3 flex items-end justify-between gap-3">
               <p className="text-2xl font-semibold tracking-tight text-rose-300">
-                {formatCurrency(summary.expense)}
+                {loading || !govSummary ? "—" : formatBrlTotal(govSummary.total_saida)}
               </p>
               <TrendingDown className="size-5 text-rose-300" />
             </div>
           </article>
-          <article className={`rounded-3xl border ${summary.balance >= 0 ? "border-cyan-500/20" : "border-rose-500/20"} bg-black/20 p-4`}>
+          <article className={`rounded-3xl border ${(govSummary?.resultado ?? 0) < 0 ? "border-rose-500/20" : "border-cyan-500/20"} bg-black/20 p-4`}>
             <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">Resultado</p>
             <div className="mt-3 flex items-end justify-between gap-3">
-              <p className={`text-2xl font-semibold tracking-tight ${summary.balance >= 0 ? "text-cyan-300" : "text-rose-300"}`}>
-                {formatCurrency(summary.balance)}
+              <p className={`text-2xl font-semibold tracking-tight ${(govSummary?.resultado ?? 0) < 0 ? "text-rose-300" : "text-cyan-300"}`}>
+                {loading || !govSummary ? "—" : formatBrlTotal(govSummary.resultado)}
               </p>
               <Scale className="size-5 text-cyan-300" />
             </div>
@@ -504,6 +503,9 @@ function TransactionsPageBody() {
             </div>
           </article>
         </div>
+        {!loading && govSummary?.currency_status === "INCOMPATIBLE_CURRENCY" && (
+          <p role="status" className="mt-2 text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE}</p>
+        )}
         {(govSummary?.pending_count ?? 0) > 0 && (
           <div className="flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
             <span className="text-xs text-amber-300">
@@ -564,14 +566,15 @@ function TransactionsPageBody() {
           <label className="space-y-2 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-400">
             <span className="text-xs uppercase tracking-[0.2em] text-zinc-500">Conta</span>
             <select
-              value={account}
+              value={selectedAccount ? accountKey(selectedAccount) : account}
               onChange={(event) => handleAccountChange(event.target.value)}
               className="w-full bg-transparent text-zinc-100 outline-none [&>option]:bg-zinc-950 [&>option]:text-zinc-100"
             >
               <option value="all">Todas as contas</option>
-              {accountOptions.map((accountOption) => (
-                <option key={accountOption} value={accountOption}>
-                  {accountOption}
+              {account !== "all" && !selectedAccount && <option value={account} disabled>Conta indisponível</option>}
+              {catalog.accounts.map((option) => (
+                <option key={accountKey(option)} value={accountKey(option)}>
+                  {option.name} ({option.provider})
                 </option>
               ))}
             </select>
@@ -719,9 +722,6 @@ function TransactionsPageBody() {
                   </tr>
                 ) : (
                   filteredTransactions.map((tx) => {
-                    const amountValue = Number(tx.amount) || 0;
-                    const amountAbs = Math.abs(amountValue);
-
                     // categoryLabel — formata para display
                     const categoryLabel = (tx.category ?? "")
                       .replace(/_/g, " ")
@@ -747,7 +747,6 @@ function TransactionsPageBody() {
                       : isSaida            ? "text-[#e97070]"
                       : isPending          ? "text-amber-400"
                       : "text-zinc-400";
-                    const valuePrefix = isEntrada ? "+" : "";
                     const typeBadgeLabel = isEntrada ? "Entrada"
                       : isSaida  ? "Saída"
                       : isIgnorar ? "Ignorar"
@@ -784,7 +783,7 @@ function TransactionsPageBody() {
                         {/* Valor */}
                         <td className="px-4 py-4 text-right">
                           <span className={`text-sm font-medium ${valueColorClass}`}>
-                            {valuePrefix}{formatCurrency(amountAbs)}
+                            {formatNativeTransaction(tx.amount, tx.currency)}
                           </span>
                         </td>
                       </tr>

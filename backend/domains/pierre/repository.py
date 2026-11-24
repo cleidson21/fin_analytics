@@ -13,7 +13,10 @@ Regras:
   4. GovernedFinancialQuery: centralizador único de cálculos financeiros (sem WHERE espalhado)
 """
 
+import calendar
 import json
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import datetime
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
@@ -29,6 +32,53 @@ from backend.domains.pierre.models import (
     SyncHistory,
     GovernanceAuditLog,
 )
+
+
+def _filter_account(db, q, account_external_id, account_provider):
+    if account_external_id:
+        if account_provider is None:
+            candidates = db.query(Account.provider).filter(Account.external_id == account_external_id).all()
+            if len(candidates) != 1:
+                raise ValueError("Account filter requires an exact provider and external_id")
+            account_provider = candidates[0][0]
+        q = q.filter(Transaction.account_provider == account_provider,
+                     Transaction.account_external_id == account_external_id)
+    elif account_provider is not None:
+        raise ValueError("Account filter requires an exact provider and external_id")
+    return q
+
+
+class IncompatibleCurrency(ValueError):
+    """The requested BRL breakdown depends on a non-BRL contribution."""
+
+    code = "INCOMPATIBLE_CURRENCY"
+
+
+def sum_brl(transactions: Iterable[Transaction], *, absolute: bool = True) -> Decimal | None:
+    total = Decimal("0")
+    for tx in transactions:
+        if tx.currency != "BRL":
+            return None
+        total += abs(tx.amount) if absolute else tx.amount
+    return total
+
+
+def _balance(income: Decimal | None, expense: Decimal | None) -> Decimal | None:
+    return income - expense if income is not None and expense is not None else None
+
+
+def _legacy_number(value: Decimal | None) -> float | None:
+    # Keep the existing JSON number representation after Decimal arithmetic.
+    return float(value) if value is not None else None
+
+
+def _monthly_delta(current: Decimal | None, previous: Decimal | None) -> Decimal | None:
+    if current is None or previous is None:
+        return None
+    if previous == 0:
+        return Decimal("100") if current > 0 else Decimal("0")
+    return round((current - previous) / abs(previous) * 100, 1)
+
 
 # ==========================================================================
 # SEPARAÇÃO EXPLÍCITA DE CAMPOS — não é convenção implícita
@@ -240,23 +290,14 @@ class TransactionRepository:
             q = q.filter(Transaction.governance_status == governance_status)
         if economic_classification:
             q = q.filter(Transaction.economic_classification == economic_classification)
-        if account_external_id:
-            if account_provider is None:
-                candidates = db.query(Account.provider).filter(Account.external_id == account_external_id).all()
-                if len(candidates) != 1:
-                    raise ValueError("Account filter requires an exact provider and external_id")
-                account_provider = candidates[0][0]
-            q = q.filter(Transaction.account_provider == account_provider,
-                         Transaction.account_external_id == account_external_id)
-        elif account_provider is not None:
-            raise ValueError("Account filter requires an exact provider and external_id")
+        q = _filter_account(db, q, account_external_id, account_provider)
         if category:
             q = q.filter(Transaction.category == category)
         if start_date:
             s_date = f"{start_date} 00:00:00" if len(start_date) == 10 else start_date
             q = q.filter(Transaction.date >= s_date)
         if end_date:
-            e_date = f"{end_date} 23:59:59" if len(end_date) == 10 else end_date
+            e_date = f"{end_date} 23:59:59.999999" if len(end_date) == 10 else end_date
             q = q.filter(Transaction.date <= e_date)
 
         total = q.count()
@@ -391,6 +432,8 @@ class GovernedFinancialQuery:
         end_date: Optional[str] = None,
         economic_classification: Optional[str] = None,
         category: Optional[str] = None,
+        account_external_id: Optional[str] = None,
+        account_provider: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Retorna totais financeiros e contagem de pendências.
@@ -403,12 +446,12 @@ class GovernedFinancialQuery:
         pending_count é sempre calculado sem filtro de tipo/categoria
         para que o aviso de pendências reflita o período completo.
         """
-        base_q = db.query(Transaction)
+        base_q = _filter_account(db, db.query(Transaction), account_external_id, account_provider)
         if start_date:
             s_date = f"{start_date} 00:00:00" if len(start_date) == 10 else start_date
             base_q = base_q.filter(Transaction.date >= s_date)
         if end_date:
-            e_date = f"{end_date} 23:59:59" if len(end_date) == 10 else end_date
+            e_date = f"{end_date} 23:59:59.999999" if len(end_date) == 10 else end_date
             base_q = base_q.filter(Transaction.date <= e_date)
 
         # pending_count: sem filtro de tipo para o aviso global do período
@@ -425,238 +468,126 @@ class GovernedFinancialQuery:
 
         classified_tx = classified_q.all()
 
-        total_entrada = Decimal('0')
-        total_saida = Decimal('0')
-        classified_count = 0
-        ignored_count = 0
-
-        for tx in classified_tx:
-            classified_count += 1
-            amt = abs(tx.amount or Decimal('0'))
-            if tx.economic_classification == 'ENTRADA':
-                total_entrada += amt
-            elif tx.economic_classification == 'SAIDA':
-                total_saida += amt
-            elif tx.economic_classification == 'IGNORAR':
-                ignored_count += 1
-
-        resultado = total_entrada - total_saida
-
+        income = sum_brl(tx for tx in classified_tx if tx.economic_classification == "ENTRADA")
+        expense = sum_brl(tx for tx in classified_tx if tx.economic_classification == "SAIDA")
         return {
-            'total_entrada': float(total_entrada),
-            'total_saida': float(total_saida),
-            'resultado': float(resultado),
-            'pending_count': pending_count,
-            'classified_count': classified_count,
-            'ignored_count': ignored_count,
+            "total_entrada": _legacy_number(income),
+            "total_saida": _legacy_number(expense),
+            "resultado": _legacy_number(_balance(income, expense)),
+            "currency_status": IncompatibleCurrency.code if None in (income, expense) else "BRL",
+            "pending_count": pending_count,
+            "classified_count": len(classified_tx),
+            "ignored_count": sum(tx.economic_classification == "IGNORAR" for tx in classified_tx),
         }
 
     def get_monthly_kpis(self, db: Session, month: str) -> Dict[str, Any]:
-        """
-        Retorna KPIs mensais para o Dashboard — usa governança do Pierre.
+        def totals(ym: str):
+            transactions = self._classified_month(db, ym).all()
+            income = sum_brl(tx for tx in transactions if tx.economic_classification == "ENTRADA")
+            expense = sum_brl(tx for tx in transactions if tx.economic_classification == "SAIDA")
+            return income, expense, _balance(income, expense)
 
-        Calcula m\u00eas atual e anterior para mostrar varia\u00e7\u00e3o percentual.
-        S\u00f3 considera transa\u00e7\u00f5es CLASSIFIED.
-        """
-        def _totals_for_month(ym: str) -> Dict[str, float]:
-            year, mo = int(ym[:4]), int(ym[5:7])
-            import calendar
-            last_day = calendar.monthrange(year, mo)[1]
-            start = f"{ym}-01"
-            end = f"{ym}-{last_day:02d}"
-            txs = (
-                db.query(Transaction)
-                .filter(
-                    Transaction.governance_status == 'CLASSIFIED',
-                    Transaction.date >= start,
-                    Transaction.date <= end,
-                )
-                .all()
-            )
-            entrada = sum(float(abs(t.amount or 0)) for t in txs if t.economic_classification == 'ENTRADA')
-            saida = sum(float(abs(t.amount or 0)) for t in txs if t.economic_classification == 'SAIDA')
-            return {'entrada': entrada, 'saida': saida, 'saldo': entrada - saida}
+        current = totals(month)
+        previous = totals(self._previous_month(month))
 
-        # M\u00eas atual e m\u00eas anterior
-        y, m = int(month[:4]), int(month[5:7])
-        prev_total = (y * 12 + m - 1) - 1
-        prev_month = f"{prev_total // 12}-{(prev_total % 12) + 1:02d}"
+        def kpi(cur: Decimal | None, prev: Decimal | None):
+            return {
+                "current": _legacy_number(cur),
+                "previous": _legacy_number(prev),
+                "delta_pct": _legacy_number(_monthly_delta(cur, prev)),
+            }
 
-        current = _totals_for_month(month)
-        previous = _totals_for_month(prev_month)
-
-        def _kpi(cur: float, prev: float) -> Dict[str, float]:
-            if prev == 0:
-                delta = 100.0 if cur > 0 else 0.0
-            else:
-                delta = round(((cur - prev) / abs(prev)) * 100, 1)
-            return {'current': cur, 'previous': prev, 'delta_pct': delta}
-
+        balance = kpi(current[2], previous[2])
         return {
-            'month': month,
-            'receitas': _kpi(current['entrada'], previous['entrada']),
-            'despesas': _kpi(current['saida'], previous['saida']),
-            'saldo_liquido': _kpi(current['saldo'], previous['saldo']),
-            'patrimonio': _kpi(current['saldo'], previous['saldo']),
+            "month": month,
+            "currency_status": IncompatibleCurrency.code if None in (*current, *previous) else "BRL",
+            "receitas": kpi(current[0], previous[0]),
+            "despesas": kpi(current[1], previous[1]),
+            "saldo_liquido": balance,
+            "patrimonio": balance,
         }
 
+    @staticmethod
+    def _previous_month(month: str) -> str:
+        index = int(month[:4]) * 12 + int(month[5:7]) - 2
+        return f"{index // 12}-{index % 12 + 1:02d}"
+
+    @staticmethod
+    def _classified_month(db: Session, month: str):
+        next_index = int(month[:4]) * 12 + int(month[5:7])
+        next_month = f"{next_index // 12}-{next_index % 12 + 1:02d}"
+        return db.query(Transaction).filter(
+            Transaction.governance_status == "CLASSIFIED",
+            Transaction.date >= f"{month}-01",
+            Transaction.date < f"{next_month}-01",
+        )
+
+    def _expenses(self, db: Session, month: str) -> List[Transaction]:
+        return self._classified_month(db, month).filter(Transaction.economic_classification == "SAIDA").all()
+
+    @staticmethod
+    def _daily_totals(transactions: List[Transaction]) -> dict[int, Decimal] | None:
+        result: dict[int, Decimal] = defaultdict(Decimal)
+        for tx in transactions:
+            if tx.currency != "BRL":
+                return None
+            result[tx.date.day] += abs(tx.amount)
+        return result
+
     def get_pacing_data(self, db: Session, month: str) -> Dict[str, Any]:
-        """
-        Ritmo de Gastos — dados di\u00e1rios para o gr\u00e1fico de linha.
-
-        Retorna gastos (SAIDA) acumulados dia a dia no m\u00eas atual vs m\u00eas anterior.
-        """
-        import calendar
-        from collections import defaultdict
-
-        y, m_int = int(month[:4]), int(month[5:7])
-        last_day = calendar.monthrange(y, m_int)[1]
-        start = f"{month}-01"
-        end = f"{month}-{last_day:02d}"
-
-        # M\u00eas anterior
-        prev_total = (y * 12 + m_int - 1) - 1
-        prev_month = f"{prev_total // 12}-{(prev_total % 12) + 1:02d}"
-        p_y, p_m = int(prev_month[:4]), int(prev_month[5:7])
-        p_last = calendar.monthrange(p_y, p_m)[1]
-        prev_start = f"{prev_month}-01"
-        prev_end = f"{prev_month}-{p_last:02d}"
-
-        def _daily_totals(start_dt: str, end_dt: str) -> Dict[int, float]:
-            txs = (
-                db.query(Transaction)
-                .filter(
-                    Transaction.governance_status == 'CLASSIFIED',
-                    Transaction.economic_classification == 'SAIDA',
-                    Transaction.date >= start_dt,
-                    Transaction.date <= end_dt,
-                )
-                .all()
-            )
-            by_day: Dict[int, float] = defaultdict(float)
-            for tx in txs:
-                day = tx.date.day if tx.date else 0
-                by_day[day] += float(abs(tx.amount or 0))
-            return by_day
-
-        current_by_day = _daily_totals(start, end)
-        prev_by_day = _daily_totals(prev_start, prev_end)
-
-        daily_data = []
-        for day in range(1, last_day + 1):
-            daily_data.append({
-                'date': f"{month}-{day:02d}",
-                'current_amount': current_by_day.get(day, 0),
-                'previous_amount': prev_by_day.get(day, 0),
-            })
-
-        current_total = sum(current_by_day.values())
-        prev_total_amt = sum(prev_by_day.values())
-        if prev_total_amt == 0:
-            delta = 100.0 if current_total > 0 else 0.0
-        else:
-            delta = round(((current_total - prev_total_amt) / abs(prev_total_amt)) * 100, 1)
-
-        trend = 'up' if delta > 0 else 'down' if delta < 0 else 'stable'
-        severity = 'high' if delta > 20 else 'medium' if delta > 5 else 'low'
+        previous_month = self._previous_month(month)
+        days = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
+        current = self._daily_totals(self._expenses(db, month))
+        previous = self._daily_totals(self._expenses(db, previous_month))
+        current_total = sum(current.values(), Decimal(0)) if current is not None else None
+        previous_total = sum(previous.values(), Decimal(0)) if previous is not None else None
+        delta = _monthly_delta(current_total, previous_total)
 
         return {
-            'current_month': month,
-            'previous_month': prev_month,
-            'current_expenses': current_total,
-            'previous_expenses': prev_total_amt,
-            'delta_percentage': delta,
-            'trend': trend,
-            'severity': severity,
-            'message': f"Gastos {'acima' if delta > 0 else 'abaixo'} do m\u00eas anterior",
-            'daily_data': daily_data,
+            "current_month": month,
+            "previous_month": previous_month,
+            "currency_status": IncompatibleCurrency.code if delta is None else "BRL",
+            "current_expenses": _legacy_number(current_total),
+            "previous_expenses": _legacy_number(previous_total),
+            "delta_percentage": _legacy_number(delta),
+            "trend": None if delta is None else "up" if delta > 0 else "down" if delta < 0 else "stable",
+            "severity": None if delta is None else "high" if delta > 20 else "medium" if delta > 5 else "low",
+            "message": None if delta is None else f"Gastos {'acima' if delta > 0 else 'abaixo'} do mês anterior",
+            "daily_data": [
+                {
+                    "date": f"{month}-{day:02d}",
+                    "current_amount": _legacy_number(current.get(day, Decimal(0))) if current is not None else None,
+                    "previous_amount": _legacy_number(previous.get(day, Decimal(0))) if previous is not None else None,
+                }
+                for day in range(1, days + 1)
+            ],
         }
 
     def get_heatmap_data(self, db: Session, month: str) -> List[Dict[str, Any]]:
-        """
-        Mapa de Calor — intensidade de gastos por dia.
-
-        Retorna todos os dias do m\u00eas com o valor total (SAIDA CLASSIFIED)
-        e intensidade normalizada 0\u20131 baseada no maior dia do m\u00eas.
-        """
-        import calendar
-        from collections import defaultdict
-
-        y, m_int = int(month[:4]), int(month[5:7])
-        last_day = calendar.monthrange(y, m_int)[1]
-        start = f"{month}-01 00:00:00"
-        end = f"{month}-{last_day:02d} 23:59:59"
-
-        txs = (
-            db.query(Transaction)
-            .filter(
-                Transaction.governance_status == 'CLASSIFIED',
-                Transaction.economic_classification == 'SAIDA',
-                Transaction.date >= start,
-                Transaction.date <= end,
-            )
-            .all()
-        )
-
-        by_day: Dict[int, float] = defaultdict(float)
-        for tx in txs:
-            day = tx.date.day if tx.date else 0
-            by_day[day] += float(abs(tx.amount or 0))
-
-        max_amount = max(by_day.values()) if by_day else 1
+        days = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
+        by_day = self._daily_totals(self._expenses(db, month))
+        if by_day is None:
+            raise IncompatibleCurrency()
+        peak = max(by_day.values(), default=Decimal(0))
 
         result = []
-        for day in range(1, last_day + 1):
-            amt = by_day.get(day, 0)
+        for day in range(1, days + 1):
+            amount = by_day.get(day, Decimal(0))
             result.append({
-                'date': f"{month}-{day:02d}",
-                'amount': str(round(amt, 2)),
-                'intensity': round(amt / max_amount, 4) if max_amount > 0 else 0,
+                "date": f"{month}-{day:02d}",
+                "amount": str(round(amount.normalize(), 2)) if amount else "0",
+                "intensity": float(round(amount / peak, 4)) if peak > 0 else 0,
             })
-
         return result
 
     def get_categories_breakdown(self, db: Session, month: str) -> List[Dict[str, Any]]:
-        """
-        Resumo de gastos por categoria para o Top Categories e tela de Categorias.
-        
-        Soma (em valor absoluto) as transações do mês:
-          governance_status = 'CLASSIFIED'
-          economic_classification = 'SAIDA'
-        Agrupa por category e ordena do maior para o menor gasto.
-        """
-        import calendar
-        from sqlalchemy import func
-
-        y, m_int = int(month[:4]), int(month[5:7])
-        last_day = calendar.monthrange(y, m_int)[1]
-        start = f"{month}-01 00:00:00"
-        end = f"{month}-{last_day:02d} 23:59:59"
-
-        results = (
-            db.query(
-                Transaction.category,
-                func.sum(func.abs(Transaction.amount)).label('total')
-            )
-            .filter(
-                Transaction.governance_status == 'CLASSIFIED',
-                Transaction.economic_classification == 'SAIDA',
-                Transaction.date >= start,
-                Transaction.date <= end,
-            )
-            .group_by(Transaction.category)
-            .order_by(func.sum(func.abs(Transaction.amount)).desc())
-            .all()
-        )
-        
-        breakdown = []
-        for cat, total in results:
-            breakdown.append({
-                "category": cat or "Uncategorized",
-                "total": float(total or 0)
-            })
-            
-        return breakdown
+        totals: dict[str | None, Decimal] = defaultdict(Decimal)
+        for tx in self._expenses(db, month):
+            if tx.currency != "BRL":
+                raise IncompatibleCurrency()
+            totals[tx.category] += abs(tx.amount)
+        ordered = sorted(totals.items(), key=lambda item: (-item[1], item[0] or ""))
+        return [{"category": category or "Uncategorized", "total": float(total)} for category, total in ordered]
 
 # ==========================================================================
 # CATEGORY REPOSITORY

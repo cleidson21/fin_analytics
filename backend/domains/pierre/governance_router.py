@@ -13,7 +13,7 @@ Endpoints:
 import json
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Any, Dict
+from typing import Optional, List, Any, Dict, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
@@ -49,7 +49,7 @@ class RawDataOut(BaseModel):
     category: Optional[str] = None
     original_category: Optional[str] = None
     amount: float
-    currency: str
+    currency: str | None
     date: str
     status: str
     type: str
@@ -117,9 +117,10 @@ class ClassifyRequest(BaseModel):
 
 class SummaryOut(BaseModel):
     """Totais financeiros baseados em governança — para Controle Financeiro."""
-    total_entrada: float
-    total_saida: float
-    resultado: float
+    total_entrada: float | None
+    total_saida: float | None
+    resultado: float | None
+    currency_status: Literal["BRL", "INCOMPATIBLE_CURRENCY"]
     pending_count: int
     classified_count: int
     ignored_count: int
@@ -141,7 +142,7 @@ def _tx_to_raw(tx: Transaction, account_name: Optional[str] = None) -> RawDataOu
         category=tx.category,
         original_category=tx.original_category,
         amount=float(tx.amount or 0),
-        currency=tx.currency or "BRL",
+        currency=tx.currency or None,
         date=tx.date.isoformat() if tx.date else "",
         status=tx.status or "",
         type=tx.type or "",
@@ -410,6 +411,8 @@ def get_financial_summary(
     end_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     economic_classification: Optional[str] = Query(None, description="ENTRADA | SAIDA | IGNORAR — filtra os totais"),
     category: Optional[str] = Query(None, description="Nome da categoria RAW"),
+    account_external_id: Optional[str] = Query(None),
+    account_provider: Optional[str] = Query(None),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
@@ -430,8 +433,12 @@ def get_financial_summary(
             end_date=end_date,
             economic_classification=economic_classification,
             category=category,
+            account_external_id=account_external_id,
+            account_provider=account_provider,
         )
         db.expunge_all()
+    except ValueError:
+        raise HTTPException(422, detail="Filtro de conta inválido") from None
     finally:
         db.close()
     return SummaryOut(**summary)

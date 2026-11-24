@@ -88,12 +88,14 @@ def get_dashboard_heatmap(
     if not month:
         month = _current_month()
 
-    from backend.domains.pierre.repository import GovernedFinancialQuery
+    from backend.domains.pierre.repository import GovernedFinancialQuery, IncompatibleCurrency
     q = GovernedFinancialQuery()
     db = scope.db
     try:
         result = q.get_heatmap_data(db, month=month)
         db.expunge_all()
+    except IncompatibleCurrency as error:
+        raise HTTPException(422, detail={"code": error.code}) from None
     finally:
         db.close()
     return result
@@ -111,13 +113,15 @@ def get_categories_summary(
     if not month:
         month = _current_month()
 
-    from backend.domains.pierre.repository import GovernedFinancialQuery
+    from backend.domains.pierre.repository import GovernedFinancialQuery, IncompatibleCurrency
     
     q = GovernedFinancialQuery()
     db = scope.db
     try:
         result = q.get_categories_breakdown(db, month=month)
         db.expunge_all()
+    except IncompatibleCurrency as error:
+        raise HTTPException(422, detail={"code": error.code}) from None
     finally:
         db.close()
         

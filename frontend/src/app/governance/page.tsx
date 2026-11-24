@@ -9,34 +9,14 @@ import {
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { Button } from "@/components/ui/button";
-
-// ==========================================================================
-// TYPES
-// ==========================================================================
-
-interface GovernanceSummary {
-  total_entrada: number;
-  total_saida: number;
-  resultado: number;
-  pending_count: number;
-  classified_count: number;
-  ignored_count: number;
-}
-
-// ==========================================================================
-// HELPERS
-// ==========================================================================
-
-function fmt(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
-}
+import { formatBrlTotal, INCOMPATIBLE_MONEY_NOTICE, type GovernanceMoneySummary } from "@/lib/ledgerMoney";
 
 // ==========================================================================
 // PAGE — Visao Geral da Governanca
 // ==========================================================================
 
 export default function GovernanceDashboardPage() {
-  const [summary, setSummary] = useState<GovernanceSummary | null>(null);
+  const [summary, setSummary] = useState<GovernanceMoneySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +24,7 @@ export default function GovernanceDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchFromAPI<GovernanceSummary>("/governance/summary");
+      const data = await fetchFromAPI<GovernanceMoneySummary>("/governance/summary");
       setSummary(data);
     } catch (err) {
       setSummary(null);
@@ -81,9 +61,9 @@ export default function GovernanceDashboardPage() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
             {[
-              { label: "Entradas Classificadas", value: fmt(summary.total_entrada), color: "text-emerald-400", bg: "border-emerald-500/20" },
-              { label: "Saidas Classificadas",   value: fmt(summary.total_saida),   color: "text-red-400",     bg: "border-red-500/20"     },
-              { label: "Resultado",              value: fmt(summary.resultado),      color: summary.resultado >= 0 ? "text-emerald-400" : "text-red-400", bg: "border-white/10" },
+              { label: "Entradas Classificadas", value: formatBrlTotal(summary.total_entrada), color: "text-emerald-400", bg: "border-emerald-500/20" },
+              { label: "Saidas Classificadas",   value: formatBrlTotal(summary.total_saida),   color: "text-red-400",     bg: "border-red-500/20"     },
+              { label: "Resultado",              value: formatBrlTotal(summary.resultado),      color: summary.resultado !== null && summary.resultado >= 0 ? "text-emerald-400" : "text-red-400", bg: "border-white/10" },
               { label: "Classificadas",          value: String(summary.classified_count), color: "text-indigo-400", bg: "border-indigo-500/20" },
               { label: "Ignoradas",              value: String(summary.ignored_count),    color: "text-amber-400",  bg: "border-amber-500/20"  },
               { label: "Pendentes",              value: String(summary.pending_count),    color: "text-zinc-400",   bg: "border-zinc-500/20"   },
@@ -94,6 +74,10 @@ export default function GovernanceDashboardPage() {
               </div>
             ))}
           </div>
+
+          {summary.currency_status === "INCOMPATIBLE_CURRENCY" && (
+            <p role="status" className="mb-4 text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE}</p>
+          )}
 
           {summary.pending_count > 0 && (
             <div style={{

@@ -144,6 +144,91 @@ def import_request(ledger, endpoint):
                               **({"json": dates} if endpoint.endswith("/import") else {"params": dates}))
 
 
+@pytest.mark.parametrize(("currency", "other_amount", "expected_expenses"), [
+    ("BRL", "10.25", 30.75),
+    ("USD", "10.25", None),
+    ("EUR", "10.25", None),
+    ("XXX", "10.25", None),
+    ("", "10.25", None),
+])
+def test_fin01_native_currency_and_brl_dashboard_aggregates(ledger, currency, other_amount, expected_expenses):
+    source_rows = [
+        {**raw("native", other_amount), "currency_code": currency or "USD",
+         "date": "2026-01-31T23:59:59.999000", "account_id": "account-b", "category": "Other"},
+        {**raw("brl", "20.50"), "category": "Domestic"},
+        raw("income", "30.75"),
+        {**raw("ignored", "100"), "currency_code": "USD"},
+        {**raw("pending", "100"), "currency_code": "USD"},
+    ]
+    ledger.state.payload = {"success": True, "data": source_rows}
+    assert import_request(ledger, "/api/v1/pierre/import").status_code == 200
+    with ledger.sessions.begin() as db:
+        repo = TransactionRepository()
+        native = db.get(Transaction, ("pierre", "native"))
+        assert (native.amount, native.currency) == (Decimal("10.25"), currency or "USD")
+        if currency == "":
+            native.currency = ""  # Simulate a legacy unknown, outside current importer validation.
+        for key, classification in (("native", "SAIDA"), ("brl", "SAIDA"), ("income", "ENTRADA"), ("ignored", "IGNORAR")):
+            repo.classify(db, "pierre", key, classification)
+    before = ledger.snapshot()
+
+    def get(path, **params):
+        return ledger.client.get(f"/api/v1/{path}", headers=ledger.headers, params=params)
+
+    raw_rows = {item["external_id"]: item for item in get("transactions").json()}
+    assert raw_rows["native"]["amount"] == "10.25"
+    assert raw_rows["native"]["currency"] == currency
+    raw_governance = get("governance/transactions/pierre/native").json()["raw"]
+    assert raw_governance["currency"] == (currency or None)
+
+    kpis = get("dashboard/summary-v2", month="2026-01").json()
+    assert kpis["receitas"]["current"] == 30.75
+    assert kpis["despesas"]["current"] == expected_expenses
+    assert kpis["saldo_liquido"]["current"] == (0 if currency == "BRL" else None)
+    assert kpis["patrimonio"] == kpis["saldo_liquido"]
+    assert kpis["despesas"]["delta_pct"] == (100 if currency == "BRL" else None)
+    assert kpis["currency_status"] == ("BRL" if currency == "BRL" else "INCOMPATIBLE_CURRENCY")
+
+    pacing = get("dashboard/pacing-v2", month="2026-01").json()
+    assert pacing["current_expenses"] == expected_expenses
+    assert pacing["previous_expenses"] == 0
+    assert pacing["daily_data"][30]["current_amount"] == (10.25 if currency == "BRL" else None)
+    assert pacing["daily_data"][30]["previous_amount"] == 0
+
+    for route in ("heatmap", "categories"):
+        response = get(f"dashboard/{route}", month="2026-01")
+        if currency == "BRL":
+            assert response.status_code == 200, response.text
+            amounts = [Decimal(str(item["amount"] if route == "heatmap" else item["total"]))
+                       for item in response.json()]
+            assert sum(amounts) == Decimal("30.75")
+        else:
+            assert response.status_code == 422
+            assert response.json() == {"detail": {"code": "INCOMPATIBLE_CURRENCY"}}
+
+    # All-account gross endpoint includes ignored and pending rows per its original contract.
+    assert get("dashboard").json()["total_amount"] is None
+    month = {"start_date": "2026-01-01", "end_date": "2026-01-31"}
+    mixed = get("governance/summary", **month).json()
+    assert mixed["total_saida"] == expected_expenses
+    assert mixed["total_entrada"] == 30.75
+    assert mixed["resultado"] == (0 if currency == "BRL" else None)
+    assert mixed["ignored_count"] == 2 and mixed["pending_count"] == 1
+    for filters in (
+        {"category": "Domestic"},
+        {"account_external_id": "account-a", "account_provider": "pierre"},
+        {"end_date": "2026-01-12"},
+    ):
+        assert get("governance/summary", **{**month, **filters}).json()["total_saida"] == 20.50
+    native_only = get("governance/summary", **month, category="Other").json()
+    assert native_only["total_saida"] == (10.25 if currency == "BRL" else None)
+    assert get("governance/summary", **month, economic_classification="ENTRADA").json()["resultado"] == 30.75
+    empty = get("governance/summary", start_date="2026-02-01", end_date="2026-02-28").json()
+    assert empty["resultado"] == 0 and empty["classified_count"] == 0
+    assert get("dashboard/summary-v2", month="2026-02").json()["despesas"]["current"] == 0
+    assert ledger.snapshot() == before
+
+
 @pytest.mark.parametrize("endpoint", IMPORTS)
 def test_both_importers_atomic_idempotent_preserve_raw_governance_and_decimal(ledger, endpoint):
     response = import_request(ledger, endpoint)

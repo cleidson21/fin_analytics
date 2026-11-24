@@ -5,7 +5,7 @@ Nenhuma regra de negócio. Apenas leitura.
 """
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Literal, Optional
 from datetime import datetime
 from decimal import Decimal
 
@@ -18,6 +18,7 @@ from backend.domains.pierre.service import (
 )
 from backend.database.session import SessionLocal
 from backend.domains.pierre.models import Account, Category, Transaction
+from backend.domains.pierre.repository import IncompatibleCurrency, sum_brl
 
 router = APIRouter(
     tags=["Read Models"],
@@ -50,7 +51,7 @@ class TransactionOut(BaseModel):
     category: Optional[str] = None
     original_category: Optional[str] = None
     amount: Decimal
-    currency: str
+    currency: str | None
     date: datetime
     status: str
     type: str
@@ -75,7 +76,8 @@ class DashboardOut(BaseModel):
     total_accounts: int
     total_categories: int
     total_transactions: int
-    total_amount: Decimal
+    total_amount: Decimal | None
+    currency_status: Literal["BRL", "INCOMPATIBLE_CURRENCY"]
 
 
 # ──────────────────────────────── Endpoints ─────────────────────────────────
@@ -108,19 +110,14 @@ def dashboard_summary(scope: CertifiedLedgerScope = Depends(require_certified_le
     accounts = scope.db.query(Account).all()
     categories = scope.db.query(Category).all()
 
-    # Total amount calculated in-process from already-fetched transactions
-    db = scope.db
-    try:
-        from sqlalchemy import func
-        total_tx = db.query(func.count(Transaction.external_id)).scalar() or 0
-        total_amount = db.query(func.sum(Transaction.amount)).scalar() or Decimal("0")
-    finally:
-        db.close()
+    transactions = scope.db.query(Transaction.amount, Transaction.currency).all()
+    total_amount = sum_brl(transactions, absolute=False)
 
     return DashboardOut(
         total_accounts=len(accounts),
         total_categories=len(categories),
-        total_transactions=total_tx,
-        total_amount=Decimal(str(total_amount)),
+        total_transactions=len(transactions),
+        total_amount=total_amount,
+        currency_status=IncompatibleCurrency.code if total_amount is None else "BRL",
     )
 

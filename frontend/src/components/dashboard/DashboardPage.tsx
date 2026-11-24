@@ -9,6 +9,7 @@ import { requestLedgerFromAPI as fetchFromAPI, isLedgerAuthorizationError, LEDGE
 import { getCategoryColor } from "@/lib/colors";
 import { addMonths, getCurrentMonth, getMonthBounds } from "@/lib/period";
 import { formatCurrency, colorForValue } from "@/lib/utils";
+import { formatBrlTotal, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency } from "@/lib/ledgerMoney";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
 import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
 
@@ -22,12 +23,13 @@ interface PierreImportResponse {
 }
 
 interface KpiItem {
-  current: number;
-  previous: number;
-  delta_pct: number;
+  current: number | null;
+  previous: number | null;
+  delta_pct: number | null;
 }
 
 interface DashboardSummaryV2 {
+  currency_status?: "BRL" | "INCOMPATIBLE_CURRENCY";
   month: string;
   receitas: KpiItem;
   despesas: KpiItem;
@@ -37,16 +39,17 @@ interface DashboardSummaryV2 {
 
 interface DailyDataPoint {
   date: string;
-  current_amount: number;
-  previous_amount: number;
+  current_amount: number | null;
+  previous_amount: number | null;
 }
 
 interface PacingV2 {
+  currency_status?: "BRL" | "INCOMPATIBLE_CURRENCY";
   current_month: string;
   previous_month: string;
-  current_expenses: number;
-  previous_expenses: number;
-  delta_percentage: number;
+  current_expenses: number | null;
+  previous_expenses: number | null;
+  delta_percentage: number | null;
   trend: string;
   severity: string;
   message: string;
@@ -72,7 +75,8 @@ interface TransactionItem {
   natureza: string;
   subnatureza: string;
   account: string;
-  amount: number | string;
+  amount: number | string | null;
+  currency: string | null;
 }
 
 interface TransactionListResponse {
@@ -96,7 +100,8 @@ function toNumber(value: number | string | null | undefined): number {
   return 0;
 }
 
-function formatDelta(delta: number) {
+function formatDelta(delta: number | null) {
+  if (delta === null) return "Indisponível";
   const prefix = delta > 0 ? "+" : "";
   return `${prefix}${delta.toFixed(1)}%`;
 }
@@ -271,7 +276,7 @@ export function DashboardPage() {
       const denied = [summaryData, pacingData, heatmapData, categoriesCurrent, categoriesPrev, recentTransactions]
         .some((result) => result.status === "rejected" && isLedgerAuthorizationError(result.reason));
       const failed = [summaryData, pacingData, heatmapData, categoriesCurrent, categoriesPrev, recentTransactions]
-        .some((result) => result.status === "rejected");
+        .some((result) => result.status === "rejected" && !isIncompatibleCurrency(result.reason));
       setAuthorizationError(denied ? LEDGER_AUTHORIZATION_PENDING : failed ? "Dados financeiros indisponíveis. Tente novamente." : null);
       if (failed) {
         setSummary(null); setPacing(null); setHeatmap(null);
@@ -286,9 +291,9 @@ export function DashboardPage() {
 
       setSummary(getValue(summaryData));
       setPacing(getValue(pacingData));
-      setHeatmap(getValue(heatmapData) ?? []);
-      setCatsCurrent(getValue(categoriesCurrent) ?? []);
-      setCatsPrev(getValue(categoriesPrev) ?? []);
+      setHeatmap(getValue(heatmapData));
+      setCatsCurrent(getValue(categoriesCurrent));
+      setCatsPrev(getValue(categoriesPrev));
 
       // Mapeia do formato governance {raw, governance} para TransactionItem
       const rawTxs = getValue(recentTransactions)?.items ?? [];
@@ -300,7 +305,8 @@ export function DashboardPage() {
         natureza: t.governance?.economic_classification ?? "",
         subnatureza: t.raw?.type ?? "",
         account: t.raw?.account_name || t.raw?.account_external_id || "",
-        amount: t.raw?.amount ?? 0,
+        amount: t.raw?.amount ?? null,
+        currency: t.raw?.currency ?? null,
       }));
       setRecentTxs(mappedTxs);
 
@@ -338,9 +344,9 @@ export function DashboardPage() {
       return {
         category: item.category,
         current: item.total,
-        previous: previous ?? 0,
+        previous: catsPrev ? previous ?? 0 : null,
         delta,
-        isNew: !hasPrevious,
+        isNew: catsPrev !== null && !hasPrevious,
       };
     });
 
@@ -360,7 +366,10 @@ export function DashboardPage() {
       };
     }
 
-    const receitaDelta = summary?.receitas?.delta_pct ?? 0;
+    const receitaDelta = summary?.receitas?.delta_pct;
+    if (receitaDelta == null) {
+      return { insightsTitle: "Variação de receitas indisponível", titleColor: "text-neutral-400" };
+    }
     const insightsTitle =
       receitaDelta > 0
         ? "Receitas a subir"
@@ -458,6 +467,10 @@ export function DashboardPage() {
           </div>
         </div>
 
+        {(summary?.currency_status === "INCOMPATIBLE_CURRENCY" || pacing?.currency_status === "INCOMPATIBLE_CURRENCY"
+          || (!loading.heatmap && heatmap === null) || (!loading.categories && (catsCurrent === null || catsPrev === null))) && (
+          <p role="status" className="text-sm text-neutral-400">{INCOMPATIBLE_MONEY_NOTICE}</p>
+        )}
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {loading.summary || !summary ? (
             Array.from({ length: 4 }).map((_, index) => (
@@ -470,16 +483,16 @@ export function DashboardPage() {
             ))
           ) : (
             [
-              { label: "Patrimônio Total", value: summary.patrimonio, color: colorForValue(summary.patrimonio.current), isExpense: false },
+              { label: "Patrimônio Total", value: summary.patrimonio, color: summary.patrimonio.current === null ? "text-neutral-400" : colorForValue(summary.patrimonio.current), isExpense: false },
               { label: "Receitas", value: summary.receitas, color: "text-[#4ecf98]", isExpense: false },
               { label: "Despesas", value: summary.despesas, color: "text-[#e97070]", isExpense: true },
-              { label: "Saldo Líquido", value: summary.saldo_liquido, color: colorForValue(summary.saldo_liquido.current), isExpense: false },
+              { label: "Saldo Líquido", value: summary.saldo_liquido, color: summary.saldo_liquido.current === null ? "text-neutral-400" : colorForValue(summary.saldo_liquido.current), isExpense: false },
             ].map((item) => (
               <article key={item.label} className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
                 <p className="text-xs uppercase tracking-widest text-neutral-500">{item.label}</p>
-                <p className={`mt-3 text-xl font-medium ${item.color}`}>{formatCurrency(item.value.current)}</p>
+                <p className={`mt-3 text-xl font-medium ${item.color}`}>{formatBrlTotal(item.value.current)}</p>
                 <div className="mt-3">
-                  <DeltaBadge value={item.value.delta_pct} invertido={item.isExpense} />
+                  {item.value.delta_pct !== null && <DeltaBadge value={item.value.delta_pct} invertido={item.isExpense} />}
                 </div>
               </article>
             ))
@@ -509,7 +522,7 @@ export function DashboardPage() {
                 <div className="mt-4 grid gap-2 sm:grid-cols-3">
                   <div className="rounded-lg border border-white/[0.05] bg-white/[0.03] p-3">
                     <p className="text-xs text-neutral-500">Gasto Mai.</p>
-                    <p className="mt-1 text-lg font-medium text-white">{formatCurrency(summary.despesas.current)}</p>
+                    <p className="mt-1 text-lg font-medium text-white">{formatBrlTotal(summary.despesas.current)}</p>
                   </div>
                   <div className="rounded-lg border border-white/[0.05] bg-white/[0.03] p-3">
                     <p className="text-xs text-neutral-500">Variação %</p>
@@ -547,31 +560,33 @@ export function DashboardPage() {
             ) : (
               <>
                 <div className="mt-4 flex items-end justify-between gap-4">
-                  <p className="text-3xl font-semibold text-white">{formatCurrency(pacing.current_expenses)}</p>
-                  <DeltaBadge value={pacing.delta_percentage} invertido={true} />
+                  <p className="text-3xl font-semibold text-white">{formatBrlTotal(pacing.current_expenses)}</p>
+                  {pacing.delta_percentage !== null && <DeltaBadge value={pacing.delta_percentage} invertido={true} />}
                 </div>
 
+                {(pacing.current_expenses !== null || pacing.previous_expenses !== null) && (
                 <div ref={chartWrapRef} className="mt-4" style={{ width: "100%" }}>
                   <LineChart width={resolvedChartWidth} height={70} data={pacing.daily_data}>
-                    <Line dataKey="current_amount" stroke="#4ecf98" dot={false} strokeWidth={2} />
-                    <Line
+                    {pacing.current_expenses !== null && <Line dataKey="current_amount" stroke="#4ecf98" dot={false} strokeWidth={2} />}
+                    {pacing.previous_expenses !== null && <Line
                       dataKey="previous_amount"
                       stroke="#444"
                       dot={false}
                       strokeWidth={1.5}
                       strokeDasharray="4 4"
-                    />
+                    />}
                   </LineChart>
                 </div>
+                )}
 
                 <div className="mt-3 flex items-center gap-4 text-xs text-neutral-500">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-[2px] w-4 bg-[#4ecf98]" />
-                    Este mês
+                    Este mês{pacing.current_expenses === null && " · Indisponível"}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="h-[2px] w-4 bg-[#444]" />
-                    Mês passado
+                    Mês passado{pacing.previous_expenses === null && " · Indisponível"}
                   </span>
                 </div>
               </>
@@ -584,12 +599,12 @@ export function DashboardPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-widest text-neutral-500">Mapa de Calor</p>
-                {loading.heatmap || !heatmap ? (
+                {loading.heatmap ? (
                   <div className="mt-2 space-y-2">
                     <LoadingBar width="w-32" />
                     <LoadingBar width="w-28" />
                   </div>
-                ) : (
+                ) : !heatmap ? <p className="mt-2 text-neutral-400">Indisponível</p> : (
                   <>
                     <p className="mt-2 text-3xl font-semibold text-white">{formatCurrency(heatmapTotals.total)}</p>
                     <p className="text-sm text-neutral-500">Média diária: {formatCurrency(heatmapTotals.average)}</p>
@@ -605,13 +620,13 @@ export function DashboardPage() {
               </button>
             </div>
 
-            {loading.heatmap || !heatmap ? (
+            {loading.heatmap ? (
               <div className="mt-4 grid grid-cols-7 gap-1">
                 {Array.from({ length: 35 }).map((_, index) => (
                   <div key={`heat-loading-${index}`} className="h-[22px] animate-pulse rounded-[3px] bg-white/[0.04]" />
                 ))}
               </div>
-            ) : (
+            ) : heatmap && (
               <>
                 <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-neutral-600">
                   {"DSTQQSS".split("").map((day, index) => (
@@ -687,13 +702,13 @@ export function DashboardPage() {
               <span className="text-right">Anterior</span>
             </div>
 
-            {loading.categories || !catsCurrent || !catsPrev ? (
+            {loading.categories ? (
               <div className="mt-3 space-y-2">
                 {Array.from({ length: 5 }).map((_, index) => (
                   <LoadingBar key={`cat-loading-${index}`} width="w-full" />
                 ))}
               </div>
-            ) : (
+            ) : !catsCurrent ? <p className="mt-2 text-neutral-400">Indisponível</p> : (
               <div className="mt-2">
                 {categoryStats.top5.map((item, index) => {
                   const badgeClass = item.delta === null
@@ -721,10 +736,10 @@ export function DashboardPage() {
                       <span className="text-right text-sm text-white">{formatCurrency(item.current)}</span>
                       <span className="text-right">
                         <span className={`inline-flex rounded-full px-2 py-1 text-[11px] ${badgeClass}`}>
-                          {item.isNew || item.delta === null ? "novo" : formatDelta(item.delta)}
+                          {item.previous === null ? "Indisponível" : item.isNew || item.delta === null ? "novo" : formatDelta(item.delta)}
                         </span>
                       </span>
-                      <span className="text-right text-sm text-neutral-400">{formatCurrency(item.previous)}</span>
+                      <span className="text-right text-sm text-neutral-400">{formatBrlTotal(item.previous)}</span>
                     </button>
                   );
                 })}
@@ -755,7 +770,6 @@ export function DashboardPage() {
             <div className="mt-4">
               {recentTxs.slice(0, 5).map((tx, index, list) => {
                 const visual = getTxVisual(tx);
-                const amount = toNumber(tx.amount);
 
                 return (
                   <article
@@ -778,7 +792,7 @@ export function DashboardPage() {
                     </div>
 
                     <p className={`whitespace-nowrap text-base font-medium ${visual.value}`}>
-                      {formatCurrency(amount)}
+                      {formatNativeTransaction(tx.amount, tx.currency)}
                     </p>
                   </article>
                 );

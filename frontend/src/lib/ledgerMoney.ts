@@ -1,0 +1,45 @@
+import { APIRequestError } from "./api";
+import { formatCurrency } from "./utils";
+
+export const INCOMPATIBLE_MONEY_NOTICE =
+  "O recorte contém transações com moeda diferente de BRL ou indeterminada.";
+
+export function isIncompatibleCurrency(error: unknown) {
+  return error instanceof APIRequestError && error.status === 422
+    && error.code === "INCOMPATIBLE_CURRENCY";
+}
+
+export interface GovernanceMoneySummary {
+  total_entrada: number | null;
+  total_saida: number | null;
+  resultado: number | null;
+  currency_status?: "BRL" | "INCOMPATIBLE_CURRENCY";
+  pending_count: number;
+  classified_count: number;
+  ignored_count: number;
+}
+
+export function formatBrlTotal(value: number | null) {
+  return value === null ? "Indisponível" : formatCurrency(value);
+}
+
+const currencies = new Set(Intl.supportedValuesOf("currency"));
+const decimalDisplay = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nativeFormatters = new Map<string, Intl.NumberFormat>();
+
+export function formatNativeTransaction(amount: number | string | null | undefined, currency: string | null | undefined) {
+  if (amount == null || (typeof amount === "string" && !/^-?\d+(?:\.\d{1,2})?$/.test(amount))) return "Indisponível";
+  // The ledger wire value has a maximum of 12 decimal digits, including cents.
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return "Indisponível";
+  if (!currency || !currencies.has(currency)) return `${decimalDisplay.format(value)} · moeda indeterminada`;
+
+  let formatter = nativeFormatters.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("pt-BR", {
+      style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
+    });
+    nativeFormatters.set(currency, formatter);
+  }
+  return formatter.format(value);
+}

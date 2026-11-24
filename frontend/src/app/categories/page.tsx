@@ -8,6 +8,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { getCategoryColor } from "@/lib/colors";
 import { formatCurrency } from "@/lib/utils";
+import { INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency } from "@/lib/ledgerMoney";
 import {
   addMonths,
   formatMonthLabel,
@@ -30,24 +31,32 @@ export default function CategoriesPage() {
   const [month, setMonth] = useState<string>(getCurrentMonth);
   const [data, setData] = useState<CategoryBreakdown[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currencyUnavailable, setCurrencyUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async (m: string) => {
+  const loadData = useCallback(async (m: string, signal: AbortSignal) => {
     setLoading(true);
     setError(null);
+    setCurrencyUnavailable(false);
     try {
       const result = await fetchFromAPI<CategoryBreakdown[]>(
-      `/dashboard/categories?month=${m}`
+      `/dashboard/categories?month=${m}`, { signal }
     );
-      setData(result ?? []);
+      if (!signal.aborted) setData(result ?? []);
     } catch (err) {
+      if (signal.aborted) return;
       setData([]);
-      setError(err instanceof Error ? err.message : "Não foi possível carregar categorias");
-    } finally { setLoading(false); }
+      if (isIncompatibleCurrency(err)) setCurrencyUnavailable(true);
+      else setError(err instanceof Error ? err.message : "Não foi possível carregar categorias");
+    } finally {
+      if (!signal.aborted) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    loadData(month);
+    const request = new AbortController();
+    void loadData(month, request.signal);
+    return () => request.abort();
   }, [month, loadData]);
 
   const handlePrev = () => setMonth((m) => addMonths(m, -1));
@@ -100,6 +109,9 @@ export default function CategoriesPage() {
         </div>
       </div>
 
+      {currencyUnavailable && !loading ? (
+        <p role="status" className="p-4 text-sm text-muted-foreground">Indisponível. {INCOMPATIBLE_MONEY_NOTICE}</p>
+      ) : <>
       {/* ── Hero: donut + total ───────────────────────────────────── */}
       <div className="mb-6 flex items-center gap-8 rounded-xl border border-neutral-800 bg-[#1a1a1a] p-6">
         <div className="flex-1">
@@ -187,6 +199,7 @@ export default function CategoriesPage() {
           })}
         </div>
       )}
+      </>}
     </PageLayout>
   );
 }

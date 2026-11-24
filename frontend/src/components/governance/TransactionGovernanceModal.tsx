@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatNativeTransaction } from "@/lib/ledgerMoney";
 import { X, ChevronDown, RotateCcw, Save, Loader2 } from "lucide-react";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 
@@ -17,7 +18,7 @@ export interface RawData {
   original_description?: string;
   category?: string;
   amount: number;
-  currency: string;
+  currency: string | null;
   date: string;
   status: string;
   type: string;
@@ -75,12 +76,6 @@ function formatDate(iso: string) {
       hour: "2-digit", minute: "2-digit",
     });
   } catch { return iso; }
-}
-
-function formatAmount(amount: number, currency: string) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: currency || "BRL",
-  }).format(amount);
 }
 
 function classificationSummary(json: Record<string, unknown> | null | undefined) {
@@ -242,7 +237,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                   color: raw.amount >= 0 ? "#22c55e" : "#ef4444",
                   fontSize: "16px", fontWeight: 700, marginTop: "2px",
                 }}>
-                  {formatAmount(raw.amount, raw.currency)}
+                  {formatNativeTransaction(raw.amount, raw.currency)}
                 </div>
               </div>
               <div>

@@ -66,3 +66,29 @@ it.each([
   expect(localStorage.getItem("pierre_last_sync")).toBe("previous successful synchronization");
   expect(screen.queryByText(/importadas,/)).toBeNull();
 });
+
+it("FIN-01 keeps independent cards and native transactions when expense charts are unavailable", async () => {
+  const available = { current: 20.50, previous: null, delta_pct: null };
+  const unavailable = { current: null, previous: 10, delta_pct: null };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.includes("categories") || url.includes("heatmap")) {
+      return new Response(JSON.stringify({ detail: { code: "INCOMPATIBLE_CURRENCY" } }), { status: 422 });
+    }
+    const data = url.includes("summary-v2") ? {
+      receitas: available, despesas: unavailable, saldo_liquido: unavailable, patrimonio: unavailable,
+      currency_status: "INCOMPATIBLE_CURRENCY",
+    } : url.includes("pacing") ? {
+      current_expenses: null, previous_expenses: 10, delta_percentage: null, daily_data: [],
+      currency_status: "INCOMPATIBLE_CURRENCY",
+    } : { items: [{ raw: { provider: "pierre", external_id: "sample", amount: 10.25, currency: "USD",
+      date: "2026-01-10", description: "Despesa sintética" }, governance: { economic_classification: "SAIDA" } }], total: 1 };
+    return new Response(JSON.stringify(data));
+  }));
+  render(<DashboardPage />);
+  expect(await screen.findByText(/moeda diferente de BRL/)).toBeTruthy();
+  expect(screen.getByText("Receitas", { exact: true }).closest("article")?.textContent).toMatch(/R\$\s*20,50/);
+  expect(screen.getByText("Patrimônio Total", { exact: true }).closest("article")?.textContent).toContain("Indisponível");
+  expect(screen.getByText(/US\$\s*10,25/)).toBeTruthy();
+  expect(screen.queryByText(/^R\$\s*0,00$/)).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

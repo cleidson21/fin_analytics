@@ -13,9 +13,33 @@ permanece pendente.
 **FIN-01** foi selecionado e reproduzido com Pierre simulado, JWT sintético e
 SQLite 3.54.1 descartável. A importação e a leitura por transação preservaram
 moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
-formatação da interface exibiu o total em reais. O primeiro recorte de
-correção aguarda aprovação. O alcance sobre dados reais permanece sem
-verificação. [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
+formatação da interface exibiu o total em reais. O alcance sobre dados
+reais permanece sem verificação.
+[Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
+
+**FIN-01 — PARTIALLY REMEDIATED / HEALTH CONTRACT DECISION PENDING**
+
+Em 24/11/2026, o recorte legado de Pierre, Transações, Governança,
+Dashboard, ritmo de gastos, categorias e mapa de calor foi implementado
+e validado. Um total BRL só é publicado quando todo o recorte contribuinte
+é BRL. Havendo contribuição incompatível, o total dependente
+fica indisponível e os indicadores independentes seguem válidos. O
+campo legado `patrimonio` segue o saldo; sua composição permanece no FIN-03.
+As linhas exibem moeda nativa ou identificam moeda indeterminada.
+
+Passaram 292 testes backend em SQLite 3.54.1 descartável, 15 frontend,
+TypeScript, ESLint direcionado e build Webpack isolado. O Playwright com
+JWT sintético, backend real e Pierre simulado validou 798 × 676 e
+390 × 844. O recorte BRL totalizou R$ 30,75. O recorte misto devolveu
+indisponibilidade e exibiu US$ 10,25 e R$ 20,50 nas linhas. A mudança de
+conta alternou entre os dois estados. O aceite do recorte está pendente.
+
+A proteção do Health depende de decisão contratual sobre indisponibilidade
+de um valor obrigatório por indicador e competência. Permanece a exposição
+diagnosticada nas leituras Health que agregam moedas. Dados RAW, Engines,
+contratos bloqueados e migrations foram preservados. Remediação histórica
+permanece fora da entrega.
+[Recorte, evidências e impedimento](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--correção-do-recorte-legado).
 
 O item 4 mantém sua posição na fila. Os gates da R4, do Perfil C, da R7 e
 de Portfolio Intelligence seguem vigentes. A R6 continua aberta e os
