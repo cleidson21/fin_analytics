@@ -9,7 +9,7 @@ import {
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { Button } from "@/components/ui/button";
-import { formatBrlTotal, INCOMPATIBLE_MONEY_NOTICE, type GovernanceMoneySummary } from "@/lib/ledgerMoney";
+import { formatBrlTotal, INCOMPATIBLE_MONEY_NOTICE, PROVISIONAL_MONEY_NOTICE, type GovernanceMoneySummary } from "@/lib/ledgerMoney";
 
 // ==========================================================================
 // PAGE — Visao Geral da Governanca
@@ -75,6 +75,7 @@ export default function GovernanceDashboardPage() {
             ))}
           </div>
 
+          {summary.provisional && <p role="status" className="mb-4 text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>}
           {summary.currency_status === "INCOMPATIBLE_CURRENCY" && (
             <p role="status" className="mb-4 text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE}</p>
           )}

@@ -24,6 +24,7 @@ from backend.application.dtos.financial_health_response_dto import (
     SpendingAnomalySummaryResponseDTO,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
+from backend.application.services.local_ledger_scope import resolve_ledger_money
 from backend.database.session import SessionLocal
 from backend.domains.health.repository import HealthFinancialQuery
 from backend.domains.health.service import (
@@ -69,7 +70,9 @@ def _current_reference_month() -> str:
     return datetime.now().strftime("%Y-%m")
 
 
-def _cashflow_response(reference_month: str, summary) -> CashflowSummaryResponseDTO:
+def _cashflow_response(
+    reference_month: str, summary, *, provisional, baseline_provisional, has_contributions, baseline_unavailable,
+) -> CashflowSummaryResponseDTO:
     return CashflowSummaryResponseDTO(
         reference_month=reference_month,
         total_income=summary.total_income,
@@ -80,15 +83,20 @@ def _cashflow_response(reference_month: str, summary) -> CashflowSummaryResponse
         average_monthly_income=summary.average_monthly_income,
         average_monthly_expense=summary.average_monthly_expense,
         average_monthly_net_cashflow=summary.average_monthly_net_cashflow,
+        provisional=provisional,
+        baseline_provisional=baseline_provisional,
+        has_contributions=has_contributions,
+        baseline_unavailable=baseline_unavailable,
     )
 
 
-def _category_metric_response(metric) -> CategoryExpenseMetricResponseDTO:
+def _category_metric_response(metric, *, provisional) -> CategoryExpenseMetricResponseDTO:
     return CategoryExpenseMetricResponseDTO(
         category=metric.category,
         expense_total=metric.expense_total,
         share_of_expenses=metric.share_of_expenses,
         rank=metric.rank,
+        provisional=provisional,
     )
 
 
@@ -107,22 +115,39 @@ def _anomaly_evaluation_response(evaluation) -> SpendingAnomalyEvaluationRespons
     )
 
 
-def _category_month(query: HealthFinancialQuery, db, reference_month: str) -> CategoryExpenseMonthDTO:
+def _category_rows(query: HealthFinancialQuery, db, reference_month: str) -> list[dict]:
     start_date, end_date = _month_bounds(reference_month)
+    return query.get_category_expenses(db, start_date, end_date)
+
+
+def _category_month(reference_month: str, rows: list[dict], excluded: set[str]) -> CategoryExpenseMonthDTO:
     return CategoryExpenseMonthDTO(
         reference_month=reference_month,
         category_totals=[
-            CategoryExpenseTotalDTO(**item)
-            for item in query.get_category_expenses(db, start_date, end_date)
+            CategoryExpenseTotalDTO(category=item["category"], expense_total=item["expense_total"])
+            for item in rows if item["category"] not in excluded
         ],
     )
 
 
-def _trend_inputs(query: HealthFinancialQuery, db, reference_month: str):
-    """Build certified, pre-consolidated trend inputs without trend arithmetic in the router."""
-    _, target_end = _month_bounds(reference_month)
-    rows = query.get_monthly_totals(db, datetime(1900, 1, 1), target_end)
-    history = HistoricalFinancialMetricsService().build([
+def _category_comparison(monthly_rows: dict[str, list[dict]]):
+    unavailable = {
+        row["category"] for rows in monthly_rows.values()
+        for row in rows if row["expense_total"] is None
+    }
+    counts_provisional = any(
+        row["provisional"] for rows in monthly_rows.values()
+        for row in rows if row["category"] not in unavailable
+    )
+    return (
+        [_category_month(month, rows, unavailable) for month, rows in monthly_rows.items()],
+        sorted(unavailable),
+        counts_provisional,
+    )
+
+
+def _history(rows):
+    return HistoricalFinancialMetricsService().build([
         MonthlyCashflowPeriodDTO(
             reference_month=row["month"],
             income=row["income"],
@@ -130,11 +155,6 @@ def _trend_inputs(query: HealthFinancialQuery, db, reference_month: str):
         )
         for row in rows
     ])
-    category_months = [
-        _category_month(query, db, row["month"])
-        for row in rows
-    ]
-    return history, category_months
 
 
 def _global_trend_metric_response(metric) -> GlobalFinancialTrendMetricResponseDTO:
@@ -165,9 +185,9 @@ def get_cashflow_summary(
     current_user: UserResponseDTO = Depends(get_current_user),
 ):
     """Return target-month cashflow plus averages from supplied closed baseline months."""
-    query = HealthFinancialQuery()
     db = SessionLocal()
     try:
+        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
         target_start, target_end = _month_bounds(reference_month)
         cashflow_totals = query.get_cashflow(db, target_start, target_end)
         baseline_start, _ = _month_bounds(_preceding_months(reference_month)[0])
@@ -177,7 +197,17 @@ def get_cashflow_summary(
             for row in monthly_rows
         ]
         summary = CashflowMetricsService().calculate(cashflow_totals, monthly_totals)
-        return _cashflow_response(reference_month, summary)
+        return _cashflow_response(
+            reference_month, summary,
+            provisional=cashflow_totals["provisional"],
+            has_contributions=cashflow_totals["has_contributions"],
+            baseline_unavailable=any(row["income"] is None or row["expense"] is None for row in monthly_rows),
+            baseline_provisional=any(
+                (row["income_provisional"] and summary.average_monthly_income is not None)
+                or (row["expense_provisional"] and summary.average_monthly_expense is not None)
+                for row in monthly_rows
+            ),
+        )
     finally:
         db.close()
 
@@ -188,19 +218,12 @@ def get_historical_financial_metrics(
     current_user: UserResponseDTO = Depends(get_current_user),
 ):
     """Return certified monthly history through the requested month without filling gaps."""
-    query = HealthFinancialQuery()
     db = SessionLocal()
     try:
+        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
         _, target_end = _month_bounds(reference_month)
         rows = query.get_monthly_totals(db, datetime(1900, 1, 1), target_end)
-        history = HistoricalFinancialMetricsService().build([
-            MonthlyCashflowPeriodDTO(
-                reference_month=row["month"],
-                income=row["income"],
-                expense=row["expense"],
-            )
-            for row in rows
-        ])
+        history = _history(rows)
         return [
             MonthlyFinancialMetricsResponseDTO(
                 reference_month=item.reference_month,
@@ -209,8 +232,9 @@ def get_historical_financial_metrics(
                 net_cashflow=item.net_cashflow,
                 savings_amount=item.savings_amount,
                 savings_rate=item.savings_rate,
+                provisional=row["income_provisional"] or row["expense_provisional"],
             )
-            for item in history
+            for item, row in zip(history, rows)
         ]
     finally:
         db.close()
@@ -222,18 +246,33 @@ def get_category_expense_intelligence(
     current_user: UserResponseDTO = Depends(get_current_user),
 ):
     """Return certified category totals, shares, ranking, and top category for one month."""
-    query = HealthFinancialQuery()
     db = SessionLocal()
     try:
+        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
+        rows = _category_rows(query, db, reference_month)
+        provisional = any(row["provisional"] for row in rows)
+        if any(row["expense_total"] is None for row in rows):
+            return CategoryExpenseSummaryResponseDTO(
+                reference_month=reference_month,
+                total_expense=None,
+                categories=[
+                    CategoryExpenseMetricResponseDTO(**row, share_of_expenses=None, rank=None)
+                    for row in rows
+                ],
+                top_category=None,
+                provisional=provisional,
+            )
         summary = CategoryExpenseIntelligenceService().build(
-            _category_month(query, db, reference_month).category_totals,
+            _category_month(reference_month, rows, set()).category_totals,
         )
-        categories = [_category_metric_response(item) for item in summary.categories]
+        flags = {row["category"]: row["provisional"] for row in rows}
+        categories = [_category_metric_response(item, provisional=flags[item.category]) for item in summary.categories]
         return CategoryExpenseSummaryResponseDTO(
             reference_month=reference_month,
             total_expense=summary.total_expense,
             categories=categories,
             top_category=categories[0] if categories else None,
+            provisional=provisional,
         )
     finally:
         db.close()
@@ -245,9 +284,9 @@ def get_spending_anomalies(
     current_user: UserResponseDTO = Depends(get_current_user),
 ):
     """Return ADR-015 evaluations and deterministic anomaly signals for one target month."""
-    query = HealthFinancialQuery()
     db = SessionLocal()
     try:
+        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
         baseline_references = _preceding_months(reference_month)
         baseline_start, _ = _month_bounds(baseline_references[0])
         target_start, _ = _month_bounds(reference_month)
@@ -255,14 +294,16 @@ def get_spending_anomalies(
             row["month"]
             for row in query.get_monthly_totals(db, baseline_start, target_start)
         }
-        baseline_months = [
-            _category_month(query, db, month)
+        comparisons = {
+            month: _category_rows(query, db, month)
             for month in baseline_references
             if month in available_months
-        ]
+        }
+        comparisons[reference_month] = _category_rows(query, db, reference_month)
+        months, unavailable, provisional = _category_comparison(comparisons)
         summary = SpendingAnomalyService().evaluate(
-            _category_month(query, db, reference_month),
-            baseline_months,
+            months[-1],
+            months[:-1],
         )
         evaluations = [_anomaly_evaluation_response(item) for item in summary.evaluations]
         anomalies = [_anomaly_evaluation_response(item) for item in summary.anomalies]
@@ -271,6 +312,8 @@ def get_spending_anomalies(
             global_status=summary.global_status.value,
             evaluations=evaluations,
             anomalies=anomalies,
+            unavailable_categories=unavailable,
+            provisional=provisional,
         )
     finally:
         db.close()
@@ -282,17 +325,26 @@ def get_financial_trends(
     current_user: UserResponseDTO = Depends(get_current_user),
 ):
     """Expose ADR-018 trend facts derived from certified Health query results."""
-    query = HealthFinancialQuery()
     db = SessionLocal()
     try:
-        monthly_metrics, category_months = _trend_inputs(query, db, reference_month)
+        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
+        _, target_end = _month_bounds(reference_month)
         current_month = _current_reference_month()
+        first_month = _preceding_months(min(reference_month, current_month))[-2]
+        start, _ = _month_bounds(first_month)
+        rows = query.get_monthly_totals(db, start, target_end)
         service = FinancialTrendService()
         global_summary = service.build_global(
             reference_month,
             current_month,
-            monthly_metrics,
+            _history(rows),
         )
+        relevant = [row for row in rows if row["month"] in (
+            global_summary.trend_target_month, global_summary.comparison_month,
+        )]
+        category_months, unavailable, category_provisional = _category_comparison({
+            row["month"]: _category_rows(query, db, row["month"]) for row in relevant
+        })
         category_summary = service.build_categories(
             reference_month,
             current_month,
@@ -316,6 +368,10 @@ def get_financial_trends(
                     _category_trend_response(item)
                     for item in category_summary.categories
                 ],
+            ),
+            unavailable_categories=unavailable,
+            provisional=category_provisional or any(
+                row["income_provisional"] or row["expense_provisional"] for row in relevant
             ),
         )
     finally:

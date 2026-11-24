@@ -36,14 +36,14 @@ class CashflowMetricsService:
     ) -> CashflowSummaryDTO:
         total_income = self._as_decimal(cashflow_totals.get("income_total", Decimal("0")))
         total_expense = self._as_decimal(cashflow_totals.get("expense_total", Decimal("0")))
-        net_cashflow = total_income - total_expense
+        net_cashflow = self._net(total_income, total_expense)
         savings_amount = net_cashflow
-        savings_rate = None if total_income == 0 else savings_amount / total_income
+        savings_rate = savings_amount / total_income if savings_amount is not None and total_income else None
 
         monthly_income = [self._as_decimal(month.income) for month in monthly_totals]
         monthly_expense = [self._as_decimal(month.expense) for month in monthly_totals]
         monthly_net_cashflow = [
-            income - expense
+            self._net(income, expense)
             for income, expense in zip(monthly_income, monthly_expense)
         ]
 
@@ -59,14 +59,19 @@ class CashflowMetricsService:
         )
 
     @staticmethod
-    def _as_decimal(value: Any) -> Decimal:
-        return value if isinstance(value, Decimal) else Decimal(str(value))
+    def _net(income: Decimal | None, expense: Decimal | None) -> Decimal | None:
+        return income - expense if income is not None and expense is not None else None
 
     @staticmethod
-    def _average(values: Sequence[Decimal]) -> Decimal | None:
-        if not values:
+    def _as_decimal(value: Any) -> Decimal | None:
+        return value if value is None or isinstance(value, Decimal) else Decimal(str(value))
+
+    @staticmethod
+    def _average(values: Sequence[Decimal | None]) -> Decimal | None:
+        known = [value for value in values if value is not None]
+        if not known or len(known) != len(values):
             return None
-        return sum(values, Decimal("0")) / Decimal(len(values))
+        return sum(known, Decimal("0")) / Decimal(len(values))
 
 
 class HistoricalFinancialMetricsService:

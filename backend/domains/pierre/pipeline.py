@@ -11,6 +11,7 @@ from backend.application.services.local_ledger_scope import (
 )
 from backend.domains.pierre.connector import PierreConnector
 from backend.domains.pierre.mapper import PierreMapper
+from backend.domains.pierre.monetary import ACCOUNT_AMOUNT_FIELD, ACCOUNT_AMOUNT_STALE
 from backend.domains.pierre.repository import AccountRepository, CategoryRepository, TransactionRepository
 from backend.domain.enums.provider_type import ProviderType
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
@@ -160,11 +161,29 @@ class PierreImportPipeline:
             effects = []
             for account, transaction, category in prepared.values():
                 existing = existing_transactions[transaction["external_id"]]
-                if existing is not None and "extra_json" in transaction and existing.extra_json:
-                    previous_extra = json.loads(existing.extra_json)
+                new_extra = json.loads(transaction.get("extra_json", "{}"), parse_float=Decimal)
+                new_extra.pop(ACCOUNT_AMOUNT_STALE, None)
+                if existing is not None and existing.extra_json:
+                    previous_extra = json.loads(existing.extra_json, parse_float=Decimal)
                     if not isinstance(previous_extra, dict):
                         raise ValueError("Invalid existing RAW metadata")
-                    transaction["extra_json"] = json.dumps({**previous_extra, **json.loads(transaction["extra_json"])}, default=str)
+                    # Preserve omitted RAW details. A retained account amount no
+                    # longer describes the operation if the source revised its
+                    # amount, currency, account, direction or lifecycle status.
+                    if ACCOUNT_AMOUNT_FIELD in new_extra:
+                        previous_extra.pop(ACCOUNT_AMOUNT_STALE, None)
+                    elif ACCOUNT_AMOUNT_FIELD in previous_extra and any(
+                        getattr(existing, field) != transaction[field]
+                        for field in ("amount", "currency", "account_provider", "account_external_id", "type", "status")
+                    ):
+                        previous_extra[ACCOUNT_AMOUNT_STALE] = True
+                        transaction["extra_json"] = "{}"
+                    new_extra = {**previous_extra, **new_extra}
+                if "extra_json" in transaction:
+                    if new_extra:
+                        transaction["extra_json"] = json.dumps(new_extra, default=str)
+                    else:
+                        transaction.pop("extra_json")
                 equal = existing is not None and all(
                     getattr(existing, k) == (v.replace(tzinfo=None) if isinstance(v, datetime) else v)
                     for k, v in transaction.items()

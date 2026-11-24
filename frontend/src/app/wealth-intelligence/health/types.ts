@@ -2,37 +2,44 @@ export type DecimalString = string;
 
 export interface CashflowSummary {
   reference_month: string;
-  total_income: DecimalString;
-  total_expense: DecimalString;
-  net_cashflow: DecimalString;
-  savings_amount: DecimalString;
+  total_income: DecimalString | null;
+  total_expense: DecimalString | null;
+  net_cashflow: DecimalString | null;
+  savings_amount: DecimalString | null;
   savings_rate: DecimalString | null;
   average_monthly_income: DecimalString | null;
   average_monthly_expense: DecimalString | null;
   average_monthly_net_cashflow: DecimalString | null;
+  provisional?: boolean;
+  baseline_provisional?: boolean;
+  has_contributions?: boolean;
+  baseline_unavailable?: boolean;
 }
 
 export interface HistoricalFinancialMetric {
   reference_month: string;
-  total_income: DecimalString;
-  total_expense: DecimalString;
-  net_cashflow: DecimalString;
-  savings_amount: DecimalString;
+  total_income: DecimalString | null;
+  total_expense: DecimalString | null;
+  net_cashflow: DecimalString | null;
+  savings_amount: DecimalString | null;
   savings_rate: DecimalString | null;
+  provisional?: boolean;
 }
 
 export interface CategoryExpenseMetric {
   category: string;
-  expense_total: DecimalString;
+  expense_total: DecimalString | null;
   share_of_expenses: DecimalString | null;
-  rank: number;
+  rank: number | null;
+  provisional?: boolean;
 }
 
 export interface CategoryExpenseSummary {
   reference_month: string;
-  total_expense: DecimalString;
+  total_expense: DecimalString | null;
   categories: CategoryExpenseMetric[];
   top_category: CategoryExpenseMetric | null;
+  provisional?: boolean;
 }
 
 export type SpendingAnomalyStatus =
@@ -63,6 +70,8 @@ export interface SpendingAnomalySummary {
   global_status: SpendingAnomalyGlobalStatus;
   evaluations: SpendingAnomalyEvaluation[];
   anomalies: SpendingAnomalyEvaluation[];
+  unavailable_categories?: string[];
+  provisional?: boolean;
 }
 
 export type FinancialTrendDirection =
@@ -113,4 +122,6 @@ export interface FinancialTrendResponse {
   status: FinancialTrendSummaryStatus;
   global: GlobalFinancialTrendSummary;
   categories: CategoryFinancialTrendSummary;
+  unavailable_categories?: string[];
+  provisional?: boolean;
 }

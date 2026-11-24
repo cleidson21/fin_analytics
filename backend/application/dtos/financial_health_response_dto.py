@@ -6,37 +6,44 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CashflowSummaryResponseDTO(BaseModel):
     reference_month: str
-    total_income: Decimal
-    total_expense: Decimal
-    net_cashflow: Decimal
-    savings_amount: Decimal
+    total_income: Decimal | None
+    total_expense: Decimal | None
+    net_cashflow: Decimal | None
+    savings_amount: Decimal | None
     savings_rate: Optional[Decimal]
     average_monthly_income: Optional[Decimal]
     average_monthly_expense: Optional[Decimal]
     average_monthly_net_cashflow: Optional[Decimal]
+    provisional: bool = False
+    baseline_provisional: bool = False
+    has_contributions: bool = False
+    baseline_unavailable: bool = False
 
 
 class MonthlyFinancialMetricsResponseDTO(BaseModel):
     reference_month: str
-    total_income: Decimal
-    total_expense: Decimal
-    net_cashflow: Decimal
-    savings_amount: Decimal
+    total_income: Decimal | None
+    total_expense: Decimal | None
+    net_cashflow: Decimal | None
+    savings_amount: Decimal | None
     savings_rate: Optional[Decimal]
+    provisional: bool = False
 
 
 class CategoryExpenseMetricResponseDTO(BaseModel):
     category: str
-    expense_total: Decimal
+    expense_total: Decimal | None
     share_of_expenses: Optional[Decimal]
-    rank: int
+    rank: int | None
+    provisional: bool = False
 
 
 class CategoryExpenseSummaryResponseDTO(BaseModel):
     reference_month: str
-    total_expense: Decimal
+    total_expense: Decimal | None
     categories: list[CategoryExpenseMetricResponseDTO]
     top_category: Optional[CategoryExpenseMetricResponseDTO]
+    provisional: bool = False
 
 
 class SpendingAnomalyEvaluationResponseDTO(BaseModel):
@@ -57,6 +64,8 @@ class SpendingAnomalySummaryResponseDTO(BaseModel):
     global_status: str
     evaluations: list[SpendingAnomalyEvaluationResponseDTO]
     anomalies: list[SpendingAnomalyEvaluationResponseDTO]
+    unavailable_categories: list[str] = Field(default_factory=list)
+    provisional: bool = False
 
 
 class GlobalFinancialTrendMetricResponseDTO(BaseModel):
@@ -96,3 +105,5 @@ class FinancialTrendResponseDTO(BaseModel):
     status: str
     global_: GlobalFinancialTrendResponseDTO = Field(alias="global")
     categories: CategoryFinancialTrendSummaryResponseDTO
+    unavailable_categories: list[str] = Field(default_factory=list)
+    provisional: bool = False

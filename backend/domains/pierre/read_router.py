@@ -18,7 +18,7 @@ from backend.domains.pierre.service import (
 )
 from backend.database.session import SessionLocal
 from backend.domains.pierre.models import Account, Category, Transaction
-from backend.domains.pierre.repository import IncompatibleCurrency, sum_brl
+from backend.domains.pierre.monetary import IncompatibleCurrency, LedgerMoney, LedgerMoneyResolver
 
 router = APIRouter(
     tags=["Read Models"],
@@ -57,6 +57,7 @@ class TransactionOut(BaseModel):
     type: str
     merchant_name: Optional[str] = None
     manual_transaction: bool
+    monetary: LedgerMoney | None = None
 
     class Config:
         from_attributes = True
@@ -78,6 +79,7 @@ class DashboardOut(BaseModel):
     total_transactions: int
     total_amount: Decimal | None
     currency_status: Literal["BRL", "INCOMPATIBLE_CURRENCY"]
+    provisional: bool
 
 
 # ──────────────────────────────── Endpoints ─────────────────────────────────
@@ -89,7 +91,11 @@ def list_accounts(scope: CertifiedLedgerScope = Depends(require_certified_legacy
 
 @router.get("/transactions", response_model=List[TransactionOut])
 def list_transactions(scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
-    return [TransactionOut.model_validate(row) for row in scope.db.query(Transaction).all()]
+    money = LedgerMoneyResolver(scope.certificate.accounts)
+    return [
+        TransactionOut.model_validate(row).model_copy(update={"monetary": money.resolve(row)})
+        for row in scope.db.query(Transaction).all()
+    ]
 
 
 @router.get("/categories", response_model=List[CategoryOut])
@@ -110,14 +116,15 @@ def dashboard_summary(scope: CertifiedLedgerScope = Depends(require_certified_le
     accounts = scope.db.query(Account).all()
     categories = scope.db.query(Category).all()
 
-    transactions = scope.db.query(Transaction.amount, Transaction.currency).all()
-    total_amount = sum_brl(transactions, absolute=False)
+    transactions = scope.db.query(Transaction).all()
+    total = LedgerMoneyResolver(scope.certificate.accounts).total(transactions, absolute=False)
 
     return DashboardOut(
         total_accounts=len(accounts),
         total_categories=len(categories),
         total_transactions=len(transactions),
-        total_amount=total_amount,
-        currency_status=IncompatibleCurrency.code if total_amount is None else "BRL",
+        total_amount=total.value,
+        currency_status=IncompatibleCurrency.code if total.value is None else "BRL",
+        provisional=total.provisional,
     )
 

@@ -78,7 +78,7 @@ def isolated_server(app, **options):
     certificate_path.write_text(json.dumps(envelope(certificate)), encoding='utf8')
     original_read = HealthSmartContextSource.read_month
 
-    def read_synthetic_month(self, db, *, as_of_date):
+    def read_synthetic_month(self, db, *, as_of_date, current_user_id=None):
         mode_file = os.environ.get('HEALTH_CONTEXT_TEST_MODE_FILE')
         mode = Path(mode_file).read_text(encoding='utf8').strip() if mode_file and Path(mode_file).exists() else 'ready'
         if mode == 'missing':
@@ -86,7 +86,7 @@ def isolated_server(app, **options):
         if mode == 'error':
             raise RuntimeError('Controlled synthetic source failure')
         if mode not in {'zero', 'invalid-amount'}:
-            return original_read(self, db, as_of_date=as_of_date)
+            return original_read(self, db, as_of_date=as_of_date, current_user_id=current_user_id)
         return HistoricalFinancialMetricsService().build([
             MonthlyCashflowPeriodDTO(as_of_date.strftime('%Y-%m'), Decimal('1000.00'),
                                     Decimal('1200.00') if mode == 'invalid-amount' else Decimal('1000.00'))

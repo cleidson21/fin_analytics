@@ -10,6 +10,7 @@ from backend.api.dependencies.auth import get_current_user
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.dtos.transaction import CategoryBreakdownDTO
 from backend.application.dtos.sync_result_dto import SyncResultDTO
+from backend.domains.pierre.monetary import LedgerMoneyResolver
 
 # GovernedFinancialQuery e SessionLocal importados de forma lazy
 # (dentro de cada endpoint) para evitar conflito de MetaData no reload do uvicorn.
@@ -38,7 +39,7 @@ def get_dashboard_summary_v2(
         month = _current_month()
 
     from backend.domains.pierre.repository import GovernedFinancialQuery
-    q = GovernedFinancialQuery()
+    q = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
     try:
         result = q.get_monthly_kpis(db, month=month)
@@ -63,7 +64,7 @@ def get_dashboard_pacing_v2(
         month = _current_month()
 
     from backend.domains.pierre.repository import GovernedFinancialQuery
-    q = GovernedFinancialQuery()
+    q = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
     try:
         result = q.get_pacing_data(db, month=month)
@@ -89,7 +90,7 @@ def get_dashboard_heatmap(
         month = _current_month()
 
     from backend.domains.pierre.repository import GovernedFinancialQuery, IncompatibleCurrency
-    q = GovernedFinancialQuery()
+    q = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
     try:
         result = q.get_heatmap_data(db, month=month)
@@ -115,7 +116,7 @@ def get_categories_summary(
 
     from backend.domains.pierre.repository import GovernedFinancialQuery, IncompatibleCurrency
     
-    q = GovernedFinancialQuery()
+    q = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
     try:
         result = q.get_categories_breakdown(db, month=month)

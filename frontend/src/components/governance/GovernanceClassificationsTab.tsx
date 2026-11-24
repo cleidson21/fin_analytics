@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { formatNativeTransaction } from "@/lib/ledgerMoney";
+import { formatLedgerTransaction } from "@/lib/ledgerMoney";
 import {
   Filter, Pencil, ChevronLeft, ChevronRight, AlertTriangle, Loader2,
 } from "lucide-react";
@@ -210,7 +210,7 @@ export function GovernanceClassificationsTab() {
                     {tx.raw.merchant_name && <div style={{ color: "#64748b", fontSize: "11px" }}>{tx.raw.merchant_name}</div>}
                   </td>
                   <td style={{ padding: "10px 14px", fontWeight: 700, whiteSpace: "nowrap", color: getAmountColor(tx) }}>
-                    {formatNativeTransaction(tx.raw.amount, tx.raw.currency)}
+                    {formatLedgerTransaction(tx.raw.amount, tx.raw.currency, tx.raw.monetary)}
                   </td>
                   <td style={{ padding: "10px 14px", color: "#94a3b8", fontSize: "12px" }}>{tx.raw.category || "---"}</td>
                   <td style={{ padding: "10px 14px" }}><GovBadge tx={tx} /></td>

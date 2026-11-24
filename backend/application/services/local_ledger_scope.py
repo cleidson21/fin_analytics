@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -32,12 +32,28 @@ class LedgerScopeDenied(Exception):
     """Safe denial without credentials, SQL or financial payloads."""
 
 
+class ReviewedAccountMonetaryAuthority(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    source: Literal["OWNER_REVIEWED_STATEMENT"]
+    account_amount_semantics: Literal["TRANSACTION_PRINCIPAL_EXCLUDING_SEPARATE_TAX"]
+    evidence: str = Field(min_length=1, max_length=500)
+
+    @field_validator("evidence")
+    @classmethod
+    def require_review(cls, value: str) -> str:
+        if value == "PENDING OWNER REVIEW":
+            raise ValueError("Explicit monetary evidence is required")
+        return value
+
+
 class ReviewedAccount(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     provider: Literal["pierre", "PIERRE"]
     external_id: str = Field(min_length=1)
     name: str
     evidence: str = Field(min_length=1, max_length=500)
+    monetary_authority: ReviewedAccountMonetaryAuthority | None = None
 
 
 class ReviewedAccountCollision(BaseModel):
@@ -230,6 +246,17 @@ def resolve_scope(db: Session, user_id: UUID, capability: str) -> LedgerCertific
     }:
         raise LedgerScopeDenied(DENIED)
     return cert
+
+
+def resolve_ledger_money(db: Session, user_id: UUID):
+    """Opt in only for an authenticated, currently certified local ledger."""
+    from backend.domains.pierre.monetary import LedgerMoneyResolver
+
+    try:
+        certificate = resolve_scope(db, user_id, "read")
+    except LedgerScopeDenied:
+        return LedgerMoneyResolver()
+    return LedgerMoneyResolver(certificate.accounts)
 
 
 @dataclass(frozen=True)

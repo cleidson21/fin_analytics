@@ -154,7 +154,7 @@ class WealthHomeReadService:
         # Health is consolidated in the current local tenant. The exact-single-user
         # guard is therefore mandatory before any composed source can be read.
         self._ownership_guard.resolve(db, current_user_id)
-        health_fact = self._health_source.read_month(db, as_of_date=as_of_date)
+        health_fact = self._health_source.read_month(db, as_of_date=as_of_date, current_user_id=current_user_id)
         goals = self._goal_source.read_owned(db, current_user_id)
         if any(goal.user_id != current_user_id for goal in goals):
             raise RuntimeError("Goal source returned a fact outside the authenticated scope.")

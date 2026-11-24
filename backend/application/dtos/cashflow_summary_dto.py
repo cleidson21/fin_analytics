@@ -8,8 +8,8 @@ from typing import Optional
 class MonthlyCashflowDTO:
     """Certified monthly cashflow totals supplied by the Health read layer."""
 
-    income: Decimal
-    expense: Decimal
+    income: Decimal | None
+    expense: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -17,8 +17,8 @@ class MonthlyCashflowPeriodDTO:
     """Certified cashflow totals for one reference month (YYYY-MM)."""
 
     reference_month: str
-    income: Decimal
-    expense: Decimal
+    income: Decimal | None
+    expense: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -26,10 +26,10 @@ class MonthlyFinancialMetricsDTO:
     """Deterministic Financial Health metrics for one reference month."""
 
     reference_month: str
-    total_income: Decimal
-    total_expense: Decimal
-    net_cashflow: Decimal
-    savings_amount: Decimal
+    total_income: Decimal | None
+    total_expense: Decimal | None
+    net_cashflow: Decimal | None
+    savings_amount: Decimal | None
     savings_rate: Optional[Decimal]
 
 
@@ -198,10 +198,10 @@ class CategoryFinancialTrendSummaryDTO:
 class CashflowSummaryDTO:
     """Deterministic cashflow metrics for a certified financial period."""
 
-    total_income: Decimal
-    total_expense: Decimal
-    net_cashflow: Decimal
-    savings_amount: Decimal
+    total_income: Decimal | None
+    total_expense: Decimal | None
+    net_cashflow: Decimal | None
+    savings_amount: Decimal | None
     savings_rate: Optional[Decimal]
     average_monthly_income: Optional[Decimal]
     average_monthly_expense: Optional[Decimal]

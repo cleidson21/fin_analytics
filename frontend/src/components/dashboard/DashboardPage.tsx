@@ -9,7 +9,7 @@ import { requestLedgerFromAPI as fetchFromAPI, isLedgerAuthorizationError, LEDGE
 import { getCategoryColor } from "@/lib/colors";
 import { addMonths, getCurrentMonth, getMonthBounds } from "@/lib/period";
 import { formatCurrency, colorForValue } from "@/lib/utils";
-import { formatBrlTotal, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency } from "@/lib/ledgerMoney";
+import { formatBrlTotal, formatLedgerTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE, type LedgerMoney } from "@/lib/ledgerMoney";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
 import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
 
@@ -26,6 +26,7 @@ interface KpiItem {
   current: number | null;
   previous: number | null;
   delta_pct: number | null;
+  provisional?: boolean;
 }
 
 interface DashboardSummaryV2 {
@@ -44,6 +45,7 @@ interface DailyDataPoint {
 }
 
 interface PacingV2 {
+  provisional?: boolean;
   currency_status?: "BRL" | "INCOMPATIBLE_CURRENCY";
   current_month: string;
   previous_month: string;
@@ -57,12 +59,14 @@ interface PacingV2 {
 }
 
 interface HeatmapDay {
+  provisional?: boolean;
   date: string;
   amount: string;
   intensity: number;
 }
 
 interface CategoryBreakdown {
+  provisional?: boolean;
   category: string;
   total: number;
 }
@@ -77,6 +81,7 @@ interface TransactionItem {
   account: string;
   amount: number | string | null;
   currency: string | null;
+  monetary?: LedgerMoney;
 }
 
 interface TransactionListResponse {
@@ -307,6 +312,7 @@ export function DashboardPage() {
         account: t.raw?.account_name || t.raw?.account_external_id || "",
         amount: t.raw?.amount ?? null,
         currency: t.raw?.currency ?? null,
+        monetary: t.raw?.monetary,
       }));
       setRecentTxs(mappedTxs);
 
@@ -467,6 +473,11 @@ export function DashboardPage() {
           </div>
         </div>
 
+        {(summary?.receitas.provisional || summary?.despesas.provisional || pacing?.provisional
+          || heatmap?.some((day) => day.provisional) || catsCurrent?.some((item) => item.provisional)
+          || catsPrev?.some((item) => item.provisional)) && (
+          <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
+        )}
         {(summary?.currency_status === "INCOMPATIBLE_CURRENCY" || pacing?.currency_status === "INCOMPATIBLE_CURRENCY"
           || (!loading.heatmap && heatmap === null) || (!loading.categories && (catsCurrent === null || catsPrev === null))) && (
           <p role="status" className="text-sm text-neutral-400">{INCOMPATIBLE_MONEY_NOTICE}</p>
@@ -792,7 +803,7 @@ export function DashboardPage() {
                     </div>
 
                     <p className={`whitespace-nowrap text-base font-medium ${visual.value}`}>
-                      {formatNativeTransaction(tx.amount, tx.currency)}
+                      {formatLedgerTransaction(tx.amount, tx.currency, tx.monetary)}
                     </p>
                   </article>
                 );

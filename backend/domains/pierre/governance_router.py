@@ -28,6 +28,7 @@ from backend.domains.pierre.models import Transaction, GovernanceAuditLog, Accou
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied
+from backend.domains.pierre.monetary import LedgerMoney, LedgerMoneyResolver
 from backend.application.dtos.user_response_dto import UserResponseDTO
 
 router = APIRouter(prefix="/governance", tags=["Governance"])
@@ -59,6 +60,7 @@ class RawDataOut(BaseModel):
     total_installments: Optional[int] = None
     receiver_name: Optional[str] = None
     payer_name: Optional[str] = None
+    monetary: LedgerMoney
 
 
 class GovernanceDataOut(BaseModel):
@@ -121,6 +123,7 @@ class SummaryOut(BaseModel):
     total_saida: float | None
     resultado: float | None
     currency_status: Literal["BRL", "INCOMPATIBLE_CURRENCY"]
+    provisional: bool
     pending_count: int
     classified_count: int
     ignored_count: int
@@ -130,7 +133,7 @@ class SummaryOut(BaseModel):
 # HELPERS
 # ==========================================================================
 
-def _tx_to_raw(tx: Transaction, account_name: Optional[str] = None) -> RawDataOut:
+def _tx_to_raw(tx: Transaction, money: LedgerMoneyResolver, account_name: Optional[str] = None) -> RawDataOut:
     return RawDataOut(
         provider=tx.provider,
         external_id=tx.external_id,
@@ -152,6 +155,7 @@ def _tx_to_raw(tx: Transaction, account_name: Optional[str] = None) -> RawDataOu
         total_installments=tx.total_installments,
         receiver_name=tx.receiver_name,
         payer_name=tx.payer_name,
+        monetary=money.resolve(tx),
     )
 
 
@@ -230,9 +234,10 @@ def list_transactions(
             if acc:
                 account_names[(acc_provider, acc_ext_id)] = acc.name
 
+        money = LedgerMoneyResolver(scope.certificate.accounts)
         result = [
             TransactionGovernanceOut(
-                raw=_tx_to_raw(tx, account_names.get((tx.account_provider, tx.account_external_id))),
+                raw=_tx_to_raw(tx, money, account_names.get((tx.account_provider, tx.account_external_id))),
                 governance=_tx_to_gov(tx)
             )
             for tx in items
@@ -271,7 +276,7 @@ def get_transaction_detail(
             raise HTTPException(status_code=404, detail="Transação não encontrada")
 
         history = gov_repo.get_audit_log(db, provider, external_id)
-        raw = _tx_to_raw(tx)
+        raw = _tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts))
         gov = _tx_to_gov(tx)
         hist_out = [_audit_to_out(ev) for ev in history]
         db.expunge_all()
@@ -315,7 +320,9 @@ def classify_transaction(
         db.flush()
         scope.revalidate("governance.write")
         db.commit()
-        result = TransactionGovernanceOut(raw=_tx_to_raw(tx), governance=_tx_to_gov(tx))
+        result = TransactionGovernanceOut(
+            raw=_tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts)), governance=_tx_to_gov(tx),
+        )
         db.expunge_all()
     except LedgerScopeDenied:
         db.rollback()
@@ -388,7 +395,9 @@ def rollback_to_event(
         db.flush()
         scope.revalidate("governance.write")
         db.commit()
-        result = TransactionGovernanceOut(raw=_tx_to_raw(tx), governance=_tx_to_gov(tx))
+        result = TransactionGovernanceOut(
+            raw=_tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts)), governance=_tx_to_gov(tx),
+        )
         db.expunge_all()
     except LedgerScopeDenied:
         db.rollback()
@@ -424,7 +433,7 @@ def get_financial_summary(
 
     pending_count sempre reflete o período completo (sem filtro de tipo/categoria).
     """
-    query = GovernedFinancialQuery()
+    query = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
     try:
         summary = query.get_summary(

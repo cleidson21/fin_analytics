@@ -50,9 +50,9 @@ export function HealthHistorySection({ history }: { history: HistoricalFinancial
   const hasNewerRecords = currentPageFromLatest > 0;
   const chartData = chartHistory.map((item) => ({
     referenceMonth: item.reference_month,
-    income: Number(item.total_income),
-    expense: Number(item.total_expense),
-    net: Number(item.net_cashflow),
+    income: item.total_income === null ? null : Number(item.total_income),
+    expense: item.total_expense === null ? null : Number(item.total_expense),
+    net: item.net_cashflow === null ? null : Number(item.net_cashflow),
   }));
 
   return (
@@ -139,15 +139,16 @@ export function HealthHistorySection({ history }: { history: HistoricalFinancial
               >
                 <th scope="row" className="whitespace-nowrap px-4 py-2.5 font-semibold capitalize text-foreground">
                   {formatReferenceMonth(item.reference_month)}
+                  {item.provisional && <span className="block text-xs font-normal text-muted-foreground">Provisório</span>}
                 </th>
                 <td className="px-4 py-2.5 text-right font-medium tabular-nums text-success-foreground">
-                  {formatCurrency(item.total_income)}
+                  {item.total_income === null ? "Indisponível" : formatCurrency(item.total_income)}
                 </td>
                 <td className="px-4 py-2.5 text-right font-medium tabular-nums text-destructive">
-                  {formatCurrency(item.total_expense)}
+                  {item.total_expense === null ? "Indisponível" : formatCurrency(item.total_expense)}
                 </td>
                 <td className={`px-4 py-2.5 text-right font-semibold tabular-nums ${financialTone(item.net_cashflow)}`}>
-                  {formatCurrency(item.net_cashflow)}
+                  {item.net_cashflow === null ? "Indisponível" : formatCurrency(item.net_cashflow)}
                 </td>
                 <td className={`px-4 py-2.5 text-right font-semibold tabular-nums ${
                   item.savings_rate === null ? "text-muted-foreground" : financialTone(item.savings_rate)

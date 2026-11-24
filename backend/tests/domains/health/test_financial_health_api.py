@@ -1,5 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
+from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,7 +53,7 @@ def api_client(monkeypatch):
     session.commit()
 
     monkeypatch.setattr(financial_health, "SessionLocal", session_factory)
-    app.dependency_overrides[get_current_user] = lambda: object()
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=UUID(int=1))
     client = TestClient(app)
     yield client, session
     app.dependency_overrides.pop(get_current_user, None)
@@ -148,6 +150,8 @@ def test_anomalies_returns_insufficient_baseline_as_valid_response(api_client):
         "global_status": "INSUFFICIENT_BASELINE",
         "evaluations": [],
         "anomalies": [],
+        "unavailable_categories": [],
+        "provisional": False,
     }
 
 
@@ -239,6 +243,8 @@ def test_trends_returns_insufficient_data_as_http_200(api_client, monkeypatch):
         "status": "INSUFFICIENT_DATA",
         "global": {"status": "INSUFFICIENT_DATA", "metrics": []},
         "categories": {"status": "INSUFFICIENT_DATA", "items": []},
+        "unavailable_categories": [],
+        "provisional": False,
     }
 
 

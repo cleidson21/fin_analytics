@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.stubEnv("NEXT_PUBLIC_API_URL", "http://127.0.0.1:8097/api/v1");
-const { formatBrlTotal, formatNativeTransaction, isIncompatibleCurrency } = await import("./ledgerMoney");
+const { formatBrlTotal, formatLedgerTransaction, formatNativeTransaction, isIncompatibleCurrency } = await import("./ledgerMoney");
 const { APIRequestError } = await import("./api");
 
 describe("FIN-01 monetary presentation", () => {
@@ -25,5 +25,13 @@ describe("FIN-01 monetary presentation", () => {
     expect(isIncompatibleCurrency(new APIRequestError(422, "/dashboard/heatmap", "INCOMPATIBLE_CURRENCY"))).toBe(true);
     expect(isIncompatibleCurrency(new APIRequestError(500, "/dashboard/heatmap"))).toBe(false);
     expect(isIncompatibleCurrency(new APIRequestError(422, "/dashboard/heatmap"))).toBe(false);
+  });
+
+  it("uses server-supplied BRL, preserves explicit zero and marks provisional amounts", () => {
+    const original = { original_amount: "4.94", original_currency: "USD" } as const;
+    const resolved = { ...original, brl_amount: "26.11", source: "PIERRE_ACCOUNT_AMOUNT" } as const;
+    expect(formatLedgerTransaction("4.94", "USD", { ...resolved, status: "REPORTED" })).toMatch(/^R\$\s*26,11$/);
+    expect(formatLedgerTransaction("4.94", "USD", { ...resolved, brl_amount: "0.00", status: "PROVISIONAL" })).toMatch(/^R\$\s*0,00 · Provisório$/);
+    expect(formatLedgerTransaction("4.94", "USD", { ...original, brl_amount: null, source: null, status: "UNAVAILABLE" })).toMatch(/^US\$\s*4,94$/);
   });
 });

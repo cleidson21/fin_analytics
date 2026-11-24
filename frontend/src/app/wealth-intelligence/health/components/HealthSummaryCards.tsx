@@ -122,7 +122,7 @@ export function HealthSummaryCards({
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           label="Receitas"
-          value={formatCurrency(cashflow.total_income)}
+          value={cashflow.total_income === null ? "Indisponível" : formatCurrency(cashflow.total_income)}
           trend={<TrendKpi metric={trendByMetric.get("total_income")} />}
           tone="text-success-foreground"
           icon={<ArrowUpRight aria-hidden="true" size={20} />}
@@ -131,7 +131,7 @@ export function HealthSummaryCards({
         />
         <SummaryCard
           label="Despesas"
-          value={formatCurrency(cashflow.total_expense)}
+          value={cashflow.total_expense === null ? "Indisponível" : formatCurrency(cashflow.total_expense)}
           trend={<TrendKpi metric={trendByMetric.get("total_expense")} />}
           tone="text-destructive"
           icon={<ArrowDownRight aria-hidden="true" size={20} />}
@@ -140,7 +140,7 @@ export function HealthSummaryCards({
         />
         <SummaryCard
           label="Fluxo líquido"
-          value={formatCurrency(cashflow.net_cashflow)}
+          value={cashflow.net_cashflow === null ? "Indisponível" : formatCurrency(cashflow.net_cashflow)}
           trend={<TrendKpi metric={trendByMetric.get("net_cashflow")} />}
           tone={financialTone(cashflow.net_cashflow)}
           icon={<Landmark aria-hidden="true" size={20} />}

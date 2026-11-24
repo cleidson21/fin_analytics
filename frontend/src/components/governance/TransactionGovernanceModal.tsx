@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatNativeTransaction } from "@/lib/ledgerMoney";
+import { formatLedgerTransaction, formatNativeTransaction, type LedgerMoney } from "@/lib/ledgerMoney";
 import { X, ChevronDown, RotateCcw, Save, Loader2 } from "lucide-react";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 
@@ -10,6 +10,7 @@ import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 // ==========================================================================
 
 export interface RawData {
+  monetary?: LedgerMoney;
   provider: string;
   external_id: string;
   account_external_id: string;
@@ -237,7 +238,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                   color: raw.amount >= 0 ? "#22c55e" : "#ef4444",
                   fontSize: "16px", fontWeight: 700, marginTop: "2px",
                 }}>
-                  {formatNativeTransaction(raw.amount, raw.currency)}
+                  {formatLedgerTransaction(raw.amount, raw.currency, raw.monetary)}
                 </div>
               </div>
               <div>
@@ -382,7 +383,13 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                           color: ACTION_COLORS[ev.action] || "#94a3b8",
                         }}>
                           {ACTION_LABELS[ev.action] || ev.action}
-                        </span>
+                </span>
+                {raw.monetary?.source === "PIERRE_ACCOUNT_AMOUNT" && (
+                  <small>
+                    Original ({raw.monetary.original_currency}): {formatNativeTransaction(raw.monetary.original_amount, raw.monetary.original_currency)}
+                    {" · BRL informado pelo Pierre na moeda da conta"}
+                  </small>
+                )}
                         <span style={{ color: "#475569", fontSize: "10px" }}>
                           {formatDate(ev.changed_at)}
                         </span>

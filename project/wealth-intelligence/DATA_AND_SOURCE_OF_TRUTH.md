@@ -8,6 +8,68 @@ external context, assumptions, and interpretation.
 
 ---
 
+## FIN-01 — Normalização monetária do ledger Pierre
+
+Escopo aprovado pelo proprietário em 24/11/2026. A titularidade continua sob
+a [ADR-031](DECISION_LOG.md#adr-031-certified-personal-local-pierre-ledger-scope).
+O proprietário conferiu de forma independente duas compras da mesma conta em
+fatura, com principal em BRL correspondente ao campo da fonte e IOF em
+lançamentos separados. Essa evidência é específica da conta revisada.
+
+- **D1–D3 · Base e autoridade.** BRL é a base de contabilização destes fluxos.
+  O backend usa primeiro o `amount` original em BRL. Para outra moeda, usa
+  `amount_in_account_currency` somente se a conta, por chave exata
+  `(provider, external_id)`, tiver declaração BRL em certificado local vigente
+  do proprietário. A declaração exige proveniência de fatura revisada e
+  comprovação de que o campo representa o principal excluindo tributo reportado
+  separadamente. Certificados anteriores continuam válidos para sua finalidade
+  sem habilitar o valor alternativo. Nenhum RAW é sobrescrito pela leitura.
+- **D4–D5 · Proveniência e situação.** `ORIGINAL_BRL` identifica valor nativo e
+  `PIERRE_ACCOUNT_AMOUNT` identifica o valor na moeda da conta informado pela
+  fonte. `REPORTED` significa informado pela fonte. `PROVISIONAL` identifica
+  estado `PENDING` da fonte e se propaga aos indicadores que o utilizam nas
+  regras de inclusão vigentes. `POSTED` por si só não comprova liquidação.
+  Se a fonte mudar a situação ou identidade monetária sem fornecer novo valor
+  alternativo, o valor RAW retido deixa de ser elegível até nova observação.
+  A classificação manual continua determinando os recortes governados.
+- **D6–D8 · Contribuição, precisão e disponibilidade.** O principal comparece
+  uma vez por identidade e o IOF independente mantém sua classificação e
+  identidade. Não há vinculação por data ou cálculo de imposto. O valor
+  alternativo é lido como Decimal, com centavos exatos, limite da escala do
+  ledger e sinal compatível com o valor original. Zero válido permanece zero.
+  Transações, Governança, resumos Pierre, Dashboard, categorias, ritmo de
+  gastos, mapa de calor e Health compartilham a resolução. Contribuição sem
+  valor BRL confiável produz indisponibilidade nos resultados dependentes.
+- **D9–D10 · Apresentação.** O valor em BRL disponível é exibido como principal.
+  Os detalhes preservam a moeda e o valor originais, a origem e o estado do
+  valor informado. Câmbio histórico, cotação implícita, taxas fixas e seletor
+  global BRL/USD ficam fora deste recorte. O legado de patrimônio segue o
+  contrato vigente até o FIN-03.
+
+**Health.** Uma competência com lançamentos válidos pode totalizar zero.
+Competências sem contribuições classificadas permanecem lacunas no histórico.
+Uma contribuição indisponível invalida seu total de receita ou despesa e os
+derivados dependentes, preservando a outra série quando válida. Médias mantêm
+as competências da janela existente. Um valor inválido torna indisponível a
+média que depende dele, sem reduzir seu denominador. Em categorias, um total
+incompleto bloqueia ranking e participações. Sinais e tendências por categoria
+mantêm comparações com evidência suficiente e identificam as categorias
+bloqueadas. Referências que exigem fatos certificados ficam indisponíveis se
+o período depende de um valor indisponível ou provisório.
+
+**Ativação posterior.** Após autorização específica, preparar a revisão privada
+da instalação com `scripts/certify_local_ledger.py prepare`. Na entrada da conta
+revisada em `account_confirmations`, adicionar `monetary_authority` com
+`currency: BRL`, `source: OWNER_REVIEWED_STATEMENT`,
+`account_amount_semantics: TRANSACTION_PRINCIPAL_EXCLUDING_SEPARATE_TAX` e
+`evidence` resumindo a conferência sem dados pessoais desnecessários. Confirmar
+escopo, titularidade e inventário, verificar a revisão e emitir um novo
+certificado local com as capacidades já autorizadas em um destino privado novo.
+Preservar o certificado anterior para retorno reversível e apontar para o novo
+somente após a conferência autorizada. A declaração não requer migration nem
+reimportação. Até a ativação, a leitura continua protegida para contas sem
+declaração válida.
+
 ## Canonical Smart Context taxonomy
 
 | Class | Meaning | Example | Authority rule |

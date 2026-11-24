@@ -33,6 +33,9 @@ vigente.
   em ativos brasileiros, americanos, ETFs e BTC. Investigar provedor, respostas,
   conectividade, limites, repetição, timeout, cache, paralelismo, degradação e
   tempo de abertura. As mensagens isoladas são insuficientes para confirmar deslistagem.
+  Em conjunto com FIN-04, investigar o fallback cambial fixo de `5.0` e o uso
+  de uma única cotação na conversão de séries históricas. O impacto ainda
+  precisa ser medido. Esses mecanismos ficam fora do ledger Pierre.
 - **FIN-06 — Snapshots da Central de Importações.** Verificar se guardam estados
   completos ou evidências e diferenças de importação. Inspecionar granularidade,
   imutabilidade, referência e captura, quantidades, preços, moedas, proveniência,
@@ -149,10 +152,12 @@ preservar o IOF separado conforme a evidência de inclusão, com atenção a
 pagamentos de fatura. Estimativa por cotação histórica exige contrato que
 defina fonte, data-base, direção, dias sem observação, arredondamento Decimal
 e proveniência. A SGS 1 tem finalidade de referência. A proteção do
-FIN-01 cobre recortes sem valor confiável. Uma normalização comum para os
-consumidores deve respeitar a decisão ainda pendente sobre indisponibilidade
-por indicador e competência no Health. Implementação e aceite definitivo
-seguem pendentes. [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+FIN-01 cobre recortes sem valor confiável. As decisões D1–D10 aprovadas em
+24/11/2026 estabeleceram normalização compartilhada e disponibilidade por
+indicador e competência no Health. Ativação no ambiente real e aceite do
+proprietário seguem pendentes.
+[Contrato e ativação](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre)
+ · [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
 
 ## Seletor global de moeda de apresentação
 

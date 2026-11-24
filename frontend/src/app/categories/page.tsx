@@ -8,7 +8,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { getCategoryColor } from "@/lib/colors";
 import { formatCurrency } from "@/lib/utils";
-import { INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency } from "@/lib/ledgerMoney";
+import { INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE } from "@/lib/ledgerMoney";
 import {
   addMonths,
   formatMonthLabel,
@@ -19,6 +19,7 @@ import {
 interface CategoryBreakdown {
   category: string;
   total: number;
+  provisional?: boolean;
 }
 
 function formatPct(value: number, total: number): string {
@@ -86,6 +87,9 @@ export default function CategoriesPage() {
       subtitle={`Dados de referência: ${month}`}
       hideTitle={true}
     >
+      {!loading && data.some((item) => item.provisional) && (
+        <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
+      )}
       {/* ── Seletor de mês ───────────────────────────────────────── */}
       <div className="mb-6 flex items-center justify-end">
         <div className="flex items-center gap-2">

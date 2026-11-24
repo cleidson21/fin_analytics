@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { fetchFromAPI } from "@/lib/api";
+import { INCOMPATIBLE_MONEY_NOTICE, PROVISIONAL_MONEY_NOTICE } from "@/lib/ledgerMoney";
 import { getCurrentReferenceMonth, resolveReferenceMonth } from "@/lib/wealthHome";
 
 import { CategoryExpenseSection } from "./components/CategoryExpenseSection";
@@ -182,6 +183,17 @@ export function FinancialHealthExperience() {
 
         {!loading && !error && data ? (
           <main className="space-y-5">
+            {(data.cashflow.provisional || data.cashflow.baseline_provisional || data.trends.provisional
+              || data.anomalies.provisional || data.categories.provisional) && (
+              <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
+            )}
+            {(data.cashflow.net_cashflow === null || data.cashflow.baseline_unavailable
+              || !!data.trends.unavailable_categories?.length || !!data.anomalies.unavailable_categories?.length) && (
+              <p role="status" className="text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE} Indicadores dependentes estão indisponíveis.</p>
+            )}
+            {data.cashflow.has_contributions === false && (
+              <p className="text-sm text-muted-foreground">Sem lançamentos classificados nesta competência.</p>
+            )}
             <HealthSummaryCards cashflow={data.cashflow} trends={data.trends} />
             <HealthHistorySection key={data.cashflow.reference_month} history={data.history} />
             <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

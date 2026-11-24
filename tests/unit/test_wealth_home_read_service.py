@@ -54,7 +54,7 @@ class HealthSourceFake:
         self.fact = fact
         self.calls: list[date] = []
 
-    def read_month(self, db, *, as_of_date):
+    def read_month(self, db, *, as_of_date, current_user_id=None):
         self.calls.append(as_of_date)
         return self.fact
 

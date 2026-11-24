@@ -16,7 +16,6 @@ Regras:
 import calendar
 import json
 from collections import defaultdict
-from collections.abc import Iterable
 from datetime import datetime
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
@@ -32,6 +31,7 @@ from backend.domains.pierre.models import (
     SyncHistory,
     GovernanceAuditLog,
 )
+from backend.domains.pierre.monetary import BrlTotal, IncompatibleCurrency, LedgerMoneyResolver
 
 
 def _filter_account(db, q, account_external_id, account_provider):
@@ -46,21 +46,6 @@ def _filter_account(db, q, account_external_id, account_provider):
     elif account_provider is not None:
         raise ValueError("Account filter requires an exact provider and external_id")
     return q
-
-
-class IncompatibleCurrency(ValueError):
-    """The requested BRL breakdown depends on a non-BRL contribution."""
-
-    code = "INCOMPATIBLE_CURRENCY"
-
-
-def sum_brl(transactions: Iterable[Transaction], *, absolute: bool = True) -> Decimal | None:
-    total = Decimal("0")
-    for tx in transactions:
-        if tx.currency != "BRL":
-            return None
-        total += abs(tx.amount) if absolute else tx.amount
-    return total
 
 
 def _balance(income: Decimal | None, expense: Decimal | None) -> Decimal | None:
@@ -425,6 +410,15 @@ class GovernedFinancialQuery:
       - amount mantém o valor RAW original; a classificação determina o sinal econômico.
     """
 
+    def __init__(self, money: LedgerMoneyResolver | None = None):
+        self._money = money or LedgerMoneyResolver()
+
+    def _cashflow(self, transactions: list[Transaction]) -> tuple[BrlTotal, BrlTotal]:
+        return tuple(
+            self._money.total(tx for tx in transactions if tx.economic_classification == kind)
+            for kind in ("ENTRADA", "SAIDA")
+        )
+
     def get_summary(
         self,
         db: Session,
@@ -468,13 +462,13 @@ class GovernedFinancialQuery:
 
         classified_tx = classified_q.all()
 
-        income = sum_brl(tx for tx in classified_tx if tx.economic_classification == "ENTRADA")
-        expense = sum_brl(tx for tx in classified_tx if tx.economic_classification == "SAIDA")
+        income, expense = self._cashflow(classified_tx)
         return {
-            "total_entrada": _legacy_number(income),
-            "total_saida": _legacy_number(expense),
-            "resultado": _legacy_number(_balance(income, expense)),
-            "currency_status": IncompatibleCurrency.code if None in (income, expense) else "BRL",
+            "total_entrada": _legacy_number(income.value),
+            "total_saida": _legacy_number(expense.value),
+            "resultado": _legacy_number(_balance(income.value, expense.value)),
+            "currency_status": IncompatibleCurrency.code if None in (income.value, expense.value) else "BRL",
+            "provisional": income.provisional or expense.provisional,
             "pending_count": pending_count,
             "classified_count": len(classified_tx),
             "ignored_count": sum(tx.economic_classification == "IGNORAR" for tx in classified_tx),
@@ -482,25 +476,25 @@ class GovernedFinancialQuery:
 
     def get_monthly_kpis(self, db: Session, month: str) -> Dict[str, Any]:
         def totals(ym: str):
-            transactions = self._classified_month(db, ym).all()
-            income = sum_brl(tx for tx in transactions if tx.economic_classification == "ENTRADA")
-            expense = sum_brl(tx for tx in transactions if tx.economic_classification == "SAIDA")
-            return income, expense, _balance(income, expense)
+            income, expense = self._cashflow(self._classified_month(db, ym).all())
+            balance = _balance(income.value, expense.value)
+            return income, expense, BrlTotal(balance, balance is not None and (income.provisional or expense.provisional))
 
         current = totals(month)
         previous = totals(self._previous_month(month))
 
-        def kpi(cur: Decimal | None, prev: Decimal | None):
+        def kpi(cur: BrlTotal, prev: BrlTotal):
             return {
-                "current": _legacy_number(cur),
-                "previous": _legacy_number(prev),
-                "delta_pct": _legacy_number(_monthly_delta(cur, prev)),
+                "current": _legacy_number(cur.value),
+                "previous": _legacy_number(prev.value),
+                "delta_pct": _legacy_number(_monthly_delta(cur.value, prev.value)),
+                "provisional": cur.provisional or prev.provisional,
             }
 
         balance = kpi(current[2], previous[2])
         return {
             "month": month,
-            "currency_status": IncompatibleCurrency.code if None in (*current, *previous) else "BRL",
+            "currency_status": IncompatibleCurrency.code if any(x.value is None for x in (*current, *previous)) else "BRL",
             "receitas": kpi(current[0], previous[0]),
             "despesas": kpi(current[1], previous[1]),
             "saldo_liquido": balance,
@@ -525,20 +519,20 @@ class GovernedFinancialQuery:
     def _expenses(self, db: Session, month: str) -> List[Transaction]:
         return self._classified_month(db, month).filter(Transaction.economic_classification == "SAIDA").all()
 
-    @staticmethod
-    def _daily_totals(transactions: List[Transaction]) -> dict[int, Decimal] | None:
-        result: dict[int, Decimal] = defaultdict(Decimal)
+    def _daily_totals(self, transactions: List[Transaction]) -> tuple[dict[int, Decimal] | None, bool]:
+        result: dict[int, BrlTotal] = defaultdict(BrlTotal)
         for tx in transactions:
-            if tx.currency != "BRL":
-                return None
-            result[tx.date.day] += abs(tx.amount)
-        return result
+            total = result[tx.date.day]
+            total.add(self._money.resolve(tx))
+            if total.value is None:
+                return None, False
+        return {day: total.value for day, total in result.items()}, any(total.provisional for total in result.values())
 
     def get_pacing_data(self, db: Session, month: str) -> Dict[str, Any]:
         previous_month = self._previous_month(month)
         days = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
-        current = self._daily_totals(self._expenses(db, month))
-        previous = self._daily_totals(self._expenses(db, previous_month))
+        current, current_provisional = self._daily_totals(self._expenses(db, month))
+        previous, previous_provisional = self._daily_totals(self._expenses(db, previous_month))
         current_total = sum(current.values(), Decimal(0)) if current is not None else None
         previous_total = sum(previous.values(), Decimal(0)) if previous is not None else None
         delta = _monthly_delta(current_total, previous_total)
@@ -547,6 +541,7 @@ class GovernedFinancialQuery:
             "current_month": month,
             "previous_month": previous_month,
             "currency_status": IncompatibleCurrency.code if delta is None else "BRL",
+            "provisional": current_provisional or previous_provisional,
             "current_expenses": _legacy_number(current_total),
             "previous_expenses": _legacy_number(previous_total),
             "delta_percentage": _legacy_number(delta),
@@ -565,7 +560,7 @@ class GovernedFinancialQuery:
 
     def get_heatmap_data(self, db: Session, month: str) -> List[Dict[str, Any]]:
         days = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
-        by_day = self._daily_totals(self._expenses(db, month))
+        by_day, provisional = self._daily_totals(self._expenses(db, month))
         if by_day is None:
             raise IncompatibleCurrency()
         peak = max(by_day.values(), default=Decimal(0))
@@ -577,17 +572,23 @@ class GovernedFinancialQuery:
                 "date": f"{month}-{day:02d}",
                 "amount": str(round(amount.normalize(), 2)) if amount else "0",
                 "intensity": float(round(amount / peak, 4)) if peak > 0 else 0,
+                "provisional": provisional,
             })
         return result
 
     def get_categories_breakdown(self, db: Session, month: str) -> List[Dict[str, Any]]:
-        totals: dict[str | None, Decimal] = defaultdict(Decimal)
+        totals: dict[str | None, BrlTotal] = defaultdict(BrlTotal)
         for tx in self._expenses(db, month):
-            if tx.currency != "BRL":
+            total = totals[tx.category]
+            total.add(self._money.resolve(tx))
+            if total.value is None:
                 raise IncompatibleCurrency()
-            totals[tx.category] += abs(tx.amount)
-        ordered = sorted(totals.items(), key=lambda item: (-item[1], item[0] or ""))
-        return [{"category": category or "Uncategorized", "total": float(total)} for category, total in ordered]
+        ordered = sorted(totals.items(), key=lambda item: (-item[1].value, item[0] or ""))
+        return [
+            {"category": category or "Uncategorized", "total": float(total.value),
+             "provisional": total.provisional}
+            for category, total in ordered
+        ]
 
 # ==========================================================================
 # CATEGORY REPOSITORY

@@ -13,6 +13,7 @@ from backend.application.services.income_candidate_service import (
     IncomeCandidateCollection,
     IncomeCandidateService,
 )
+from backend.application.services.local_ledger_scope import resolve_ledger_money
 from backend.application.services.planning_portfolio_source_resolver import (
     PlanningPortfolioSourceResolver,
 )
@@ -20,6 +21,7 @@ from backend.application.services.profile_declared_context_service import (
     ProfileDeclaredContextService,
 )
 from backend.domains.planning.facts import GoalPlanningFact, InitialWealthFact
+from backend.domains.health.repository import HealthFinancialQuery
 from backend.domains.planning.readers import (
     PlanningGoalReadQuery,
     PlanningHealthReadAdapter,
@@ -59,13 +61,14 @@ class RecurringIncomeSmartContextSource:
 
 class HealthSmartContextSource:
     def __init__(self, adapter: PlanningHealthReadAdapter | None = None) -> None:
-        self._adapter = adapter or PlanningHealthReadAdapter()
+        self._adapter = adapter
 
     def read_month(
         self,
         db: Session,
         *,
         as_of_date: date,
+        current_user_id: UUID | None = None,
     ) -> MonthlyFinancialMetricsDTO | None:
         start = datetime(as_of_date.year, as_of_date.month, 1)
         if as_of_date.month == 12:
@@ -76,7 +79,11 @@ class HealthSmartContextSource:
             month_end,
             datetime.combine(as_of_date + timedelta(days=1), datetime.min.time()),
         )
-        facts = tuple(self._adapter.get_monthly_facts(db, start, end))
+        adapter = self._adapter
+        if adapter is None:
+            query = None if current_user_id is None else HealthFinancialQuery(resolve_ledger_money(db, current_user_id))
+            adapter = PlanningHealthReadAdapter(query)
+        facts = tuple(adapter.get_monthly_facts(db, start, end))
         return facts[0] if facts else None
 
 

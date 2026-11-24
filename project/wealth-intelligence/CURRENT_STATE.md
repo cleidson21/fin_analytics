@@ -16,19 +16,26 @@ moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
 formatação da interface exibiu o total em reais.
 [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
 
-**FIN-01 — PARTIALLY REMEDIATED / BRL NORMALIZATION PENDING**
+**FIN-01 — BRL NORMALIZATION IMPLEMENTED / REAL ACTIVATION AND OWNER ACCEPTANCE PENDING**
 
-Em 24/11/2026, o proprietário esclareceu que BRL é a moeda-base do controle
-financeiro, inclusive para despesas internacionais. A proteção do commit
-`5e3f37a55af316d8674358d101c92f9e5e2714f1` continua em vigor. A inspeção
-somente leitura encontrou valor na moeda da conta em `extra_json`, com
-liquidação em BRL ainda por comprovar. O aceite definitivo permanece
-pendente. A proposta prioriza o valor BRL comprovado por operação e
-condiciona a estimativa histórica a contrato próprio. A decisão do Health
-sobre indisponibilidade por indicador e competência continua pendente.
-[Complementação do diagnóstico](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl).
+Em 24/11/2026, o proprietário aprovou D1–D10 após conferir o principal de
+duas operações em fatura. A resolução centralizada usa primeiro o valor
+nativo em BRL e, em conta BRL certificada, o principal informado pelo
+Pierre, preservando RAW, IOF independente e provisoriedade. O Health
+preserva indicadores independentes, distingue lacunas de zeros e bloqueia
+derivados que dependem de contribuições indisponíveis. A ativação requer
+declaração privada e autorização específica. O aceite formal está pendente.
+[Autoridade monetária e procedimento](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre).
 
-Em 24/11/2026, o recorte legado de Pierre, Transações, Governança,
+Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
+26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
+Playwright com JWT sintético e Pierre simulado confirmou os recortes em
+798 × 676 e 390 × 844. As compras e os lançamentos independentes de IOF
+totalizaram R$ 134,59 no caso sintético. O Health manteve a receita válida
+quando uma contribuição de despesa ficou indisponível. O build mantém o
+aviso de dimensão inicial de gráfico e o ESLint mantém avisos preexistentes.
+
+No primeiro recorte de 24/11/2026, Pierre, Transações, Governança,
 Dashboard, ritmo de gastos, categorias e mapa de calor foi implementado
 e validado. Um total BRL só é publicado quando todo o recorte contribuinte
 é BRL. Havendo contribuição incompatível, o total dependente
@@ -43,12 +50,10 @@ JWT sintético, backend real e Pierre simulado validou 798 × 676 e
 indisponibilidade e exibiu US$ 10,25 e R$ 20,50 nas linhas. A mudança de
 conta alternou entre os dois estados. O aceite do recorte está pendente.
 
-A proteção do Health depende de decisão contratual sobre indisponibilidade
-de um valor obrigatório por indicador e competência. Permanece a exposição
-diagnosticada nas leituras Health que agregam moedas. Dados RAW, Engines,
-contratos bloqueados e migrations foram preservados. Remediação histórica
-permanece fora da entrega.
-[Recorte, evidências e impedimento](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--correção-do-recorte-legado).
+A exposição monetária do Health identificada naquele recorte foi tratada
+pela normalização compartilhada. Remediação histórica, FIN-03 e ativação
+real seguem fora da entrega.
+[Histórico da proteção legada](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--correção-do-recorte-legado).
 
 O item 4 mantém sua posição na fila. Os gates da R4, do Perfil C, da R7 e
 de Portfolio Intelligence seguem vigentes. A R6 continua aberta e os

@@ -223,5 +223,7 @@ class PlanningHealthReadAdapter:
                 expense=_require_decimal(row["expense"], "expense"),
             )
             for row in certified_totals
+            if row["income"] is not None and row["expense"] is not None
+            and not row["income_provisional"] and not row["expense_provisional"]
         ]
         return tuple(self._metrics_service.build(periods))

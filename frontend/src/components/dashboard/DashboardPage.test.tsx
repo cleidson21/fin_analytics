@@ -85,7 +85,7 @@ it("FIN-01 keeps independent cards and native transactions when expense charts a
     return new Response(JSON.stringify(data));
   }));
   render(<DashboardPage />);
-  expect(await screen.findByText(/moeda diferente de BRL/)).toBeTruthy();
+  expect(await screen.findByText(/sem valor confiável em BRL/)).toBeTruthy();
   expect(screen.getByText("Receitas", { exact: true }).closest("article")?.textContent).toMatch(/R\$\s*20,50/);
   expect(screen.getByText("Patrimônio Total", { exact: true }).closest("article")?.textContent).toContain("Indisponível");
   expect(screen.getByText(/US\$\s*10,25/)).toBeTruthy();

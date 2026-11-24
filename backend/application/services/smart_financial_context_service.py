@@ -187,7 +187,7 @@ class SmartFinancialContextService:
         recurring = self._recurring_income_source.read(
             db, current_user_id, as_of_date=as_of_date
         )
-        health = self._health_source.read_month(db, as_of_date=as_of_date)
+        health = self._health_source.read_month(db, as_of_date=as_of_date, current_user_id=current_user_id)
         goals = self._goal_source.read_owned(db, current_user_id)
         wealth = self._portfolio_source.read(
             db, current_user_id, as_of_date=as_of_date
@@ -223,7 +223,7 @@ class SmartFinancialContextService:
         as_of_date: date,
     ) -> tuple[SmartValue, ...]:
         goals = self._goal_source.read_owned(db, current_user_id)
-        health = self._health_source.read_month(db, as_of_date=as_of_date)
+        health = self._health_source.read_month(db, as_of_date=as_of_date, current_user_id=current_user_id)
         savings = self._health_savings_reference(health, as_of_date=as_of_date)
         return (*self._goal_values(goals, summary=False), savings)
 

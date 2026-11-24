@@ -175,7 +175,7 @@ def test_real_single_user_guard_accepts_owner_and_refuses_other_before_sources()
     class Goals:
         def read_owned(self,db,user):calls.append('goals');return ()
     class Health:
-        def read_month(self,db,*,as_of_date):
+        def read_month(self,db,*,as_of_date,current_user_id=None):
             calls.append('health')
             return HistoricalFinancialMetricsService().build([
                 MonthlyCashflowPeriodDTO('2026-10',Decimal('1000.00'),Decimal('850.00'))])[0]

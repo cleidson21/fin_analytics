@@ -13,19 +13,21 @@ function CategoryRow({ item }: { item: CategoryExpenseMetric }) {
   return (
     <li className="group">
       <div className="mb-1.5 grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 text-xs sm:grid-cols-[32px_minmax(0,1fr)_auto]">
-        <span className="font-medium tabular-nums text-muted-foreground">#{item.rank}</span>
+        <span className="font-medium tabular-nums text-muted-foreground">{item.rank === null ? "—" : `#${item.rank}`}</span>
         <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
           <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full opacity-80" style={{ backgroundColor: accent.color }} />
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">{item.category}</span>
         </span>
         <span className="col-start-2 flex flex-wrap items-center gap-x-2 tabular-nums text-foreground/90 sm:col-start-auto sm:justify-end">
-          <span className="whitespace-nowrap">{formatCurrency(item.expense_total)}</span>
+          <span className="whitespace-nowrap">{item.expense_total === null ? "Indisponível" : formatCurrency(item.expense_total)}</span>
           <span className="whitespace-nowrap text-muted-foreground">{formatPercent(item.share_of_expenses)}</span>
         </span>
       </div>
-      <div className="ml-9 h-1.5 overflow-hidden rounded-full bg-muted/45 sm:ml-10" aria-hidden="true">
-        <div className="h-full rounded-full opacity-75 transition-[width] duration-500" style={{ width: `${visualShare}%`, backgroundColor: accent.color }} />
-      </div>
+      {item.share_of_expenses !== null && (
+        <div className="ml-9 h-1.5 overflow-hidden rounded-full bg-muted/45 sm:ml-10" aria-hidden="true">
+          <div className="h-full rounded-full opacity-75 transition-[width] duration-500" style={{ width: `${visualShare}%`, backgroundColor: accent.color }} />
+        </div>
+      )}
     </li>
   );
 }
@@ -64,7 +66,7 @@ export function CategoryExpenseSection({ summary }: { summary: CategoryExpenseSu
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-xs text-muted-foreground">
             <span>{summary.categories.length} categorias</span>
             <span className="rounded-full bg-muted/40 px-2.5 py-1 tabular-nums text-foreground/90">
-              Total {formatCurrency(summary.total_expense)}
+              Total {summary.total_expense === null ? "indisponível" : formatCurrency(summary.total_expense)}
             </span>
           </div>
 

@@ -190,7 +190,7 @@ def test_health_query_consolidates_classified_transactions_across_accounts(db_se
 
 
 def test_health_query_normalizes_sqlite_aggregate_precision_to_decimal(db_session):
-    """SQLite SUM(ABS(Numeric)) may return a binary-float artifact."""
+    """Accumulate database cents as Decimal, outside SQLite SUM."""
     query = HealthFinancialQuery()
     _add_tx(db_session, 'precision-income-1', '2026-08-05 10:00:00', '0.10', 'CLASSIFIED', 'ENTRADA')
     _add_tx(db_session, 'precision-income-2', '2026-08-06 10:00:00', '0.20', 'CLASSIFIED', 'ENTRADA')
@@ -206,7 +206,9 @@ def test_health_query_normalizes_sqlite_aggregate_precision_to_decimal(db_sessio
 
     assert isinstance(cashflow['income_total'], Decimal)
     assert isinstance(cashflow['expense_total'], Decimal)
-    assert cashflow == {'income_total': Decimal('0.30'), 'expense_total': Decimal('0.30')}
-    assert monthly == [{'month': '2026-08', 'income': Decimal('0.30'), 'expense': Decimal('0.30')}]
+    assert cashflow == {'income_total': Decimal('0.30'), 'expense_total': Decimal('0.30'),
+                        'has_contributions': True, 'provisional': False}
+    assert monthly == [{'month': '2026-08', 'income': Decimal('0.30'), 'expense': Decimal('0.30'),
+                        'income_provisional': False, 'expense_provisional': False}]
     assert isinstance(categories[0]['expense_total'], Decimal)
-    assert categories == [{'category': 'Precision', 'expense_total': Decimal('0.30')}]
+    assert categories == [{'category': 'Precision', 'expense_total': Decimal('0.30'), 'provisional': False}]

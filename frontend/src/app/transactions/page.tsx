@@ -25,7 +25,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
-import { formatBrlTotal, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, type GovernanceMoneySummary } from "@/lib/ledgerMoney";
+import { formatBrlTotal, formatLedgerTransaction, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, PROVISIONAL_MONEY_NOTICE, type GovernanceMoneySummary, type LedgerMoney } from "@/lib/ledgerMoney";
 import { getCurrentMonth, getMonthBounds } from "@/lib/period";
 import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
 
@@ -39,6 +39,7 @@ interface Transaction {
   account: string;
   amount: number | string | null;
   currency: string | null;
+  monetary?: LedgerMoney;
   economic_classification?: string | null;
   governance_status?: string;
 }
@@ -290,6 +291,7 @@ function TransactionsPageBody() {
           account: t.raw?.account_name || t.raw?.account_external_id || "—",
           amount: t.raw?.amount ?? null,
           currency: t.raw?.currency ?? null,
+          monetary: t.raw?.monetary,
           // campos extras para cor/filtro
           economic_classification: t.governance?.economic_classification ?? "",
           governance_status: t.governance?.governance_status ?? "PENDING",
@@ -503,6 +505,7 @@ function TransactionsPageBody() {
             </div>
           </article>
         </div>
+        {!loading && govSummary?.provisional && <p role="status">{PROVISIONAL_MONEY_NOTICE}</p>}
         {!loading && govSummary?.currency_status === "INCOMPATIBLE_CURRENCY" && (
           <p role="status" className="mt-2 text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE}</p>
         )}
@@ -783,7 +786,16 @@ function TransactionsPageBody() {
                         {/* Valor */}
                         <td className="px-4 py-4 text-right">
                           <span className={`text-sm font-medium ${valueColorClass}`}>
-                            {formatNativeTransaction(tx.amount, tx.currency)}
+                            <span className="whitespace-nowrap">
+                              {formatLedgerTransaction(tx.amount, tx.currency, tx.monetary)}
+                            </span>
+                            {tx.monetary?.source === "PIERRE_ACCOUNT_AMOUNT" && (
+                              <details className="mt-1 min-w-28 text-xs font-normal text-muted-foreground">
+                                <summary className="cursor-pointer">Origem do valor</summary>
+                                <div>Original ({tx.monetary.original_currency}): {formatNativeTransaction(tx.monetary.original_amount, tx.monetary.original_currency)}</div>
+                                <div>BRL informado pelo Pierre na moeda da conta</div>
+                              </details>
+                            )}
                           </span>
                         </td>
                       </tr>

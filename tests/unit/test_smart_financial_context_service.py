@@ -100,7 +100,7 @@ class HealthSource:
         self.value = value
         self.calls = 0
 
-    def read_month(self, db, *, as_of_date):
+    def read_month(self, db, *, as_of_date, current_user_id=None):
         self.calls += 1
         assert as_of_date == AS_OF
         return self.value

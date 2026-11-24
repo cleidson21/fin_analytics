@@ -39,6 +39,7 @@ class UpdateTransactionCategoryDTO(BaseModel):
 class CategoryBreakdownDTO(BaseModel):
     category: str
     total: float
+    provisional: bool = False
 
 class KpiItemDTO(BaseModel):
     current: float

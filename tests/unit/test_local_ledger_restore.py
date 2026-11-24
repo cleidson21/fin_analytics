@@ -16,11 +16,13 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.api.dependencies import auth, legacy_financial, ledger_import_history
 from backend.api.dependencies.database import get_db_session
+from backend.api.routers import financial_health
 from backend.application.services.local_ledger_scope import CAPABILITIES, inventory
 from backend.core.config import settings
 from backend.domain.enums.user_role import UserRole
 from backend.domains.pierre import pipeline
 from backend.domains.pierre.models import Account, Category, GovernanceAuditLog, LegacyBase, Transaction
+from backend.domains.pierre.monetary import LedgerMoneyResolver
 from backend.domains.pierre.repository import TransactionRepository
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.user import UserModel
@@ -142,6 +144,166 @@ def import_request(ledger, endpoint):
     dates = {"start_date": "2026-01-01", "end_date": "2026-01-31"}
     return ledger.client.post(endpoint, headers=ledger.headers,
                               **({"json": dates} if endpoint.endswith("/import") else {"params": dates}))
+
+
+def activate_synthetic_account_currency(ledger, account="account-a", currency="BRL"):
+    for review in ledger.review["account_confirmations"]:
+        if review["external_id"] == account:
+            review["monetary_authority"] = {
+                "currency": currency,
+                "source": "OWNER_REVIEWED_STATEMENT",
+                "account_amount_semantics": "TRANSACTION_PRINCIPAL_EXCLUDING_SEPARATE_TAX",
+                "evidence": "Synthetic statement verified principal and currency",
+            }
+    with ledger.sessions() as db:
+        ledger.save_cert(issue_certificate(db, ledger.review, days=30, capabilities=set(ledger.cert.capabilities)))
+
+
+@pytest.mark.parametrize(("extra_json", "amount", "expected"), [
+    ('{"amount_in_account_currency":26.11}', "4.94", "26.11"),
+    ('{"amount_in_account_currency":"-26.11"}', "-4.94", "-26.11"),
+    ('{"amount_in_account_currency":0}', "0.00", "0.00"),
+    ('{"amount_in_account_currency":"0.00"}', "4.94", "0.00"),
+    ('{"amount_in_account_currency":true}', "4.94", None),
+    ('{"amount_in_account_currency":"NaN"}', "4.94", None),
+    ('{"amount_in_account_currency":Infinity}', "4.94", None),
+    ('{"amount_in_account_currency":"26,11"}', "4.94", None),
+    ('{"amount_in_account_currency":"26.119"}', "4.94", None),
+    ('{"amount_in_account_currency":"-26.11"}', "4.94", None),
+    ('{"amount_in_account_currency":null}', "4.94", None),
+    ('{"amount_in_account_currency":"26.11"}', "0.00", None),
+    ('{}', "4.94", None),
+    ('{invalid', "4.94", None),
+])
+def test_fin01_account_amount_is_decimal_and_directionally_compatible(extra_json, amount, expected):
+    authority = SimpleNamespace(currency="BRL")
+    account = SimpleNamespace(provider="pierre", external_id="synthetic", monetary_authority=authority)
+    tx = Transaction(account_provider="pierre", account_external_id="synthetic", currency="USD",
+                     extra_json=extra_json, status="POSTED", amount=Decimal(amount))
+    money = LedgerMoneyResolver([account]).resolve(tx)
+    assert money.brl_amount == (None if expected is None else Decimal(expected))
+    assert money.original_amount == Decimal(amount)
+    authority.currency = "EUR"
+    assert LedgerMoneyResolver([account]).resolve(tx).brl_amount is None
+    authority.currency = "BRL"
+    tx.account_provider = "PIERRE"
+    assert LedgerMoneyResolver([account]).resolve(tx).brl_amount is None
+
+
+def test_fin01_normalized_ledger_and_health(ledger, monkeypatch):
+    activate_synthetic_account_currency(ledger)
+    monkeypatch.setattr(financial_health, "SessionLocal", ledger.sessions)
+    monkeypatch.setattr(financial_health, "_current_reference_month", lambda: "2026-05")
+    ledger.state.payload = {"success": True, "data": [
+        {**raw("native-brl", "20.50"), "category": "Local"},
+        {**raw("purchase-a", "4.94"), "currency_code": "USD", "amount_in_account_currency": "26.11",
+         "category": "International"},
+        {**raw("tax-a", "0.91"), "category": "IOF"},
+        {**raw("purchase-b", "20.03"), "currency_code": "USD", "amount_in_account_currency": Decimal("103.93"),
+         "category": "International"},
+        {**raw("tax-b", "3.64"), "category": "IOF"},
+        {**raw("purchase-pending", "17.85"), "currency_code": "USD", "amount_in_account_currency": "103.90",
+         "status": "PENDING", "category": "Pending purchase"},
+    ]}
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    with ledger.sessions.begin() as db:
+        for key in ("purchase-a", "tax-a", "purchase-b", "tax-b"):
+            TransactionRepository().classify(db, "pierre", key, "SAIDA")
+        db.get(Transaction, ("pierre", "native-brl")).date = datetime(2025, 12, 10)
+        for key, month, amount, currency, classification in (
+            ("unknown-foreign", 2, "10.00", "USD", "SAIDA"),
+            ("february-income", 2, "200.00", "BRL", "ENTRADA"),
+            ("february-local-expense", 2, "5.00", "BRL", "SAIDA"),
+            ("explicit-zero", 4, "0.00", "BRL", "SAIDA"),
+        ):
+            db.add(Transaction(
+                provider="pierre", external_id=key, account_provider="pierre", account_external_id="account-b",
+                description="Synthetic", category="International" if currency == "USD" else "Local",
+                amount=Decimal(amount), currency=currency, date=datetime(2026, month, 10),
+                status="POSTED", type="DEBIT", governance_status="CLASSIFIED",
+                economic_classification=classification,
+                extra_json='{"amount_in_account_currency":"55.00"}' if currency == "USD" else None,
+            ))
+        TransactionRepository().classify(db, "pierre", "native-brl", "SAIDA")
+
+    def get(path, **params):
+        response = ledger.client.get(f"/api/v1/{path}", headers=ledger.headers, params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    rows = {row["external_id"]: row for row in get("transactions")}
+    assert rows["native-brl"]["monetary"]["source"] == "ORIGINAL_BRL"
+    assert rows["native-brl"]["monetary"]["brl_amount"] == "20.50"
+    assert rows["purchase-a"]["monetary"] == {
+        "original_amount": "4.94", "original_currency": "USD", "brl_amount": "26.11",
+        "normalized_currency": "BRL", "source": "PIERRE_ACCOUNT_AMOUNT", "status": "REPORTED", "reason": None,
+    }
+    assert rows["purchase-b"]["monetary"]["brl_amount"] == "103.93"
+    assert rows["purchase-pending"]["monetary"]["status"] == "PROVISIONAL"
+    assert rows["purchase-pending"]["monetary"]["brl_amount"] == "103.90"
+    assert rows["unknown-foreign"]["monetary"]["reason"] == "ACCOUNT_CURRENCY_NOT_AUTHORIZED"
+    assert Decimal(rows["purchase-a"]["monetary"]["brl_amount"]) + Decimal(rows["tax-a"]["amount"]) == Decimal("27.02")
+    assert Decimal(rows["purchase-b"]["monetary"]["brl_amount"]) + Decimal(rows["tax-b"]["amount"]) == Decimal("107.57")
+    assert get("dashboard/summary-v2", month="2026-01")["despesas"]["current"] == 134.59
+    assert get("dashboard/pacing-v2", month="2026-01")["current_expenses"] == 134.59
+    for endpoint, field in (("heatmap", "amount"), ("categories", "total")):
+        assert sum(Decimal(str(row[field])) for row in get(f"dashboard/{endpoint}", month="2026-01")) == Decimal("134.59")
+    assert get("governance/summary", start_date="2026-01-01", end_date="2026-01-31",
+               account_external_id="account-a", account_provider="pierre")["total_saida"] == 134.59
+
+    health = "financial-health/"
+    assert get(health + "cashflow", reference_month="2026-01")["total_expense"] == "134.59"
+    february = get(health + "cashflow", reference_month="2026-02")
+    assert february["total_income"] == "200.00" and february["total_expense"] is None
+    assert february["net_cashflow"] is None and february["savings_rate"] is None
+    april = get(health + "cashflow", reference_month="2026-04")
+    assert april["total_expense"] == "0.00" and april["has_contributions"]
+    assert april["average_monthly_income"] == "100.00"
+    assert april["baseline_unavailable"] and april["average_monthly_expense"] is None
+    assert not get(health + "cashflow", reference_month="2026-03")["has_contributions"]
+    history = get(health + "history", reference_month="2026-04")
+    assert [row["reference_month"] for row in history] == ["2025-12", "2026-01", "2026-02", "2026-04"]
+    assert history[2]["total_expense"] is None
+    categories = get(health + "categories", reference_month="2026-02")
+    assert categories["total_expense"] is None and categories["top_category"] is None
+    assert [(item["category"], item["expense_total"], item["share_of_expenses"]) for item in categories["categories"]] == [
+        ("Local", "5.00", None), ("International", None, None),
+    ]
+    trends = get(health + "trends", reference_month="2026-02")
+    assert trends["unavailable_categories"] == ["International"]
+    assert [metric["direction"] for metric in trends["global"]["metrics"]][:2] == ["INCREASED", "INSUFFICIENT_DATA"]
+    assert get(health + "anomalies", reference_month="2026-02")["unavailable_categories"] == ["International"]
+
+    with ledger.sessions.begin() as db:
+        TransactionRepository().classify(db, "pierre", "purchase-pending", "SAIDA")
+    pending = get(health + "cashflow", reference_month="2026-01")
+    assert pending["provisional"] and pending["total_expense"] == "238.49"
+    assert get(health + "history", reference_month="2026-01")[-1]["provisional"]
+    assert get("dashboard/summary-v2", month="2026-01")["despesas"]["provisional"]
+
+    # A status update without a fresh amount cannot promote the old quote.
+    ledger.state.payload = {"success": True, "data": [
+        {**raw("purchase-pending", "17.85"), "currency_code": "USD",
+         "status": "POSTED", "category": "Pending purchase"},
+    ]}
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    assert get(health + "cashflow", reference_month="2026-01")["total_expense"] is None
+    with ledger.sessions() as db:
+        tx = db.get(Transaction, ("pierre", "purchase-pending"))
+        assert json.loads(tx.extra_json)["amount_in_account_currency"] == "103.90"
+
+    ledger.state.payload = {"success": True, "data": [
+        {**raw("purchase-pending", "17.85"), "currency_code": "USD", "amount_in_account_currency": "103.91",
+         "status": "POSTED", "category": "Pending purchase"},
+    ]}
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    updated = get("governance/transactions/pierre/purchase-pending")["raw"]
+    assert updated["monetary"]["brl_amount"] == "103.91" and updated["monetary"]["status"] == "REPORTED"
+    assert get(health + "cashflow", reference_month="2026-01")["total_expense"] == "238.50"
+
+    foreign_session = JWTService(SECRET, 60, 7).create_access_token(OTHER)
+    response = ledger.client.get("/api/v1/transactions", headers={"Authorization": f"Bearer {foreign_session}"})
+    assert response.status_code in (401, 403)
 
 
 @pytest.mark.parametrize(("currency", "other_amount", "expected_expenses"), [
