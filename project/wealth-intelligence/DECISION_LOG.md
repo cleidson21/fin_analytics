@@ -552,6 +552,40 @@ fire_target = raw_fire_target quantized to 0.01 with ROUND_CEILING
 
 **Consequences:** Phase 10.4-B is `CONTRACT LOCKED / READY FOR USER REVIEW`; implementation remains not started. Phase 10.4-C may decompose implementation only after approval and must conform to `FIRE_CONTRACT.md`. No endpoint, engine, migration, frontend, test, persistence, or production source is created by this ADR lock.
 
+### ADR-025 addendum — Goal → FIRE contextual — 2026-11-23
+
+**Status:** `ALTERNATIVE A APPROVED BY OWNER — 2026-11-23` /
+`CONTRACT APPROVED` / `IMPLEMENTATION NOT AUTHORIZED`.
+
+O proprietário aprovou a Alternativa A da proposta 10.R6 de
+`136ba13e49a2096da28b8aae73d20a43ef429197`. O aceite abrange navegação
+contextual sem transferência financeira. Conservam-se as decisões históricas
+da ADR-025 e a autoridade determinística do cálculo.
+
+- **D1 — Elegibilidade.** Meta própria, `ACTIVE`, do tipo `RETIREMENT` ou
+  `FINANCIAL_INDEPENDENCE`. A elegibilidade se limita à navegação.
+- **D2 — Identidade.** `goal_id` identifica a seleção e sua releitura e
+  delimita o contexto visual. Fica fora do POST FIRE, dos Engines, da
+  proveniência financeira e da identidade dos resultados.
+- **D3 — Titularidade e releitura.** Reutilizar a leitura autenticada de
+  Goals para confirmar titularidade e obter estado e categoria atuais.
+  Ausência, remoção, inacessibilidade ou inelegibilidade descartam o contexto
+  sem expor dados de terceiros, transferir premissas ou iniciar cálculo.
+- **D4 — Fronteira financeira.** Nenhum valor ou premissa de Goals entra no
+  cálculo. Preservar o alvo derivado de gasto e retirada, as origens
+  `INVESTMENT_PORTFOLIO_SNAPSHOT` e `USER_PROVIDED_SCENARIO`, a exclusão de
+  `GOAL_CURRENT_AMOUNT`, a proveniência e a execução explícita.
+- **D5 — Ciclo de vida.** Contexto mínimo em memória da sessão. Invalidar
+  por perda de acesso, inelegibilidade ou alteração relevante dos campos
+  autenticados. Premissas e resultados FIRE financeiramente válidos
+  permanecem independentes da invalidação visual.
+
+As alternativas B (transferência de hipóteses de Goals após revisão) e C
+(transferência monetária condicionada) **não foram aprovadas**. Qualquer
+expansão exige nova decisão. A especificação de navegação está no
+[FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire). O POST
+`/api/v1/fire/analysis` conserva o escopo da ADR-025 original.
+
 ---
 
 ## ADR-026: Wealth OS Product Realignment Gate

@@ -12,6 +12,8 @@
 Planning → FIRE declared-scenario continuity added under the bounded 10.R6 authorization of 2026-11-13.
 The authorization of 2026-11-20 extends this continuity to **Comparar** for one explicitly selected declared-wealth scenario from a current successful comparison (TSK-10.3.6-A / 10.3.8-E).
 Current validation and acceptance evidence is owned by CURRENT_STATE.md.
+Goal → FIRE contextual navigation is contract-approved under 10.R6 as of
+2026-11-23. Implementation awaits separate authorization (§24.1).
 
 This document is the canonical implementation contract for the Phase 10.4 FIRE MVP. It authorizes later implementation decomposition only after user review. It does not itself authorize production changes.
 
@@ -496,7 +498,7 @@ Authentication retains existing `401` semantics. Validation and unavailable/ambi
 
 ## 24. Persistence and Goal boundary
 
-FIRE v1 is standalone and transient:
+The FIRE v1 calculation remains standalone and transient:
 
 - no `goal_id` request field;
 - no Goal read/write or implicit synchronization;
@@ -505,7 +507,65 @@ FIRE v1 is standalone and transient:
 - no `assumptions_json` use;
 - no canonical `localStorage` persistence.
 
-RETIREMENT and FINANCIAL_INDEPENDENCE Goals remain reserved for a later explicit integration contract.
+### 24.1 Goal → FIRE
+
+**10.R6 — ALTERNATIVE A CONTRACT APPROVED / IMPLEMENTATION NOT AUTHORIZED.**
+Aceite expresso do proprietário em 23/11/2026, limitado à navegação
+contextual. A capacidade de cálculo do §24 permanece autônoma. B e C ficam
+fora do aceite.
+[Adendo ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23).
+
+**D1 — Elegibilidade.** Meta própria, `ACTIVE` e do tipo `RETIREMENT`
+(Aposentadoria) ou `FINANCIAL_INDEPENDENCE` (Independência Financeira).
+
+**D2–D3 — Identidade, titularidade e releitura.** Após a ação **Continuar
+no FIRE**, reler a meta pelo mecanismo autenticado de Goals, preferencialmente
+`GET /api/v1/goals/{goal_id}`. O backend confirma a titularidade e fornece
+estado e categoria atuais para validar D1. Uma lista ou seleção local,
+isoladamente, não valida a origem. Preservar o `404` uniforme de Goals para
+meta inexistente, removida ou de outro titular e as regras de acesso vigentes.
+Meta inacessível ou inelegível e falha de releitura descartam o contexto sem
+expor dados de terceiros, transferir premissas ou disparar análise. `goal_id`
+serve à seleção, releitura e validade visual. Nenhum dado contextual entra
+no POST `/api/v1/fire/analysis`, no Engine, na proveniência financeira ou no
+resultado.
+
+**D4 — Premissas e fontes.** A meta não altera premissas nem origem
+patrimonial. Isso inclui saldo, alvo, aporte mensal ou extraordinário,
+horizonte, datas, gasto, retirada, retorno e inflação. Mantêm-se a exclusão
+de `GOAL_CURRENT_AMOUNT`, as duas origens do §5 e o alvo calculado pelo §7.
+O saldo manual e `linked_account_id` não comprovam patrimônio elegível,
+titularidade de ativos ou ausência de sobreposição. A indicação visual da
+origem não certifica recursos. Ficam vedados soma, subtração, substituição,
+fallback e deduplicação presumida entre Goals e FIRE.
+
+**D5 — Estado transitório.** Manter em memória da sessão apenas `goal_id`,
+`name`, `goal_type` e `status`. Exibir nome e categoria separados das
+premissas. Descartar valores e o restante da resposta de Goals na composição.
+Reler na entrada e antes da execução explícita com contexto ativo. Remoção,
+perda de acesso, perda de elegibilidade ou mudança de nome ou categoria
+invalidam o contexto. A comparação usa os campos autenticados. `updated_at`
+é técnico e fica fora do contexto e da data-base financeira. Descartar também
+na troca de meta ou sessão, saída, recarga, logout ou expiração, ignorando
+respostas tardias. O identificador fica fora da URL. Não há `localStorage`,
+`sessionStorage`, associação persistida ou escrita em Goals. Invalidação
+contextual preserva premissas e resultados FIRE ainda válidos. Edições de
+premissas mantêm a regra vigente de invalidação financeira.
+
+**Jornada.** Selecionar a meta própria em Goals, acionar a navegação, reler
+com autenticação, exibir o contexto validado, revisar as premissas no FIRE e
+executar apenas pelo comando de cálculo existente. Se a releitura invalidar
+o contexto no envio, informar a indisponibilidade e aguardar nova ação para
+seguir pelo FIRE avulso. Navegação e exibição preservam o formulário.
+
+**Invariantes de aceite.** INV-01 — sem dupla contagem. INV-02 — sem
+certificação implícita. INV-03 — Engines preservados. INV-04 — premissas
+inalteradas pela navegação. INV-05 — cálculo somente por ação explícita.
+INV-06 — titularidade e elegibilidade verificadas. INV-07 — resultado
+financeiro independente do contexto. INV-08 — sem persistência adicional.
+INV-09 — POST FIRE sem `goal_id` ou valores de Goals. INV-10 — descarte de
+contexto preserva o FIRE independente.
+[Cenários de aceite futuros](GOAL_TO_FIRE_CONTRACT_RECONCILIATION_PROPOSAL.md#7-testes-de-aceite-futuros).
 
 ## 25. Health, dividends, external income, and macro boundary
 

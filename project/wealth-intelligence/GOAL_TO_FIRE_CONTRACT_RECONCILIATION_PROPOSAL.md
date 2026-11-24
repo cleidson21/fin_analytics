@@ -1,12 +1,18 @@
 # 10.R6 — Goal → FIRE
 
-**PROPOSED — NOT APPROVED FOR IMPLEMENTATION**
+**ALTERNATIVE A APPROVED BY OWNER — 2026-11-23**
 
-Em 23/11/2026, o proprietário autorizou a repriorização delimitada da análise
-contratual. Baseline `develop`, `386b8be7b681ff4ee16223501b430a9ce2769d15`.
-A decisão em pauta é permitir que o usuário parta de uma meta própria para
-abrir FIRE com contexto identificado. A proposta conserva a autoridade sobre
-cada premissa e cada cálculo. Qualquer regra nova depende de aprovação.
+**CONTRACT APPROVED / IMPLEMENTATION NOT AUTHORIZED**
+
+O proprietário aprovou D1–D5 em 23/11/2026. A proposta original está
+preservada em `136ba13e49a2096da28b8aae73d20a43ef429197`, sobre o baseline
+`develop` de `386b8be7b681ff4ee16223501b430a9ce2769d15`. A decisão oficial
+está no [adendo ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23)
+e o [FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire) governa o recorte.
+
+**A — APROVADA**, contexto sem valores. **B — NÃO APROVADA**, revisão com
+transferência de hipóteses ou premissas de Goals. **C — NÃO APROVADA**,
+transferência monetária condicionada. Qualquer expansão exige decisão própria.
 
 ## 1. Regras vigentes e lacuna
 
@@ -25,11 +31,11 @@ cada premissa e cada cálculo. Qualquer regra nova depende de aprovação.
   modo, o §12 distingue a data-base da data desejada e do horizonte, e
   os §§23–24 vedam inferência automática, `goal_id` no POST, leitura ou
   escrita de Goals na capacidade FIRE, sincronização e persistência.
-  `RETIREMENT` e `FINANCIAL_INDEPENDENCE` estão reservados para integração
-  explícita posterior.
-  [FIRE §§3–5, linhas 76–134](FIRE_CONTRACT.md#3-public-capability-and-authentication)
-   · [FIRE §§10–12, linhas 218–253](FIRE_CONTRACT.md#10-contribution-semantics)
-   · [FIRE §§23–24, linhas 487–508](FIRE_CONTRACT.md#23-double-counting-and-inference-gates).
+  A integração financeira dessas categorias permanece fora do escopo.
+  O §24.1 acrescenta somente a navegação contextual aprovada.
+  [FIRE §§3–5, linhas 78–136](FIRE_CONTRACT.md#3-public-capability-and-authentication)
+   · [FIRE §§10–12, linhas 220–255](FIRE_CONTRACT.md#10-contribution-semantics)
+   · [FIRE §§23–24, linhas 489–508](FIRE_CONTRACT.md#23-double-counting-and-inference-gates).
   O DTO da API confirma as duas origens e rejeita campos extras.
   [DTO FIRE, linhas 22–39](../../backend/application/dtos/fire_dto.py#L22).
 - Goals possui seu cadastro, e Planning pode ler uma meta própria em
@@ -46,18 +52,17 @@ cada premissa e cada cálculo. Qualquer regra nova depende de aprovação.
   Cenários Salvos V1 preserva premissas próprias de Planning. Esses aceites
   não estendem a seleção patrimonial a Goals nem estabelecem associação
   entre uma meta e um resultado FIRE.
-  [Simular → FIRE, linha 1713](CURRENT_STATE.md#2026-11-13--continuidade-determinística-planning--fire-implementada)
+  [Simular → FIRE, linha 1725](CURRENT_STATE.md#2026-11-13--continuidade-determinística-planning--fire-implementada)
    · [Comparar → FIRE e revisão, linhas 11–67](PLANNING_UX_CONTRACT.md#r6--jornada-b--revisão-integrada-de-comparar-e-fire--2026-11-20)
    · [Cenários Salvos V1, linhas 248–281](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md#5-retomada-compatibilidade-e-gates).
 
-A ADR-025 e o FIRE_CONTRACT concordam nas exclusões. A lacuna é a autorização
-de uma navegação com contexto escolhido pelo usuário e a definição de sua
-vida útil. Mesmo sem alterar o POST de FIRE, a nova leitura contextual na
-interface de destino precisa de aceite próprio, dado o limite atual do §24.
+A lacuna original era a navegação contextual e a vida útil da seleção.
+O adendo da ADR-025 e o §24.1 delimitam essa extensão. O POST FIRE e as
+exclusões do §24 permanecem vigentes.
 O roadmap prevê a reconciliação na R6, e o encerramento da Jornada B ficou
 limitado aos fluxos anteriormente aceitos.
 [Roadmap, cartão da Jornada B, linha 3055](IMPLEMENTATION_ROADMAP.md#r6--journey-b--healthsmart-contextplanningfire-composition)
- · [Encerramento delimitado, linhas 116–152](CURRENT_STATE.md#2026-11-20--encerramento-funcional-delimitado-da-jornada-b).
+ · [Encerramento delimitado, linhas 128–164](CURRENT_STATE.md#2026-11-20--encerramento-funcional-delimitado-da-jornada-b).
 
 ## 2. Campos reais e semântica
 
@@ -73,26 +78,25 @@ Planning. Esse uso autorizado não prova equivalência com um aporte real FIRE.
  · [Leitor Decimal, linhas 42–78](../../backend/domains/planning/readers.py#L42)
  · [Cópia nominal, linhas 228–246](PLANNING_UX_CONTRACT.md#r6--jornada-b--aporte-planejado-da-meta--2026-11-19).
 
-| Campo efetivo | Natureza, unidade e temporalidade | Equivalência, uso e invalidação propostos |
+| Campo efetivo | Natureza, unidade e temporalidade | Uso no recorte aprovado e limites |
 |---|---|---|
-| `id`, `user_id` | UUID da meta e titular do cadastro. Sem unidade ou data-base. | `id` seleciona contexto em memória, com confirmação explícita. O servidor deriva a titularidade da sessão. `user_id` fica fora do contexto de apresentação. 401, 404 ou troca de sessão descartam o vínculo. |
-| `name`, `description` | Textos declarados. Podem conter informação pessoal. Sem data-base financeira. | Mostrar só o nome, como texto, com origem Goals. Omitir descrição. Alteração do nome na releitura invalida o contexto confirmado até nova seleção. |
-| `goal_type` | Categoria declarada, sem unidade ou data-base. | Propor `RETIREMENT` e `FINANCIAL_INDEPENDENCE` como únicas categorias do recorte A. Identifica finalidade cadastrada e não comprova elegibilidade patrimonial. Troca do tipo invalida o contexto. |
-| `status` | Estado cadastral `ACTIVE`, `ACHIEVED`, `PAUSED` ou `CANCELLED`. | Propor apenas `ACTIVE`. `ACHIEVED` não equivale a independência financeira, ainda que o valor cadastrado tenha atingido o alvo. Mudança de estado exige revisão do contexto. |
+| `id`, `user_id` | UUID da meta e titular do cadastro. Sem unidade ou data-base. | `id` seleciona contexto em memória por ação explícita e releitura autenticada. O servidor deriva a titularidade da sessão. `user_id` fica fora do contexto de apresentação. 401, 404 ou troca de sessão descartam o vínculo. |
+| `name`, `description` | Textos declarados. Podem conter informação pessoal. Sem data-base financeira. | Exibir o nome como texto, com origem Goals. Omitir descrição. Alteração do nome na releitura invalida o contexto confirmado até nova seleção. |
+| `goal_type` | Categoria declarada, sem unidade ou data-base. | `RETIREMENT` e `FINANCIAL_INDEPENDENCE` são as únicas categorias de A. Identifica finalidade cadastrada e não comprova elegibilidade patrimonial. Troca do tipo invalida o contexto. |
+| `status` | Estado cadastral `ACTIVE`, `ACHIEVED`, `PAUSED` ou `CANCELLED`. | A elegibilidade exige `ACTIVE`. `ACHIEVED` não equivale a independência financeira, ainda que o valor cadastrado tenha atingido o alvo. Mudança de estado exige revisão do contexto. |
 | `target_amount` | Valor monetário declarado, de escala centesimal, com base de valor ausente no cadastro. É objetivo, não recurso disponível. | Omitir no recorte A. O alvo FIRE vem de gasto e retirada. Usar o alvo de Goals como alvo ou gasto FIRE exigiria outra decisão e semântica financeira. Omitir até existir contrato. |
 | `current_amount` | Valor atual manual, opcional, decimal no armazenamento. Pode refletir recursos já contidos no patrimônio escolhido. Sem observação financeira própria por campo. | Fora do contexto A e dos payloads FIRE. `GOAL_CURRENT_AMOUNT` é inelegível. Ausência não vira zero. Confirmação de interface não valida elegibilidade, disponibilidade ou não sobreposição. |
 | `target_date` | Data civil opcional do objetivo cadastrado. Não traz data-base da análise. | Omitir no A. Uma data genérica não vira `as_of_date`, `desired_fire_date` ou horizonte. Uma hipótese revisável exigiria novo contrato e validação de modo e semântica mensal. |
 | `monthly_contribution` | Valor monetário opcional e planejado, sem evidência de aporte efetivo, disponibilidade futura ou poder de compra na data-base FIRE. | Omitir no A. A eventual adoção em `PROJECTED_DATE` exigiria decisão explícita de período e base econômica, revisão e descarte após mudança da proposta. O campo permanece proibido nos outros modos. |
 | `linked_account_id` | Referência textual opcional, sem FK para conta. Sem saldo, moeda, data-base ou identificação de ativos ou lotes. | Descartar. Não usar como prova de titularidade, vínculo patrimonial, reserva ou ausência de dupla contagem. |
 | `assumptions_json`, `priority` | JSON opaco do cadastro e prioridade opcional de 1 a 5. Sem equivalência validada em FIRE. | Omitir. O JSON não é contrato executável nem um cenário FIRE. Prioridade não altera execução, aporte ou elegibilidade. |
-| `created_at`, `updated_at` | Instantes técnicos de cadastro e edição. Qualquer edição aplicável pode mexer em `updated_at`. | Usar `updated_at` somente como sinal de mudança do contexto. Conferir também os campos permitidos. Nunca promover esses instantes para `observed_at`, `as_of_date` ou frescor de dinheiro. |
+| `created_at`, `updated_at` | Instantes técnicos de cadastro e edição. Qualquer edição aplicável pode mexer em `updated_at`. | Omitir do contexto. Comparar os campos permitidos na releitura. Esses instantes não são `observed_at`, `as_of_date` ou frescor de dinheiro. |
 | `progress_pct` | Percentual derivado no DTO de Goals a partir de valores cadastrados. Ausente quando falta valor atual. | Omitir. Não usar para preencher o progresso, o status ou qualquer resultado FIRE, que têm alvo e patrimônio próprios. |
 
 Tipos existentes: `EMERGENCY_RESERVE`, `RETIREMENT`, `TRAVEL`, `PURCHASE`,
 `CUSTOM`, `WEALTH_TARGET`, `INVESTMENT_TARGET`, `DIVIDEND_INCOME` e
-`FINANCIAL_INDEPENDENCE`. A seleção restrita da proposta é uma decisão
-de UX pendente. Categoria e estado não convertem numericamente uma meta em
-uma análise FIRE.
+`FINANCIAL_INDEPENDENCE`. A seleção usa as categorias e o estado aprovados
+em D1 apenas para o contexto da navegação.
 [Cadastro, linhas 12–30](../../backend/domain/entities/goal.py#L12)
  · [Tipos, linhas 4–16](../../backend/domain/enums/goal_type.py#L4)
  · [Estados, linhas 3–7](../../backend/domain/enums/goal_status.py#L3)
@@ -108,7 +112,7 @@ nenhum dado associa a declaração a posições, parcelas identificáveis de
 uma conta ou à composição do snapshot de investimento.
 [Gravação do cadastro, linhas 20–32](../../backend/application/use_cases/goal/create_goal.py#L20)
  · [Resolução de Planning, linhas 131–149](../../backend/domains/planning/readers.py#L131)
- · [Proveniência FIRE, linhas 427–440](FIRE_CONTRACT.md#19-provenance).
+ · [Proveniência FIRE, linhas 429–442](FIRE_CONTRACT.md#19-provenance).
 
 No exemplo sintético, os R$ 80 mil da meta podem estar dentro dos R$ 200 mil
 de patrimônio consolidado. Somá-los produziria dupla contagem nesse caso.
@@ -116,7 +120,7 @@ Mesmo sem sobreposição, patrimônio consolidado, reserva de uma meta e
 `eligible_investment_wealth` têm escopos distintos. O valor-alvo de R$ 500 mil
 também não demonstra o gasto, a taxa de retirada ou o alvo FIRE.
 
-**Invariantes propostas para A**
+**Síntese das invariantes de A (INV-01–INV-10 no FIRE_CONTRACT §24.1)**
 
 1. `goal_id`, valor atual, alvo, aporte, prazo e metadados de Goals ficam
    fora do request FIRE. Mesmo com `current_amount` preenchido ou coincidente
@@ -138,9 +142,9 @@ também não demonstra o gasto, a taxa de retirada ou o alvo FIRE.
 
 | Alternativa | Benefício e escopo | Custo, risco e compatibilidade | Validação e efeito nos aceites |
 |---|---|---|---|
-| **A — Contexto sem valores (recomendada)** | Abre FIRE por ato explícito a partir de uma meta elegível e identifica a origem. Premissas permanecem do usuário e do fluxo FIRE. | Baixa complexidade relativa. Exige autorização do vínculo contextual e da releitura autenticada. Dispensa novos dados, fontes, Engines e mudanças no POST. Risco principal é a interface sugerir um vínculo financeiro inexistente. | Verificar isolamento de sessão, titularidade, descarte e igualdade dos requests/resultados com e sem o contexto. Mantém Simular, Comparar e a revisão integrada separados. |
-| **B — Contexto com revisão de hipóteses** | Poderia reduzir redigitação em casos definidos, por exemplo apresentar aporte planejado ou prazo como referências a revisar. | O passo adicional depende de regra de equivalência e adoção expressa por campo, modo, data e base. O contrato atual não aprova cópia a partir de Goals. O saldo permanece excluído. Risco de transformar referência nominal em hipótese real ou confundir prazo da meta com data FIRE. | Testar confirmação por campo, incompatibilidade de modo/base, nulidade, revalidação e invalidação. Pode reutilizar revisão e Engines após contrato próprio, sem herdar o aceite de Planning → FIRE. |
-| **C — Transferência numérica condicionada** | Futuramente poderia reduzir entrada manual para um recurso que comprovadamente satisfaça os critérios de patrimônio elegível. | Alta complexidade e risco. Exige fonte governada, contrato patrimonial, identidade do recurso, escopo, moeda, data de avaliação e granularidade de composição que as fontes atuais não demonstram. Dispensa novo solver apenas se o contrato futuro conseguir entregar um fato compatível ao resolvedor vigente. | Futuro aceite exige prova de sobreposição e de exclusão, ownership do recurso, confirmação, expiração, dados faltantes e regressões de fontes certificadas. Alteraria a fronteira de origem aceita e fica fora do primeiro recorte. |
+| **A — Contexto sem valores (aprovada)** | Abre FIRE por ato explícito a partir de uma meta elegível e identifica a origem. Premissas permanecem do usuário e do fluxo FIRE. | Baixa complexidade relativa. A implementação requer autorização separada. O vínculo e a releitura fazem parte do contrato aprovado. Dispensa novos dados, fontes, Engines e mudanças no POST. Risco principal é a interface sugerir um vínculo financeiro inexistente. | Verificar isolamento de sessão, titularidade, descarte e igualdade dos requests/resultados com e sem o contexto. Mantém Simular, Comparar e a revisão integrada separados. |
+| **B — Contexto com revisão de hipóteses (não aprovada)** | Poderia reduzir redigitação em casos definidos, por exemplo apresentar aporte planejado ou prazo como referências a revisar. | O passo adicional depende de regra de equivalência e adoção expressa por campo, modo, data e base. O contrato atual não aprova cópia a partir de Goals. O saldo permanece excluído. Risco de transformar referência nominal em hipótese real ou confundir prazo da meta com data FIRE. | Testar confirmação por campo, incompatibilidade de modo/base, nulidade, revalidação e invalidação. Pode reutilizar revisão e Engines após contrato próprio, sem herdar o aceite de Planning → FIRE. |
+| **C — Transferência numérica condicionada (não aprovada)** | Futuramente poderia reduzir entrada manual para um recurso que comprovadamente satisfaça os critérios de patrimônio elegível. | Alta complexidade e risco. Exige fonte governada, contrato patrimonial, identidade do recurso, escopo, moeda, data de avaliação e granularidade de composição que as fontes atuais não demonstram. Dispensa novo solver apenas se o contrato futuro conseguir entregar um fato compatível ao resolvedor vigente. | Futuro aceite exige prova de sobreposição e de exclusão, ownership do recurso, confirmação, expiração, dados faltantes e regressões de fontes certificadas. Alteraria a fronteira de origem aceita e fica fora do primeiro recorte. |
 
 Para C, a decisão futura precisaria definir um recurso ou conjunto identificável,
 auditar elegibilidade para FIRE e titularidade, congelar a base temporal da
@@ -150,63 +154,43 @@ mudança de escopo ou data-base, e recusa sem fallback se houver lacuna. Somar
 ou substituir a fonte atualmente selecionada exigiria nova aprovação expressa
 da regra de origem. As fontes examinadas não permitem demonstrar esse caso.
 
-## 5. Jornada recomendada e segurança
+## 5. Jornada aprovada e segurança
 
-1. Em Metas, o usuário escolhe uma meta própria ativa de **Aposentadoria** ou
-   **Independência Financeira** e aciona **Continuar no FIRE**.
-2. A interface abre FIRE e mostra uma revisão curta com a identificação
-   contextual da meta e a indicação de que as premissas FIRE serão revistas
-   separadamente. A identificação fica pendente até a leitura confirmada.
-   Confirmar contexto mantém o formulário intacto. Cancelar
-   descarta a seleção e preserva o formulário da sessão.
-3. A entrada reutiliza o GET autenticado de Goals para verificar a seleção e
-   retém em memória apenas `id`, nome, tipo, estado e marcador técnico de
-   atualização. Somente o nome e o tipo precisam ser exibidos. O DTO legado
-   continua como origem dessa leitura cadastral e seus valores monetários são
-   descartados na fronteira da composição. Não usar o GET Goals → Planning
-   para ampliar o propósito aprovado sem nova avaliação.
-4. Revalidar a meta na chegada, antes de confirmar e se houver novo envio
-   explícito com contexto ainda ativo. Meta removida, ausente ou alheia usa o
-   404 já contratado. Falha de leitura ou mudança dos campos permitidos ou
-   de `updated_at` invalida o contexto. Informar que o usuário pode selecionar
-   novamente ou continuar no FIRE avulso por nova ação. Manter o formulário
-   e os resultados anteriores ainda compatíveis. Um pedido com contexto
-   invalidado não dispara cálculo silencioso.
-5. Logout, expiração, troca de usuário ou sessão, recarga, saída do fluxo
-   ou cancelamento descartam o contexto e ignoram respostas tardias. Trocar
-   a meta revoga a identificação anterior. Nenhuma mudança puramente
-   contextual invalida o cálculo avulso. Editar premissas FIRE relevantes
-   invalida resultados pelas regras existentes.
-6. O usuário revisa suas premissas no modo FIRE desejado e executa a análise
-   por ação explícita. O POST, o resultado e a eventual visualização avulsa
-   mantêm os contratos atuais. A entrada contextual e as propostas de Simular
-   ou Comparar permanecem distintas. Quando houver uma revisão de Planning
-   pendente, resolvê-la pelo fluxo existente antes de confirmar a origem Goal.
-   O contexto fica fora da revisão integrada e de qualquer persistência.
+1. Em Goals, selecionar uma meta própria `ACTIVE` de Aposentadoria ou
+   Independência Financeira e acionar **Continuar no FIRE**.
+2. Reler a meta com autenticação e verificar titularidade, categoria e estado
+   atuais. A identificação fica pendente até a releitura.
+3. Exibir nome e categoria separados das premissas. Reter em memória apenas
+   `goal_id`, `name`, `goal_type` e `status`. Descartar valores e os demais
+   campos do DTO cadastral na composição.
+4. Revisar as premissas pelo formulário FIRE existente. Navegar e exibir o
+   contexto preservam o formulário. Calcular apenas pela ação de execução.
+5. Revalidar antes de enviar com contexto ativo. Em caso de ausência, perda
+   de acesso, inelegibilidade, alteração relevante ou erro, descartar o
+   contexto e permitir FIRE avulso mediante nova ação. O resultado anterior
+   permanece válido enquanto suas premissas continuam iguais.
 
-Reuso proposto do padrão de estado de `TransientAnalysisContext`, limitado à
-área Wealth Intelligence que já o fornece. A rota de Metas nessa área
-reexporta a tela de Goals. A etapa futura deverá respeitar essa fronteira
-sem estender o provider ao restante do aplicativo. A sessão em memória
-evita carregar identificadores do contexto na URL. Query strings são
-compartilháveis, Zustand e Redux criariam outra fronteira de estado, e
-variável de ambiente não representa uma sessão do usuário.
+Reutilizar o padrão em memória de `TransientAnalysisContext` na sessão
+Wealth Intelligence. A origem Goal fica separada do contexto de Simular,
+Comparar e da revisão integrada. Logout, expiração, troca de identidade ou
+sessão, recarga e saída descartam o contexto e respostas tardias. O ID fica
+fora da URL e do storage do navegador.
 [Layout e provider, linhas 1–7](../../frontend/src/app/wealth-intelligence/layout.tsx#L1)
- · [Entrada de Metas, linha 1](../../frontend/src/app/wealth-intelligence/goals/page.tsx#L1)
  · [Estado da sessão, linhas 59–118](../../frontend/src/app/wealth-intelligence/TransientAnalysisContext.tsx#L59)
  · [Execução explícita FIRE, linhas 79–103](../../frontend/src/app/wealth-intelligence/fire/page.tsx#L79).
 
-A leitura `GET /api/v1/goals/{goal_id}` já deriva a identidade autenticada
-e busca por meta e proprietário. Ausência e titular distinto recebem o mesmo
-404. A autorização da etapa futura deve circunscrever seu reúso ao contexto
-de navegação. O cálculo do FIRE continua sem leitura de Goals. Para A, a
-leitura existente é suficiente. Uma mudança de API, schema ou fonte
-requer evidência de lacuna e autorização própria.
+Reusar `GET /api/v1/goals/{goal_id}`. A leitura existente deriva a identidade
+autenticada e busca por meta e proprietário. Ausência e titular distinto
+recebem o mesmo 404. Esse reúso é cadastral e limitado à navegação. O
+cálculo FIRE continua sem leitura de Goals.
 [Rota de Goals, linhas 47–63](../../backend/api/routers/goals.py#L47)
- · [Filtro por titular, linhas 72–79](../../backend/infrastructure/persistence/repositories/goal_repository.py#L72)
- · [Montagem das rotas, linhas 55–63](../../backend/main.py#L55).
+ · [Filtro por titular, linhas 72–79](../../backend/infrastructure/persistence/repositories/goal_repository.py#L72).
 
 ## 6. Matriz de decisões
+
+A matriz abaixo preserva os cenários anteriores ao aceite. As indicações da
+última coluna são históricas. Os estados vigentes de A, B e C constam do
+[adendo ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23).
 
 | Decisão | Regra vigente | Alternativas | Recomendação | Exige aprovação? |
 |---|---|---|---|---|
@@ -226,39 +210,36 @@ requer evidência de lacuna e autorização própria.
 
 ## 7. Testes de aceite futuros
 
-- Sessão válida abre contexto da própria meta ativa de categoria aprovada.
-  Meta inexistente, alheia ou removida retorna a mesma indisponibilidade.
-  Falha de autenticação ou leitura não cria contexto nem POST de análise.
-- Meta sem valor atual, com zero, com saldo declarado ou com saldo que já
-  integra patrimônio certificado conserva o mesmo pedido FIRE quando as
-  premissas FIRE são idênticas. Nenhum número é copiado, somado ou convertido.
-  Tipo genérico ou status não elegível mantém disponível o FIRE avulso.
-- Edição da meta após seleção ou confirmação invalida o contexto na próxima
-  releitura. Nome antigo e respostas tardias não são exibidos após troca,
-  logout, expiração ou recarga. Cancelar não apaga premissas FIRE existentes.
-- Editar premissa FIRE invalida o resultado anterior compatível com a regra
-  de edição vigente. Alterar só a meta preserva um resultado avulso cujas
-  premissas continuam válidas. Sem novos campos no request.
-- Contar as chamadas: nenhuma análise ao entrar, revisar ou confirmar.
-  Um POST apenas na execução explícita com inputs válidos. Verificar os três
-  modos, a igualdade Decimal e a identidade da fonte com e sem contexto.
-- Confirmar ausência de escrita ou sincronização em Goals e de persistência
-  de contexto. Rodar regressões dos fluxos aceitos Simular → FIRE, Comparar
-  → FIRE, revisão integrada e Cenários Salvos V1, sem alterar Engines.
+1. Meta própria `ACTIVE` nas duas categorias permitidas abre contexto.
+2. Categoria inelegível e estado diferente de `ACTIVE` impedem o contexto.
+3. Meta inexistente, removida entre navegação e releitura ou de outro
+   titular recebe o mesmo `404` de Goals. Falhas de autenticação e releitura
+   também descartam o contexto, sem expor dados de terceiros ou calcular.
+4. Alteração relevante após criar o contexto invalida a origem na releitura.
+   Troca de seleção ou sessão, logout, expiração, recarga e saída descartam
+   a seleção e ignoram respostas tardias. Alterar só um campo financeiro da
+   meta preserva o contexto cadastral.
+5. Somente dados cadastrais permitidos são exibidos. Meta com saldo ausente,
+   zero, valor manual ou valor já no patrimônio certificado não muda o
+   cálculo. Valores, prazo, `GOAL_CURRENT_AMOUNT` e `goal_id` ficam fora do POST.
+6. Para as mesmas premissas, comparar os pedidos e resultados dos três modos
+   com e sem contexto. Preservar valor e origem patrimonial, aporte, horizonte,
+   demais premissas, proveniência e precisão Decimal.
+7. Entrar em FIRE, reler e exibir contexto não executam análise. Somente a
+   ação de cálculo existente envia o POST. Falha na releitura de envio exige
+   nova ação para seguir pelo FIRE avulso.
+8. Descartar contexto preserva um resultado com premissas iguais. Alterar
+   premissas FIRE aplica as regras vigentes de invalidação.
+9. Confirmar ausência de escrita, ID na URL, storage e persistência adicional.
+   Preservar
+   Simular → FIRE, Comparar → FIRE, revisão integrada e Cenários Salvos V1,
+   além dos Engines e contratos de API.
 
-## 8. Decisão solicitada e limites
+## 8. Aceite e limites
 
-**Aprovar somente a alternativa A** como base contratual. A deliberação
-precisa cobrir categorias/estado, dados de contexto permitidos, releitura
-autenticada, confirmação e descarte. Se aprovada, registrar a exceção
-estritamente contextual ao §24 no veículo contratual indicado pelo proprietário
-e harmonizar as referências de UX autorizadas. A implementação seria uma
-autorização separada. O desenho atual não demanda mudar o seletor patrimonial,
-o DTO FIRE, o Engine, endpoints, migrations ou o contrato de Planning.
-
-Ficam fora da proposta o uso financeiro direto de qualquer dado de Goals,
-sincronização, associação persistida, alteração de fontes certificadas,
-capacidade sustentável 10.3.7-A e reabertura dos fluxos aceitos. O escopo
-contextual é determinístico e não usa P5, segundo equipamento, R4-F
-operacional, O1–O5, R7 ou IA LIVE. A ordem da fila e os gates vigentes
-continuam sob seus próprios contratos.
+O contrato A está aprovado. A implementação aguarda autorização separada.
+O menor incremento é a navegação e exibição contextual do
+[FIRE_CONTRACT §24.1](FIRE_CONTRACT.md#241-goal--fire). O recorte dispensa
+mudança de Engines, DTOs, APIs, schemas, migrations ou persistência.
+B e C permanecem fora do escopo. A ordem da fila, os aceites anteriores e os
+gates continuam sob seus respectivos contratos.

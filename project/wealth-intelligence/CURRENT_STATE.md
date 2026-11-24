@@ -1,5 +1,17 @@
 # Current Repository State
 
+## 2026-11-23 — contrato Goal → FIRE contextual aprovado
+
+**10.R6 — GOAL → FIRE — ALTERNATIVE A CONTRACT APPROVED / IMPLEMENTATION PENDING AUTHORIZATION.**
+
+Em 23/11/2026, o proprietário aprovou D1–D5 para navegação contextual a
+partir de meta própria ativa de Aposentadoria ou Independência Financeira.
+As origens, premissas e o POST de cálculo FIRE foram preservados. B e C
+permanecem fora do aceite. O incremento ainda não foi implementado.
+A fila, os aceites anteriores e os gates seguem vigentes.
+[Decisão ADR-025](DECISION_LOG.md#adr-025-addendum--goal--fire-contextual--2026-11-23)
+ · [Contrato FIRE §24.1](FIRE_CONTRACT.md#241-goal--fire).
+
 ## 2026-11-22 — suspensão das validações Qwen da R4-D.3
 
 O proprietário suspendeu temporariamente novas validações do Qwen 3.5 4B
