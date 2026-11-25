@@ -105,18 +105,21 @@ Recomenda-se iniciar o próximo ciclo em **17/12/2026 às 21h15 (America/Bahia)*
 sete dias antes do vencimento. As renovações continuam manuais. A gestão
 do ciclo de vida foi registrada no backlog como melhoria futura.
 
-**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**.
+**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
+O aceite formal vincula a implementação `029b5023786be376eef7a4a3cddbf9ffc52180df`
+e a evidência dos 97 testes direcionados.
 Os dois endpoints Pierre preservam metadados de conta omitidos e aplicam
 atualizações da conta mesmo quando a transação recebe `SKIP`. O sincronismo
 preserva identidade, titularidade, governança e auditoria. O proprietário
 esclareceu que as edições diretas no banco se limitaram à conversão já
 resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
 
-**FIN-02 — RECORTE B GOVERNED TRANSACTION CUSTOMIZATION PENDING**.
+**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
 Alterações manuais autorizadas pelo FinAnalytics devem persistir após
-importações, sincronizações e reprocessamentos. O PATCH legado de
-reclassificação de Transações (HTTP 404) segue pendente.
-[Evidências e pendências do FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-a).
+importações, sincronizações e reprocessamentos. A proposta inclui descrição,
+categoria e substituição da chamada legada de reclassificação de Transações
+(HTTP 404) pelo fluxo governado. O FIN-02 permanece aberto pelo Recorte B.
+[Proposta do Recorte B](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--proposta-contratual).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

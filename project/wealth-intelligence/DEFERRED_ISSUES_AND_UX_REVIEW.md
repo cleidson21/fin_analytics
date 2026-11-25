@@ -194,7 +194,9 @@ esse desvio. [Contrato de importação](SECURITY_AND_GOVERNANCE.md#shared-import
 
 ### FIN-02 — Recorte A
 
-**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**.
+**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
+O aceite formal vincula o commit de implementação
+`029b5023786be376eef7a4a3cddbf9ffc52180df` e a evidência dos 97 testes direcionados.
 O proprietário esclareceu que as edições diretas no banco serviram apenas
 para corrigir a conversão monetária, já resolvida pelo FIN-01. A autoridade
 do Pierre sobre o RAW permanece vigente e a recuperação dessas edições
@@ -218,21 +220,238 @@ decisão econômica e atualização do valor BRL com proveniência mantida.
 A ausência de valor alternativo vigente continua bloqueando a normalização.
 [Testes de integração](../../tests/unit/test_local_ledger_restore.py).
 
-**FIN-02 — RECORTE B GOVERNED TRANSACTION CUSTOMIZATION PENDING**.
-Toda alteração manual autorizada feita pelo FinAnalytics deve persistir
-após importações, sincronizações e reprocessamentos. O recorte futuro deve
-avaliar categoria e descrição personalizadas, classificação econômica,
-observações, vínculos, exclusão autorizada de indicadores, histórico e
-remoção de personalizações. A precedência proposta aplica categoria e
-descrição personalizadas vigentes quando houver, com retorno ao atributo
-original na ausência delas. RAW permanece preservado, a classificação
-econômica segue governada e os valores monetários seguem o FIN-01.
-A futura definição deve cobrir filtros, pesquisa, categorias, Dashboard,
-Governança, Health e indicadores.
+### FIN-02 — Recorte B — proposta contratual
 
-**PATCH legado de reclassificação de Transações (HTTP 404).** Avaliação
-pendente para distinguir rota obsoleta, chamada incorreta da interface,
-funcionalidade sem suporte e reaproveitamento do fluxo governado existente.
+**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
+Diretriz aprovada pelo proprietário: toda alteração manual autorizada feita pelo
+FinAnalytics deve persistir após reinícios, importações, sincronizações e
+reprocessamentos suportados. A proposta abaixo requer aprovação contratual
+e autorização de implementação. O FIN-02 permanece aberto pelo Recorte B.
+
+#### Autoridades e estruturas verificadas
+
+- O ledger Pierre usa a chave `(provider, external_id)` e vincula a conta
+  pela chave composta. `transactions` separa RAW de governança e o importador
+  altera o conjunto permitido de atributos RAW. `description` e `category`
+  são os valores da fonte usados no extrato. `original_description` e
+  `original_category` são campos adicionais da fonte e também permanecem
+  acessíveis. Valores, data, moeda, estado, identidade e normalização em BRL
+  seguem exclusivamente a fonte e o FIN-01 conforme o campo.
+  [Modelo Pierre](../../backend/domains/pierre/models.py#L25) · [Upsert](../../backend/domains/pierre/repository.py#L161)
+  · [FIN-01](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre).
+- A governança suporta `economic_classification` (`ENTRADA`, `SAIDA`, `IGNORAR`),
+  observações em `notes` e uma referência textual de investimento em
+  `investment_name`. `IGNORAR` exclui das somas governadas, mantém a transação
+  no histórico e permite reclassificação. A classificação tem PATCH e rollback
+  próprios e grava eventos append-only com ator, hora e estados anterior e
+  posterior. O guard verifica o usuário, a instalação, o banco, a conexão,
+  as contas revisadas e a capacidade da operação.
+  [Classificação e rollback](../../backend/domains/pierre/governance_router.py#L289)
+  · [ADR-031](DECISION_LOG.md#adr-031-certified-personal-local-pierre-ledger-scope)
+  · [Contrato de importação e governança](SECURITY_AND_GOVERNANCE.md#shared-import-and-financial-preservation).
+- O catálogo Pierre `categories` é persistente e plano. `(provider, name)` é
+  a chave estável enquanto o nome existir. `normalized_name` auxilia busca,
+  sem unicidade própria. `Transaction.category` é texto da fonte e carece de
+  FK de categoria. O catálogo montado é somente leitura, sem hierarquia,
+  subcategorias, tipo receita/despesa, criação própria, exclusão ou desativação.
+  Colisões de rótulo entre namespaces são possíveis. O catálogo com UUID,
+  `slug` único e `parent_id` pertence ao modelo genérico, cuja rota de categorias
+  não está montada. A matriz transversal menciona um log de correções e um
+  catálogo hierárquico. A inspeção do Pierre montado encontrou o catálogo por
+  rótulos e a auditoria de classificação, sem armazenamento de overrides.
+  [Catálogo Pierre](../../backend/domains/pierre/models.py#L147)
+  · [Leitura](../../backend/domains/pierre/read_router.py#L101)
+  · [Modelo genérico](../../backend/infrastructure/persistence/models/category.py#L6)
+  · [Matriz transversal](DATA_AND_SOURCE_OF_TRUTH.md#current-source-inventory-verified)
+  · [Rotas montadas](../../backend/main.py#L32).
+
+#### Avaliação D1–D12
+
+| Decisão | Compatibilidade existente | Refinamento necessário | Recomendação |
+|---|---|---|---|
+| D1 Autoridade | RAW e governança separados | Definir campos editáveis e origem efetiva | Personalizar só descrição e categoria. Manter notas, classificação, referência de investimento e `IGNORAR` no fluxo vigente |
+| D2 Persistência | Governança na linha `transactions` | Campos próprios e revisão persistente | Ampliar a linha existente e resolver no backend |
+| D3 Descrição | Há `description` e `original_description` RAW | Definir fallback e validação | `custom_description` vigente → RAW `description`. Expor `original_description` também |
+| D4 Categoria | Catálogo de chave composta, agrupamentos por rótulo | Referenciar categoria por chave, preservar identidade analítica por rótulo | Selecionar categoria existente. Fallback em RAW `category` e preservar `original_category` |
+| D5 Reimportação | Upsert isola a governança | Blindar novos campos em INSERT e UPDATE | Manter atualização legítima do RAW, inclusive mudando o fallback futuro |
+| D6 Reversão | Rollback atual restaura classificação inteira | Remoção autônoma por campo | PATCH parcial. Omissão preserva, `null` remove e inválido rejeita o pedido |
+| D7 Auditoria | `governance_audit_log` append-only | Eventos de personalização e filtro de rollback | Auditar somente campos alterados, com escrita atômica e acesso `history` |
+| D8 Titularidade | ADR-031 e `governance.write` | Mapear nova operação no guard por nome de rota | Revalidar identidade composta, conta, certificado e capacidade antes da gravação e do commit |
+| D9 Consumidores | Agrupamentos e filtros usam a categoria RAW | Resolução única, escopo e política temporal | Usar efetivos na organização do extrato, agrupamentos e séries por categoria em leitura. Preservar RAW nas evidências |
+| D10 FIN-01 | Resolução monetária compartilhada | Impedir entrada monetária nos DTOs da edição | Preservar valor, moeda, data, estado, IOF, proveniência, provisoriedade e disponibilidade |
+| D11 Concorrência | SQLite serializa escrita. Cenários Salvos usa revisão e HTTP 409 | O bloqueio sozinho não detecta formulário antigo | `expected_revision` obrigatório para personalizações, compare-and-set, conflito 409 e recarga explícita |
+| D12 Integração | A classificação governada existe. O PATCH legado não está montado | Separar dois comandos e reutilizar o editor | Retirar a referência legada, usar `/classify` para classificação e um PATCH governado para personalização |
+
+#### Persistência, categorias e atributos efetivos
+
+**Persistência A recomendada.** Usar duas personalizações opcionais na mesma
+linha governada de `transactions`, mais `customization_revision` inteiro
+inicial `0`. A descrição é texto e a categoria é uma referência composta
+nullable a `categories(provider, name)`. Uma migration explícita do schema
+Pierre acrescentaria essas colunas, um `CHECK` de nulidade conjunta da chave
+de categoria, revisão não negativa, FK composta com alteração/exclusão
+restritas enquanto houver referências e índice na chave de categoria
+personalizada. As PKs atuais permanecem. Registros existentes começam sem
+personalização e sem inferência a partir de edições antigas. Revisar a cadeia
+Alembic explicitamente, pois o metadata de autogeração é o `Base` genérico e
+o Pierre usa `LegacyBase`. Validar integridade, `foreign_key_check`, schema
+legado, rollback transacional e preservação de dados em SQLite descartável.
+O retorno operacional prioriza reverter a aplicação com schema aditivo e
+preservar as colunas e a auditoria. Um downgrade destrutivo após gravações
+depende de plano e autorização próprios. A ativação real e qualquer operação
+sobre o banco ou certificado vigentes ficam para autorização específica.
+[Modelo legado](../../backend/domains/pierre/models.py#L1) · [Ambiente Alembic](../../backend/database/migrations/env.py#L22).
+
+**Persistência B** seria uma tabela 1:1 com FK para a transação composta e
+para a categoria, no mesmo escopo certificado, usando o mesmo log e revisão.
+Ela também requer migration, além de joins, inicialização concorrente da
+primeira linha e controles contra registros órfãos. É adequada se surgir
+necessidade de outro ciclo de vida. **Persistência C** permanece sem base
+reutilizável no ledger: os overrides de Smart Context são referenciais e
+específicos de cenários. O `extra_json` Pierre pertence ao RAW. O log de
+auditoria comprova mudanças e a linha atual serve filtros e agregações sem
+replay de eventos. [Smart Context](../../backend/domains/smart_context/composition.py#L94)
+· [Allowlist RAW](../../backend/domains/pierre/repository.py#L79).
+
+**Categorias A no incremento inicial**, com escolha de uma entrada do catálogo
+Pierre existente pela sua chave exata. O rótulo pode ser exibido no seletor,
+com o namespace indicado se houver homônimos. Os agrupamentos analíticos
+mantêm a identidade pelo rótulo exato da categoria efetiva, inclusive a
+agregação de rótulos iguais de namespaces distintos que o ledger já pratica.
+Filtragem de texto pode normalizar somente para busca. O servidor valida a
+chave recebida no catálogo do ledger certificado, sem normalizar os dois
+componentes de identidade. A opção **B**, categorias próprias em separado,
+duplicaria o catálogo usado no extrato. A opção **C**, híbrida, é a evolução
+preferida. Ela exige namespace próprio, regras para nomes/colisões,
+titularidade, desativação e referências históricas. O inventário atual da
+ADR-031 recusa categorias fora dos namespaces Pierre. A criação de categorias
+próprias deve ter aprovação específica e jamais usar namespace Pierre como
+atalho. [Inventário certificado](../../backend/application/services/local_ledger_scope.py#L138)
+· [Identidade analítica por rótulo](DECISION_LOG.md#adr-018-financial-trend-acceptance-boundary-and-stability-readiness).
+
+**Contrato de edição proposto.** O backend resolve `effective_description` e
+`effective_category` pela personalização vigente e o RAW vigente como fallback.
+As respostas operacionais expõem os efetivos e a proveniência por campo (`OBSERVED`
+da fonte ou `USER_OVERRIDE`), preservando o bloco RAW e a chave de categoria
+personalizada no detalhe. Categoria RAW ausente permanece ausente no DTO. Seus
+agrupamentos mantêm as regras de ausência vigentes do consumidor. Proposta de
+descrição: NFC, trim externo, texto plano de 1 a 200 caracteres, preservando
+acentos e caixa. Texto vazio ou caracteres de controle são rejeitados. Categoria
+aceita a chave completa existente, ou `null`. Chave parcial, inexistente ou
+fora do escopo é recusada sem gravar. Apenas campos explicitamente presentes são
+atualizados, com `null` como remoção individual e retorno ao RAW mais recente.
+O DTO rejeita chaves desconhecidas, inclusive campos RAW, monetários e de
+classificação. A remoção de um campo preserva o outro e toda a governança anterior.
+
+**Concorrência e auditoria.** Revisão da personalização é separada de
+`governed_at` e da atualização automática do RAW. Reusar o padrão de revisão
+de Cenários Salvos, com escrita por identidade e revisão esperada sob
+`BEGIN IMMEDIATE`, revalidação do escopo e atualização da revisão com o evento
+no mesmo commit. Revisão antiga retorna 409 sem escrita ou replay automático.
+Pedido vazio é inválido. Pedido válido idêntico com revisão atual mantém revisão
+e auditoria. A classificação e seu rollback continuam com os campos próprios.
+Eventos de personalização registram tipo de mudança/remoção, chave da transação,
+campos alterados, valores anteriores e novos, ator autenticado, horário e origem
+manual. Usar JSON dos eventos existentes, sem copiar payloads RAW, valores
+financeiros ou credenciais. Fornecer esses eventos somente com `history`,
+inclusive quando houver histórico embutido no detalhe. O rollback de
+classificação precisa aceitar apenas eventos da classificação. A personalização
+é revertida por sua remoção individual com revisão. A UI apresenta o tipo de
+evento e omite a ação de rollback de classificação nesses eventos.
+[Repositório de revisão](../../backend/infrastructure/persistence/repositories/saved_scenario_repository.py#L50)
+· [Registro e rollback atuais](../../backend/domains/pierre/repository.py#L329).
+
+#### Projeções, interface e HTTP 404
+
+- **Transações e Governança.** Uma autoridade de leitura no backend entrega
+  projeções efetivas para listagem, pesquisa e filtros antes da paginação.
+  Hoje a pesquisa filtra a página carregada e a consulta de categoria compara
+  o RAW. Nas rotas de lista e resumo, preservar `category` para chamadas antigas
+  e adicionar `effective_category` para o agrupamento por rótulo exato. Rejeitar
+  uso simultâneo dos dois filtros. A pesquisa `q` usa os efetivos e os demais
+  campos já pesquisáveis, com o mesmo predicado nos dois handlers. Totais e
+  paginação usam a seleção no backend. O aviso de pendências conserva o
+  universo original de conta e período. O detalhe apresenta descrição,
+  categoria e proveniência com opção de consultar o RAW.
+  [Lista e filtro atuais](../../backend/domains/pierre/repository.py#L261)
+  · [Pesquisa atual](../../frontend/src/app/transactions/page.tsx#L337).
+- **Dashboard, Categorias e Health.** Listas de transações recentes e
+  agrupamentos de despesas usam o efetivo, preservando seleção das
+  contribuições e normalização BRL. Séries e anomalias por categoria recebem
+  os rótulos efetivos no read model de Health e mantêm os Engines, os cortes
+  por mês e os critérios de indisponibilidade. Exemplo: BRL 150,00 sai do grupo
+  Outros e aparece em Alimentação, com total de BRL 150,00 no mesmo universo
+  de despesas. Indicadores globais, patrimônio, ritmo, mapa de calor e
+  classificação econômica conservam suas regras. O catálogo de origem,
+  evidências imutáveis e a detecção governada de renda recorrente mantêm
+  entradas RAW. Categorias e descrições personalizadas aplicam-se, quando
+  aprovadas, também a competências antigas recalculadas em leitura. Snapshots,
+  exportações e relatórios já gravados permanecem como emitidos. Relatórios
+  operacionais recalculados seguem o read model efetivo quando forem por
+  categoria. O efeito histórico em leitura precisa de aceite explícito.
+  [Dashboard](../../backend/domains/pierre/repository.py#L583)
+  · [Health](../../backend/domains/health/repository.py#L52)
+  · [Evidência de renda](../../backend/infrastructure/persistence/repositories/recurring_income_evidence.py#L80).
+- **Solução única para HTTP 404.** Retirar o modal e a chamada legados de
+  Transações. O handler sem gatilho na página tenta `PATCH
+  /api/v1/transactions/{provider::external_id}/reclassify` com
+  `macro_categoria`, `natureza` e `subnatureza`, esperando `status`/`message`.
+  O aplicativo monta `GET /api/v1/transactions` em modo certificado e
+  `PATCH /api/v1/governance/transactions/{provider}/{external_id}/classify`
+  para `economic_classification`, `investment_name`, `notes` e `reason`, com
+  resposta `raw`/`governance` e erros do guard. O router genérico não montado
+  oferece `/{id}/category` com UUID, caminho e autoridade diferentes.
+  Reaproveitar o detalhe/modal governado a partir de Transações e Governança.
+  O controle de classificação chama `/classify`. Uma seção de personalização
+  usa o novo `PATCH /api/v1/governance/transactions/{provider}/{external_id}/customization`,
+  pois classificação é obrigatória em `/classify` e alterá-la ao personalizar
+  uma transação `PENDING` poderia incluí-la nos indicadores. O novo PATCH
+  retorna detalhe atualizado sem exigir histórico, com a revisão vigente.
+  Entradas inválidas retornam 422. Chave de transação inexistente no ledger
+  certificado retorna 404. Falha de autorização segue o guard vigente.
+  O modal usa o cliente autenticado que distingue HTTP 409, mantém BRL em
+  destaque, salva apenas o comando escolhido, oferece remoção independente
+  e atualiza detalhe, lista e resumo a partir do backend. No conflito, oferece
+  recarregar e revisar os valores antes de novo envio.
+  [Handler legado](../../frontend/src/app/transactions/page.tsx#L405)
+  · [Modal governado](../../frontend/src/components/governance/TransactionGovernanceModal.tsx#L122)
+  · [Cliente HTTP](../../frontend/src/lib/api.ts#L52).
+
+#### Execução proposta e critérios de aceite
+
+1. Após autorização, versionar a migration e o modelo Pierre, isolar os campos
+   no repositório e provar a compatibilidade com instalações anteriores.
+2. Estender repositório e `governance_router.py`, cadastrar a operação no
+   guard certificado e fornecer o read model compartilhado. Integrar
+   `read_router.py`, os filtros de Governança, `GovernedFinancialQuery` e
+   `HealthFinancialQuery` nos pontos de leitura pertinentes.
+3. Integrar Transações ao modal governado existente, adaptar consumidores dos
+   efetivos, adaptar a exibição dos novos eventos no detalhe e na auditoria e
+   substituir o código do PATCH obsoleto. Validar estado carregando, erro,
+   sucesso, remoção, conflito, sessão substituída e recarga dos indicadores.
+4. Verificar, com fixtures sintéticas, persistência após refresh, nova sessão
+   e reinício do backend; reimportações idênticas e com mudança RAW nos dois
+   endpoints; reprocessamentos suportados por esses caminhos e atualização
+   independente de conta do Recorte A. Testar retorno ao RAW vigente e
+   preservação de notas, classificação, vínculo textual e `IGNORAR`, inclusive
+   ao remover uma personalização e ao reverter classificação legada.
+5. Cobrir autorização negativa para outro proprietário, conta, namespace,
+   certificado e capacidade incorretos. Cobrir alteração e remoção em duas
+   sessões, revisões obsoletas e importação concorrente, falha de gravação ou
+   auditoria, histórico por capacidade e dados inválidos. Verificar que editar
+   título ou categoria de uma transação `PENDING` não a classifica.
+6. Comparar busca/filtros antes da paginação, totais por categoria em Dashboard,
+   Categorias e Health, séries em competência anterior, evidências anteriores
+   preservadas e totais financeiros do mesmo universo. Cobrir operação
+   internacional `PENDING` → `POSTED`, provisoriedade, valor alternativo
+   vigente/ausente, IOF e preservação do FIN-01. Demonstrar que a UI chama a
+   rota governada correta e que o caminho legado deixa de ser consumido.
+
+**Decisões materiais pendentes.** Aprovar catálogo existente como primeiro
+recorte da evolução híbrida, aplicação da categoria efetiva às competências
+recalculadas em leitura e persistência aditiva com revisão e auditoria.
+A implementação, eventual categoria própria e futura ativação em dados reais
+exigem autorização correspondente. A etapa atual é documental.
 
 ## Gestão do ciclo de vida dos certificados locais
 

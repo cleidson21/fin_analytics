@@ -2891,13 +2891,13 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 [Evidências e acompanhamento](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional).
 
 **FIN-02 — Alterações sobrescritas na reimportação Pierre — NEXT FUNCTIONAL STABILIZATION PRIORITY**.
-**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**.
-Sincronismo de metadados de conta corrigido nos dois endpoints de importação.
-**FIN-02 — RECORTE B GOVERNED TRANSACTION CUSTOMIZATION PENDING**.
-O próximo recorte depende de definição contratual delimitada para a persistência
-das alterações manuais autorizadas pelo FinAnalytics. O PATCH legado de
-reclassificação de Transações (HTTP 404) permanece pendente de avaliação.
-[Evidência e escopo](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-a).
+**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
+Sincronismo de metadados de conta nos dois endpoints, aceito com base na
+implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direcionados.
+**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
+Próximo recorte proposto: descrição e categoria persistentes, atributos efetivos
+compartilhados e substituição da referência legada de Transações (HTTP 404).
+[Proposta D1–D12 e critérios de aceite](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--proposta-contratual).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)
