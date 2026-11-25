@@ -16,10 +16,12 @@ Regras:
 import calendar
 import json
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
+import unicodedata
 
+from sqlalchemy import String, cast, func, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.sqlite import insert
 
@@ -46,6 +48,35 @@ def _filter_account(db, q, account_external_id, account_provider):
     elif account_provider is not None:
         raise ValueError("Account filter requires an exact provider and external_id")
     return q
+
+
+def _search_text(value: str) -> str:
+    return ''.join(c for c in unicodedata.normalize('NFD', value.casefold())
+                   if not unicodedata.combining(c)).strip()
+
+
+def _filter_transaction_labels(db, query, category, effective_category, search):
+    if category is not None and effective_category is not None:
+        raise ValueError("Use um filtro de categoria por vez")
+    if category:
+        query = query.filter(Transaction.category == category)
+    if effective_category is not None:
+        query = query.filter(Transaction.effective_category == effective_category)
+    if search and (term := _search_text(search)):
+        connection = db.connection().connection.driver_connection
+        connection.create_function('pierre_search_text', 1, _search_text, deterministic=True)
+        account_name = select(Account.name).where(
+            Account.provider == Transaction.account_provider,
+            Account.external_id == Transaction.account_external_id,
+        ).scalar_subquery()
+        combined = func.concat_ws(
+            ' ', Transaction.effective_description, Transaction.effective_category,
+            Transaction.economic_classification, Transaction.type,
+            func.coalesce(func.nullif(account_name, ''), Transaction.account_external_id),
+            func.substr(cast(Transaction.date, String), 1, 10),
+        )
+        query = query.filter(func.instr(func.pierre_search_text(combined), term) > 0)
+    return query
 
 
 def _balance(income: Decimal | None, expense: Decimal | None) -> Decimal | None:
@@ -96,7 +127,18 @@ GOVERNANCE_FIELDS = frozenset({
     'investment_name',
     'notes',
     'governed_at',
+    'custom_description',
+    'custom_category_provider',
+    'custom_category_name',
+    'customization_revision',
 })
+
+CUSTOMIZATION_ACTION = 'UPDATE_CUSTOMIZATION'
+CLASSIFICATION_ACTIONS = ('CREATE_CLASSIFICATION', 'UPDATE_CLASSIFICATION', 'ROLLBACK')
+
+
+class CustomizationConflict(Exception):
+    """The supplied customization revision is no longer current."""
 
 
 def _governance_snapshot(tx: Transaction) -> dict:
@@ -271,6 +313,8 @@ class TransactionRepository:
         sort_dir: str = "desc",
         page: int = 1,
         page_size: int = 50,
+        effective_category: Optional[str] = None,
+        search: Optional[str] = None,
     ) -> tuple[List[Transaction], int]:
         """Lista transações com filtros de governança. Usa transactions.date para período."""
         q = db.query(Transaction)
@@ -280,8 +324,7 @@ class TransactionRepository:
         if economic_classification:
             q = q.filter(Transaction.economic_classification == economic_classification)
         q = _filter_account(db, q, account_external_id, account_provider)
-        if category:
-            q = q.filter(Transaction.category == category)
+        q = _filter_transaction_labels(db, q, category, effective_category, search)
         if start_date:
             s_date = f"{start_date} 00:00:00" if len(start_date) == 10 else start_date
             q = q.filter(Transaction.date >= s_date)
@@ -290,11 +333,45 @@ class TransactionRepository:
             q = q.filter(Transaction.date <= e_date)
 
         total = q.count()
-        if sort_dir.lower() == "asc":
-            items = q.order_by(Transaction.date.asc()).offset((page - 1) * page_size).limit(page_size).all()
-        else:
-            items = q.order_by(Transaction.date.desc()).offset((page - 1) * page_size).limit(page_size).all()
+        date_order = Transaction.date.asc() if sort_dir.lower() == "asc" else Transaction.date.desc()
+        items = q.order_by(date_order, Transaction.provider, Transaction.external_id).offset(
+            (page - 1) * page_size
+        ).limit(page_size).all()
         return items, total
+
+    def customize(self, db: Session, tx: Transaction, expected_revision: int, proposed: dict, *, actor: str):
+        if tx.customization_revision != expected_revision:
+            raise CustomizationConflict()
+        changes = {field: value for field, value in proposed.items() if getattr(tx, field) != value}
+        if not changes:
+            return
+
+        def snapshot(fields, revision):
+            state = {"revision": revision, "source": "USER_OVERRIDE"}
+            if "custom_description" in changes:
+                state["custom_description"] = fields["custom_description"]
+            if {"custom_category_provider", "custom_category_name"} & changes.keys():
+                state["custom_category"] = (
+                    {"provider": fields["custom_category_provider"], "name": fields["custom_category_name"]}
+                    if fields["custom_category_provider"] is not None else None
+                )
+            return state
+
+        before = snapshot({field: getattr(tx, field) for field in proposed}, expected_revision)
+        revision = expected_revision + 1
+        result = db.execute(update(Transaction).where(
+            Transaction.provider == tx.provider,
+            Transaction.external_id == tx.external_id,
+            Transaction.customization_revision == expected_revision,
+        ).values(**changes, customization_revision=revision))
+        if result.rowcount != 1:
+            raise CustomizationConflict()
+        db.add(GovernanceAuditLog(
+            provider=tx.provider, external_id=tx.external_id, action=CUSTOMIZATION_ACTION,
+            before_json=json.dumps(before, ensure_ascii=False),
+            after_json=json.dumps(snapshot(proposed, revision), ensure_ascii=False),
+            changed_at=datetime.now(timezone.utc).replace(tzinfo=None), changed_by=actor,
+        ))
 
 
 # ==========================================================================
@@ -314,17 +391,17 @@ class GovernanceRepository:
         db: Session,
         provider: str,
         external_id: str,
+        *,
+        include_customizations: bool = True,
     ) -> List[GovernanceAuditLog]:
         """Retorna histórico de eventos de governança ordenado do mais recente ao mais antigo."""
-        return (
-            db.query(GovernanceAuditLog)
-            .filter(
-                GovernanceAuditLog.provider == provider,
-                GovernanceAuditLog.external_id == external_id,
-            )
-            .order_by(GovernanceAuditLog.changed_at.desc())
-            .all()
+        query = db.query(GovernanceAuditLog).filter(
+            GovernanceAuditLog.provider == provider,
+            GovernanceAuditLog.external_id == external_id,
         )
+        if not include_customizations:
+            query = query.filter(GovernanceAuditLog.action.in_(CLASSIFICATION_ACTIONS))
+        return query.order_by(GovernanceAuditLog.changed_at.desc(), GovernanceAuditLog.id.desc()).all()
 
     def rollback_to_event(
         self,
@@ -348,6 +425,7 @@ class GovernanceRepository:
             GovernanceAuditLog.id == audit_id,
             GovernanceAuditLog.provider == provider,
             GovernanceAuditLog.external_id == external_id,
+            GovernanceAuditLog.action.in_(CLASSIFICATION_ACTIONS),
         ).first()
 
         if not audit_event:
@@ -432,6 +510,8 @@ class GovernedFinancialQuery:
         category: Optional[str] = None,
         account_external_id: Optional[str] = None,
         account_provider: Optional[str] = None,
+        effective_category: Optional[str] = None,
+        search: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Retorna totais financeiros e contagem de pendências.
@@ -461,8 +541,7 @@ class GovernedFinancialQuery:
             classified_q = classified_q.filter(
                 Transaction.economic_classification == economic_classification
             )
-        if category:
-            classified_q = classified_q.filter(Transaction.category == category)
+        classified_q = _filter_transaction_labels(db, classified_q, category, effective_category, search)
 
         classified_tx = classified_q.all()
 
@@ -583,7 +662,7 @@ class GovernedFinancialQuery:
     def get_categories_breakdown(self, db: Session, month: str) -> List[Dict[str, Any]]:
         totals: dict[str | None, BrlTotal] = defaultdict(BrlTotal)
         for tx in self._expenses(db, month):
-            total = totals[tx.category]
+            total = totals[tx.effective_category]
             total.add(self._money.resolve(tx))
             if total.value is None:
                 raise IncompatibleCurrency()

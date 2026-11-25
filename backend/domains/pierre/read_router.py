@@ -18,6 +18,7 @@ from backend.domains.pierre.service import (
 )
 from backend.database.session import SessionLocal
 from backend.domains.pierre.models import Account, Category, Transaction
+from backend.domains.pierre.customization import CustomizationOut
 from backend.domains.pierre.monetary import IncompatibleCurrency, LedgerMoney, LedgerMoneyResolver
 
 router = APIRouter(
@@ -58,6 +59,7 @@ class TransactionOut(BaseModel):
     merchant_name: Optional[str] = None
     manual_transaction: bool
     monetary: LedgerMoney | None = None
+    customization: CustomizationOut | None = None
 
     class Config:
         from_attributes = True
@@ -93,7 +95,9 @@ def list_accounts(scope: CertifiedLedgerScope = Depends(require_certified_legacy
 def list_transactions(scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
     money = LedgerMoneyResolver(scope.certificate.accounts)
     return [
-        TransactionOut.model_validate(row).model_copy(update={"monetary": money.resolve(row)})
+        TransactionOut.model_validate(row).model_copy(update={
+            "monetary": money.resolve(row), "customization": CustomizationOut.from_transaction(row),
+        })
         for row in scope.db.query(Transaction).all()
     ]
 

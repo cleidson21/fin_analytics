@@ -114,12 +114,16 @@ preserva identidade, titularidade, governança e auditoria. O proprietário
 esclareceu que as edições diretas no banco se limitaram à conversão já
 resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
 
-**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
-Alterações manuais autorizadas pelo FinAnalytics devem persistir após
-importações, sincronizações e reprocessamentos. A proposta inclui descrição,
-categoria e substituição da chamada legada de reclassificação de Transações
-(HTTP 404) pelo fluxo governado. O FIN-02 permanece aberto pelo Recorte B.
-[Proposta do Recorte B](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--proposta-contratual).
+**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
+D1–D12 aprovadas em 25/11/2026. Descrição e categoria persistem no ledger
+Pierre com revisão, auditoria e resolução efetiva compartilhada. Transações
+usa o modal governado em substituição à chamada legada que retornava HTTP 404.
+Validação isolada: 315 testes backend em SQLite 3.54.1, 621 frontend, TypeScript,
+ESLint direcionado sem erros, build Webpack e Playwright desktop/mobile. Uma nova
+execução do backend leu as alterações da mesma base descartável. A revisão
+`19ae237d6c44` foi aplicada somente à fixture do schema anterior. O FIN-02
+permanece aberto até autorização da migration real, homologação e aceite.
+[Contrato e evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

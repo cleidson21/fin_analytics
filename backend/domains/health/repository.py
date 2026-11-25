@@ -10,14 +10,15 @@ from backend.domains.pierre.monetary import BrlTotal, LedgerMoneyResolver
 class HealthFinancialQuery:
     """Read classified contributions by transaction date in the existing local ledger."""
 
-    def __init__(self, money: LedgerMoneyResolver | None = None):
+    def __init__(self, money: LedgerMoneyResolver | None = None, *, include_customizations=False):
         self._money = money or LedgerMoneyResolver()
+        self._include_customizations = include_customizations
 
-    @staticmethod
-    def _rows(db: Session, start_date: datetime, end_date: datetime, *, expenses_only=False):
+    def _rows(self, db: Session, start_date: datetime, end_date: datetime, *, expenses_only=False):
         kinds = ("SAIDA",) if expenses_only else ("ENTRADA", "SAIDA")
+        category = Transaction.effective_category if expenses_only and self._include_customizations else Transaction.category
         return db.query(
-            Transaction.economic_classification, Transaction.date, Transaction.category,
+            Transaction.economic_classification, Transaction.date, category.label("category"),
             Transaction.currency, Transaction.amount, Transaction.status, Transaction.extra_json,
             Transaction.account_provider, Transaction.account_external_id,
         ).filter(

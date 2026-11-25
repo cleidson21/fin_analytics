@@ -6,6 +6,7 @@ import { Clock, History, ShieldCheck, RefreshCcw, Loader2, ArrowUpRight } from "
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { Button } from "@/components/ui/button";
+import { customizationSummary } from "@/components/governance/TransactionGovernanceModal";
 
 // ==========================================================================
 // TYPES — baseados em AuditEventOut do backend governance_router.py
@@ -26,12 +27,13 @@ interface AuditEvent {
 // HELPERS
 // ==========================================================================
 
-type ActionFilter = "ALL" | "CREATE_CLASSIFICATION" | "UPDATE_CLASSIFICATION" | "ROLLBACK";
+type ActionFilter = "ALL" | "CREATE_CLASSIFICATION" | "UPDATE_CLASSIFICATION" | "ROLLBACK" | "UPDATE_CUSTOMIZATION";
 
 const ACTION_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   CREATE_CLASSIFICATION: { label: "Classificado", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
   UPDATE_CLASSIFICATION: { label: "Atualizado",   color: "#818cf8", bg: "rgba(99,102,241,0.12)" },
   ROLLBACK:              { label: "Rollback",      color: "#f59e0b", bg: "rgba(245,158,11,0.12)" },
+  UPDATE_CUSTOMIZATION:  { label: "Personalização", color: "#38bdf8", bg: "rgba(56,189,248,0.12)" },
 };
 
 function ActionBadge({ action }: { action: string }) {
@@ -101,6 +103,7 @@ export default function AuditPage() {
     { id: "CREATE_CLASSIFICATION", label: "Classificados" },
     { id: "UPDATE_CLASSIFICATION", label: "Atualizados" },
     { id: "ROLLBACK", label: "Rollbacks" },
+    { id: "UPDATE_CUSTOMIZATION", label: "Personalizações" },
   ];
 
   if (error) return <PageLayout title="Auditoria"><p role="alert" className="p-4 text-sm text-red-400">{error}</p></PageLayout>;
@@ -190,10 +193,10 @@ export default function AuditPage() {
                       <div style={{ color: "#475569", fontSize: "10px" }}>{ev.provider}</div>
                     </td>
                     <td style={{ padding: "10px 14px" }}>
-                      <ClassificationValue json={ev.before_json} />
+                      {ev.action === "UPDATE_CUSTOMIZATION" ? customizationSummary(ev.before_json) : <ClassificationValue json={ev.before_json} />}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
-                      <ClassificationValue json={ev.after_json} />
+                      {ev.action === "UPDATE_CUSTOMIZATION" ? customizationSummary(ev.after_json) : <ClassificationValue json={ev.after_json} />}
                     </td>
                     <td style={{ padding: "10px 14px", color: "#64748b", fontSize: "11px", maxWidth: "140px" }}>
                       <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

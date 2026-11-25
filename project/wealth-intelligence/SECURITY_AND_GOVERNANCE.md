@@ -1973,6 +1973,20 @@ partial run is advertised as success. This uses existing tables/JSON metadata,
 not schema changes. The schema's existing Numeric(12,2) monetary boundary remains
 unchanged; no new engine or general precision certification is claimed.
 
+#### Personalização governada FIN-02
+
+O PATCH `/api/v1/governance/transactions/{provider}/{external_id}/customization`
+usa `governance.write` com a identidade composta da transação, conta, titular,
+certificado e conexão da ADR-031. O servidor valida categoria por chave exata no
+catálogo certificado. Campo omitido preserva o estado vigente, `null` remove o
+override correspondente e entrada inválida é rejeitada. A alteração efetiva
+incrementa `customization_revision` por UPDATE condicional sobre `expected_revision`
+e grava um evento `UPDATE_CUSTOMIZATION` no mesmo commit. Conflito retorna 409
+sem escrita. Somente `history` dá acesso aos novos eventos, inclusive no detalhe.
+O rollback de classificação aceita somente eventos desse fluxo. Importações,
+classificação, notas, vínculos e rollback de classificação escrevem em campos
+disjuntos da personalização. [Decisões D1–D12](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado).
+
 #### Route coverage and remaining boundaries
 
 The four legacy reads, monthly Dashboard reads, classification/detail/history,

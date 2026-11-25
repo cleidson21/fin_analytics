@@ -2894,10 +2894,12 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 **FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
 Sincronismo de metadados de conta nos dois endpoints, aceito com base na
 implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direcionados.
-**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
-Próximo recorte proposto: descrição e categoria persistentes, atributos efetivos
-compartilhados e substituição da referência legada de Transações (HTTP 404).
-[Proposta D1–D12 e critérios de aceite](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--proposta-contratual).
+**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
+D1–D12 aprovadas. Descrição e categoria persistentes, auditoria, revisão
+otimista, consultas históricas em leitura e substituição da referência legada
+de Transações implementadas. A migration real e a ativação dependem de
+autorização específica. Gerenciamento híbrido de categorias próprias adiado.
+[Contrato D1–D12 e validação](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

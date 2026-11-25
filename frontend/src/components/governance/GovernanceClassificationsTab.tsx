@@ -8,27 +8,16 @@ import {
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import {
   TransactionGovernanceModal,
-  type RawData,
-  type GovernanceData,
-  type AuditEvent,
+  transactionGovernancePath,
+  type GovernedTransaction,
+  type TransactionDetail,
 } from "@/components/governance/TransactionGovernanceModal";
 
-interface GovernanceTransaction {
-  raw: RawData;
-  governance: GovernanceData;
-}
-
 interface GovernanceListResponse {
-  items: GovernanceTransaction[];
+  items: GovernedTransaction[];
   total: number;
   page: number;
   page_size: number;
-}
-
-interface TransactionDetail {
-  raw: RawData;
-  governance: GovernanceData;
-  history: AuditEvent[];
 }
 
 function formatDate(iso: string) {
@@ -36,7 +25,7 @@ function formatDate(iso: string) {
   catch { return iso; }
 }
 
-function getAmountColor(tx: GovernanceTransaction): string {
+function getAmountColor(tx: GovernedTransaction): string {
   if (tx.governance.governance_status === "PENDING") return "#64748b";
   switch (tx.governance.economic_classification) {
     case "ENTRADA": return "#22c55e";
@@ -52,7 +41,7 @@ const GOV_BADGE: Record<string, { label: string; bg: string; color: string }> = 
   PENDING:  { label: "PENDENTE", bg: "rgba(100,116,139,0.15)",color: "#64748b" },
 };
 
-function GovBadge({ tx }: { tx: GovernanceTransaction }) {
+function GovBadge({ tx }: { tx: GovernedTransaction }) {
   const key = tx.governance.governance_status === "PENDING"
     ? "PENDING"
     : tx.governance.economic_classification || "PENDING";
@@ -89,7 +78,7 @@ const paginationBtnStyle: React.CSSProperties = {
 const PAGE_SIZE = 30;
 
 export function GovernanceClassificationsTab() {
-  const [items, setItems] = useState<GovernanceTransaction[]>([]);
+  const [items, setItems] = useState<GovernedTransaction[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [filterStatus, setFilterStatus] = useState("");
@@ -112,7 +101,7 @@ export function GovernanceClassificationsTab() {
     if (filterClassification) params.set("economic_classification", filterClassification);
     if (filterStartDate) params.set("start_date", filterStartDate);
     if (filterEndDate) params.set("end_date", filterEndDate);
-    if (filterCategory) params.set("category", filterCategory);
+    if (filterCategory) params.set("effective_category", filterCategory);
     params.set("sort_dir", filterSortDir);
     setError(null);
     try {
@@ -127,10 +116,10 @@ export function GovernanceClassificationsTab() {
   useEffect(() => { load(1); setPage(1); }, [filterStatus, filterClassification, filterStartDate, filterEndDate, filterCategory, filterSortDir]);
   useEffect(() => { load(page); }, [page]);
 
-  async function openModal(tx: GovernanceTransaction) {
+  async function openModal(tx: GovernedTransaction) {
     setLoadingModal(true);
     try {
-    const detail = await fetchFromAPI<TransactionDetail>(`/governance/transactions/${tx.raw.provider}/${tx.raw.external_id}`);
+    const detail = await fetchFromAPI<TransactionDetail>(transactionGovernancePath(tx.raw.provider, tx.raw.external_id));
     if (detail) setModalTx(detail);
     } catch (err) {
       setModalTx(null); setItems([]); setTotal(0);
@@ -206,13 +195,13 @@ export function GovernanceClassificationsTab() {
                 <tr key={`${tx.raw.provider}/${tx.raw.external_id}`} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)", transition: "background 0.1s" }}>
                   <td style={{ padding: "10px 14px", color: "#94a3b8", whiteSpace: "nowrap" }}>{formatDate(tx.raw.date)}</td>
                   <td style={{ padding: "10px 14px", maxWidth: "220px" }}>
-                    <div style={{ color: "#e2e8f0", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.raw.description}</div>
+                    <div style={{ color: "#e2e8f0", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.customization?.effective_description ?? tx.raw.description}</div>
                     {tx.raw.merchant_name && <div style={{ color: "#64748b", fontSize: "11px" }}>{tx.raw.merchant_name}</div>}
                   </td>
                   <td style={{ padding: "10px 14px", fontWeight: 700, whiteSpace: "nowrap", color: getAmountColor(tx) }}>
                     {formatLedgerTransaction(tx.raw.amount, tx.raw.currency, tx.raw.monetary)}
                   </td>
-                  <td style={{ padding: "10px 14px", color: "#94a3b8", fontSize: "12px" }}>{tx.raw.category || "---"}</td>
+                  <td style={{ padding: "10px 14px", color: "#94a3b8", fontSize: "12px" }}>{(tx.customization ? tx.customization.effective_category : tx.raw.category) || "---"}</td>
                   <td style={{ padding: "10px 14px" }}><GovBadge tx={tx} /></td>
                   <td style={{ padding: "10px 14px", color: "#64748b", fontSize: "12px" }}>{tx.governance.investment_name || "---"}</td>
                   <td style={{ padding: "10px 14px", textAlign: "right" }}>
@@ -252,11 +241,15 @@ export function GovernanceClassificationsTab() {
 
       {modalTx && (
         <TransactionGovernanceModal
-          raw={modalTx.raw}
-          governance={modalTx.governance}
-          history={modalTx.history}
+          {...modalTx}
           onClose={() => setModalTx(null)}
-          onSaved={() => { setModalTx(null); load(page); }}
+          onSaved={() => {
+            void load(page);
+            const path = transactionGovernancePath(modalTx.raw.provider, modalTx.raw.external_id);
+            void fetchFromAPI<TransactionDetail>(path).then((detail) => {
+              setModalTx((current) => current && transactionGovernancePath(current.raw.provider, current.raw.external_id) === path ? detail : current);
+            }).catch(() => setError("Não foi possível atualizar os detalhes da transação."));
+          }}
         />
       )}
     </div>

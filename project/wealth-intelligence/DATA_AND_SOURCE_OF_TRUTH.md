@@ -72,6 +72,26 @@ validade e vínculo do certificado anterior e iniciar a aplicação. A declaraç
 dispensa migration e reimportação. A proteção continua aplicável às contas
 sem declaração válida.
 
+## FIN-02 — Personalização governada do ledger Pierre
+
+O proprietário aprovou D1–D12 em 25/11/2026. Descrição e categoria
+personalizadas ocupam campos próprios na linha governada da transação.
+Sua proveniência é `USER_OVERRIDE`. Sem personalização, os atributos efetivos
+vêm do `description` e do `category` vigentes da fonte (`OBSERVED`). Os campos
+`original_description` e `original_category` continuam disponíveis para consulta.
+Identidade, estado, datas, valores e normalização seguem suas autoridades
+vigentes, incluindo FIN-01. Classificação econômica mantém suas regras de
+inclusão e exclusão financeira.
+
+A seleção usa a chave exata `(provider, name)` do catálogo Pierre certificado.
+Agrupamentos aprovados preservam a identidade analítica pelo rótulo exato,
+inclusive quando dois namespaces do catálogo usam o mesmo rótulo. O efeito
+vale para competências históricas recalculadas em leitura. Snapshots, eventos
+persistidos e evidências RAW, incluindo a detecção de renda recorrente,
+preservam suas fontes e registros. Criação de categorias próprias fica adiada.
+[Decisões e critérios FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado)
+· [Controle de escrita](SECURITY_AND_GOVERNANCE.md#personalização-governada-fin-02).
+
 ## Canonical Smart Context taxonomy
 
 | Class | Meaning | Example | Authority rule |

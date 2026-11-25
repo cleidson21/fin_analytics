@@ -5,6 +5,7 @@ Endpoints:
   GET  /api/v1/governance/transactions              — lista com filtros
   GET  /api/v1/governance/transactions/{prov}/{ext} — detalhe completo
   PATCH /api/v1/governance/transactions/{prov}/{ext}/classify — classificar
+  PATCH /api/v1/governance/transactions/{prov}/{ext}/customization — personalizar
   GET  /api/v1/governance/transactions/{prov}/{ext}/history   — audit log
   POST /api/v1/governance/transactions/{prov}/{ext}/rollback/{audit_id} — rollback
   GET  /api/v1/governance/summary                  — totais para Controle Financeiro
@@ -17,17 +18,20 @@ from typing import Optional, List, Any, Dict, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
+from sqlalchemy import tuple_
 
 from backend.database.session import SessionLocal
 from backend.domains.pierre.repository import (
     TransactionRepository,
     GovernanceRepository,
     GovernedFinancialQuery,
+    CustomizationConflict,
 )
-from backend.domains.pierre.models import Transaction, GovernanceAuditLog, Account
+from backend.domains.pierre.models import Transaction, GovernanceAuditLog, Account, Category
+from backend.domains.pierre.customization import CustomizationOut, CustomizationPatch
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
-from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied
+from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied, PIERRE_NAMESPACES
 from backend.domains.pierre.monetary import LedgerMoney, LedgerMoneyResolver
 from backend.application.dtos.user_response_dto import UserResponseDTO
 
@@ -89,12 +93,11 @@ class TransactionGovernanceOut(BaseModel):
     """Transação com dados RAW + governança para a tabela de governança."""
     raw: RawDataOut
     governance: GovernanceDataOut
+    customization: CustomizationOut
 
 
-class TransactionDetailOut(BaseModel):
+class TransactionDetailOut(TransactionGovernanceOut):
     """Detalhe completo: RAW + governança + histórico de eventos."""
-    raw: RawDataOut
-    governance: GovernanceDataOut
     history: List[AuditEventOut]
 
 
@@ -194,6 +197,8 @@ def list_transactions(
     account_external_id: Optional[str] = Query(None),
     account_provider: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
+    effective_category: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, max_length=200),
     start_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     end_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     sort_dir: str = Query("desc", description="asc | desc"),
@@ -216,6 +221,8 @@ def list_transactions(
             account_external_id=account_external_id,
             account_provider=account_provider,
             category=category,
+            effective_category=effective_category,
+            search=q,
             start_date=start_date,
             end_date=end_date,
             sort_dir=sort_dir,
@@ -224,27 +231,24 @@ def list_transactions(
         )
 
         # Busca nomes das contas em batch para evitar N+1 queries
-        account_ids = list({(tx.account_provider, tx.account_external_id) for tx in items})
-        account_names: dict = {}
-        for acc_provider, acc_ext_id in account_ids:
-            acc = db.query(Account).filter(
-                Account.provider == acc_provider,
-                Account.external_id == acc_ext_id,
-            ).first()
-            if acc:
-                account_names[(acc_provider, acc_ext_id)] = acc.name
+        account_ids = {(tx.account_provider, tx.account_external_id) for tx in items}
+        account_names = {
+            (provider, external_id): name
+            for provider, external_id, name in db.query(Account.provider, Account.external_id, Account.name)
+            .filter(tuple_(Account.provider, Account.external_id).in_(account_ids))
+        } if account_ids else {}
 
         money = LedgerMoneyResolver(scope.certificate.accounts)
         result = [
             TransactionGovernanceOut(
                 raw=_tx_to_raw(tx, money, account_names.get((tx.account_provider, tx.account_external_id))),
-                governance=_tx_to_gov(tx)
+                governance=_tx_to_gov(tx), customization=CustomizationOut.from_transaction(tx),
             )
             for tx in items
         ]
         db.expunge_all()
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Account filter requires an exact provider and external_id") from None
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
     finally:
         db.close()
 
@@ -275,15 +279,65 @@ def get_transaction_detail(
         if not tx:
             raise HTTPException(status_code=404, detail="Transação não encontrada")
 
-        history = gov_repo.get_audit_log(db, provider, external_id)
+        history = gov_repo.get_audit_log(db, provider, external_id,
+                                         include_customizations="history" in scope.certificate.capabilities)
         raw = _tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts))
         gov = _tx_to_gov(tx)
+        customization = CustomizationOut.from_transaction(tx)
         hist_out = [_audit_to_out(ev) for ev in history]
         db.expunge_all()
     finally:
         db.close()
 
-    return TransactionDetailOut(raw=raw, governance=gov, history=hist_out)
+    return TransactionDetailOut(raw=raw, governance=gov, customization=customization, history=hist_out)
+
+
+@router.patch("/transactions/{provider}/{external_id}/customization", response_model=TransactionGovernanceOut)
+def customize_transaction(
+    provider: str,
+    external_id: str,
+    payload: CustomizationPatch,
+    scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
+):
+    db = scope.db
+    try:
+        scope.begin_write("governance.write")
+        repo = TransactionRepository()
+        tx = repo.get_by_external_id(db, provider, external_id)
+        accounts = {(account.provider, account.external_id) for account in scope.certificate.accounts}
+        if (tx is None or tx.provider not in PIERRE_NAMESPACES
+                or (tx.account_provider, tx.account_external_id) not in accounts):
+            raise HTTPException(404, detail="Transação não encontrada")
+
+        changes = {}
+        if "custom_description" in payload.model_fields_set:
+            changes["custom_description"] = payload.custom_description
+        if "custom_category" in payload.model_fields_set:
+            category = payload.custom_category
+            if category is not None and (category.provider not in PIERRE_NAMESPACES
+                                           or db.get(Category, (category.provider, category.name)) is None):
+                raise HTTPException(422, detail="Categoria indisponível")
+            changes.update(custom_category_provider=category.provider if category else None,
+                           custom_category_name=category.name if category else None)
+
+        repo.customize(db, tx, payload.expected_revision, changes, actor=str(scope.certificate.user_id))
+        db.flush()
+        scope.revalidate("governance.write")
+        response = TransactionGovernanceOut(
+            raw=_tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts)),
+            governance=_tx_to_gov(tx), customization=CustomizationOut.from_transaction(tx),
+        )
+        db.commit()
+        return response
+    except CustomizationConflict:
+        db.rollback()
+        raise HTTPException(409, detail="A personalização foi alterada em outra sessão") from None
+    except (HTTPException, LedgerScopeDenied):
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, detail="Personalização não concluída; alterações revertidas") from None
 
 
 @router.patch("/transactions/{provider}/{external_id}/classify", response_model=TransactionGovernanceOut)
@@ -322,6 +376,7 @@ def classify_transaction(
         db.commit()
         result = TransactionGovernanceOut(
             raw=_tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts)), governance=_tx_to_gov(tx),
+            customization=CustomizationOut.from_transaction(tx),
         )
         db.expunge_all()
     except LedgerScopeDenied:
@@ -397,6 +452,7 @@ def rollback_to_event(
         db.commit()
         result = TransactionGovernanceOut(
             raw=_tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts)), governance=_tx_to_gov(tx),
+            customization=CustomizationOut.from_transaction(tx),
         )
         db.expunge_all()
     except LedgerScopeDenied:
@@ -420,6 +476,8 @@ def get_financial_summary(
     end_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     economic_classification: Optional[str] = Query(None, description="ENTRADA | SAIDA | IGNORAR — filtra os totais"),
     category: Optional[str] = Query(None, description="Nome da categoria RAW"),
+    effective_category: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, max_length=200),
     account_external_id: Optional[str] = Query(None),
     account_provider: Optional[str] = Query(None),
     current_user: UserResponseDTO = Depends(get_current_user),
@@ -442,12 +500,14 @@ def get_financial_summary(
             end_date=end_date,
             economic_classification=economic_classification,
             category=category,
+            effective_category=effective_category,
+            search=q,
             account_external_id=account_external_id,
             account_provider=account_provider,
         )
         db.expunge_all()
-    except ValueError:
-        raise HTTPException(422, detail="Filtro de conta inválido") from None
+    except ValueError as error:
+        raise HTTPException(422, detail=str(error)) from None
     finally:
         db.close()
     return SummaryOut(**summary)

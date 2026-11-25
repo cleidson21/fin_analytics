@@ -11,7 +11,7 @@ import { addMonths, getCurrentMonth, getMonthBounds } from "@/lib/period";
 import { formatCurrency, colorForValue } from "@/lib/utils";
 import { formatBrlTotal, formatLedgerTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE, type LedgerMoney } from "@/lib/ledgerMoney";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
-import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
+import type { GovernedTransaction } from "@/components/governance/TransactionGovernanceModal";
 
 interface PierreImportResponse {
   success: boolean;
@@ -271,7 +271,7 @@ export function DashboardPage() {
         fetchFromAPI<CategoryBreakdown[]>(`/dashboard/categories?month=${currentMonth}`),
         fetchFromAPI<CategoryBreakdown[]>(`/dashboard/categories?month=${prevMonth}`),
         // Usa governance/transactions para ter dados reais com nome de conta e data correta
-        fetchFromAPI<{ items: { raw: RawData; governance: GovernanceData }[]; total: number }>("/governance/transactions?page_size=5"),
+        fetchFromAPI<{ items: GovernedTransaction[]; total: number }>("/governance/transactions?page_size=5"),
       ]);
 
       if (!active) {
@@ -305,8 +305,8 @@ export function DashboardPage() {
       const mappedTxs: TransactionItem[] = rawTxs.map((t) => ({
         id: `${t.raw?.provider}::${t.raw?.external_id}`,
         date: (t.raw?.date ?? "").slice(0, 10),
-        description: t.raw?.description ?? "",
-        category: t.raw?.category ?? "",
+        description: t.customization?.effective_description ?? t.raw.description,
+        category: t.customization ? t.customization.effective_category ?? "" : t.raw.category ?? "",
         natureza: t.governance?.economic_classification ?? "",
         subnatureza: t.raw?.type ?? "",
         account: t.raw?.account_name || t.raw?.account_external_id || "",

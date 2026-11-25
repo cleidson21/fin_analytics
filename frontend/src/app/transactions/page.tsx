@@ -10,14 +10,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  Save,
+  Pencil,
   Scale,
   Search,
   SlidersHorizontal,
   TrendingUp,
   TrendingDown,
   AlertTriangle,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -27,10 +26,13 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { formatBrlTotal, formatLedgerTransaction, formatNativeTransaction, INCOMPATIBLE_MONEY_NOTICE, PROVISIONAL_MONEY_NOTICE, type GovernanceMoneySummary, type LedgerMoney } from "@/lib/ledgerMoney";
 import { getCurrentMonth, getMonthBounds } from "@/lib/period";
-import type { RawData, GovernanceData } from "@/components/governance/TransactionGovernanceModal";
+import { TransactionGovernanceModal, transactionGovernancePath, type GovernedTransaction, type TransactionDetail } from "@/components/governance/TransactionGovernanceModal";
+import type { CategoryIdentity } from "@/components/governance/TransactionCustomizationFields";
 
 interface Transaction {
   id: string;
+  provider: string;
+  externalId: string;
   date: string;
   description: string;
   category: string;
@@ -44,17 +46,6 @@ interface Transaction {
   governance_status?: string;
 }
 
-interface TransactionListResponse {
-  items: Transaction[];
-  total: number;
-}
-
-interface ReclassificationPayload {
-  macro_categoria: string;
-  natureza: string;
-  subnatureza: string;
-}
-
 interface LedgerAccount {
   name: string;
   provider: string;
@@ -66,51 +57,8 @@ function accountKey(account: LedgerAccount) {
 }
 
 interface CatalogResponse {
-  categories: string[];
-  natures: string[];
+  categories?: CategoryIdentity[];
   accounts: LedgerAccount[];
-}
-
-const NATURE_LABELS: Record<string, string> = {
-  INCOME: "Receita",
-  EXPENSE: "Despesa",
-  TRANSFER: "Transferencia",
-  INVESTMENT: "Investimento",
-  DIVIDEND: "Dividendo",
-};
-
-const emptyPayload: ReclassificationPayload = {
-  macro_categoria: "",
-  natureza: "",
-  subnatureza: "",
-};
-
-type TransactionKind = "income" | "expense" | "transfer" | "other";
-
-function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .trim();
-}
-
-function classifyTransaction(natureza: string): TransactionKind {
-  const normalized = normalizeText(natureza);
-
-  if (["INCOME", "RECEITA", "CREDIT", "CREDITO", "CRÉDITO"].includes(normalized)) {
-    return "income";
-  }
-
-  if (["EXPENSE", "DESPESA", "DEBIT", "DEBITO", "DÉBITO"].includes(normalized)) {
-    return "expense";
-  }
-
-  if (["TRANSFER", "TRANSFERENCIA", "TRANSFERÊNCIA", "TRANSFERENCIA ENTRE CONTAS"].includes(normalized)) {
-    return "transfer";
-  }
-
-  return "other";
 }
 
 function TransactionsPageBody() {
@@ -135,19 +83,26 @@ function TransactionsPageBody() {
 
   const [catalog, setCatalog] = useState<CatalogResponse>({
     accounts: [],
-    categories: [],
-    natures: [],
   });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [querySearch, setQuerySearch] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [form, setForm] = useState<ReclassificationPayload>(emptyPayload);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [detail, setDetail] = useState<TransactionDetail | null>(null);
+  const [openingDetail, setOpeningDetail] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setQuerySearch(searchTerm.trim());
+      setOffset(0);
+    }, 220);
+    return () => clearTimeout(timeout);
+  }, [searchTerm]);
 
   // Governance KPIs — atualizados junto com loadData (período-preciso)
   const [govSummary, setGovSummary] = useState<GovernanceMoneySummary | null>(null);
@@ -189,7 +144,7 @@ function TransactionsPageBody() {
     async function loadCatalog() {
       try {
         const [categoriesResponse, accountsResponse] = await Promise.allSettled([
-          fetchFromAPI<{ name: string }[]>("/categories"),
+          fetchFromAPI<CategoryIdentity[]>("/categories"),
           fetchFromAPI<LedgerAccount[]>("/accounts")
         ]);
 
@@ -197,9 +152,7 @@ function TransactionsPageBody() {
           return;
         }
 
-        const cats = categoriesResponse.status === "fulfilled" && categoriesResponse.value 
-          ? categoriesResponse.value.map(c => c.name) 
-          : [];
+        const cats = categoriesResponse.status === "fulfilled" ? categoriesResponse.value : undefined;
           
         const accs = accountsResponse.status === "fulfilled" && accountsResponse.value 
           ? accountsResponse.value
@@ -208,7 +161,6 @@ function TransactionsPageBody() {
         setCatalog({
           categories: cats,
           accounts: accs,
-          natures: ["INCOME", "EXPENSE", "TRANSFER", "INVESTMENT", "DIVIDEND"]
         });
       } catch (err) {
         console.warn("[catalog fallback] Failed to load catalog data.", err);
@@ -260,17 +212,17 @@ function TransactionsPageBody() {
           query.set("account_provider", accountProvider);
         }
 
-        // Filtro de categoria (nome da categoria RAW)
         if (category !== "all") {
-          query.set("category", category);
+          query.set("effective_category", category);
         }
+        if (querySearch) query.set("q", querySearch);
 
         // Filtro de tipo: ENTRADA | SAIDA mapeados para economic_classification
         if (natureza !== "all") {
           query.set("economic_classification", natureza);
         }
 
-        const data = await fetchFromAPI<{ items: { raw: RawData; governance: GovernanceData }[]; total: number }>(
+        const data = await fetchFromAPI<{ items: GovernedTransaction[]; total: number }>(
           `/governance/transactions?${query.toString()}`
         );
 
@@ -281,10 +233,12 @@ function TransactionsPageBody() {
         // Mapeia do formato { raw: {...}, governance: {...} } para Transaction
         const mappedItems = items.map((t) => ({
           id: `${t.raw?.provider}::${t.raw?.external_id}`,
+          provider: t.raw.provider,
+          externalId: t.raw.external_id,
           // Trunca para YYYY-MM-DD (descarta componente de hora se vier como DateTime)
           date: (t.raw?.date ?? "").slice(0, 10),
-          description: t.raw?.description ?? "",
-          category: t.raw?.category ?? "",
+          description: t.customization?.effective_description ?? t.raw.description,
+          category: t.customization ? t.customization.effective_category ?? "" : t.raw.category ?? "",
           natureza: t.governance?.economic_classification ?? "",
           subnatureza: t.raw?.type ?? "",
           // Preferência: account_name (nome legível), fallback para account_external_id
@@ -331,35 +285,40 @@ function TransactionsPageBody() {
     return () => {
       active = false;
     };
-  }, [account, accountId, accountProvider, category, endDate, limit, natureza, offset, startDate]);
+  }, [account, accountId, accountProvider, category, endDate, limit, natureza, offset, querySearch, refresh, startDate]);
 
-  // Categorias dinâmicas das transações carregadas
   const categoryOptions = useMemo(() => {
-    const cats = transactions.map(t => t.category).filter(Boolean);
-    return [...new Set(cats)].sort();
-  }, [transactions]);
+    const cats = [...(catalog.categories ?? []).map((item) => item.name), ...transactions.map((item) => item.category)];
+    if (category !== "all") cats.push(category);
+    return [...new Set(cats.filter(Boolean))].sort();
+  }, [catalog.categories, category, transactions]);
+
+  async function openDetails(tx: Transaction) {
+    setOpeningDetail(true);
+    setDetailError("");
+    try {
+      setDetail(await fetchFromAPI<TransactionDetail>(transactionGovernancePath(tx.provider, tx.externalId)));
+    } catch (err) {
+      setDetailError(err instanceof Error ? err.message : "Não foi possível abrir a transação.");
+    } finally {
+      setOpeningDetail(false);
+    }
+  }
+
+  function reloadAfterEdit() {
+    setRefresh((value) => value + 1);
+    if (!detail) return;
+    const path = transactionGovernancePath(detail.raw.provider, detail.raw.external_id);
+    void fetchFromAPI<TransactionDetail>(path).then((next) => {
+      setDetail((current) => current && transactionGovernancePath(current.raw.provider, current.raw.external_id) === path ? next : current);
+    }).catch(() => setDetailError("Não foi possível atualizar os detalhes. Reabra a transação para consultar o histórico."));
+  }
 
   // Tipos simplificados: ENTRADA / SAIDA (mapeados de economic_classification)
   const DIRECTION_OPTIONS = [
     { value: "ENTRADA", label: "Entrada" },
     { value: "SAIDA",   label: "Saída"  },
   ];
-
-  const filteredTransactions = useMemo(() => {
-    const term = normalizeText(searchTerm);
-    return transactions.filter((tx) => {
-      const matchesSearch =
-        !term ||
-        [tx.description, tx.category, tx.natureza, tx.subnatureza, tx.account, tx.date]
-          .join(" ")
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toUpperCase()
-          .includes(term);
-
-      return matchesSearch;
-    });
-  }, [searchTerm, transactions]);
 
   const goToPreviousPage = () => {
     if (!hasPreviousPage) {
@@ -400,64 +359,6 @@ function TransactionsPageBody() {
   const handleNaturezaChange = (value: string) => {
     setNatureza(value);
     setOffset(0);
-  };
-
-  const openReclassification = (tx: Transaction) => {
-    setSelectedTransaction(tx);
-    setForm({
-      macro_categoria: tx.category,
-      natureza: tx.natureza,
-      subnatureza: tx.subnatureza,
-    });
-    setMessage(null);
-  };
-
-  void openReclassification;
-
-  const cancelReclassification = () => {
-    setSelectedTransaction(null);
-    setForm(emptyPayload);
-  };
-
-  const handleReclassify = async () => {
-    if (!selectedTransaction) {
-      return;
-    }
-
-    if (!form.macro_categoria.trim() || !form.natureza.trim() || !form.subnatureza.trim()) {
-      setMessage("Preencha macro_categoria, natureza e subnatureza.");
-      return;
-    }
-
-    setSaving(true);
-    const result = await fetchFromAPI<{ status: string; message: string }>(
-      `/transactions/${selectedTransaction.id}/reclassify`,
-      {
-        method: "PATCH",
-        body: JSON.stringify(form),
-      }
-    );
-    setSaving(false);
-
-    if (!result) {
-      setMessage("Não foi possível reclassificar a transação.");
-      return;
-    }
-
-    setTransactions((current) =>
-      current.map((tx) =>
-        tx.id === selectedTransaction.id
-          ? {
-              ...tx,
-              category: form.macro_categoria,
-              natureza: form.natureza,
-              subnatureza: form.subnatureza,
-            }
-          : tx
-      )
-    );
-    setMessage(result.message);
-    cancelReclassification();
   };
 
   if (error) return <PageLayout title="Transações"><p role="alert" className="p-4 text-sm text-red-400">{error}</p></PageLayout>;
@@ -528,6 +429,7 @@ function TransactionsPageBody() {
             <Search className="size-4" />
             <input
               value={searchTerm}
+              maxLength={200}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Pesquisar por descrição, categoria, conta..."
               className="w-full bg-transparent text-sm text-zinc-100 outline-none placeholder:text-zinc-500"
@@ -535,7 +437,7 @@ function TransactionsPageBody() {
           </label>
           <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-300 whitespace-nowrap">
             <ArrowRightLeft className="size-4 text-cyan-300" />
-            <span>{filteredTransactions.length} movimentações</span>
+            <span>{transactions.length} movimentações</span>
           </div>
         </div>
 
@@ -627,75 +529,11 @@ function TransactionsPageBody() {
           </button>
           <div className="ml-auto flex items-center gap-2 text-xs text-zinc-500">
             <Filter className="size-3" />
-            {filteredTransactions.length} resultado{filteredTransactions.length !== 1 ? "s" : ""}
+            {transactions.length} resultado{transactions.length !== 1 ? "s" : ""}
           </div>
         </div>
 
-        {message ? (
-          <div className="mt-4 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
-            {message}
-          </div>
-        ) : null}
-
-        {error ? (
-          <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
-            {error}
-          </div>
-        ) : null}
-
-        {selectedTransaction ? (
-          <div className="mt-6 rounded-3xl border border-emerald-500/20 bg-emerald-500/10 p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-emerald-200/80">Reclassificação</p>
-                <h3 className="mt-2 text-lg font-semibold text-zinc-50">{selectedTransaction.description}</h3>
-                <p className="mt-1 text-sm text-zinc-300">{selectedTransaction.date} • {selectedTransaction.account}</p>
-              </div>
-
-              <Button variant="ghost" size="sm" onClick={cancelReclassification} className="self-start">
-                <X className="mr-2 size-4" />
-                Fechar
-              </Button>
-            </div>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-3">
-              <label className="space-y-2 text-sm text-zinc-300">
-                <span className="block text-xs uppercase tracking-[0.2em] text-zinc-500">Macro categoria</span>
-                <input
-                  value={form.macro_categoria}
-                  onChange={(event) => setForm((current) => ({ ...current, macro_categoria: event.target.value }))}
-                  className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/50"
-                />
-              </label>
-
-              <label className="space-y-2 text-sm text-zinc-300">
-                <span className="block text-xs uppercase tracking-[0.2em] text-zinc-500">Natureza</span>
-                <input
-                  value={form.natureza}
-                  onChange={(event) => setForm((current) => ({ ...current, natureza: event.target.value }))}
-                  className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/50"
-                />
-              </label>
-
-              <label className="space-y-2 text-sm text-zinc-300">
-                <span className="block text-xs uppercase tracking-[0.2em] text-zinc-500">Subnatureza</span>
-                <input
-                  value={form.subnatureza}
-                  onChange={(event) => setForm((current) => ({ ...current, subnatureza: event.target.value }))}
-                  className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/50"
-                />
-              </label>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={handleReclassify} disabled={saving} className="bg-emerald-500 text-emerald-950 hover:bg-emerald-400">
-                <Save className="mr-2 size-4" />
-                {saving ? "Salvando..." : "Salvar reclassificação"}
-              </Button>
-              <span className="text-xs text-zinc-400">A ação chama PATCH /transactions/{selectedTransaction.id}/reclassify.</span>
-            </div>
-          </div>
-        ) : null}
+        {detailError && <p role="alert" className="mt-3 text-sm text-destructive">{detailError}</p>}
 
         <div className="mt-4 overflow-hidden rounded-3xl border border-white/10">
           <div className="overflow-x-auto">
@@ -717,14 +555,14 @@ function TransactionsPageBody() {
                       A carregar extrato...
                     </td>
                   </tr>
-                ) : filteredTransactions.length === 0 ? (
+                ) : transactions.length === 0 ? (
                   <tr>
                     <td className="px-4 py-6 text-zinc-400" colSpan={5}>
                       Nenhuma transação encontrada.
                     </td>
                   </tr>
                 ) : (
-                  filteredTransactions.map((tx) => {
+                  transactions.map((tx) => {
                     // categoryLabel — formata para display
                     const categoryLabel = (tx.category ?? "")
                       .replace(/_/g, " ")
@@ -766,7 +604,12 @@ function TransactionsPageBody() {
                       <tr key={tx.id} className="group transition-colors hover:bg-white/5">
                         {/* Descrição */}
                         <td className="px-4 py-4">
-                          <p className="truncate max-w-xs text-sm text-white">{tx.description}</p>
+                          <button type="button" onClick={() => openDetails(tx)} disabled={openingDetail}
+                            aria-label={`Editar transação ${tx.description}`}
+                            className="flex max-w-xs items-center gap-2 rounded-sm text-left text-sm text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <Pencil aria-hidden="true" className="size-3 shrink-0" />
+                            <span className="truncate">{tx.description}</span>
+                          </button>
                           <p className="text-[11px] text-zinc-600 mt-0.5 truncate">{tx.subnatureza}</p>
                         </td>
                         {/* Categoria */}
@@ -809,7 +652,7 @@ function TransactionsPageBody() {
 
         <div className="mt-4 flex flex-col gap-3 rounded-3xl border border-white/10 bg-black/20 px-4 py-4 text-sm text-zinc-400 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <span>{filteredTransactions.length} transações nesta página</span>
+            <span>{transactions.length} transações nesta página</span>
             <span className="text-zinc-600">|</span>
             <span>Página {currentPage}</span>
             <span className="text-zinc-600">|</span>
@@ -832,6 +675,8 @@ function TransactionsPageBody() {
           </div>
         </div>
       </section>
+      {detail && <TransactionGovernanceModal key={`${detail.raw.provider}/${detail.raw.external_id}`} {...detail}
+        catalog={catalog.categories} onClose={() => setDetail(null)} onSaved={reloadAfterEdit} />}
     </PageLayout>
   );
 }

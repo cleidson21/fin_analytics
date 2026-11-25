@@ -220,13 +220,16 @@ decisão econômica e atualização do valor BRL com proveniência mantida.
 A ausência de valor alternativo vigente continua bloqueando a normalização.
 [Testes de integração](../../tests/unit/test_local_ledger_restore.py).
 
-### FIN-02 — Recorte B — proposta contratual
+### FIN-02 — Recorte B — contrato aprovado
 
-**FIN-02 — RECORTE B CONTRACT PROPOSAL READY / IMPLEMENTATION AUTHORIZATION PENDING**.
+**D1–D12 APROVADAS PELO PROPRIETÁRIO — 2026-11-25**.
+**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
 Diretriz aprovada pelo proprietário: toda alteração manual autorizada feita pelo
 FinAnalytics deve persistir após reinícios, importações, sincronizações e
-reprocessamentos suportados. A proposta abaixo requer aprovação contratual
-e autorização de implementação. O FIN-02 permanece aberto pelo Recorte B.
+reprocessamentos suportados. Foram aprovados a persistência na linha governada,
+o catálogo Pierre no incremento inicial, a aplicação às competências recalculadas,
+a auditoria, a revisão otimista e o reuso da governança na interface. O FIN-02
+permanece aberto para migration e homologação reais, sob autorização posterior.
 
 #### Autoridades e estruturas verificadas
 
@@ -267,7 +270,7 @@ e autorização de implementação. O FIN-02 permanece aberto pelo Recorte B.
 
 #### Avaliação D1–D12
 
-| Decisão | Compatibilidade existente | Refinamento necessário | Recomendação |
+| Decisão | Compatibilidade existente | Refinamento | Regra aprovada |
 |---|---|---|---|
 | D1 Autoridade | RAW e governança separados | Definir campos editáveis e origem efetiva | Personalizar só descrição e categoria. Manter notas, classificação, referência de investimento e `IGNORAR` no fluxo vigente |
 | D2 Persistência | Governança na linha `transactions` | Campos próprios e revisão persistente | Ampliar a linha existente e resolver no backend |
@@ -284,7 +287,7 @@ e autorização de implementação. O FIN-02 permanece aberto pelo Recorte B.
 
 #### Persistência, categorias e atributos efetivos
 
-**Persistência A recomendada.** Usar duas personalizações opcionais na mesma
+**Persistência A aprovada.** Usar duas personalizações opcionais na mesma
 linha governada de `transactions`, mais `customization_revision` inteiro
 inicial `0`. A descrição é texto e a categoria é uma referência composta
 nullable a `categories(provider, name)`. Uma migration explícita do schema
@@ -329,13 +332,13 @@ próprias deve ter aprovação específica e jamais usar namespace Pierre como
 atalho. [Inventário certificado](../../backend/application/services/local_ledger_scope.py#L138)
 · [Identidade analítica por rótulo](DECISION_LOG.md#adr-018-financial-trend-acceptance-boundary-and-stability-readiness).
 
-**Contrato de edição proposto.** O backend resolve `effective_description` e
+**Contrato de edição aprovado.** O backend resolve `effective_description` e
 `effective_category` pela personalização vigente e o RAW vigente como fallback.
 As respostas operacionais expõem os efetivos e a proveniência por campo (`OBSERVED`
 da fonte ou `USER_OVERRIDE`), preservando o bloco RAW e a chave de categoria
 personalizada no detalhe. Categoria RAW ausente permanece ausente no DTO. Seus
-agrupamentos mantêm as regras de ausência vigentes do consumidor. Proposta de
-descrição: NFC, trim externo, texto plano de 1 a 200 caracteres, preservando
+agrupamentos mantêm as regras de ausência vigentes do consumidor. A descrição
+usa NFC, trim externo e texto plano de 1 a 200 caracteres, preservando
 acentos e caixa. Texto vazio ou caracteres de controle são rejeitados. Categoria
 aceita a chave completa existente, ou `null`. Chave parcial, inexistente ou
 fora do escopo é recusada sem gravar. Apenas campos explicitamente presentes são
@@ -384,16 +387,16 @@ evento e omite a ação de rollback de classificação nesses eventos.
   de despesas. Indicadores globais, patrimônio, ritmo, mapa de calor e
   classificação econômica conservam suas regras. O catálogo de origem,
   evidências imutáveis e a detecção governada de renda recorrente mantêm
-  entradas RAW. Categorias e descrições personalizadas aplicam-se, quando
-  aprovadas, também a competências antigas recalculadas em leitura. Snapshots,
+  entradas RAW. Categorias e descrições personalizadas aplicam-se também a
+  competências antigas recalculadas em leitura. Snapshots,
   exportações e relatórios já gravados permanecem como emitidos. Relatórios
   operacionais recalculados seguem o read model efetivo quando forem por
-  categoria. O efeito histórico em leitura precisa de aceite explícito.
+  categoria.
   [Dashboard](../../backend/domains/pierre/repository.py#L583)
   · [Health](../../backend/domains/health/repository.py#L52)
   · [Evidência de renda](../../backend/infrastructure/persistence/repositories/recurring_income_evidence.py#L80).
-- **Solução única para HTTP 404.** Retirar o modal e a chamada legados de
-  Transações. O handler sem gatilho na página tenta `PATCH
+- **Solução para HTTP 404.** O modal e a chamada legados de Transações foram
+  removidos. O handler anterior referenciava `PATCH
   /api/v1/transactions/{provider::external_id}/reclassify` com
   `macro_categoria`, `natureza` e `subnatureza`, esperando `status`/`message`.
   O aplicativo monta `GET /api/v1/transactions` em modo certificado e
@@ -417,10 +420,10 @@ evento e omite a ação de rollback de classificação nesses eventos.
   · [Modal governado](../../frontend/src/components/governance/TransactionGovernanceModal.tsx#L122)
   · [Cliente HTTP](../../frontend/src/lib/api.ts#L52).
 
-#### Execução proposta e critérios de aceite
+#### Implementação e critérios de aceite
 
-1. Após autorização, versionar a migration e o modelo Pierre, isolar os campos
-   no repositório e provar a compatibilidade com instalações anteriores.
+1. Migration `19ae237d6c44` e modelo Pierre versionados, com campos governados
+   separados. Compatibilidade e reversão verificadas em schema sintético anterior.
 2. Estender repositório e `governance_router.py`, cadastrar a operação no
    guard certificado e fornecer o read model compartilhado. Integrar
    `read_router.py`, os filtros de Governança, `GovernedFinancialQuery` e
@@ -447,11 +450,47 @@ evento e omite a ação de rollback de classificação nesses eventos.
    vigente/ausente, IOF e preservação do FIN-01. Demonstrar que a UI chama a
    rota governada correta e que o caminho legado deixa de ser consumido.
 
-**Decisões materiais pendentes.** Aprovar catálogo existente como primeiro
-recorte da evolução híbrida, aplicação da categoria efetiva às competências
-recalculadas em leitura e persistência aditiva com revisão e auditoria.
-A implementação, eventual categoria própria e futura ativação em dados reais
-exigem autorização correspondente. A etapa atual é documental.
+**Backlog futuro — Gerenciamento de categorias próprias do FinAnalytics,
+modelo híbrido.** Avaliar criação, renomeação, identidade estável, namespace,
+colisões, titularidade, desativação, hierarquias e regras automáticas. Requer
+aprovação própria, incluindo adaptação do inventário certificado.
+
+**Evidências isoladas de entrega.** 315 testes backend, incluindo 4 da
+migration, com SQLite 3.54.1 e Pierre simulado. A migration preservou os
+registros, auditoria, FK existente, CHECK preexistente, índice parcial de
+expressão, trigger, view e evidência persistida da fixture. Falha injetada
+entre a remoção da tabela anterior e a renomeação da cópia reverteu schema e dados.
+Downgrade validado quando ainda sem personalizações. O downgrade recusa
+descartar intervenções. O rebuild recusa chaves estrangeiras de entrada
+desconhecidas e exige o schema governado anterior. A busca de 100 transações
+sintéticas confirmou paginação no backend e uma consulta em lote para nomes
+de contas. Os testes cobriram revisão entre sessões, rollback da auditoria,
+Recorte A, FIN-01, namespaces homônimos e agrupamentos históricos.
+Os dois endpoints Pierre compartilham o replay testado. O rollback de
+importações Pierre permanece bloqueado pelo contrato vigente. Reconstrução
+destrutiva externa do ledger fica fora da garantia de persistência.
+
+Frontend: 621 testes, TypeScript, ESLint direcionado sem erros e build Webpack.
+Permanecem avisos preexistentes de lint, depreciações backend e tamanho
+inicial de gráfico no build. Playwright em 1440 × 960 (escuro) e 390 × 844
+(claro), com backend local isolado e upstream simulado, confirmou atualização,
+nova sessão, conflito 409, preservação do rascunho, reimportação, remoção
+individual, agrupamentos por categoria efetiva e classificação sem HTTP 404.
+O backend reiniciado recuperou a mesma revisão e os valores preservados da
+base descartável. [Migration](../../backend/database/migrations/versions/19ae237d6c44_add_pierre_transaction_customization.py)
+· [Testes da migration](../../tests/unit/test_fin02_customization_migration.py)
+· [Regressão integrada](../../tests/unit/test_local_ledger_restore.py).
+
+**Ativação real pendente.** Antes de autorizar a execução, verificar a revisão
+e o schema efetivos em leitura, interromper escritores, obter backup SQLite
+consistente com teste de restauração isolado e ensaiar a migration sobre a
+cópia protegida. Em janela aprovada, aplicar `19ae237d6c44`, verificar
+`integrity_check`, `foreign_key_check`, identidades, contagens e auditorias,
+reiniciar com o novo código e homologar o fluxo governado. O launcher
+operacional inicia o backend sem reload automático. Para reversão, priorizar
+o binário anterior com o schema aditivo preservado. Restaurar backup somente
+com autorização e análise das gravações posteriores. Nenhuma operação no
+banco real integra esta entrega.
 
 ## Gestão do ciclo de vida dos certificados locais
 

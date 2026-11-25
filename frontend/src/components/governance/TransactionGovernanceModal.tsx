@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Dialog } from "radix-ui";
 import { formatLedgerTransaction, formatNativeTransaction, type LedgerMoney } from "@/lib/ledgerMoney";
 import { X, ChevronDown, RotateCcw, Save, Loader2 } from "lucide-react";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
+import { TransactionCustomizationFields, type CategoryIdentity, type TransactionCustomization } from "./TransactionCustomizationFields";
 
 // ==========================================================================
 // TYPES
@@ -18,6 +20,7 @@ export interface RawData {
   description: string;
   original_description?: string;
   category?: string;
+  original_category?: string;
   amount: number;
   currency: string | null;
   date: string;
@@ -38,7 +41,7 @@ export interface GovernanceData {
 
 export interface AuditEvent {
   id: number;
-  action: "CREATE_CLASSIFICATION" | "UPDATE_CLASSIFICATION" | "ROLLBACK";
+  action: "CREATE_CLASSIFICATION" | "UPDATE_CLASSIFICATION" | "ROLLBACK" | "UPDATE_CUSTOMIZATION";
   before_json?: Record<string, unknown> | null;
   after_json?: Record<string, unknown> | null;
   changed_at: string;
@@ -46,12 +49,24 @@ export interface AuditEvent {
   reason?: string | null;
 }
 
-interface Props {
+export interface GovernedTransaction {
   raw: RawData;
   governance: GovernanceData;
+  customization?: TransactionCustomization;
+}
+
+export interface TransactionDetail extends GovernedTransaction {
   history: AuditEvent[];
+}
+
+interface Props extends TransactionDetail {
+  catalog?: CategoryIdentity[];
   onClose: () => void;
   onSaved: () => void;
+}
+
+export function transactionGovernancePath(provider: string, externalId: string) {
+  return `/governance/transactions/${encodeURIComponent(provider)}/${encodeURIComponent(externalId)}`;
 }
 
 // ==========================================================================
@@ -62,6 +77,7 @@ const ACTION_LABELS: Record<string, string> = {
   CREATE_CLASSIFICATION: "Classificado",
   UPDATE_CLASSIFICATION: "Alterado",
   ROLLBACK: "Rollback",
+  UPDATE_CUSTOMIZATION: "Personalização",
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -93,6 +109,15 @@ function classificationSummary(json: Record<string, unknown> | null | undefined)
 // BADGE COMPONENT
 // ==========================================================================
 
+export function customizationSummary(state: Record<string, unknown> | null | undefined) {
+  if (!state) return "—";
+  const category = state.custom_category as CategoryIdentity | null | undefined;
+  return [
+    "custom_description" in state && `Descrição: ${state.custom_description ?? "valor da fonte"}`,
+    "custom_category" in state && `Categoria: ${category ? `${category.name} (${category.provider})` : "valor da fonte"}`,
+  ].filter(Boolean).join(" · ");
+}
+
 function ClassificationBadge({ value }: { value?: string | null }) {
   const styles: Record<string, string> = {
     ENTRADA: "background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3)",
@@ -119,7 +144,7 @@ function ClassificationBadge({ value }: { value?: string | null }) {
 // MAIN MODAL
 // ==========================================================================
 
-export function TransactionGovernanceModal({ raw, governance, history, onClose, onSaved }: Props) {
+export function TransactionGovernanceModal({ raw, governance, history, customization, catalog, onClose, onSaved }: Props) {
   const [classification, setClassification] = useState<"ENTRADA" | "SAIDA" | "IGNORAR" | "">(
     governance.economic_classification || ""
   );
@@ -129,6 +154,17 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
   const [saving, setSaving] = useState(false);
   const [rollingBack, setRollingBack] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const path = transactionGovernancePath(raw.provider, raw.external_id);
+
+  function confirmClassification(data: GovernedTransaction, message: string) {
+    setClassification(data.governance.economic_classification ?? "");
+    setInvestmentName(data.governance.investment_name ?? "");
+    setNotes(data.governance.notes ?? "");
+    setReason("");
+    setNotice(message);
+    onSaved();
+  }
 
   async function handleSave() {
     if (!classification) {
@@ -138,8 +174,8 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
     setSaving(true);
     setError(null);
     try {
-      await fetchFromAPI(
-        `/governance/transactions/${raw.provider}/${raw.external_id}/classify`,
+      const data = await fetchFromAPI<GovernedTransaction>(
+        `${path}/classify`,
         {
           method: "PATCH",
           body: JSON.stringify({
@@ -150,7 +186,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
           }),
         }
       );
-      onSaved();
+      confirmClassification(data, "Classificação salva.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao salvar. Tente novamente.");
     } finally {
@@ -162,11 +198,11 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
     setRollingBack(auditId);
     setError(null);
     try {
-      await fetchFromAPI(
-        `/governance/transactions/${raw.provider}/${raw.external_id}/rollback/${auditId}?reason=Rollback+manual`,
+      const data = await fetchFromAPI<GovernedTransaction>(
+        `${path}/rollback/${auditId}?reason=Rollback+manual`,
         { method: "POST" }
       );
-      onSaved();
+      confirmClassification(data, "Classificação restaurada.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao reverter. Tente novamente.");
     } finally {
@@ -175,18 +211,16 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
   }
 
   return (
-    <div style={{
-      position: "fixed", inset: 0, zIndex: 1000,
-      background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)",
-      display: "flex", alignItems: "center", justifyContent: "center",
-      padding: "16px",
-    }}>
-      <div style={{
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[1000] bg-black/75 backdrop-blur-sm" />
+      <Dialog.Content aria-describedby={undefined} style={{
+        position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 1001,
         background: "#0f172a",
         border: "1px solid rgba(99,102,241,0.2)",
         borderRadius: "16px",
-        width: "100%", maxWidth: "620px",
-        maxHeight: "90vh",
+        width: "calc(100% - 24px)", maxWidth: "620px",
+        maxHeight: "90dvh",
         overflow: "hidden",
         display: "flex", flexDirection: "column",
         boxShadow: "0 25px 80px rgba(0,0,0,0.6)",
@@ -198,14 +232,14 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
           borderBottom: "1px solid rgba(255,255,255,0.06)",
         }}>
           <div>
-            <div style={{ color: "#e2e8f0", fontWeight: 700, fontSize: "15px" }}>
+            <Dialog.Title style={{ color: "#e2e8f0", fontWeight: 700, fontSize: "15px" }}>
               Governança de Transação
-            </div>
+            </Dialog.Title>
             <div style={{ color: "#64748b", fontSize: "11px", fontFamily: "monospace", marginTop: "2px" }}>
               {raw.provider} / {raw.external_id.slice(0, 16)}...
             </div>
           </div>
-          <button onClick={onClose} style={{
+          <button aria-label="Fechar detalhes da transação" onClick={onClose} style={{
             background: "rgba(255,255,255,0.05)", border: "none", borderRadius: "8px",
             width: "32px", height: "32px", cursor: "pointer", color: "#94a3b8",
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -231,6 +265,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                 <div style={{ color: "#e2e8f0", fontSize: "13px", fontWeight: 500, marginTop: "2px" }}>
                   {raw.description}
                 </div>
+                {raw.original_description && raw.original_description !== raw.description && <small className="text-slate-400">Texto original informado: {raw.original_description}</small>}
               </div>
               <div>
                 <span style={{ color: "#64748b", fontSize: "11px" }}>Valor</span>
@@ -240,6 +275,9 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                 }}>
                   {formatLedgerTransaction(raw.amount, raw.currency, raw.monetary)}
                 </div>
+                {raw.monetary?.source === "PIERRE_ACCOUNT_AMOUNT" && (
+                  <small className="text-slate-400">Original: {formatNativeTransaction(raw.monetary.original_amount, raw.monetary.original_currency)}</small>
+                )}
               </div>
               <div>
                 <span style={{ color: "#64748b", fontSize: "11px" }}>Data</span>
@@ -250,6 +288,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
               <div>
                 <span style={{ color: "#64748b", fontSize: "11px" }}>Categoria (API)</span>
                 <div style={{ color: "#94a3b8", fontSize: "12px", marginTop: "2px" }}>{raw.category || "—"}</div>
+                {raw.original_category && raw.original_category !== raw.category && <small className="text-slate-400">Original: {raw.original_category}</small>}
               </div>
               <div>
                 <span style={{ color: "#64748b", fontSize: "11px" }}>Tipo / Status</span>
@@ -265,6 +304,8 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
               )}
             </div>
           </div>
+
+          {customization && <TransactionCustomizationFields path={path} initial={customization} catalog={catalog} onSaved={onSaved} />}
 
           {/* Section 2: Governança */}
           <div style={{ padding: "20px 24px 0" }}>
@@ -395,7 +436,9 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                         </span>
                       </div>
                       <div style={{ color: "#64748b", fontSize: "11px" }}>
-                        {classificationSummary(ev.before_json as Record<string, unknown>)} → {classificationSummary(ev.after_json as Record<string, unknown>)}
+                        {ev.action === "UPDATE_CUSTOMIZATION"
+                          ? `${customizationSummary(ev.before_json)} → ${customizationSummary(ev.after_json)}`
+                          : `${classificationSummary(ev.before_json)} → ${classificationSummary(ev.after_json)}`}
                       </div>
                       {ev.reason && (
                         <div style={{ color: "#475569", fontSize: "10px", marginTop: "2px", fontStyle: "italic" }}>
@@ -403,7 +446,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                         </div>
                       )}
                     </div>
-                    <button
+                    {ev.action !== "UPDATE_CUSTOMIZATION" && <button
                       onClick={() => handleRollback(ev.id)}
                       disabled={rollingBack === ev.id}
                       title="Restaurar estado ANTES desta mudança"
@@ -417,7 +460,7 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
                     >
                       {rollingBack === ev.id ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
                       Restaurar antes
-                    </button>
+                    </button>}
                   </div>
                 ))}
               </div>
@@ -443,7 +486,8 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
           }}>
             Cancelar
           </button>
-          <button onClick={handleSave} disabled={saving} style={{
+          {notice && <span role="status" className="self-center text-xs text-emerald-300">{notice}</span>}
+          <button onClick={handleSave} disabled={saving || rollingBack !== null} style={{
             padding: "10px 24px", borderRadius: "8px",
             background: saving ? "rgba(99,102,241,0.4)" : "rgba(99,102,241,0.9)",
             border: "none", color: "#fff", fontSize: "13px", cursor: saving ? "not-allowed" : "pointer",
@@ -451,10 +495,11 @@ export function TransactionGovernanceModal({ raw, governance, history, onClose, 
             transition: "all 0.15s",
           }}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            {saving ? "Salvando..." : "Salvar"}
+            {saving ? "Salvando..." : "Salvar classificação"}
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

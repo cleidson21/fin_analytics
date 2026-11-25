@@ -3,9 +3,11 @@ import json
 import os
 import socket
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
+from threading import Barrier
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
@@ -144,6 +146,200 @@ def import_request(ledger, endpoint):
     dates = {"start_date": "2026-01-01", "end_date": "2026-01-31"}
     return ledger.client.post(endpoint, headers=ledger.headers,
                               **({"json": dates} if endpoint.endswith("/import") else {"params": dates}))
+
+
+def test_fin02_b_customization_survives_import_fin01_and_read_models(ledger, monkeypatch):
+    activate_synthetic_account_currency(ledger)
+    monkeypatch.setattr(financial_health, "SessionLocal", ledger.sessions)
+    with ledger.sessions.begin() as db:
+        db.add_all([Category(provider=namespace, name="Alimentação") for namespace in ("pierre", "PIERRE")])
+    initial = {**raw("international", "17.85"), "currency_code": "USD", "amount_in_account_currency": "103.90",
+               "status": "PENDING", "category": "Outros", "original_description": "Original da fonte"}
+    ledger.state.payload["data"] = [initial, {**raw("international-tax", "1.20"), "category": "IOF"}]
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    root = "/api/v1/governance/transactions/pierre/international"
+    customize = root + "/customization"
+
+    def get(path, **params):
+        response = ledger.client.get(f"/api/v1/{path}", headers=ledger.headers, params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def patch(path, **payload):
+        response = ledger.client.patch(path, headers=ledger.headers, json=payload)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    original = get("governance/transactions/pierre/international")
+    assert original["customization"]["revision"] == 0
+    assert original["raw"]["monetary"]["status"] == "PROVISIONAL"
+    edit = patch(customize, expected_revision=0, custom_description="  Café de teste  ",
+                 custom_category={"provider": "PIERRE", "name": "Alimentação"})
+    assert edit["raw"] == original["raw"] and edit["governance"] == original["governance"]
+    assert edit["customization"] == {
+        "revision": 1, "custom_description": "Café de teste", "custom_category": {"provider": "PIERRE", "name": "Alimentação"},
+        "effective_description": "Café de teste", "effective_category": "Alimentação",
+        "description_source": "USER_OVERRIDE", "category_source": "USER_OVERRIDE",
+    }
+    event_data = get("governance/transactions/pierre/international/history")[0]
+    assert event_data["before_json"] == {"revision": 0, "source": "USER_OVERRIDE", "custom_description": None, "custom_category": None}
+    assert (event_data["after_json"]["revision"], event_data["action"], event_data["changed_by"]) == (1, "UPDATE_CUSTOMIZATION", str(OWNER))
+    assert ledger.client.post(f"{root}/rollback/{event_data['id']}", headers=ledger.headers).status_code == 404
+
+    classified = patch(root + "/classify", economic_classification="SAIDA", notes="Nota governada", investment_name="Vínculo anterior")
+    patch("/api/v1/governance/transactions/pierre/international-tax/classify", economic_classification="SAIDA")
+    assert classified["customization"] == edit["customization"]
+    assert get("financial-health/cashflow", reference_month="2026-01")["total_expense"] == "105.10"
+    assert import_request(ledger, IMPORTS[1]).json()["skipped"] == 2
+    # An updated source status without a current amount still fails closed for FIN-01.
+    posted = {**initial, "status": "POSTED", "description": "Nova descrição RAW", "category": "Atualizada"}
+    posted.pop("amount_in_account_currency")
+    ledger.state.payload["data"] = [posted]
+    assert import_request(ledger, IMPORTS[1]).status_code == 200
+    assert get("financial-health/cashflow", reference_month="2026-01")["total_expense"] is None
+    ledger.state.payload["data"] = [{**posted, "amount_in_account_currency": "104.10"}]
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    listed = get("governance/transactions", q="CAFE", effective_category="Alimentação", page_size=1)
+    assert listed["total"] == 1
+    assert get("governance/transactions", category="Atualizada")["total"] == 1
+    assert listed["items"][0]["customization"] == edit["customization"]
+    assert listed["items"][0]["raw"]["status"] == "POSTED"
+    assert listed["items"][0]["raw"]["monetary"]["source"] == "PIERRE_ACCOUNT_AMOUNT"
+    assert get("governance/summary", q="CAFE", effective_category="Alimentação")["total_saida"] == 104.1
+    assert get("governance/summary", q="não há")["total_saida"] == 0
+    assert get("financial-health/cashflow", reference_month="2026-01")["total_expense"] == "105.30"
+    assert {item["category"]: item["total"] for item in get("dashboard/categories", month="2026-01")} == {
+        "Alimentação": 104.1, "IOF": 1.2,
+    }
+    assert {item["category"]: item["expense_total"] for item in get("financial-health/categories", reference_month="2026-01")["categories"]} == {
+        "Alimentação": "104.10", "IOF": "1.20",
+    }
+
+    # Independent API/DB sessions observe the stored revision and return to current RAW on removal.
+    removed = patch(customize, expected_revision=1, custom_description=None)
+    assert removed["customization"]["effective_description"] == "Nova descrição RAW"
+    assert removed["customization"]["custom_category"]["provider"] == "PIERRE"
+    assert removed["governance"] == classified["governance"]
+    changed_namespace = patch(customize, expected_revision=2, custom_category={"provider": "pierre", "name": "Alimentação"})
+    assert changed_namespace["customization"]["custom_category"]["provider"] == "pierre"
+    assert get("dashboard/categories", month="2026-01")[0]["category"] == "Alimentação"
+    cleared = patch(customize, expected_revision=3, custom_category=None)
+    assert cleared["customization"]["effective_category"] == "Atualizada"
+    assert cleared["governance"] == classified["governance"]
+    rows = {row["external_id"]: row for row in get("transactions")}
+    assert rows["international"]["customization"] == cleared["customization"]
+    assert rows["international-tax"]["customization"]["revision"] == 0
+    events = get("governance/transactions/pierre/international/history")
+    classification_event = next(event for event in events if event["action"] == "CREATE_CLASSIFICATION")
+    restored = ledger.client.post(f"{root}/rollback/{classification_event['id']}", headers=ledger.headers)
+    assert restored.status_code == 200
+    assert restored.json()["customization"] == cleared["customization"]
+
+
+@pytest.mark.parametrize("payload", [
+    {"custom_description": " "}, {"custom_description": "x\nx"}, {"custom_description": "a" * 201},
+    {"custom_category": {"name": "Existing category"}}, {"custom_category": {"name": "Inexistente", "provider": "pierre"}},
+    {"custom_category": {"name": "Existing category", "provider": "other"}}, {"amount": "100.00"},
+    {"economic_classification": "SAIDA"}, {}, {"expected_revision": True, "custom_description": "Texto"},
+])
+def test_fin02_b_invalid_patches_are_rejected_without_write(ledger, payload):
+    path = "/api/v1/governance/transactions/pierre/existing/customization"
+    before = ledger.snapshot()
+    assert ledger.client.patch(path, headers=ledger.headers, json={"expected_revision": 0, **payload}).status_code == 422
+    assert ledger.snapshot() == before
+
+
+def test_fin02_b_separate_writers_conflict_and_audit_is_atomic(ledger, monkeypatch):
+    path = "/api/v1/governance/transactions/pierre/existing/customization"
+    start = Barrier(2, timeout=10)
+
+    def write(description):
+        start.wait()
+        return ledger.client.patch(path, headers=ledger.headers, json={"expected_revision": 0, "custom_description": description})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(write, ("Sessão A", "Sessão B")))
+    assert sorted(result.status_code for result in results) == [200, 409]
+    stored = next(result.json()["customization"] for result in results if result.status_code == 200)
+    assert stored["revision"] == 1
+    with ledger.sessions() as db:
+        assert db.get(Transaction, ("pierre", "existing")).custom_description == stored["custom_description"]
+        assert db.query(GovernanceAuditLog).filter_by(action="UPDATE_CUSTOMIZATION").count() == 1
+    before = ledger.snapshot()
+    no_op = ledger.client.patch(path, headers=ledger.headers, json={"expected_revision": 1, "custom_description": stored["custom_description"]})
+    assert no_op.status_code == 200 and ledger.snapshot() == before
+
+    def audit_error(*_args):
+        raise RuntimeError("Synthetic audit failure")
+
+    event.listen(GovernanceAuditLog, "before_insert", audit_error)
+    try:
+        assert ledger.client.patch(path, headers=ledger.headers, json={"expected_revision": 1, "custom_description": None}).status_code == 500
+    finally:
+        event.remove(GovernanceAuditLog, "before_insert", audit_error)
+    assert ledger.snapshot() == before
+
+
+def test_fin02_b_history_and_writes_require_their_own_capabilities(ledger):
+    root = "/api/v1/governance/transactions/pierre/existing"
+    payload = {"expected_revision": 0, "custom_description": "Texto sintético"}
+    assert ledger.client.patch(root + "/customization", headers=ledger.headers, json=payload).status_code == 200
+    ledger.save_cert(ledger.cert.model_copy(update={"capabilities": frozenset({"read"})}))
+    before = ledger.snapshot()
+    assert ledger.client.patch(root + "/customization", headers=ledger.headers, json=payload).status_code == 403
+    assert ledger.client.get(root + "/history", headers=ledger.headers).status_code == 403
+    detail = ledger.client.get(root, headers=ledger.headers)
+    assert detail.status_code == 200 and detail.json()["customization"]["custom_description"] == "Texto sintético"
+    assert all(entry["action"] != "UPDATE_CUSTOMIZATION" for entry in detail.json()["history"])
+    assert ledger.snapshot() == before
+    ledger.save_cert()
+    for key in ("PIERRE/existing", "pierre/unknown"):
+        missing = ledger.client.patch(f"/api/v1/governance/transactions/{key}/customization", headers=ledger.headers, json=payload)
+        assert missing.status_code == 404
+    with ledger.sessions.begin() as db:
+        db.add(user(OTHER))
+    another = JWTService(SECRET, 60, 7).create_access_token(OTHER)
+    assert ledger.client.patch(root + "/customization", headers={"Authorization": f"Bearer {another}"}, json=payload).status_code == 403
+
+
+def test_fin02_b_homonyms_group_by_label_and_search_pages_with_one_account_query(ledger):
+    with ledger.sessions.begin() as db:
+        db.add_all([Category(provider=namespace, name="Alimentação") for namespace in ("pierre", "PIERRE")])
+    ledger.state.payload["data"] = [
+        {**raw(f"synthetic-{i:03}", "2.00"), "category": "Outros",
+         "account_id": "account-a" if i % 2 == 0 else "account-b"}
+        for i in range(100)
+    ]
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    for index, namespace in enumerate(("pierre", "PIERRE")):
+        path = f"/api/v1/governance/transactions/pierre/synthetic-{index:03}"
+        assert ledger.client.patch(path + "/classify", headers=ledger.headers,
+                                   json={"economic_classification": "SAIDA"}).status_code == 200
+        assert ledger.client.patch(path + "/customization", headers=ledger.headers, json={
+            "expected_revision": 0, "custom_category": {"provider": namespace, "name": "Alimentação"},
+            "custom_description": "Agrupamento sintético",
+        }).status_code == 200
+    query_path = "/api/v1/governance/transactions"
+    assert ledger.client.get(query_path, headers=ledger.headers,
+                             params={"effective_category": "Alimentação", "category": "Outros"}).status_code == 422
+    groups = ledger.client.get("/api/v1/dashboard/categories", headers=ledger.headers, params={"month": "2026-01"})
+    assert groups.json() == [{"category": "Alimentação", "total": 4.0, "provisional": False}]
+
+    account_lookups = []
+
+    def collect(_connection, _cursor, statement, *_args):
+        if "FROM accounts" in statement and "WHERE (accounts.provider, accounts.external_id) IN" in statement:
+            account_lookups.append(statement)
+
+    engine = ledger.sessions.kw["bind"]
+    event.listen(engine, "before_cursor_execute", collect)
+    try:
+        response = ledger.client.get(query_path, headers=ledger.headers, params={"q": "agrupamento sintetico", "page_size": 100})
+    finally:
+        event.remove(engine, "before_cursor_execute", collect)
+    assert response.status_code == 200
+    assert response.json()["total"] == 2 and len(response.json()["items"]) == 2
+    assert len(account_lookups) == 1
 
 
 def activate_synthetic_account_currency(ledger, account="account-a", currency="BRL"):

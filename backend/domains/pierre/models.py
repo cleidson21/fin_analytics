@@ -1,5 +1,7 @@
 from datetime import datetime
-from sqlalchemy import Column, String, Numeric, DateTime, Boolean, Integer, ForeignKeyConstraint, Text
+from sqlalchemy import (Boolean, CheckConstraint, Column, DateTime, ForeignKeyConstraint,
+                        Index, Integer, Numeric, String, Text, func)
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import declarative_base
 
 LegacyBase = declarative_base()
@@ -93,12 +95,41 @@ class Transaction(LegacyBase):
 
     # governed_at: timestamp da última alteração de governança
     governed_at = Column(DateTime, nullable=True)
+    custom_description = Column(String(200))
+    custom_category_provider = Column(String)
+    custom_category_name = Column(String)
+    customization_revision = Column(Integer, nullable=False, server_default="0")
+
+    @hybrid_property
+    def effective_description(self):
+        return self.custom_description if self.custom_description is not None else self.description
+
+    @effective_description.expression
+    def effective_description(cls):
+        return func.coalesce(cls.custom_description, cls.description)
+
+    @hybrid_property
+    def effective_category(self):
+        return self.custom_category_name if self.custom_category_name is not None else self.category
+
+    @effective_category.expression
+    def effective_category(cls):
+        return func.coalesce(cls.custom_category_name, cls.category)
 
     __table_args__ = (
         ForeignKeyConstraint(
             ['account_provider', 'account_external_id'],
             ['accounts.provider', 'accounts.external_id']
         ),
+        ForeignKeyConstraint(
+            ['custom_category_provider', 'custom_category_name'], ['categories.provider', 'categories.name'],
+            name='fk_transactions_custom_category', onupdate='RESTRICT', ondelete='RESTRICT',
+        ),
+        CheckConstraint('(custom_category_provider IS NULL) = (custom_category_name IS NULL)',
+                        name='ck_transactions_custom_category_pair'),
+        CheckConstraint("typeof(customization_revision) = 'integer' AND customization_revision >= 0",
+                        name='ck_transactions_customization_revision'),
+        Index('ix_transactions_custom_category', 'custom_category_provider', 'custom_category_name'),
     )
 
 

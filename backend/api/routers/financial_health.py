@@ -24,7 +24,8 @@ from backend.application.dtos.financial_health_response_dto import (
     SpendingAnomalySummaryResponseDTO,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
-from backend.application.services.local_ledger_scope import resolve_ledger_money
+from backend.application.services.local_ledger_scope import LedgerScopeDenied, resolve_ledger_money, resolve_scope
+from backend.domains.pierre.monetary import LedgerMoneyResolver
 from backend.database.session import SessionLocal
 from backend.domains.health.repository import HealthFinancialQuery
 from backend.domains.health.service import (
@@ -118,6 +119,14 @@ def _anomaly_evaluation_response(evaluation) -> SpendingAnomalyEvaluationRespons
 def _category_rows(query: HealthFinancialQuery, db, reference_month: str) -> list[dict]:
     start_date, end_date = _month_bounds(reference_month)
     return query.get_category_expenses(db, start_date, end_date)
+
+
+def _authorized_category_query(db, user_id) -> HealthFinancialQuery:
+    try:
+        certificate = resolve_scope(db, user_id, "read")
+    except LedgerScopeDenied:
+        return HealthFinancialQuery()
+    return HealthFinancialQuery(LedgerMoneyResolver(certificate.accounts), include_customizations=True)
 
 
 def _category_month(reference_month: str, rows: list[dict], excluded: set[str]) -> CategoryExpenseMonthDTO:
@@ -248,7 +257,7 @@ def get_category_expense_intelligence(
     """Return certified category totals, shares, ranking, and top category for one month."""
     db = SessionLocal()
     try:
-        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
+        query = _authorized_category_query(db, current_user.id)
         rows = _category_rows(query, db, reference_month)
         provisional = any(row["provisional"] for row in rows)
         if any(row["expense_total"] is None for row in rows):
@@ -286,7 +295,7 @@ def get_spending_anomalies(
     """Return ADR-015 evaluations and deterministic anomaly signals for one target month."""
     db = SessionLocal()
     try:
-        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
+        query = _authorized_category_query(db, current_user.id)
         baseline_references = _preceding_months(reference_month)
         baseline_start, _ = _month_bounds(baseline_references[0])
         target_start, _ = _month_bounds(reference_month)
@@ -327,7 +336,7 @@ def get_financial_trends(
     """Expose ADR-018 trend facts derived from certified Health query results."""
     db = SessionLocal()
     try:
-        query = HealthFinancialQuery(resolve_ledger_money(db, current_user.id))
+        query = _authorized_category_query(db, current_user.id)
         _, target_end = _month_bounds(reference_month)
         current_month = _current_reference_month()
         first_month = _preceding_months(min(reference_month, current_month))[-2]
