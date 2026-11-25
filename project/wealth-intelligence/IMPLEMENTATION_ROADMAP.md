@@ -2894,16 +2894,17 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 **FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
 Sincronismo de metadados de conta nos dois endpoints, aceito com base na
 implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direcionados.
-**FIN-02 — RECORTE B IMPLEMENTED / SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING**.
+**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED / REAL MIGRATION COMPLETED / ACTIVATED / OWNER ACCEPTANCE PENDING**.
 D1–D12 aprovadas. Descrição e categoria persistentes, auditoria, revisão
 otimista, consultas históricas em leitura e substituição da referência legada
-de Transações implementadas. Preflight real bloqueado em 25/11/2026 por
-revisões intermediárias fora da autorização da migration `19ae237d6c44`.
-O ensaio posterior validou as quatro revisões em cópia privada restaurada,
-incluindo a etapa condicional de `position_snapshots` sem reconstrução.
-A aplicação real da sequência completa depende de autorização específica.
+de Transações implementadas. Em 25/11/2026, as quatro revisões ensaiadas
+foram aplicadas no SQLite real sob autorização específica. A revisão
+`19ae237d6c44`, a preservação lógica, a restauração do backup e a
+inicialização local foram verificadas. A homologação em leitura foi
+concluída nos handlers. A interface autenticada, o primeiro salvamento
+real e o aceite ficam para o proprietário.
 Gerenciamento híbrido de categorias próprias adiado.
-[Ensaio integrado](DEFERRED_ISSUES_AND_UX_REVIEW.md#ensaio-integrado-do-schema--2026-11-25).
+[Ativação real](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-recorte-b--2026-11-25).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

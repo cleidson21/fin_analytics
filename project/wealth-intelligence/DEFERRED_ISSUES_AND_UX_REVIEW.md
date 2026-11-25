@@ -519,7 +519,7 @@ reservados ao proprietário.
 
 #### Ensaio integrado do schema — 2026-11-25
 
-**SITUAÇÃO A — SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING.**
+**Estado ao fim do ensaio — SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING.**
 O backup online do SQLite 3.54.1 foi obtido com origem `mode=ro`,
 `query_only=ON` e snapshot de leitura em WAL às 20h09min37s (America/Bahia).
 Backup, cópia migrada e cópias auxiliares ficaram fora do repositório, em
@@ -573,6 +573,51 @@ reconciliação antes de qualquer restauração. Nenhum downgrade foi executado.
 [Contexto Externo](EXTERNAL_CONTEXT_CONTRACT.md)
 · [Correção da FK de posições](POSITION_SNAPSHOT_FK_REMEDIATION.md)
 · [Cenários Salvos V1](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
+
+#### Ativação real do Recorte B — 2026-11-25
+
+**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED / REAL MIGRATION COMPLETED / ACTIVATED / OWNER ACCEPTANCE PENDING**.
+O proprietário autorizou a cadeia completa ensaiada. O preflight confirmou
+SQLite 3.54.1, schema e arquivos das migrations equivalentes aos do ensaio,
+WAL ativo e ausência de serviços ou tarefas do FinAnalytics em execução.
+O acesso exclusivo ao SQLite foi confirmado com uma segunda conexão bloqueada.
+O backup novo de `2d6b4f8a9c1e` foi criado pela API do SQLite às 20h24min58s
+(America/Bahia), em diretório privado fora do repositório. Seu SHA-256 permaneceu
+idêntico e a restauração em cópia separada reproduziu revisão, schema e dados.
+
+- `4f9c2d7e1a6b` (0,809 s) criou duas tabelas vazias de Contexto Externo,
+  índices e gatilhos append-only.
+- `b7e2d1a4c9f3` (0,060 s) avançou a revisão sem DDL. A FK de
+  `position_snapshots` aponta para `assets.id` e `account_id` segue vínculo lógico.
+- `6fd2e1b4a9c7` (0,222 s) criou duas tabelas vazias de Cenários Salvos e recibos.
+- `19ae237d6c44` (1,159 s) reconstruiu `transactions`, preservou os índices e
+  acrescentou quatro colunas, a FK composta de categoria, checks e índice.
+  Todas as personalizações iniciaram ausentes e a revisão em `0`.
+
+Após cada etapa e na releitura após a inicialização, a integridade SQLite foi
+`ok` e o número de violações referenciais foi zero. Os hashes lógicos tipados
+de todas as colunas e identidades das 18 tabelas de origem coincidiram com o
+baseline. As quatro tabelas novas iniciaram vazias. Foram preservados o
+ledger, valores e moedas, metadados RAW, governança, auditorias, posições,
+snapshots, dados de Planning e entradas do inventário certificado.
+
+Backend e frontend foram iniciados com o launcher local e responderam em
+loopback. A rota governada de personalização consta no OpenAPI e a rota legada
+`/reclassify` está ausente. O guard real confirmou as capacidades `read`,
+`import`, `governance.write` e `history` do certificado vigente. A homologação
+em leitura passou para Transações, Governança, catálogo, auditoria, Dashboard,
+Categorias, Health e Cenários Salvos. Nos recortes equivalentes, os totais
+dos consumidores coincidiram. O FIN-01 preservou a moeda original, o valor
+normalizado, sua proveniência, a provisoriedade da operação pendente e o IOF
+separado. A interface mostrou a tela de login. Os módulos autenticados ficaram
+sem inspeção visual devido à indisponibilidade de sessão acessível. O log do
+frontend registrou HTTP 404 para o recurso local da fonte Inter usada na
+inicialização sem rede. A tela de login respondeu normalmente.
+
+O backup validado continua disponível para recuperação antes de novas
+gravações legítimas. Se já houver gravações posteriores, preservar o estado
+atual e avaliar reconciliação antes de restaurar. Os gates foram preservados.
+O primeiro salvamento real e o aceite ficam a cargo do proprietário.
 
 ## Gestão do ciclo de vida dos certificados locais
 
