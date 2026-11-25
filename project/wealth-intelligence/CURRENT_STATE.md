@@ -105,7 +105,14 @@ Recomenda-se iniciar o próximo ciclo em **17/12/2026 às 21h15 (America/Bahia)*
 sete dias antes do vencimento. As renovações continuam manuais. A gestão
 do ciclo de vida foi registrada no backlog como melhoria futura.
 **FIN-02 — Alterações sobrescritas na reimportação Pierre** é a próxima
-prioridade da estabilização, com execução pendente de autorização.
+prioridade da estabilização.
+**FIN-02 — TARGETED DIAGNOSIS AUTHORIZED BY OWNER**.
+O diagnóstico sintético reproduziu a substituição de edições diretas em RAW,
+com preservação dos campos governados e da auditoria. Confirmou também
+perda de metadados opcionais omitidos no upsert de contas e descarte
+de atualizações que afetam somente a conta. A implementação da correção
+delimitada aguarda autorização.
+[Diagnóstico FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--diagnóstico-direcionado).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

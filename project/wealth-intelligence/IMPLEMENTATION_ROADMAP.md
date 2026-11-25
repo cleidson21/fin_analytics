@@ -2891,7 +2891,10 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 [Evidências e acompanhamento](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional).
 
 **FIN-02 — Alterações sobrescritas na reimportação Pierre — NEXT FUNCTIONAL STABILIZATION PRIORITY**.
-Execução pendente de autorização específica.
+**FIN-02 — TARGETED DIAGNOSIS AUTHORIZED BY OWNER**.
+Diagnóstico concluído em SQLite descartável. Correção proposta para o
+sincronismo de atributos de conta, com implementação pendente de autorização.
+[Evidência e escopo](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--diagnóstico-direcionado).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

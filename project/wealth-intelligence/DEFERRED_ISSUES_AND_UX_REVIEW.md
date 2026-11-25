@@ -158,10 +158,49 @@ indicador e competência no Health. A ativação e a validação em leitura
 foram concluídas para a conta revisada. O proprietário aprovou o recorte
 funcional em 24/11/2026. A primeira renovação assistida confirmou a continuidade
 e preservou a ACL do `.env`. O FIN-01 foi encerrado em 24/11/2026. O FIN-02
-é a próxima prioridade da estabilização e aguarda autorização específica.
+é a próxima prioridade da estabilização.
 [Contrato e ativação](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre)
  · [Verificação operacional](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional)
  · [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+
+### FIN-02 — diagnóstico direcionado
+
+**FIN-02 — TARGETED DIAGNOSIS AUTHORIZED BY OWNER**. Quatro casos dirigidos
+e oito regressões passaram em SQLite 3.54.1 descartável com Pierre simulado.
+Nos dois endpoints de importação, a classificação econômica, o estado de
+governança, o vínculo de investimento, as notas, a data da decisão e a
+auditoria permaneceram íntegros em reexecução idêntica e em atualização RAW.
+A identidade permaneceu estável. A transação de outra conta permaneceu
+inalterada e a identidade sem acesso foi recusada.
+
+A reimportação substituiu edições diretas sintéticas de valor, descrição e
+categoria em colunas RAW. O contrato atribui esses campos à fonte. A
+categoria exibida e os agrupamentos vêm do RAW e podem mudar sem alterar
+a classificação econômica governada. A aplicação montada não oferece
+override de categoria, de descrição ou de valor no ledger Pierre. O PATCH
+legado referenciado pela tela de Transações não é uma rota montada. O
+pipeline não executa classificação automática. O caso histórico exato
+permanece indeterminado e os testes não acessaram o banco real.
+
+**Desvio confirmado em metadados de conta.** O pipeline remove campos
+omitidos do payload, mas `AccountRepository.upsert` constrói o UPDATE a
+partir de todas as colunas de `excluded`. Quando a transação muda e a
+conta é sincronizada, a omissão apaga `subtype`, `bank`, `connector`
+e `credit_metadata_json`. Se a atualização modificar somente a conta,
+o teste de igualdade RAW da transação executa `continue` antes do
+upsert e ignora a atualização. O efeito comprovado é de persistência
+de metadados. Não foi demonstrada alteração das somas financeiras por
+esse desvio. [Contrato de importação](SECURITY_AND_GOVERNANCE.md#shared-import-and-financial-preservation).
+
+**Correção proposta, pendente de autorização.** Restringir o UPDATE da
+conta aos campos presentes após aplicar a semântica vigente de omissão
+e nulos. Avaliar atualização de conta separadamente do SKIP da transação,
+na mesma transação SQLite e com a mesma identidade certificada. Validar
+omissão, atualização legítima de conta sem mudança na transação, repetição
+idempotente, auditoria e isolamento. A correção não exige migration. A
+regressão FIN-01 verificou PENDING → POSTED, proteção contra valor
+alternativo desatualizado e preservação da decisão econômica. Recuperação
+histórica depende de evidência confiável e de autorização separada.
 
 ## Gestão do ciclo de vida dos certificados locais
 
