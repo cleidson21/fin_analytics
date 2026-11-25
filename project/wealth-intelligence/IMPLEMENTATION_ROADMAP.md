@@ -2897,9 +2897,11 @@ implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direc
 **FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
 D1–D12 aprovadas. Descrição e categoria persistentes, auditoria, revisão
 otimista, consultas históricas em leitura e substituição da referência legada
-de Transações implementadas. A migration real e a ativação dependem de
-autorização específica. Gerenciamento híbrido de categorias próprias adiado.
-[Contrato D1–D12 e validação](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado).
+de Transações implementadas. Preflight real bloqueado em 25/11/2026 por
+revisões intermediárias fora da autorização da migration `19ae237d6c44`.
+A cadeia anterior requer análise e autorização próprias. Gerenciamento
+híbrido de categorias próprias adiado.
+[Preflight da ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#preflight-da-ativação-real--2026-11-25).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

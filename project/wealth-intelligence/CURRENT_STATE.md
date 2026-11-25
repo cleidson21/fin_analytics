@@ -121,9 +121,13 @@ usa o modal governado em substituição à chamada legada que retornava HTTP 404
 Validação isolada: 315 testes backend em SQLite 3.54.1, 621 frontend, TypeScript,
 ESLint direcionado sem erros, build Webpack e Playwright desktop/mobile. Uma nova
 execução do backend leu as alterações da mesma base descartável. A revisão
-`19ae237d6c44` foi aplicada somente à fixture do schema anterior. O FIN-02
-permanece aberto até autorização da migration real, homologação e aceite.
-[Contrato e evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-b--contrato-aprovado).
+`19ae237d6c44` foi aplicada somente à fixture do schema anterior. Em
+25/11/2026, o preflight da ativação autorizada confirmou a revisão real
+`2d6b4f8a9c1e`. O alvo isolado exige `6fd2e1b4a9c7` e a cadeia pendente
+inclui três revisões fora dessa autorização. A operação foi interrompida
+em leitura, antes de suspender serviços ou criar cópias. O FIN-02 permanece
+aberto e a homologação real e o aceite seguem pendentes.
+[Impedimento e sequência pendente](DEFERRED_ISSUES_AND_UX_REVIEW.md#preflight-da-ativação-real--2026-11-25).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

@@ -492,6 +492,33 @@ o binário anterior com o schema aditivo preservado. Restaurar backup somente
 com autorização e análise das gravações posteriores. Nenhuma operação no
 banco real integra esta entrega.
 
+#### Preflight da ativação real — 2026-11-25
+
+O proprietário autorizou a aplicação real exclusiva da revisão `19ae237d6c44`,
+condicionada ao preflight, backup consistente, restauração e ensaio aprovados.
+Em leitura no banco configurado, o SQLite 3.54.1 retornou `integrity_check=ok`
+e zero violações em `foreign_key_check`. O banco estava em modo WAL com WAL e
+SHM presentes. A tabela `transactions` tem os campos governados anteriores,
+PK composta, FK composta para `accounts`, dois índices de governança e o
+índice da PK. A inspeção encontrou zero FKs de entrada, triggers ou views
+relacionados. `categories` tem PK composta e a tabela de auditoria está presente.
+
+**Bloqueio de revisão.** O banco real está em `2d6b4f8a9c1e`. O pai direto de
+`19ae237d6c44` é `6fd2e1b4a9c7`. A partir da revisão instalada, o Alembic
+executaria as três revisões intermediárias abaixo antes do alvo autorizado.
+
+1. `4f9c2d7e1a6b` — armazenamento de contexto externo.
+2. `b7e2d1a4c9f3` — revisão condicional da FK de `position_snapshots`.
+3. `6fd2e1b4a9c7` — persistência de Cenários Salvos do Planning.
+
+A ativação parou no preflight. Banco, serviços, configuração, certificado e
+gates foram preservados. Backup, restauração, ensaio, migration, reinício e
+homologação real ficam pendentes. A decisão mínima para retomar é autorizar
+uma verificação delimitada da cadeia intermediária, com validação em cópia
+privada antes de decidir sobre mudanças no banco real. A revisão registrada
+permaneceu intacta. O primeiro salvamento real e o aceite seguem reservados
+ao proprietário.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da
