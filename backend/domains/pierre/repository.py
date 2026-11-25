@@ -117,7 +117,11 @@ def _governance_snapshot(tx: Transaction) -> dict:
 class AccountRepository:
     def upsert(self, db: Session, account_data: dict) -> Account:
         stmt = insert(Account).values(**account_data)
-        update_dict = {c.name: c for c in stmt.excluded if c.name not in ['provider', 'external_id']}
+        update_dict = {
+            field: stmt.excluded[field]
+            for field in account_data
+            if field not in {"provider", "external_id"}
+        }
         if update_dict:
             stmt = stmt.on_conflict_do_update(
                 index_elements=['provider', 'external_id'],
@@ -126,7 +130,7 @@ class AccountRepository:
         else:
             stmt = stmt.on_conflict_do_nothing(index_elements=['provider', 'external_id'])
         db.execute(stmt)
-        return self.get_by_external_id(db, account_data['provider'], account_data['external_id'])
+        return db.get(Account, (account_data["provider"], account_data["external_id"]), populate_existing=True)
 
     def get_by_external_id(self, db: Session, provider: str, external_id: str) -> Optional[Account]:
         return db.query(Account).filter(

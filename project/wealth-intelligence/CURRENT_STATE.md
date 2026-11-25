@@ -104,15 +104,19 @@ O banco e o WAL mantiveram seus hashes desde imediatamente antes da renovação.
 Recomenda-se iniciar o próximo ciclo em **17/12/2026 às 21h15 (America/Bahia)**,
 sete dias antes do vencimento. As renovações continuam manuais. A gestão
 do ciclo de vida foi registrada no backlog como melhoria futura.
-**FIN-02 — Alterações sobrescritas na reimportação Pierre** é a próxima
-prioridade da estabilização.
-**FIN-02 — TARGETED DIAGNOSIS AUTHORIZED BY OWNER**.
-O diagnóstico sintético reproduziu a substituição de edições diretas em RAW,
-com preservação dos campos governados e da auditoria. Confirmou também
-perda de metadados opcionais omitidos no upsert de contas e descarte
-de atualizações que afetam somente a conta. A implementação da correção
-delimitada aguarda autorização.
-[Diagnóstico FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--diagnóstico-direcionado).
+
+**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**.
+Os dois endpoints Pierre preservam metadados de conta omitidos e aplicam
+atualizações da conta mesmo quando a transação recebe `SKIP`. O sincronismo
+preserva identidade, titularidade, governança e auditoria. O proprietário
+esclareceu que as edições diretas no banco se limitaram à conversão já
+resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
+
+**FIN-02 — RECORTE B GOVERNED TRANSACTION CUSTOMIZATION PENDING**.
+Alterações manuais autorizadas pelo FinAnalytics devem persistir após
+importações, sincronizações e reprocessamentos. O PATCH legado de
+reclassificação de Transações (HTTP 404) segue pendente.
+[Evidências e pendências do FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-02--recorte-a).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

@@ -93,13 +93,16 @@ class PierreImportPipeline:
                 transaction["amount"] = amount
             except (InvalidOperation, TypeError, OverflowError) as error:
                 raise ValueError("Invalid transaction") from error
-            # Omitted or null optional identity/RAW fields cannot erase prior data.
+            # Omission preserves account metadata. Null name/type also preserve
+            # the reviewed fallback, while nullable metadata can be cleared.
             for target, source in {
                 "name": "account_name", "type": "account_type", "subtype": "account_subtype",
                 "bank": "item_bank_name", "connector": "connector_name", "credit_metadata_json": "account_credit_data",
             }.items():
                 if source not in raw or (source in {"account_name", "account_type"} and raw[source] is None):
                     account.pop(target, None)
+                elif account[target] is not None and not isinstance(account[target], str):
+                    raise ValueError("Invalid account metadata")
             for field in ("original_description", "original_category", "manual_transaction"):
                 if field not in raw or (field == "original_description" and raw[field] is None):
                     transaction.pop(field, None)
@@ -159,7 +162,11 @@ class PierreImportPipeline:
             out_of_range = validated_count - len(prepared)
             inserted = updated = skipped = 0
             effects = []
+            account_updates = {}
             for account, transaction, category in prepared.values():
+                # Keep the last supplied value for each account column in this response.
+                account_key = (account["provider"], account["external_id"])
+                account_updates.setdefault(account_key, {}).update(account)
                 existing = existing_transactions[transaction["external_id"]]
                 new_extra = json.loads(transaction.get("extra_json", "{}"), parse_float=Decimal)
                 new_extra.pop(ACCOUNT_AMOUNT_STALE, None)
@@ -199,17 +206,20 @@ class PierreImportPipeline:
                     continue
                 else:
                     updated += 1
-                # The account already exists by certification; preserve absent data.
-                current_account = accounts.get_by_external_id(db, account["provider"], account["external_id"])
-                account.setdefault("name", current_account.name)
-                account.setdefault("type", current_account.type)
-                accounts.upsert(db, account)
                 if transaction.get("category") is not None and not db.query(Category).filter(
                     Category.name == category["name"]
                 ).count():
                     categories.insert_if_not_exists(db, category)
                 transactions.upsert(db, transaction)
                 db.flush()
+            for account_key, account in account_updates.items():
+                current_account = accounts.get_by_external_id(db, *account_key)
+                if any(getattr(current_account, field) != value for field, value in account.items()):
+                    # The account exists by certification. The INSERT branch of
+                    # the upsert still needs both required columns.
+                    account.setdefault("name", current_account.name)
+                    account.setdefault("type", current_account.type)
+                    accounts.upsert(db, account)
             duration = round(monotonic() - started, 3)
             run_id = str(uuid4())
             db.add(SyncLogModel(

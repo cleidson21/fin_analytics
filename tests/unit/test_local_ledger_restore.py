@@ -23,7 +23,7 @@ from backend.domain.enums.user_role import UserRole
 from backend.domains.pierre import pipeline
 from backend.domains.pierre.models import Account, Category, GovernanceAuditLog, LegacyBase, Transaction
 from backend.domains.pierre.monetary import LedgerMoneyResolver
-from backend.domains.pierre.repository import TransactionRepository
+from backend.domains.pierre.repository import AccountRepository, TransactionRepository
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.user import UserModel
 from backend.infrastructure.security.jwt_service import JWTService
@@ -274,8 +274,11 @@ def test_fin01_normalized_ledger_and_health(ledger, monkeypatch):
     assert [metric["direction"] for metric in trends["global"]["metrics"]][:2] == ["INCREASED", "INSUFFICIENT_DATA"]
     assert get(health + "anomalies", reference_month="2026-02")["unavailable_categories"] == ["International"]
 
-    with ledger.sessions.begin() as db:
-        TransactionRepository().classify(db, "pierre", "purchase-pending", "SAIDA")
+    purchase_path = "governance/transactions/pierre/purchase-pending"
+    classification = ledger.client.patch(f"/api/v1/{purchase_path}/classify", headers=ledger.headers,
+                                         json={"economic_classification": "SAIDA"})
+    assert classification.status_code == 200, classification.text
+    history = get(purchase_path)["history"]
     pending = get(health + "cashflow", reference_month="2026-01")
     assert pending["provisional"] and pending["total_expense"] == "238.49"
     assert get(health + "history", reference_month="2026-01")[-1]["provisional"]
@@ -297,8 +300,14 @@ def test_fin01_normalized_ledger_and_health(ledger, monkeypatch):
          "status": "POSTED", "category": "Pending purchase"},
     ]}
     assert import_request(ledger, IMPORTS[0]).status_code == 200
-    updated = get("governance/transactions/pierre/purchase-pending")["raw"]
-    assert updated["monetary"]["brl_amount"] == "103.91" and updated["monetary"]["status"] == "REPORTED"
+    updated = get(purchase_path)
+    assert updated["raw"]["status"] == "POSTED"
+    assert updated["raw"]["monetary"] == {
+        "original_amount": "17.85", "original_currency": "USD", "brl_amount": "103.91",
+        "normalized_currency": "BRL", "source": "PIERRE_ACCOUNT_AMOUNT", "status": "REPORTED", "reason": None,
+    }
+    assert updated["governance"] == classification.json()["governance"]
+    assert updated["history"] == history
     assert get(health + "cashflow", reference_month="2026-01")["total_expense"] == "238.50"
 
     foreign_session = JWTService(SECRET, 60, 7).create_access_token(OTHER)
@@ -388,6 +397,121 @@ def test_fin01_native_currency_and_brl_dashboard_aggregates(ledger, currency, ot
     empty = get("governance/summary", start_date="2026-02-01", end_date="2026-02-28").json()
     assert empty["resultado"] == 0 and empty["classified_count"] == 0
     assert get("dashboard/summary-v2", month="2026-02").json()["despesas"]["current"] == 0
+    assert ledger.snapshot() == before
+
+
+@pytest.mark.parametrize("endpoint", IMPORTS)
+def test_fin02_syncs_account_metadata_independently_of_transaction(ledger, endpoint):
+    raw_transaction = raw("existing", "12.34")
+    fields = ("subtype", "bank", "connector", "credit_metadata_json")
+    ledger.state.payload["data"] = [{
+        **raw_transaction, "account_subtype": "CHECKING", "item_bank_name": "Bank A",
+        "connector_name": "Connector A", "account_credit_data": {"limit": "80.00", "currency": "BRL"},
+    }]
+    last_sync = datetime(2026, 1, 10)
+    with ledger.sessions.begin() as db:
+        db.get(Account, ("pierre", "account-a")).last_sync = last_sync
+        db.get(Account, ("pierre", "account-b")).bank = "Other account"
+
+    def current_metadata():
+        with ledger.sessions() as db:
+            account = db.get(Account, ("pierre", "account-a"))
+            assert account.last_sync == last_sync
+            assert db.get(Account, ("pierre", "account-b")).bank == "Other account"
+            return tuple(getattr(account, field) for field in fields)
+
+    assert import_request(ledger, endpoint).status_code == 200
+    original = current_metadata()
+    assert original[:3] == ("CHECKING", "Bank A", "Connector A")
+    assert json.loads(original[3]) == {"limit": "80.00", "currency": "BRL"}
+
+    # Change only the account, replacing the structured value as a whole.
+    ledger.state.payload["data"] = [{
+        **raw_transaction, "account_subtype": "SAVINGS", "item_bank_name": "Bank B",
+        "connector_name": "Connector B", "account_credit_data": {"limit": "90.00"},
+    }]
+    result = import_request(ledger, endpoint)
+    assert result.status_code == 200, result.text
+    assert result.json()["skipped"] == 1
+    updated = current_metadata()
+    assert updated[:3] == ("SAVINGS", "Bank B", "Connector B")
+    assert json.loads(updated[3]) == {"limit": "90.00"}
+    with ledger.sessions() as db:
+        run = db.scalars(select(SyncLogModel).order_by(SyncLogModel.start_time.desc())).first()
+        assert run.accounts_synced == 1 and run.updated == 0 and run.ignored == 1
+        assert [effect["action"] for effect in run.provider_metadata["effects"]] == ["SKIP"]
+
+    # Repeating the request preserves the success log without account or ledger-row writes.
+    writes = []
+
+    def track_writes(_connection, _cursor, statement, *_args):
+        if statement.upper().startswith(("INSERT INTO ACCOUNTS", "UPDATE ACCOUNTS",
+                                         "INSERT INTO TRANSACTIONS", "UPDATE TRANSACTIONS")):
+            writes.append(statement)
+
+    engine = ledger.sessions.kw["bind"]
+    event.listen(engine, "before_cursor_execute", track_writes)
+    try:
+        repeated = import_request(ledger, endpoint)
+        assert repeated.status_code == 200 and repeated.json()["skipped"] == 1
+        assert writes == []
+    finally:
+        event.remove(engine, "before_cursor_execute", track_writes)
+
+    ledger.state.payload["data"] = [{**raw_transaction, "amount": Decimal("13.00")}]
+    assert import_request(ledger, endpoint).status_code == 200
+    assert current_metadata() == updated
+
+    ledger.state.payload["data"] = [{
+        **raw_transaction, "amount": Decimal("14.00"), "account_subtype": "CARD",
+    }]
+    assert import_request(ledger, endpoint).status_code == 200
+    assert current_metadata() == ("CARD", *updated[1:])
+
+    ledger.state.payload["data"] = [{
+        **raw_transaction, "amount": Decimal("15.00"), "account_name": None, "account_type": None,
+        "account_subtype": None, "item_bank_name": None, "connector_name": None, "account_credit_data": None,
+    }]
+    assert import_request(ledger, endpoint).status_code == 200
+    assert current_metadata() == (None, None, None, None)
+    with ledger.sessions() as db:
+        account = db.get(Account, ("pierre", "account-a"))
+        assert (account.name, account.type) == ("Reviewed A", "BANK")
+        tx = db.get(Transaction, ("pierre", "existing"))
+        assert tx.amount == Decimal("15.00") and db.query(Transaction).count() == 1
+        assert (tx.governance_status, tx.economic_classification, tx.notes, tx.investment_name) == (
+            "CLASSIFIED", "IGNORAR", "Keep governance", "Synthetic"
+        )
+        assert db.query(GovernanceAuditLog).count() == 1
+
+
+@pytest.mark.parametrize("endpoint", IMPORTS)
+def test_fin02_rejects_invalid_account_metadata_without_writes(ledger, endpoint):
+    ledger.state.payload["data"][0]["item_bank_name"] = "Valid earlier update"
+    ledger.state.payload["data"][1]["connector_name"] = {"invalid": "not a string"}
+    before = ledger.snapshot()
+    assert import_request(ledger, endpoint).status_code == 422
+    assert ledger.snapshot() == before
+
+
+@pytest.mark.parametrize("endpoint", IMPORTS)
+def test_fin02_account_update_failure_rolls_back_account_transaction_and_log(ledger, monkeypatch, endpoint):
+    assert import_request(ledger, endpoint).status_code == 200
+    ledger.state.payload["data"][0]["item_bank_name"] = "Account-only change"
+    ledger.state.payload["data"][1]["amount"] = Decimal("1.50")
+    before = ledger.snapshot()
+    upsert = AccountRepository.upsert
+    attempted = []
+
+    def fail_after_upsert(self, db, data):
+        account = upsert(self, db, data)
+        attempted.append(account.bank)
+        assert db.get(Transaction, ("pierre", "new")).amount == Decimal("1.50")
+        raise RuntimeError("Synthetic failure after account write")
+
+    monkeypatch.setattr(AccountRepository, "upsert", fail_after_upsert)
+    assert import_request(ledger, endpoint).status_code == 502
+    assert attempted == ["Account-only change"]
     assert ledger.snapshot() == before
 
 

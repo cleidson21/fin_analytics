@@ -192,15 +192,47 @@ upsert e ignora a atualização. O efeito comprovado é de persistência
 de metadados. Não foi demonstrada alteração das somas financeiras por
 esse desvio. [Contrato de importação](SECURITY_AND_GOVERNANCE.md#shared-import-and-financial-preservation).
 
-**Correção proposta, pendente de autorização.** Restringir o UPDATE da
-conta aos campos presentes após aplicar a semântica vigente de omissão
-e nulos. Avaliar atualização de conta separadamente do SKIP da transação,
-na mesma transação SQLite e com a mesma identidade certificada. Validar
-omissão, atualização legítima de conta sem mudança na transação, repetição
-idempotente, auditoria e isolamento. A correção não exige migration. A
-regressão FIN-01 verificou PENDING → POSTED, proteção contra valor
-alternativo desatualizado e preservação da decisão econômica. Recuperação
-histórica depende de evidência confiável e de autorização separada.
+### FIN-02 — Recorte A
+
+**FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / OWNER ACCEPTANCE PENDING**.
+O proprietário esclareceu que as edições diretas no banco serviram apenas
+para corrigir a conversão monetária, já resolvida pelo FIN-01. A autoridade
+do Pierre sobre o RAW permanece vigente e a recuperação dessas edições
+diretas fica fora do escopo. Eventuais metadados apagados historicamente
+exigem evidência confiável e autorização própria para remediação.
+
+O upsert atualiza os campos fornecidos. Omissões preservam os valores
+existentes. Nulos em nome e tipo preservam o fallback revisado, enquanto
+nulos em subtipo, banco, conector e metadados de crédito limpam o campo.
+Uma estrutura de crédito fornecida segue a serialização existente e
+substitui o campo inteiro. Os dois endpoints aplicam as atualizações de
+conta independentemente do `SKIP` da transação, dentro da mesma transação
+SQLite e após a validação do lote e do escopo certificado. Para linhas da
+mesma conta, vale o último valor fornecido de cada campo na ordem do lote.
+
+Os 97 testes direcionados passaram em SQLite 3.54.1 descartável com Pierre
+simulado. A seleção cobriu omissão, nulos, substituição de metadados de
+crédito, entrada inválida, identidade, titularidade, isolamento, idempotência,
+rollback e auditoria. A regressão do FIN-01 verificou PENDING → POSTED, preservação da
+decisão econômica e atualização do valor BRL com proveniência mantida.
+A ausência de valor alternativo vigente continua bloqueando a normalização.
+[Testes de integração](../../tests/unit/test_local_ledger_restore.py).
+
+**FIN-02 — RECORTE B GOVERNED TRANSACTION CUSTOMIZATION PENDING**.
+Toda alteração manual autorizada feita pelo FinAnalytics deve persistir
+após importações, sincronizações e reprocessamentos. O recorte futuro deve
+avaliar categoria e descrição personalizadas, classificação econômica,
+observações, vínculos, exclusão autorizada de indicadores, histórico e
+remoção de personalizações. A precedência proposta aplica categoria e
+descrição personalizadas vigentes quando houver, com retorno ao atributo
+original na ausência delas. RAW permanece preservado, a classificação
+econômica segue governada e os valores monetários seguem o FIN-01.
+A futura definição deve cobrir filtros, pesquisa, categorias, Dashboard,
+Governança, Health e indicadores.
+
+**PATCH legado de reclassificação de Transações (HTTP 404).** Avaliação
+pendente para distinguir rota obsoleta, chamada incorreta da interface,
+funcionalidade sem suporte e reaproveitamento do fluxo governado existente.
 
 ## Gestão do ciclo de vida dos certificados locais
 
