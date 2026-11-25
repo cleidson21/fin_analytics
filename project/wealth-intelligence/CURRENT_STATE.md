@@ -114,7 +114,7 @@ preserva identidade, titularidade, governança e auditoria. O proprietário
 esclareceu que as edições diretas no banco se limitaram à conversão já
 resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
 
-**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
+**FIN-02 — RECORTE B IMPLEMENTED / SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING**.
 D1–D12 aprovadas em 25/11/2026. Descrição e categoria persistem no ledger
 Pierre com revisão, auditoria e resolução efetiva compartilhada. Transações
 usa o modal governado em substituição à chamada legada que retornava HTTP 404.
@@ -125,9 +125,13 @@ execução do backend leu as alterações da mesma base descartável. A revisão
 25/11/2026, o preflight da ativação autorizada confirmou a revisão real
 `2d6b4f8a9c1e`. O alvo isolado exige `6fd2e1b4a9c7` e a cadeia pendente
 inclui três revisões fora dessa autorização. A operação foi interrompida
-em leitura, antes de suspender serviços ou criar cópias. O FIN-02 permanece
-aberto e a homologação real e o aceite seguem pendentes.
-[Impedimento e sequência pendente](DEFERRED_ISSUES_AND_UX_REVIEW.md#preflight-da-ativação-real--2026-11-25).
+em leitura, antes de suspender serviços ou criar cópias. No ensaio autorizado
+posteriormente, o backup online privado foi restaurado, e a cópia passou pelas
+quatro revisões até `19ae237d6c44`. Cada etapa teve `integrity_check=ok`, zero
+violações de FK e preservação lógica das 18 tabelas preexistentes. O banco
+real permanece em `2d6b4f8a9c1e`. A sequência real, a ativação e o aceite
+seguem pendentes.
+[Ensaio integrado e recuperação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ensaio-integrado-do-schema--2026-11-25).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

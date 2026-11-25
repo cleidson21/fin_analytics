@@ -2894,14 +2894,16 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 **FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
 Sincronismo de metadados de conta nos dois endpoints, aceito com base na
 implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direcionados.
-**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED IN ISOLATED ENVIRONMENT / REAL MIGRATION AND ACTIVATION PENDING**.
+**FIN-02 — RECORTE B IMPLEMENTED / SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING**.
 D1–D12 aprovadas. Descrição e categoria persistentes, auditoria, revisão
 otimista, consultas históricas em leitura e substituição da referência legada
 de Transações implementadas. Preflight real bloqueado em 25/11/2026 por
 revisões intermediárias fora da autorização da migration `19ae237d6c44`.
-A cadeia anterior requer análise e autorização próprias. Gerenciamento
-híbrido de categorias próprias adiado.
-[Preflight da ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#preflight-da-ativação-real--2026-11-25).
+O ensaio posterior validou as quatro revisões em cópia privada restaurada,
+incluindo a etapa condicional de `position_snapshots` sem reconstrução.
+A aplicação real da sequência completa depende de autorização específica.
+Gerenciamento híbrido de categorias próprias adiado.
+[Ensaio integrado](DEFERRED_ISSUES_AND_UX_REVIEW.md#ensaio-integrado-do-schema--2026-11-25).
 Cada correção exige escopo e aprovação próprios.
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

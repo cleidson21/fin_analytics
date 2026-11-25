@@ -512,12 +512,67 @@ executaria as três revisões intermediárias abaixo antes do alvo autorizado.
 3. `6fd2e1b4a9c7` — persistência de Cenários Salvos do Planning.
 
 A ativação parou no preflight. Banco, serviços, configuração, certificado e
-gates foram preservados. Backup, restauração, ensaio, migration, reinício e
-homologação real ficam pendentes. A decisão mínima para retomar é autorizar
-uma verificação delimitada da cadeia intermediária, com validação em cópia
-privada antes de decidir sobre mudanças no banco real. A revisão registrada
-permaneceu intacta. O primeiro salvamento real e o aceite seguem reservados
-ao proprietário.
+gates foram preservados. Naquela execução, backup, ensaio e aplicação real
+ficaram pendentes. O proprietário autorizou posteriormente apenas o ensaio
+da cadeia em cópia privada. O primeiro salvamento real e o aceite seguem
+reservados ao proprietário.
+
+#### Ensaio integrado do schema — 2026-11-25
+
+**SITUAÇÃO A — SEQUENCE VALIDATED / REAL MIGRATION AUTHORIZATION PENDING.**
+O backup online do SQLite 3.54.1 foi obtido com origem `mode=ro`,
+`query_only=ON` e snapshot de leitura em WAL às 20h09min37s (America/Bahia).
+Backup, cópia migrada e cópias auxiliares ficaram fora do repositório, em
+diretório local com acesso restrito. O SHA-256 binário do backup permaneceu
+intacto. A restauração anterior ao ensaio e uma segunda restauração após as
+quatro etapas coincidiram com o conteúdo e o schema do backup.
+
+O grafo Alembic confirmou caminho linear desde `2d6b4f8a9c1e`, com head único
+`19ae237d6c44` e sem dependências adicionais. Cada etapa executou um upgrade
+para o alvo explícito sobre a cópia, em processo separado com destino
+verificado, configuração isolada e rede bloqueada.
+
+| Revisão | Efeito constatado | Duração | Verificação |
+|---|---|---:|---|
+| `4f9c2d7e1a6b` | Criou duas tabelas vazias de Contexto Externo, três índices, duas FKs `RESTRICT` e dois gatilhos append-only. | 0,369 s | `ok`, zero violações de FK, conteúdo anterior igual |
+| `b7e2d1a4c9f3` | Avançou a revisão sem DDL. `position_snapshots` já tinha apenas a FK `asset_id → assets.id`, com `NO ACTION` em atualização e exclusão. `account_id` segue vínculo lógico. | 0,298 s | `ok`, zero violações de FK, posições e vínculos iguais |
+| `6fd2e1b4a9c7` | Criou duas tabelas vazias de Cenários Salvos e recibos, com índices por proprietário/ordenação e vencimento, FK de proprietário e restrições de revisão e validade. | 0,280 s | `ok`, zero violações de FK, nenhum cenário ou recibo inicial |
+| `19ae237d6c44` | Reconstruiu `transactions` com quatro colunas adicionais, FK composta de categoria, dois `CHECK`s e um índice adicional. Os índices de governança foram recriados. | 0,286 s | `ok`, zero violações de FK, personalizações ausentes e revisão inicial `0` em todos os registros |
+
+O hash lógico de todas as colunas preexistentes e das identidades
+correspondeu ao baseline nas 18 tabelas de origem, incluindo ledger RAW e
+governado, valores e metadados do FIN-01, auditoria, ativos, posições,
+snapshots, metas e usuários. A comparação usa tipos SQLite, `NULL`, valores
+`REAL` em representação hexadecimal exata e ordenação determinística dos
+hashes por linha. A conferência final encontrou 22 tabelas de aplicação.
+Sondas sintéticas em segunda cópia verificaram os gatilhos append-only,
+restrições de titularidade e revisão de Cenários Salvos e a FK composta,
+nulos em par e revisão do FIN-02. As sondas foram revertidas.
+
+O backend atual e o anterior ao Recorte B (`c6ed526`) carregaram o app e
+os leitores de ledger, governança e posições em modo somente leitura. Na
+versão atual, passaram também as consultas direcionadas de Contexto Externo,
+Planning, Health e atributos efetivos. As entradas de inventário e os
+usuários usados no vínculo certificado permaneceram iguais. A vigência e o
+reconhecimento efetivo do certificado real continuam para a ativação, com
+o arquivo real e sua identidade física preservados. Nenhum serviço externo,
+importação ou rotina operacional foi acionado. A releitura final do banco
+real confirmou `2d6b4f8a9c1e`, integridade, schema e hashes lógicos iguais
+ao snapshot do backup.
+
+O Alembic deste ambiente assume DDL não transacional. Em uma falha futura,
+revisões anteriores podem já estar confirmadas. A etapa condicional de
+posições bloqueia downgrade, e downgrades de Contexto Externo e Planning
+podem apagar os dados que vierem a ser gravados nessas tabelas. Para a
+aplicação real autorizada, suspender escritores, obter um backup novo com
+restauração verificada e repetir os controles após cada alvo explícito.
+Antes de novas gravações, a recuperação de referência é restaurar o backup
+validado. Com gravações posteriores, preservar o estado atual e avaliar
+reconciliação antes de qualquer restauração. Nenhum downgrade foi executado.
+
+[Contexto Externo](EXTERNAL_CONTEXT_CONTRACT.md)
+· [Correção da FK de posições](POSITION_SNAPSHOT_FK_REMEDIATION.md)
+· [Cenários Salvos V1](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
 ## Gestão do ciclo de vida dos certificados locais
 
