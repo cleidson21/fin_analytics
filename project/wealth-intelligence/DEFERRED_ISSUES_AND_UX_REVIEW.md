@@ -156,11 +156,21 @@ FIN-01 cobre recortes sem valor confiável. As decisões D1–D10 aprovadas em
 24/11/2026 estabeleceram normalização compartilhada e disponibilidade por
 indicador e competência no Health. A ativação e a validação em leitura
 foram concluídas para a conta revisada. O proprietário aprovou o recorte
-funcional em 24/11/2026. A continuidade da certificação permanece pendente
-de renovação autorizada. A verificação da ACL atual do `.env` foi satisfatória.
+funcional em 24/11/2026. A primeira renovação assistida confirmou a continuidade
+e preservou a ACL do `.env`. O FIN-01 foi encerrado em 24/11/2026. O FIN-02
+é a próxima prioridade da estabilização e aguarda autorização específica.
 [Contrato e ativação](DATA_AND_SOURCE_OF_TRUTH.md#fin-01--normalização-monetária-do-ledger-pierre)
  · [Verificação operacional](CURRENT_STATE.md#2026-11-23--abertura-da-estabilização-funcional)
  · [Registro da SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+
+## Gestão do ciclo de vida dos certificados locais
+
+Melhoria operacional futura adiada. O escopo proposto abrange exibição da
+validade e do tempo restante, avisos em sete dias e 24 horas, assistente de
+renovação, reaproveitamento governado de evidências e histórico de emissões
+e renovações. Avaliar a separação entre evidência financeira e autorização
+operacional e mecanismos seguros de automação. O operador local continua
+acompanhando os vencimentos conforme a ADR-031.
 
 ## Seletor global de moeda de apresentação
 

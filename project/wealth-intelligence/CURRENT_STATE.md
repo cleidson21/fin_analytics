@@ -16,7 +16,10 @@ moeda e valor. Os resumos legados agregaram USD e BRL sem câmbio, e a
 formatação da interface exibiu o total em reais.
 [Triagem e evidência](DEFERRED_ISSUES_AND_UX_REVIEW.md#triagem-da-estabilização).
 
-**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / FUNCTIONALLY ACCEPTED BY OWNER — 2026-11-24 / OPERATIONAL VERIFICATION PENDING**
+**FIN-01 — IMPLEMENTED / VALIDATED / REAL ACTIVATION COMPLETED / ACCEPTED BY OWNER / CLOSED**
+
+**Aceite funcional:** 24/11/2026. **Encerramento definitivo:** 24/11/2026,
+após a primeira renovação assistida e a validação da continuidade operacional.
 
 Em 24/11/2026, o proprietário aprovou D1–D10 após conferir o principal de
 duas operações em fatura. A resolução centralizada usa primeiro o valor
@@ -51,8 +54,8 @@ homologação. Em 24/11/2026, o proprietário aprovou o recorte funcional
 homologado, incluindo D1–D10, ativação real, consumidores e preservação de
 valores originais e IOF independente.
 
-**Verificação operacional de 24/11/2026 · situação B.** O certificado
-monetário está válido até **30/11/2026 às 19h45 (America/Bahia)**. O prazo
+**Verificação anterior à renovação, em 24/11/2026 · situação B.** O certificado
+monetário anterior vencia em **30/11/2026 às 19h45 (America/Bahia)**. O prazo
 de seis dias preservou o limite de vigência do certificado anterior.
 A [ADR-031](DECISION_LOG.md#adr-031-certified-personal-local-pierre-ledger-scope)
 e o [contrato de certificação](SECURITY_AND_GOVERNANCE.md#certification-contract-and-trust-boundary)
@@ -73,8 +76,8 @@ Isso dispensa repetir a prova das mesmas compras quando a evidência continua
 aplicável. Validar o novo certificado em destino privado, manter as capacidades
 aprovadas, preservar o anterior para reversão enquanto vigente, trocar o
 apontamento e reiniciar. O fluxo atual exige revisão manual e carece de aviso
-antecipado identificado. A pendência de encerramento é autorizar a renovação
-assistida antes do vencimento e definir quem acompanha o prazo.
+antecipado identificado. O proprietário ou operador local acompanha o prazo
+e cada renovação exige autorização conforme a ADR-031.
 
 A ACL atual do `.env` é adequada ao ambiente pessoal-local. O arquivo
 pertence ao operador local e as permissões herdadas de controle total
@@ -82,6 +85,27 @@ abrangem apenas o proprietário e `LocalSystem`. A verificação nativa dos
 tokens confirmou leitura pelos processos backend e frontend, ambos sob
 a identidade do proprietário. A equivalência histórica permanece
 indeterminada. Nesta verificação, a ACL e o certificado permaneceram intactos.
+
+**Primeira renovação assistida.** A emissão ocorreu em **24/11/2026 às
+21h15min06s** e o vencimento é **24/12/2026 às 21h15min06s**, em America/Bahia.
+O procedimento oficial emitiu o novo certificado por 30 dias e preservou
+os vínculos, a evidência monetária da conta e as capacidades `read`, `import`,
+`governance.write` e `history`. A troca do apontamento no mesmo arquivo
+preservou a ACL do `.env`. O certificado anterior e o apontamento de reversão
+foram guardados em área privada.
+
+Após o reinício local, a verificação em leitura confirmou o guard real e
+os resultados de Dashboard, Transações, Governança e Health, com proveniência
+monetária, distinção do valor provisório, IOF independente e proteção contra
+valores incompatíveis. A sessão do navegador havia expirado. A validação
+das rotas foi feita diretamente no guard e nos handlers, sem novo login.
+O banco e o WAL mantiveram seus hashes desde imediatamente antes da renovação.
+
+Recomenda-se iniciar o próximo ciclo em **17/12/2026 às 21h15 (America/Bahia)**,
+sete dias antes do vencimento. As renovações continuam manuais. A gestão
+do ciclo de vida foi registrada no backlog como melhoria futura.
+**FIN-02 — Alterações sobrescritas na reimportação Pierre** é a próxima
+prioridade da estabilização, com execução pendente de autorização.
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
