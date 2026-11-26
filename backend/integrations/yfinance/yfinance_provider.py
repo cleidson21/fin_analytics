@@ -70,7 +70,7 @@ class YFinanceProvider(MarketDataProvider):
         if asset_class == "CRYPTO":
             return f"{ticker}-USD"
         if asset_class in {"STOCK", "FII", "BDR", "ETF_GLOBAL"}:
-            return ticker if self._is_usd(ticker, asset_class) else f"{ticker}.SA"
+            return ticker if self._is_usd(ticker, asset_class) or ticker.endswith(".SA") else f"{ticker}.SA"
         return None
 
     def get_quote(self, ticker: str, asset_class: str) -> MarketQuote | None:

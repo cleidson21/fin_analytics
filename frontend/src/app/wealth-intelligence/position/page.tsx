@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { PatrimonialComposition, type PatrimonialCompositionData } from "@/components/wealth/PatrimonialComposition";
+import { displayWealthAmount, PatrimonialComposition, patrimonialFXReasons, type PatrimonialCompositionData } from "@/components/wealth/PatrimonialComposition";
 import { useAuth } from "@/contexts/AuthContext";
 import { APIRequestError, requestFromAPI } from "@/lib/api";
 import { formatBRDate } from "@/lib/planningLocale";
@@ -11,14 +11,20 @@ type Kind = "CASH" | "INVESTMENT" | "LIABILITY";
 type Reconciliation = "UNKNOWN" | "OUTSIDE" | "INCLUDED" | "LIABILITY";
 type Subject = { id: string; label: string; kind: Kind; starts_on: string; account_provider: string | null };
 type Account = { provider: string; external_id: string; name: string; type: string };
+type FXEvidence = {
+  amount_brl: string | null; fx_date: string | null; fx_rate: string | null;
+  fx_status: "EXACT" | "PREVIOUS" | "UNAVAILABLE" | "NATIVE_BRL" | "VOID";
+  fx_reason: string | null; fx_version: number | null;
+};
 type Observation = {
   subject_id: string; label: string; kind: Kind; reference_date: string; revision: number; current: boolean;
   amount: string | null; currency: string | null; reconciliation: Reconciliation | null;
   source: "MANUAL"; evidence_reference: string | null; recorded_at: string;
-};
+} & FXEvidence;
 type Declaration = {
   reference_date: string; revision: number; assets_declared: boolean; liabilities_declared: boolean;
   portfolio_evidence_reference: string | null; recorded_at: string;
+  fx_evidence: Array<FXEvidence & { subject_id: string; revision: number }>;
 };
 type Register = { available: false } | {
   available: true; subjects: Subject[]; certified_accounts: Account[]; observations: Observation[];
@@ -47,13 +53,25 @@ function localDate() {
 function messageFor(error: unknown) {
   if (!(error instanceof APIRequestError)) return "Não foi possível comunicar com o registro patrimonial.";
   if (error.code === "PATRIMONIAL_REVISION_CONFLICT") return "O registro foi revisado em outra sessão. Atualize e selecione a revisão vigente antes de tentar novamente.";
-  if (error.code === "PATRIMONIAL_COVERAGE_INCOMPLETE") return "Faltam observações em BRL na data-base para componentes cadastrados ou reconciliação com a carteira.";
+  if (error.code === "PATRIMONIAL_COVERAGE_INCOMPLETE") return "Confira a data-base, a conversão elegível e a conciliação dos componentes antes de confirmar a cobertura.";
   if (error.code === "MYPROFIT_MONTH_NOT_AVAILABLE") return "A competência não tem carteira MyProfit admissível. Registre a observação com conciliação pendente.";
   if (error.code === "BEFORE_COMPONENT_START") return "A data é anterior ao início de cobertura do componente.";
   if (error.status === 409) return "O componente já existe ou houve um conflito. Atualize o registro antes de tentar novamente.";
   if (error.status === 403) return "A sessão atual não tem autorização para esta operação.";
   if (error.status === 422) return "Confira o valor, a moeda, a data-base e a referência informada.";
   return "O registro patrimonial está temporariamente indisponível.";
+}
+
+function ObservationFX({ value }: { value: FXEvidence }) {
+  if (value.fx_status === "VOID" || value.fx_status === "NATIVE_BRL") return null;
+  if (!value.fx_date) return <p className="text-xs text-muted-foreground">
+    Equivalente em BRL indisponível. {patrimonialFXReasons[value.fx_reason ?? ""]}
+  </p>;
+  return <p className="text-xs text-muted-foreground">
+    {displayWealthAmount(value.amount_brl)} · BCB/SGS 1, venda · taxa {value.fx_rate?.replace(".", ",")} de {formatBRDate(value.fx_date)}
+    {value.fx_status === "PREVIOUS" && " · observação anterior"}
+    {value.fx_version != null && " · versão " + value.fx_version}
+  </p>;
 }
 
 export default function PatrimonialRegisterPage() {
@@ -254,6 +272,7 @@ function RegisterSession() {
                   <div className="min-w-0 break-words">
                     <p className="text-sm font-medium">{row.label} · {row.amount == null ? "Invalidada" : row.currency + " " + row.amount}</p>
                     <p className="text-xs text-muted-foreground">{formatBRDate(row.reference_date)} · Manual · revisão {row.revision} · {row.current ? "Vigente" : "Anterior"}</p>
+                    {row.fx_status && <ObservationFX value={row} />}
                     {(row.reconciliation || row.evidence_reference) && (
                       <p className="text-xs text-muted-foreground">
                         {row.reconciliation && links[row.reconciliation]}{row.evidence_reference && ` · Evidência ${row.evidence_reference}`}
@@ -270,6 +289,7 @@ function RegisterSession() {
                 {data.declarations.map(row => <li className="break-words" key={row.reference_date + ":" + row.revision}>
                   {formatBRDate(row.reference_date)} · revisão {row.revision} · ativos {row.assets_declared ? "declarados" : "pendentes"} · obrigações {row.liabilities_declared ? "declaradas" : "pendentes"}
                   {row.portfolio_evidence_reference && " · Evidência " + row.portfolio_evidence_reference}
+                  {row.fx_evidence?.map(value => <ObservationFX key={value.subject_id + ":" + value.revision} value={value} />)}
                 </li>)}
               </ul>
             </details>}

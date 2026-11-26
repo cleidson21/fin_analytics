@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { formatLedgerTransaction } from "@/lib/ledgerMoney";
 import {
   Filter, Pencil, ChevronLeft, ChevronRight, AlertTriangle, Loader2,
@@ -87,15 +87,16 @@ export function GovernanceClassificationsTab() {
   const [filterEndDate, setFilterEndDate] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterSortDir, setFilterSortDir] = useState("desc");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
   const [modalTx, setModalTx] = useState<TransactionDetail | null>(null);
   const [loadingModal, setLoadingModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (p: number = page) => {
-    setLoading(true);
+  useEffect(() => {
+    const request = new AbortController();
     const params = new URLSearchParams();
-    params.set("page", String(p));
+    params.set("page", String(page));
     params.set("page_size", String(PAGE_SIZE));
     if (filterStatus) params.set("governance_status", filterStatus);
     if (filterClassification) params.set("economic_classification", filterClassification);
@@ -103,18 +104,31 @@ export function GovernanceClassificationsTab() {
     if (filterEndDate) params.set("end_date", filterEndDate);
     if (filterCategory) params.set("effective_category", filterCategory);
     params.set("sort_dir", filterSortDir);
-    setError(null);
-    try {
-    const data = await fetchFromAPI<GovernanceListResponse>(`/governance/transactions?${params.toString()}`);
-    if (data) { setItems(data.items); setTotal(data.total); }
-    } catch (err) {
-      setItems([]); setTotal(0); setModalTx(null);
-      setError(err instanceof Error ? err.message : "Falha ao carregar governança");
-    } finally { setLoading(false); }
-  }, [page, filterStatus, filterClassification, filterStartDate, filterEndDate, filterCategory, filterSortDir]);
+    void fetchFromAPI<GovernanceListResponse>(`/governance/transactions?${params.toString()}`, { signal: request.signal })
+      .then(data => {
+        if (request.signal.aborted) return;
+        setItems(data.items); setTotal(data.total);
+      })
+      .catch(err => {
+        if (request.signal.aborted) return;
+        setItems([]); setTotal(0); setModalTx(null);
+        setError(err instanceof Error ? err.message : "Falha ao carregar governança");
+      })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
+  }, [page, filterStatus, filterClassification, filterStartDate, filterEndDate, filterCategory, filterSortDir, reload]);
 
-  useEffect(() => { load(1); setPage(1); }, [filterStatus, filterClassification, filterStartDate, filterEndDate, filterCategory, filterSortDir]);
-  useEffect(() => { load(page); }, [page]);
+  function refreshList() {
+    setLoading(true);
+    setError(null);
+    setReload(value => value + 1);
+  }
+
+  function changeFilter(update: () => void) {
+    update();
+    setPage(1);
+    refreshList();
+  }
 
   async function openModal(tx: GovernedTransaction) {
     setLoadingModal(true);
@@ -145,30 +159,30 @@ export function GovernanceClassificationsTab() {
         <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#64748b" }}>
           <Filter size={14} /> <span style={{ fontSize: "12px", fontWeight: 600 }}>Filtros</span>
         </div>
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={selectStyle}>
+        <select value={filterStatus} onChange={e => changeFilter(() => setFilterStatus(e.target.value))} style={selectStyle}>
           <option value="" className="bg-slate-900">Todos os status</option>
           <option value="PENDING" className="bg-slate-900">Pendentes</option>
           <option value="CLASSIFIED" className="bg-slate-900">Classificados</option>
         </select>
-        <select value={filterClassification} onChange={e => setFilterClassification(e.target.value)} style={selectStyle}>
+        <select value={filterClassification} onChange={e => changeFilter(() => setFilterClassification(e.target.value))} style={selectStyle}>
           <option value="" className="bg-slate-900">Toda classificacao</option>
           <option value="ENTRADA" className="bg-slate-900">Entrada</option>
           <option value="SAIDA" className="bg-slate-900">Saida</option>
           <option value="IGNORAR" className="bg-slate-900">Ignorar</option>
         </select>
-        <select value={filterSortDir} onChange={e => setFilterSortDir(e.target.value)} style={selectStyle}>
+        <select value={filterSortDir} onChange={e => changeFilter(() => setFilterSortDir(e.target.value))} style={selectStyle}>
           <option value="desc" className="bg-slate-900">Mais recentes primeiro</option>
           <option value="asc" className="bg-slate-900">Mais antigos primeiro</option>
         </select>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <span style={{ color: "#64748b", fontSize: "11px" }}>De</span>
-          <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={inputStyle} />
+          <input type="date" value={filterStartDate} onChange={e => changeFilter(() => setFilterStartDate(e.target.value))} style={inputStyle} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <span style={{ color: "#64748b", fontSize: "11px" }}>Ate</span>
-          <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={inputStyle} />
+          <input type="date" value={filterEndDate} onChange={e => changeFilter(() => setFilterEndDate(e.target.value))} style={inputStyle} />
         </div>
-        <button onClick={() => { setFilterStatus(""); setFilterClassification(""); setFilterStartDate(""); setFilterEndDate(""); setFilterCategory(""); }} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.08)", background: "transparent", color: "#64748b", fontSize: "11px", cursor: "pointer" }}>
+        <button onClick={() => changeFilter(() => { setFilterStatus(""); setFilterClassification(""); setFilterStartDate(""); setFilterEndDate(""); setFilterCategory(""); })} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.08)", background: "transparent", color: "#64748b", fontSize: "11px", cursor: "pointer" }}>
           Limpar
         </button>
         <div style={{ marginLeft: "auto", color: "#64748b", fontSize: "12px" }}>{total} transacoes</div>
@@ -216,7 +230,7 @@ export function GovernanceClassificationsTab() {
         </div>
         {totalPages > 1 && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", padding: "12px 16px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} style={paginationBtnStyle}><ChevronLeft size={14} /></button>
+            <button onClick={() => { setLoading(true); setPage(p => Math.max(1, p - 1)); }} disabled={page === 1} style={paginationBtnStyle}><ChevronLeft size={14} /></button>
             <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#94a3b8", fontSize: "12px" }}>
               Página
               <input 
@@ -227,14 +241,14 @@ export function GovernanceClassificationsTab() {
                 onChange={(e) => {
                   const val = parseInt(e.target.value);
                   if (!isNaN(val) && val >= 1 && val <= totalPages) {
-                    setPage(val);
+                    if (val !== page) { setLoading(true); setPage(val); }
                   }
                 }}
                 style={{ ...inputStyle, width: "60px", textAlign: "center", padding: "4px" }}
               />
               de {totalPages}
             </div>
-            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} style={paginationBtnStyle}><ChevronRight size={14} /></button>
+            <button onClick={() => { setLoading(true); setPage(p => Math.min(totalPages, p + 1)); }} disabled={page === totalPages} style={paginationBtnStyle}><ChevronRight size={14} /></button>
           </div>
         )}
       </div>
@@ -244,7 +258,7 @@ export function GovernanceClassificationsTab() {
           {...modalTx}
           onClose={() => setModalTx(null)}
           onSaved={() => {
-            void load(page);
+            refreshList();
             const path = transactionGovernancePath(modalTx.raw.provider, modalTx.raw.external_id);
             void fetchFromAPI<TransactionDetail>(path).then((detail) => {
               setModalTx((current) => current && transactionGovernancePath(current.raw.provider, current.raw.external_id) === path ? detail : current);

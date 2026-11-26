@@ -1584,3 +1584,15 @@ Therefore:
 - Registry Contract Version V1, Content Fingerprint V1, UTC V1, immutable
   `A -> B -> A`, and R3-D last-known-good semantics remain unchanged.
 - the administrative checkpoint is authorized; R3-E implementation remains separately gated.
+
+## Emenda patrimonial D25–D36 — 2026-11-26
+
+O proprietário aprovou `PATRIMONIAL_HISTORICAL_VALUATION`, finalidade
+restrita à SGS 1, USD/BRL comercial de venda, para componentes elegíveis
+do Registro Patrimonial. As demais finalidades R3 mantêm o uso de
+referência. O diário R3 continua responsável pela taxa e sua versão.
+A nova evidência de aquisição corresponde a intervalos consultados e
+fica separada das observações. Assim, intervalos legados e resultados
+parciais ou falhos não provam não publicação. A regra financeira e a
+aquisição delimitada estão em [Fontes e autoridades](DATA_AND_SOURCE_OF_TRUTH.md#câmbio-histórico-patrimonial--d25d36-aprovadas-em-26112026).
+O escopo não abre API pública, scheduler, aquisição no startup ou gate de IA.

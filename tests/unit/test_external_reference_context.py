@@ -165,6 +165,7 @@ def test_purpose_enum_and_allowlist_are_exact_closed_and_immutable() -> None:
         "MARKET_INTEREST_RATE_REFERENCE",
         "MARKET_INFLATION_REFERENCE",
         "MARKET_FX_REFERENCE",
+        "PATRIMONIAL_HISTORICAL_VALUATION",
     }
     assert EXTERNAL_REFERENCE_PURPOSE_ALLOWLIST == {
         ExternalReferencePurpose.PLANNING_SELIC_TARGET_REFERENCE: frozenset(
@@ -184,6 +185,9 @@ def test_purpose_enum_and_allowlist_are_exact_closed_and_immutable() -> None:
             {RegistryKey.BCB_SGS_IPCA_MONTHLY}
         ),
         ExternalReferencePurpose.MARKET_FX_REFERENCE: frozenset(
+            {RegistryKey.BCB_SGS_USD_SELL}
+        ),
+        ExternalReferencePurpose.PATRIMONIAL_HISTORICAL_VALUATION: frozenset(
             {RegistryKey.BCB_SGS_USD_SELL}
         ),
     }
@@ -226,6 +230,10 @@ def test_purpose_enum_and_allowlist_are_exact_closed_and_immutable() -> None:
         ),
         (
             ExternalReferencePurpose.MARKET_FX_REFERENCE,
+            RegistryKey.BCB_SGS_USD_SELL,
+        ),
+        (
+            ExternalReferencePurpose.PATRIMONIAL_HISTORICAL_VALUATION,
             RegistryKey.BCB_SGS_USD_SELL,
         ),
     ],

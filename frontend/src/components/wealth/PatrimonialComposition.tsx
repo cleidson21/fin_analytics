@@ -16,7 +16,18 @@ const reasons: Record<string, string> = {
   NO_MYPROFIT_SAME_MONTH: "Carteira MyProfit da competência indisponível.",
   ASSET_COVERAGE_UNCONFIRMED: "Falta confirmar a data da carteira e a cobertura dos ativos conciliados.",
   LIABILITY_COVERAGE_UNCONFIRMED: "A cobertura das obrigações em aberto ainda não foi confirmada.",
-  FX_NOT_ADMITTED: "Há valores em moeda estrangeira sem conversão patrimonial autorizada.",
+};
+
+export const patrimonialFXReasons: Record<string, string> = {
+  FX_SCHEMA_PENDING: "A evidência cambial ainda não está disponível neste banco.",
+  FX_UNSUPPORTED_CURRENCY: "A conversão patrimonial ainda está restrita ao dólar americano.",
+  FX_BEFORE_SERIES_FLOOR: "A data antecede a cobertura normalizada da série em reais.",
+  FX_SOURCE_INTEGRITY: "A taxa não passou na verificação de integridade.",
+  FX_RATE_TOO_OLD: "A última taxa disponível excede quatro dias corridos.",
+  FX_NO_ELIGIBLE_RATE: "A cobertura consultada não contém uma taxa elegível.",
+  FX_ACQUISITION_FAILED: "A aquisição da taxa falhou.",
+  FX_ACQUISITION_PARTIAL: "A aquisição da taxa foi incompleta.",
+  FX_COVERAGE_INCOMPLETE: "Falta comprovar a cobertura cambial para a data-base.",
 };
 
 export function displayWealthAmount(amount: string | null | undefined) {
@@ -39,7 +50,7 @@ export function PatrimonialComposition({ data }: { data: PatrimonialCompositionD
           {data?.coverage === "PARTIAL" && <p className="mt-2 text-sm text-muted-foreground">Cobertura parcial. A consolidação exige saldos, obrigações e custódias conciliados.</p>}
           {data?.reasons && data.reasons.length > 0 && (
             <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
-              {data.reasons.filter(code => reasons[code]).map(code => <li key={code}>{reasons[code]}</li>)}
+              {data.reasons.map(code => reasons[code] ?? patrimonialFXReasons[code]).filter(Boolean).map(message => <li key={message}>{message}</li>)}
             </ul>
           )}
           {data === null && <p className="mt-2 text-sm text-muted-foreground">A consulta patrimonial está indisponível.</p>}

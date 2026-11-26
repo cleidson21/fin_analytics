@@ -2923,10 +2923,11 @@ patrimonial adicional depende da definição de observações manuais e concilia
 O proprietário encerrou FIN-07 e FIN-10 e aceitou tecnicamente o FIN-05.
 A validação pública do FIN-05 encontrou HTTP 429. D13–D24 foram aprovadas e
 o Registro Patrimonial Governado está ativo na revisão `73c9a2f1e6b4`.
-Próximas decisões são a homologação do proprietário no escopo em BRL e a
-aprovação da finalidade cambial específica. O reteste público do FIN-05
-permanece reservado à homologação integrada mediante autorização.
-[Ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-registro-patrimonial--2026-11-26).
+O proprietário aprovou D25–D36. A valoração histórica USD/BRL foi
+implementada e ensaiada. Sua ativação depende da autorização da revisão
+`8f6fa1b2c49e` e da aquisição governada do intervalo necessário. A
+homologação em BRL pode ocorrer no schema ativo. O reteste do FIN-05 voltou
+a receber HTTP 429. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#câmbio-patrimonial-e-revisão-técnica--2026-11-26).
 
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.

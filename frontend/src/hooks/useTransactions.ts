@@ -20,7 +20,7 @@ export interface TransactionFilters {
   category?: string;
 }
 
-export function useTransactions(_filters: TransactionFilters) {
+export function useTransactions() {
   return {
     data: [],
     total: 0,

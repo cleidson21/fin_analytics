@@ -60,3 +60,17 @@ it("cleans expiry listeners on identity change", async () => {
  view.rerender(<GeminiPlanningLab key="new" />);await waitFor(()=>expect(api.latest).toHaveBeenCalledTimes(2));
  fireEvent(document,new Event("visibilitychange"));expect(screen.queryByText("Exemplo fictício aprovado.")).toBeNull();expect(api.generate).not.toHaveBeenCalled();
 });
+
+it("stops waiting and ignores a late approval even if the transport resolves after abort", async () => {
+  let finish!: (value: unknown) => void;
+  api.generate.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  const generate = await execute();
+  const signal = api.generate.mock.calls[0][0] as AbortSignal;
+  fireEvent.click(screen.getByRole("button", { name: "Parar de aguardar" }));
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("parou de aguardar");
+  await act(async () => finish(result));
+  expect(screen.queryByText(/Explicação gerada por Gemini/)).toBeNull();
+  expect((generate as HTMLButtonElement).disabled).toBe(true);
+  expect(api.generate).toHaveBeenCalledOnce();
+});

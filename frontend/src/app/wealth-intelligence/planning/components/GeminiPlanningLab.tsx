@@ -89,16 +89,27 @@ export function GeminiPlanningLab() {
   if (!enabled) return statusError ? <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">{statusError}</p> : null;
   async function generate() {
     if (!consent || pending.current || used) return;
-    ++sequence.current; setReading(false); setRetrieved(false);
+    const version = ++sequence.current;
+    controller.current?.abort();
+    setReading(false); setRetrieved(false);
     pending.current = true; setUsed(true); setBusy(true); setError(""); setResult(null);
-    controller.current = new AbortController();
+    const generation = new AbortController();
+    controller.current = generation;
     try {
-      const response = await generateGeminiLab(controller.current.signal);
+      const response = await generateGeminiLab(generation.signal);
       if (response.status !== "APPROVED" || response.validation !== "VALIDATED" || response.provider_id !== "gemini" || response.model_id !== "models/gemini-3.5-flash-lite") throw new Error();
-      if (active.current) setResult(response);
+      if (!generation.signal.aborted && active.current && version === sequence.current) setResult(response);
     } catch (caught) {
-      if (active.current) setError(caught instanceof APIRequestError ? errors[caught.code ?? ""] ?? "A geração falhou. Nenhuma resposta foi publicada." : "A operação foi interrompida. A tentativa não será repetida.");
-    } finally { if (active.current) setBusy(false); }
+      if (active.current && version === sequence.current) setError(caught instanceof APIRequestError
+        ? errors[caught.code ?? ""] ?? "A geração falhou. Nenhuma resposta foi publicada."
+        : "A geração falhou. Consulte a última explicação para verificar a disponibilidade.");
+    } finally { if (active.current && version === sequence.current) setBusy(false); }
+  }
+  function stopWaiting() {
+    ++sequence.current;
+    controller.current?.abort();
+    setBusy(false);
+    setError("Você parou de aguardar. A tentativa não será repetida.");
   }
   return <section className="rounded-xl border border-border bg-card p-5 space-y-4" aria-label="Laboratório Gemini">
     <h2 className="text-lg font-semibold">Laboratório Gemini — Cenário Fictício</h2>
@@ -110,7 +121,7 @@ export function GeminiPlanningLab() {
     <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={!generationEnabled || !consent || busy || used} onClick={() => void generate()}>Gerar explicação com Gemini</button>
     <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={busy || reading} onClick={() => void retrieve()}>Consultar última explicação</button>
     {reading && <p role="status">Consultando explicação…</p>}
-    {busy && <><p role="status">Gerando explicação…</p><button className="underline" onClick={() => controller.current?.abort()}>Parar de aguardar</button><p>A geração já iniciada pode continuar no servidor. A autorização permanece consumida.</p></>}
+    {busy && <><p role="status">Gerando explicação…</p><button className="underline" onClick={stopWaiting}>Parar de aguardar</button><p>A geração já iniciada pode continuar no servidor. A autorização permanece consumida.</p></>}
     {(error || (statusError && !result)) && <p role="alert">{error || statusError}</p>}
     {used && !busy && <p>A tentativa desta sessão foi consumida. Sem repetição automática.</p>}
     {result && <div className="space-y-3" role="status">

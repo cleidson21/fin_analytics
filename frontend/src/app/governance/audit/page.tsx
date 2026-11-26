@@ -76,26 +76,28 @@ export default function AuditPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ActionFilter>("ALL");
+  const [reload, setReload] = useState(0);
 
-  async function load(f: ActionFilter = filter) {
-    setLoading(true);
+  useEffect(() => {
+    const request = new AbortController();
     const params = new URLSearchParams({ limit: "200" });
-    if (f !== "ALL") params.set("action", f);
-    setError(null);
-    try {
-      const data = await fetchFromAPI<AuditEvent[]>(`/governance/audit-log?${params.toString()}`);
-      setEvents(data);
-    } catch (err) {
-      setEvents([]);
-      setError(err instanceof Error ? err.message : "Falha ao carregar auditoria");
-    } finally { setLoading(false); }
-  }
-
-  useEffect(() => { load(); }, []);
+    if (filter !== "ALL") params.set("action", filter);
+    void fetchFromAPI<AuditEvent[]>(`/governance/audit-log?${params.toString()}`, { signal: request.signal })
+      .then(data => { if (!request.signal.aborted) setEvents(data); })
+      .catch(err => {
+        if (request.signal.aborted) return;
+        setEvents([]);
+        setError(err instanceof Error ? err.message : "Falha ao carregar auditoria");
+      })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
+  }, [filter, reload]);
 
   function handleFilter(f: ActionFilter) {
+    setLoading(true);
+    setError(null);
     setFilter(f);
-    load(f);
+    setReload(value => value + 1);
   }
 
   const FILTERS: { id: ActionFilter; label: string }[] = [
@@ -118,7 +120,7 @@ export default function AuditPage() {
             Historico imutavel de decisoes de governanca. Cada classificacao, atualizacao e rollback fica registrado.
           </p>
         </div>
-        <Button variant="admin-outline" size="sm" onClick={() => load(filter)} disabled={loading}
+        <Button variant="admin-outline" size="sm" onClick={() => handleFilter(filter)} disabled={loading}
           className="text-zinc-300 border-white/10 hover:bg-white/5">
           <RefreshCcw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} /> Atualizar
         </Button>

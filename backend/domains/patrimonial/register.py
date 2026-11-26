@@ -13,6 +13,7 @@ from backend.application.exceptions.planning_portfolio_source_error import Plann
 from backend.application.services.local_ledger_scope import LedgerScopeDenied, resolve_scope
 from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
 from backend.core.config import settings
+from backend.domains.patrimonial.historical_fx import HistoricalPatrimonialFX
 
 
 class RegistryError(Exception):
@@ -72,6 +73,11 @@ class PatrimonialRegister:
         self.db = db
         self.owner = owner
         self.key = owner.hex
+        self.fx = HistoricalPatrimonialFX(db)
+
+    def _conversion(self, row):
+        native = _money(row) if row["minor_units"] is not None else None
+        return self.fx.convert(native, row["currency"], row["reference_date"])
 
     def _rows(self, statement, **params):
         return [dict(row) for row in self.db.execute(text(statement), {"owner": self.key, **params}).mappings()]
@@ -141,9 +147,10 @@ class PatrimonialRegister:
         """, start=start, end=end)
 
     def declarations(self, start: str, end: str):
-        return self._rows("""
+        evidence_column = "fx_evidence_json" if self.fx.storage_ready else "NULL AS fx_evidence_json"
+        return self._rows(f"""
             SELECT reference_date, revision, asset_fingerprint, liability_fingerprint,
-                   portfolio_evidence_reference, recorded_at
+                   portfolio_evidence_reference, recorded_at, {evidence_column}
             FROM patrimonial_coverage
             WHERE owner_id=:owner AND reference_date BETWEEN :start AND :end
             ORDER BY reference_date DESC, revision DESC
@@ -211,28 +218,35 @@ class PatrimonialRegister:
 
         def eligible(row):
             pair = (row["account_provider"], row["account_external_id"])
-            return row["minor_units"] is not None and row["currency"] == "BRL" and (
+            return row["minor_units"] is not None and (
                 pair[0] is None or (pair in certified and aliases[pair[1]] <= 1)
             )
 
-        cash = [row for row in assets if eligible(row) and row["kind"] == "CASH" and row["reconciliation"] == "OUTSIDE" and row["portfolio_scope"] == scope]
-        outside = [row for row in assets if eligible(row) and row["reconciliation"] == "OUTSIDE" and row["portfolio_scope"] == scope]
-        reconciled = [
-            row for row in assets if eligible(row)
-            and row["reconciliation"] in {"OUTSIDE", "INCLUDED"} and row["portfolio_scope"] == scope
-        ]
-        debts = [row for row in liabilities if eligible(row)]
+        conversions = {row["subject_id"]: self._conversion(row) for row in rows}
+        def valued(row):
+            return eligible(row) and conversions[row["subject_id"]].amount is not None
+
+        outside = [r for r in assets if valued(r) and r["reconciliation"] == "OUTSIDE" and r["portfolio_scope"] == scope]
+        included = [r for r in assets if eligible(r) and r["reconciliation"] == "INCLUDED" and r["portfolio_scope"] == scope]
+        debts = [r for r in liabilities if valued(r)]
+
+        def confirmed_version(row):
+            identity = [row["subject_id"], row["revision"]]
+            quote = conversions[row["subject_id"]].quote
+            if quote is not None and row["reconciliation"] != "INCLUDED":
+                identity.append(quote.event_id)
+            return identity
         asset_digest = liability_digest = None
         asset_ids = {row["id"] for row in expected if row["kind"] != "LIABILITY"}
         liability_ids = {row["id"] for row in expected if row["kind"] == "LIABILITY"}
-        if fact is not None and assets and {row["subject_id"] for row in reconciled} == asset_ids:
+        if fact is not None and assets and {row["subject_id"] for row in outside + included} == asset_ids:
             asset_digest = _fingerprint([
                 format_money(fact.amount), scope, fact.as_of.reference_month, fact.provenance.run_id,
-                str(fact.provenance.updated_at), [(r["subject_id"], r["revision"]) for r in assets],
+                str(fact.provenance.updated_at), [confirmed_version(r) for r in assets],
             ])
         if debts and {row["subject_id"] for row in debts} == liability_ids:
-            liability_digest = _fingerprint([(r["subject_id"], r["revision"]) for r in liabilities])
-        return cash, outside, debts, asset_digest, liability_digest
+            liability_digest = _fingerprint([confirmed_version(r) for r in liabilities])
+        return outside, debts, asset_digest, liability_digest, conversions
 
     def _certified_keys(self):
         return {
@@ -250,25 +264,37 @@ class PatrimonialRegister:
         rows = self._latest(self.observations(key, key), "subject_id")
         certified = self._certified_keys()
         expected = [row for row in self.subjects() if row["starts_on"] <= key]
-        _, _, _, asset_digest, liability_digest = self._groups(rows, fact, certified, expected)
+        outside, debts, asset_digest, liability_digest, conversions = self._groups(rows, fact, certified, expected)
         if (assets_complete and asset_digest is None) or (liabilities_complete and liability_digest is None):
             raise RegistryError(422, "PATRIMONIAL_COVERAGE_INCOMPLETE")
-        self._insert("""
+        valued = (outside if assets_complete else []) + (debts if liabilities_complete else [])
+        fx_evidence = [
+            {
+                "subject_id": row["subject_id"], "revision": row["revision"],
+                "reference_date": key, "currency": row["currency"], "amount": format_money(_money(row)),
+                **conversions[row["subject_id"]].payload(key),
+            }
+            for row in valued if conversions[row["subject_id"]].quote is not None
+        ]
+        fx_column, fx_value = (", fx_evidence_json", ", :fx") if fx_evidence else ("", "")
+        self._insert(f"""
             INSERT INTO patrimonial_coverage
             (owner_id, reference_date, revision, asset_fingerprint, liability_fingerprint,
-             portfolio_evidence_reference, recorded_at)
-            VALUES (:owner, :date, :revision, :assets, :liabilities, :evidence, :recorded_at)
+             portfolio_evidence_reference, recorded_at{fx_column})
+            VALUES (:owner, :date, :revision, :assets, :liabilities, :evidence, :recorded_at{fx_value})
         """, date=key, revision=revision + 1, assets=asset_digest if assets_complete else None,
-            liabilities=liability_digest if liabilities_complete else None, evidence=portfolio_evidence)
+            liabilities=liability_digest if liabilities_complete else None, evidence=portfolio_evidence,
+            fx=json.dumps(fx_evidence) if fx_evidence else None)
         return revision + 1
 
     def components(self, day, rows, coverage, exact_fact, displayed_fact, certified, subjects):
         expected = [row for row in subjects if day is not None and row["starts_on"] <= day]
-        cash, outside, debts, assets, liabilities = self._groups(rows, exact_fact, certified, expected)
+        outside, debts, assets, liabilities, conversions = self._groups(rows, exact_fact, certified, expected)
+        cash = [r for r in outside if r["kind"] == "CASH"]
         assets_complete = bool(assets and coverage and coverage["asset_fingerprint"] == assets)
         liabilities_complete = bool(liabilities and coverage and coverage["liability_fingerprint"] == liabilities)
-        recognized = _sum_known([_money(row) for row in debts])
-        gross = exact_fact.amount + sum((_money(row) for row in outside), Decimal(0)) if assets_complete else None
+        recognized = _sum_known([conversions[row["subject_id"]].amount for row in debts])
+        gross = exact_fact.amount + sum((conversions[row["subject_id"]].amount for row in outside), Decimal(0)) if assets_complete else None
         net = gross - recognized if gross is not None and liabilities_complete else None
         reasons = []
         if exact_fact is None:
@@ -277,13 +303,15 @@ class PatrimonialRegister:
             reasons.append("ASSET_COVERAGE_UNCONFIRMED")
         if not liabilities_complete:
             reasons.append("LIABILITY_COVERAGE_UNCONFIRMED")
-        if any(row["currency"] not in (None, "BRL") for row in rows):
-            reasons.append("FX_NOT_ADMITTED")
+        reasons += sorted({
+            conversions[row["subject_id"]].reason for row in rows
+            if row["reconciliation"] != "INCLUDED" and conversions[row["subject_id"]].reason
+        })
         return {
             "coverage": "COMPLETE" if net is not None else "PARTIAL" if displayed_fact is not None or rows else "UNAVAILABLE",
             "reference_date": day,
             "investment_portfolio": portfolio_payload(displayed_fact),
-            "bank_availability": format_money(_sum_known([_money(row) for row in cash])),
+            "bank_availability": format_money(_sum_known([conversions[row["subject_id"]].amount for row in cash])),
             "recognized_liabilities": format_money(recognized),
             "gross_wealth": format_money(gross),
             "net_wealth": format_money(net),
@@ -329,7 +357,7 @@ class PatrimonialRegister:
                 "amount": format_money(_money(row)) if row["minor_units"] is not None else None,
                 "currency": row["currency"], "reconciliation": row["reconciliation"],
                 "evidence_reference": row["evidence_reference"], "recorded_at": row["recorded_at"],
-                "source": "MANUAL", "fx_source": None, "fx_date": None,
+                "source": "MANUAL", **self._conversion(row).payload(row["reference_date"]),
             })
             seen.add(key)
 
@@ -339,6 +367,7 @@ class PatrimonialRegister:
             "liabilities_declared": row["liability_fingerprint"] is not None,
             "portfolio_evidence_reference": row["portfolio_evidence_reference"],
             "recorded_at": row["recorded_at"],
+            "fx_evidence": json.loads(row["fx_evidence_json"]) if row["fx_evidence_json"] else [],
         } for row in self.declarations(start, end)]
         facts = observed_portfolios(self.db, self.owner)
         return {

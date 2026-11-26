@@ -192,9 +192,21 @@ def test_cancel_consumes_authorization(api, monkeypatch):
     monkeypatch.setattr(GeminiAIProvider, "discover_models", cancelled_discovery)
     async def scenario():
         task = asyncio.create_task(lab.execute(user, consent=CONSENT))
-        await entered.wait()
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError): await task
+        started = asyncio.create_task(entered.wait())
+        try:
+            completed, _ = await asyncio.wait({started, task}, timeout=3, return_when=asyncio.FIRST_COMPLETED)
+            if task in completed:
+                await task
+                pytest.fail("Lab finished before reaching cancellable discovery")
+            assert started in completed, "Lab never reached cancellable discovery"
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        finally:
+            for pending in (started, task):
+                if not pending.done():
+                    pending.cancel()
+            await asyncio.gather(started, task, return_exceptions=True)
     asyncio.run(scenario())
     assert lab.consumed() and state["posts"] == 0
 

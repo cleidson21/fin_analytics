@@ -177,8 +177,11 @@ A revisão `73c9a2f1e6b4` foi aplicada e o registro está ativo localmente.
 Os handlers em leitura reconheceram o certificado e confirmaram 51
 competências MyProfit, patrimônio de cobertura parcial e diário inicialmente
 vazio. A primeira gravação real e o aceite ficam com o proprietário. A
-valoração de observações em moeda estrangeira depende de aprovação cambial
-específica. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-registro-patrimonial--2026-11-26).
+valoração histórica USD/BRL de D25–D36 foi implementada e verificada com
+taxas públicas em isolamento. As correções compatíveis estão ativas. O
+registro em BRL segue disponível no schema real `73c9a2f1e6b4`; USD
+permanece nativo até autorização da revisão `8f6fa1b2c49e` e aquisição
+governada. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#câmbio-patrimonial-e-revisão-técnica--2026-11-26).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
@@ -4214,7 +4217,7 @@ blocked on its pre-execution guard and `DURABLE` audit requirement.
 | Pierre Finance | Active import/API | Governed after ingestion under existing rules |
 | MyProfit CSV | Active import for positions, portfolio history, and income events | Provider facts with grain/provenance limitations |
 | yfinance | Active quote/history/fundamental adapter with memory cache | Provider-specific reference; not a shared external-context layer |
-| BCB/SGS | R3-C domain/registry and R3-D persistence closed; R3-E1 through R3-E3 closed/pushed; R3-E4 internal manual refresh independently approved with fake providers and disposable SQLite | No live BCB acquisition, public API, scheduler, automatic refresh, deployment, or consumer read model |
+| BCB/SGS | R3-C and R3-D closed. Governed R3-E acquisition and the patrimonial USD/BRL read model verified with bounded public SGS 1 windows in disposable SQLite | Operational patrimonial FX awaits the additional evidence schema. No public refresh API, scheduler, or automatic refresh |
 | News | Absent | No provider, provenance, or relevance contract |
 
 The R3-C foundation and R3-D persistence implementation now exist. R3-D adds

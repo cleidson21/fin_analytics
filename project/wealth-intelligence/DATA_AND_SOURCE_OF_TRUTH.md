@@ -38,10 +38,9 @@ referencia a evidência da data efetiva da versão MyProfit da competência.
 A competência mensal por si só não estabelece o dia. Mudança posterior de
 observação ou da versão da carteira invalida a confirmação correspondente.
 Custódias já incluídas no MyProfit ficam fora da soma dos ativos externos.
-Observações em moeda estrangeira permanecem nativas. Nem SGS 1 no contrato
-R3, nem Yahoo de mercado estão autorizados para esta consolidação histórica.
+Observações em moeda estrangeira preservam o valor e a moeda nativos.
 
-### Proposta de referência cambial patrimonial — pendente de aprovação
+### Câmbio histórico patrimonial — D25–D36 aprovadas em 26/11/2026
 
 O catálogo atual oferece somente BCB/SGS 1 para câmbio: dólar americano
 livre, venda, divulgação diária, fonte Sisbacen PTAX800, escala 4 e
@@ -51,9 +50,9 @@ O catálogo atual não oferece taxa de compra nem pares em EUR, GBP ou JPY.
 Em 26/11/2026, o diário local de observações externas e o estado de
 sincronização estavam vazios. [Registro SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
 
-Proposta inicial: autorizar a SGS 1 de venda como referência comum de
-valoração em BRL para ativos e obrigações em USD, exclusiva do Registro
-Patrimonial. Priorizar a observação da data-base. Para data sem publicação,
+O proprietário autorizou a SGS 1 de venda como referência de valoração em
+BRL para ativos e obrigações em USD, exclusiva do Registro Patrimonial.
+Priorizar a observação da data-base. Para data sem publicação,
 aceitar a última observação anterior se uma aquisição completa e validada
 cobrir o intervalo entre a taxa e a data-base. Limitar a defasagem a quatro
 dias corridos, inclusive. Dia com publicação ainda pendente, lacuna de
@@ -72,14 +71,17 @@ retrospectiva explicita o seu corte. A reprodução de evidência anterior
 mantém o corte e a versão usados originalmente. Correções da fonte seguem
 o diário append-only do R3.
 
-A menor implementação, após aprovação, é reconciliar a finalidade fechada
-do R3 para admitir o uso patrimonial delimitado, reutilizar a aquisição
-manual com intervalo explícito e a leitura bitemporal existentes, e aplicar
-o limite e a precisão no Read Model compartilhado. Se o armazenamento
-vigente não provar a cobertura consultada, o fallback permanece
-indisponível. O FIN-01 continua usando o valor certificado informado na
-moeda da conta. A carteira MyProfit observada em BRL fica fora da conversão.
-[Contrato de contexto externo](EXTERNAL_CONTEXT_CONTRACT.md).
+A aquisição interna reutiliza R3-E2/E3/E4 em intervalos explícitos de até
+31 dias. A revisão `8f6fa1b2c49e` adiciona recibos append-only do intervalo
+consultado e o resultado da aquisição. Apenas a parte concluída e anterior
+ao dia civil da consulta em São Paulo prova ausência de publicação. O
+recibo permite reaproveitamento por seis horas e deduplicação no mesmo
+processo. As cotações e versões continuam no diário R3. Uma revisão da
+fonte pode alterar a leitura recalculada. A confirmação anterior preserva
+a versão utilizada e a consolidação exige nova confirmação da cobertura.
+O FIN-01 continua usando o valor certificado informado na moeda da conta.
+A carteira MyProfit observada em BRL fica fora da conversão.
+[Contrato de contexto externo](EXTERNAL_CONTEXT_CONTRACT.md#emenda-patrimonial-d25d36--2026-11-26).
 
 ## FIN-01 — Normalização monetária do ledger Pierre
 

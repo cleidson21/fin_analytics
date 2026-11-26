@@ -15,6 +15,7 @@ class TestYFinanceProvider:
         
         # Brasil
         assert provider._normalize_ticker("PETR4", "STOCK") == "PETR4.SA"
+        assert provider._normalize_ticker(" itub4.sa ", "STOCK") == "ITUB4.SA"
         assert provider._normalize_ticker("KNCR11", "FII") == "KNCR11.SA"
         
         # Crypto

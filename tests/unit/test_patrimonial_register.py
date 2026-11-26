@@ -148,7 +148,7 @@ def test_date_currency_scope_and_concurrent_revision(register):
     post(register, "/observations", observation(expected_component, "100.00", "OUTSIDE", day="2026-03-30"))
     assert attest(register, liabilities=False, status=422)["detail"]["code"] == "PATRIMONIAL_COVERAGE_INCOMPLETE"
     post(register, "/observations", observation(expected_component, "100.00", "OUTSIDE", currency="USD"))
-    assert "FX_NOT_ADMITTED" in state(register)["composition"]["reasons"]
+    assert "FX_SCHEMA_PENDING" in state(register)["composition"]["reasons"]
     assert attest(register, liabilities=False, status=422)["detail"]["code"] == "PATRIMONIAL_COVERAGE_INCOMPLETE"
 
     def revise(amount):

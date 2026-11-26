@@ -205,7 +205,7 @@ that date as a daily observation.
 | Decimal places declared by SGS | 4 |
 | Economic meaning | Official SGS free-market USD selling exchange-rate series |
 | MVP eligibility | yes, reference-only |
-| Forbidden interpretation | certified portfolio FX, historical valuation converter, universal “PTAX” alias |
+| Forbidden interpretation | universal “PTAX” alias or valuation outside the approved patrimonial purpose |
 
 Official evidence:
 
@@ -219,6 +219,10 @@ proves that a narrower PTAX label is semantically safe for the intended use.
 The historical unit also spans prior Brazilian monetary units; R3 must not
 normalize pre-real observations to `BRL/USD` without a separately approved
 currency-regime treatment.
+
+D25–D36 delimitam a exceção patrimonial aprovada em 26/11/2026. O uso de
+referência continua vigente nas demais finalidades R3.
+[Emenda patrimonial](EXTERNAL_CONTEXT_CONTRACT.md#emenda-patrimonial-d25d36--2026-11-26).
 
 ## 4. Exact value representation
 

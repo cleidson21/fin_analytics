@@ -890,6 +890,52 @@ preços reais. Nenhuma nova tentativa externa foi executada.
 Quatro avisos de ESLint, falhas preexistentes e o teste de cancelamento do
 Lab habilitado e ajustes de UX seguem na fila técnica, com os gates vigentes.
 
+## Câmbio patrimonial e revisão técnica — 2026-11-26
+
+D25–D36 aprovadas e implementadas. O Read Model resolve SGS 1 por data-base
+e corte de conhecimento para ativos e passivos em USD. A data anterior
+exige cobertura comprovada e defasagem de até quatro dias corridos. A
+confirmação de cobertura guarda a taxa e a versão utilizadas. Revisões de
+câmbio aparecem nas consultas recalculadas e exigem nova confirmação para
+recompor os totais. As confirmações anteriores permanecem imutáveis.
+[Regra e proveniência](DATA_AND_SOURCE_OF_TRUTH.md#câmbio-histórico-patrimonial--d25d36-aprovadas-em-26112026).
+
+O BCB respondeu nos intervalos públicos 08–15/02/2024 e 13–19/11/2024.
+O segundo persistiu quatro observações no diário R3 e um recibo em SQLite
+descartável. A repetição foi atendida pelo recibo, sem outra chamada.
+USD 100,00 equivaleram a BRL 578,85 em 14/11 pela taxa de 5,7885. A mesma
+taxa foi elegível no feriado de 15/11 e no fim de semana de 16–17/11. Casos
+sintéticos verificaram o limite de quatro dias, ausência, falha de aquisição,
+taxa futura excluída, revisão da fonte e arredondamento exato.
+
+A migration `8f6fa1b2c49e` preserva o diário de taxas R3. Acrescenta
+recibos append-only para provar intervalos consultados e evidência cambial
+nas novas confirmações. Upgrade, reversão vazia e recusa de downgrade com
+evidência passaram em SQLite 3.54.1 descartável. A migração real aguarda
+autorização, backup consistente e ensaio sobre restauração atualizada.
+Após ativação, a aquisição será interna e por intervalo explícito.
+
+O reteste FIN-05 recebeu HTTP 429 e reutilizou o cache de indisponibilidade.
+A tentativa revelou duplicação do sufixo `.SA` para um ticker já qualificado,
+corrigida com regressão. O aceite técnico foi preservado. A obtenção de
+preços reais permanece sem confirmação.
+
+O ESLint em `src` encerrou com zero erros e zero avisos. As 11 falhas
+do Lab foram reproduzidas com o runtime sem o SDK declarado. O SDK fixado
+2.34.0 foi recuperado do cache para o processo isolado e a bateria passou
+com zero tentativas de rede inesperadas. O teste backend de cancelamento
+agora tem espera limitada. No frontend, interromper a espera mantém o
+uso único e descarta uma resposta tardia. Os gates reais estão fechados.
+
+Passaram 318 testes direcionados no backend e 40 no frontend.
+TypeScript e build Webpack passaram. Playwright com backend de teste
+verificou patrimônio BRL/USD, proveniência, histórico e cobertura parcial
+em desktop e mobile. As correções compatíveis subiram no schema
+`73c9a2f1e6b4`. O certificado e os hashes das 25 tabelas foram conferidos
+em leitura antes e depois. As 51 competências MyProfit foram preservadas.
+A aquisição BCB ocorreu em isolamento. O banco real manteve vazios o
+diário externo e o estado de sincronização.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da
