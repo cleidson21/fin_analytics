@@ -41,6 +41,46 @@ Custódias já incluídas no MyProfit ficam fora da soma dos ativos externos.
 Observações em moeda estrangeira permanecem nativas. Nem SGS 1 no contrato
 R3, nem Yahoo de mercado estão autorizados para esta consolidação histórica.
 
+### Proposta de referência cambial patrimonial — pendente de aprovação
+
+O catálogo atual oferece somente BCB/SGS 1 para câmbio: dólar americano
+livre, venda, divulgação diária, fonte Sisbacen PTAX800, escala 4 e
+`BRL/USD` no período normalizado a partir de 01/07/1994. A cobertura nominal
+da série começa em 28/11/1984 e inclui regimes monetários anteriores.
+O catálogo atual não oferece taxa de compra nem pares em EUR, GBP ou JPY.
+Em 26/11/2026, o diário local de observações externas e o estado de
+sincronização estavam vazios. [Registro SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+
+Proposta inicial: autorizar a SGS 1 de venda como referência comum de
+valoração em BRL para ativos e obrigações em USD, exclusiva do Registro
+Patrimonial. Priorizar a observação da data-base. Para data sem publicação,
+aceitar a última observação anterior se uma aquisição completa e validada
+cobrir o intervalo entre a taxa e a data-base. Limitar a defasagem a quatro
+dias corridos, inclusive. Dia com publicação ainda pendente, lacuna de
+aquisição, taxa inválida, par não autorizado ou excesso de defasagem resultam
+em consolidação indisponível. A regra de seis horas do R3 controla chamadas
+de atualização. Ela é independente da defasagem econômica e da saúde da
+aquisição. Feriados e fins de semana não geram observações artificiais.
+
+Multiplicar em `Decimal`, manter os quatro decimais da taxa e arredondar
+uma vez por observação convertida a centavos com `ROUND_HALF_EVEN` antes
+de somar. Expor valor e moeda nativos, valor em BRL, fonte, lado de venda,
+taxa, data efetiva, defasagem, URL de proveniência, identidade da versão e
+corte de conhecimento. Selecionar apenas datas econômicas até a data-base
+e versões com `known_from` até o corte de processamento. Uma reconstrução
+retrospectiva explicita o seu corte. A reprodução de evidência anterior
+mantém o corte e a versão usados originalmente. Correções da fonte seguem
+o diário append-only do R3.
+
+A menor implementação, após aprovação, é reconciliar a finalidade fechada
+do R3 para admitir o uso patrimonial delimitado, reutilizar a aquisição
+manual com intervalo explícito e a leitura bitemporal existentes, e aplicar
+o limite e a precisão no Read Model compartilhado. Se o armazenamento
+vigente não provar a cobertura consultada, o fallback permanece
+indisponível. O FIN-01 continua usando o valor certificado informado na
+moeda da conta. A carteira MyProfit observada em BRL fica fora da conversão.
+[Contrato de contexto externo](EXTERNAL_CONTEXT_CONTRACT.md).
+
 ## FIN-01 — Normalização monetária do ledger Pierre
 
 Escopo aprovado pelo proprietário em 24/11/2026. A titularidade continua sob

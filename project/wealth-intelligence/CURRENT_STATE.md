@@ -173,10 +173,12 @@ confirmou a degradação segura, sem retorno de cotações para validar preço,
 proveniência ou conversão real. O aceite definitivo ainda está pendente.
 
 **FIN-03 e FIN-04 — Registro Patrimonial Governado.** D13–D24 aprovadas.
-O registro manual, a conciliação e a integração com Dashboard e histórico
-foram implementados. A migration `73c9a2f1e6b4` fica pendente de autorização
-real. A disponibilidade do registro é verificada pelo schema e o banco
-operacional pode continuar em `a8c42e0f135d`. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#registro-patrimonial-governado--2026-11-26).
+A revisão `73c9a2f1e6b4` foi aplicada e o registro está ativo localmente.
+Os handlers em leitura reconheceram o certificado e confirmaram 51
+competências MyProfit, patrimônio de cobertura parcial e diário inicialmente
+vazio. A primeira gravação real e o aceite ficam com o proprietário. A
+valoração de observações em moeda estrangeira depende de aprovação cambial
+específica. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-registro-patrimonial--2026-11-26).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

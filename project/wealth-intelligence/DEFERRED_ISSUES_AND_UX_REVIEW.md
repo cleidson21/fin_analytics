@@ -852,18 +852,43 @@ dados sintéticos verificou cadastro, revisão, quitação explícita,
 persistência após recarga e nova sessão, composição no Dashboard e
 histórico, navegação desktop e mobile e os temas claro e escuro.
 
-**Disponibilização local.** As rotas compatíveis subiram com o schema
+**Disponibilização anterior à migration.** As rotas compatíveis subiram com o schema
 `a8c42e0f135d`. As verificações em leitura reconheceram o certificado e
-compararam os hashes lógicos antes e depois da inicialização. A tela do
-registro informa que a sua ativação depende da migration autorizada.
+compararam os hashes lógicos antes e depois da inicialização.
 
-**Ativação posterior da migration.** Suspender escritas, gerar backup
-privado via SQLite incluindo o WAL, ensaiar a atualização sobre cópia
-restaurada e aplicar apenas `73c9a2f1e6b4` após autorização real.
-Verificar revisão, integridade, FKs, hashes e contas certificadas antes
-de liberar o registro. Downgrade é permitido apenas com as novas tabelas
-vazias. Após novos registros legítimos, preservar o diário e evitar
-restauração automática que descarte evidência.
+## Ativação real do Registro Patrimonial — 2026-11-26
+
+O proprietário autorizou a revisão única `73c9a2f1e6b4`. Com os serviços de
+escrita suspensos, a API de backup do SQLite 3.54.1 capturou o banco com WAL em
+arquivo privado. A restauração reproduziu a estrutura e os hashes lógicos da
+origem. O ensaio atualizado aplicou a revisão na cópia restaurada e confirmou
+integridade, zero violações de FK e três tabelas vazias com seis gatilhos
+append-only. O backup original permaneceu preservado com SHA-256 registrado.
+
+A revisão foi aplicada no banco real às 13h04, horário da Bahia. Os hashes
+lógicos das 22 tabelas preexistentes de conteúdo, os índices, as constraints,
+as FKs e o inventário certificado foram preservados. A tabela de controle
+Alembic passou de `a8c42e0f135d` a `73c9a2f1e6b4`. A integridade retornou
+`ok`, sem violações de FK. As três tabelas novas iniciaram vazias.
+A recuperação por backup continua condicionada à ausência de gravações
+legítimas posteriores. Downgrade com registros no diário é recusado.
+
+Backend e frontend foram reiniciados. As rotas protegidas recusaram acesso
+anônimo. Os handlers executados em leitura no banco real reconheceram o
+certificado e suas quatro capacidades vigentes. Confirmaram o registro ativo,
+seis contas certificadas elegíveis, o diário vazio, 51 competências MyProfit
+e o Dashboard exibindo a carteira observada com cobertura parcial, separado
+do resultado mensal. O navegador disponível apresentou a tela de login.
+A gravação foi verificada somente em isolamento com o schema oficial.
+Cinco testes direcionados passaram, incluindo migração, Registro Patrimonial
+e regressão conjunta de FIN-01 e FIN-02. A primeira gravação real e o aceite
+funcional estão reservados ao proprietário.
+
+FIN-05 mantém o aceite técnico. A indisponibilidade, o cache e a deduplicação
+foram verificados anteriormente. O HTTP 429 deixou pendente a evidência de
+preços reais. Nenhuma nova tentativa externa foi executada.
+Quatro avisos de ESLint, falhas preexistentes e o teste de cancelamento do
+Lab habilitado e ajustes de UX seguem na fila técnica, com os gates vigentes.
 
 ## Gestão do ciclo de vida dos certificados locais
 
