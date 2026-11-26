@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, Response
 from backend.application.exceptions.planning_portfolio_source_error import PlanningPortfolioSourceError
 from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+from backend.api.routers.patrimonial import month_bounds
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied
 from backend.domains.pierre.pipeline import PierreImportPipeline
 
@@ -14,6 +15,7 @@ from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.dtos.transaction import CategoryBreakdownDTO
 from backend.application.dtos.sync_result_dto import SyncResultDTO
 from backend.domains.pierre.monetary import LedgerMoneyResolver
+from backend.domains.patrimonial.register import PatrimonialRegister, observed_portfolios, registry_available
 
 # GovernedFinancialQuery e SessionLocal importados de forma lazy
 # (dentro de cada endpoint) para evitar conflito de MetaData no reload do uvicorn.
@@ -35,6 +37,13 @@ def get_dashboard_wealth(
 ):
     """Show the authorized monthly portfolio and explicit consolidation gaps."""
     response.headers["Cache-Control"] = "no-store"
+    if registry_available(scope.db):
+        selected_month = month or _current_month()
+        start, end = month_bounds(selected_month)
+        register = PatrimonialRegister(scope.db, current_user.id)
+        return register.series(
+            start, end, [selected_month], observed_portfolios(scope.db, current_user.id), fallback=True,
+        )[0]
     as_of = date.today()
     if month:
         year, selected_month = (int(part) for part in month.split("-"))

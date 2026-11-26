@@ -24,6 +24,23 @@ Patrimônio líquido deduz passivos reconhecidos quando a cobertura for
 suficiente. Em cobertura parcial, os componentes conhecidos permanecem
 visíveis e o resultado financeiro do período permanece independente.
 
+**Registro Patrimonial Governado — D13–D24 aprovadas em 26/11/2026.**
+Cada componente tem titular, identidade e início de cobertura. O vínculo
+com Pierre usa a chave composta certificada. Aliases comprovados como a
+mesma conta não podem ser contabilizados duas vezes. Observações manuais
+têm data efetiva, moeda, valor exato e referência privada opcional. Revisões
+e invalidações acrescentam eventos sem reescrever a trilha. Obrigações
+registram o saldo em aberto na data e a quitação comprovada admite zero.
+
+A consolidação exige observações da mesma data para os componentes do
+escopo e confirmação explícita de cobertura. Para ativos, o titular
+referencia a evidência da data efetiva da versão MyProfit da competência.
+A competência mensal por si só não estabelece o dia. Mudança posterior de
+observação ou da versão da carteira invalida a confirmação correspondente.
+Custódias já incluídas no MyProfit ficam fora da soma dos ativos externos.
+Observações em moeda estrangeira permanecem nativas. Nem SGS 1 no contrato
+R3, nem Yahoo de mercado estão autorizados para esta consolidação histórica.
+
 ## FIN-01 — Normalização monetária do ledger Pierre
 
 Escopo aprovado pelo proprietário em 24/11/2026. A titularidade continua sob

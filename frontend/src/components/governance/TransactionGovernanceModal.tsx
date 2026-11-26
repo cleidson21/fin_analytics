@@ -119,28 +119,6 @@ export function customizationSummary(state: Record<string, unknown> | null | und
   ].filter(Boolean).join(" · ");
 }
 
-function ClassificationBadge({ value }: { value?: string | null }) {
-  const styles: Record<string, string> = {
-    ENTRADA: "background:rgba(34,197,94,0.15);color:var(--financial-positive);border:1px solid rgba(34,197,94,0.3)",
-    SAIDA: "background:rgba(239,68,68,0.15);color:var(--financial-negative);border:1px solid rgba(239,68,68,0.3)",
-    IGNORAR: "background:rgba(245,158,11,0.15);color:var(--warning-foreground);border:1px solid rgba(245,158,11,0.3)",
-  };
-  const style = value ? styles[value] : "background:rgba(100,116,139,0.15);color:var(--muted-foreground);border:1px solid rgba(100,116,139,0.3)";
-  return (
-    <span style={{
-      display: "inline-block",
-      padding: "2px 10px",
-      borderRadius: "99px",
-      fontSize: "11px",
-      fontWeight: 600,
-      letterSpacing: "0.05em",
-      cssText: style,
-    } as React.CSSProperties}>
-      {value || "PENDENTE"}
-    </span>
-  );
-}
-
 // ==========================================================================
 // MAIN MODAL
 // ==========================================================================

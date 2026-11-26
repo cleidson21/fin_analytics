@@ -2920,6 +2920,12 @@ as entregas parciais FIN-03/04 e encerrou FIN-09/11/12. FIN-05/07/10 foram
 tratados na frente seguinte e aguardam aceite do proprietário. A implementação
 patrimonial adicional depende da definição de observações manuais e conciliação.
 
+O proprietário encerrou FIN-07 e FIN-10 e aceitou tecnicamente o FIN-05.
+A validação pública do FIN-05 encontrou HTTP 429. D13–D24 foram aprovadas e
+o Registro Patrimonial Governado, implementado. A próxima intervenção
+patrimonial depende da autorização específica para a revisão aditiva
+`73c9a2f1e6b4`. [Registro Patrimonial Governado](DEFERRED_ISSUES_AND_UX_REVIEW.md#registro-patrimonial-governado--2026-11-26).
+
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.
 3. FIN-05 — dados de mercado e desempenho.

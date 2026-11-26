@@ -807,6 +807,64 @@ por competência antes de consolidar em BRL. Uma observação sem cobertura,
 moeda ou reconciliação suficiente continua separada. A implementação e
 qualquer migration dessa frente têm autorização própria pendente.
 
+## Registro Patrimonial Governado — 2026-11-26
+
+**Aceites.** FIN-01, FIN-02, FIN-06, FIN-07, FIN-08, FIN-09, FIN-10,
+FIN-11 e FIN-12 estão `CLOSED / ACCEPTED BY OWNER`. FIN-05 recebeu aceite
+técnico. Para FIN-03/04, o proprietário preservou D1–D12 e aprovou D13–D24.
+
+**Entrega.** A Posição Patrimonial em Inteligência Patrimonial cadastra
+contas, ativos e obrigações, vincula contas certificadas e guarda observações
+por data e revisão. A migration aditiva `73c9a2f1e6b4` cria três tabelas
+com FKs e seis proteções append-only. O Dashboard e o histórico consomem
+a mesma composição do backend. A série MyProfit de 51 competências
+permanece preservada. A composição exige data efetiva confirmada, cobertura
+explícita e reconciliação. A política temporal, a precisão e a autoridade
+de moeda estão em [Fontes e autoridades](DATA_AND_SOURCE_OF_TRUTH.md#fin-03-e-fin-04--carteira-observada-e-consolidação-patrimonial).
+
+**Ensaio.** SQLite 3.54.1 aplicou a revisão em cópia privada consistente
+da origem `a8c42e0f135d`. As três tabelas nasceram vazias, com
+`integrity_check` aprovado e zero violações de FK. A reversão vazia
+reproduziu os hashes das 23 tabelas preexistentes. A criação de uma base
+desde as raízes históricas ainda encontra a colisão preexistente em
+`categories`. O caminho testado para o banco instalado parte da revisão
+operacional, sem reaplicar as raízes.
+
+**FIN-05.** ITUB4 e SPY foram consultados pelo adapter em ambiente isolado.
+Duas leituras concorrentes geraram uma chamada por ativo em 1.345,6 ms.
+O cache negativo respondeu em 0,3 ms sem repetir a chamada. O Yahoo
+respondeu HTTP 429 na verificação pública do gráfico. Nenhum preço, data
+ou câmbio reais foram confirmados. O teste de timeout continua simulado.
+
+**Pendências técnicas.** Dividend Yield usa o indicador da fonte quando
+disponível. Yield on Cost exige proventos observados e custo válido. As
+métricas de performance sem série ou cálculo de suporte foram retiradas
+do zero padrão. A navegação quebra linhas em tela estreita e reserva
+espaço próprio para tema e perfil. A limpeza de tipos e código sem uso
+reduziu o ESLint em `src` de 15 erros e 16 avisos a zero erros e quatro
+avisos. Permanecem três avisos de dependências de efeitos na Governança
+e um no stub de Transações. O Lab habilitado permanece fora do escopo de
+ativação com as 11 falhas e o teste pendente já registrados.
+
+**Validação isolada.** 39 testes backend, incluindo FIN-01 e FIN-02,
+43 frontend, TypeScript e build Webpack. Playwright autenticado com
+dados sintéticos verificou cadastro, revisão, quitação explícita,
+persistência após recarga e nova sessão, composição no Dashboard e
+histórico, navegação desktop e mobile e os temas claro e escuro.
+
+**Disponibilização local.** As rotas compatíveis subiram com o schema
+`a8c42e0f135d`. As verificações em leitura reconheceram o certificado e
+compararam os hashes lógicos antes e depois da inicialização. A tela do
+registro informa que a sua ativação depende da migration autorizada.
+
+**Ativação posterior da migration.** Suspender escritas, gerar backup
+privado via SQLite incluindo o WAL, ensaiar a atualização sobre cópia
+restaurada e aplicar apenas `73c9a2f1e6b4` após autorização real.
+Verificar revisão, integridade, FKs, hashes e contas certificadas antes
+de liberar o registro. Downgrade é permitido apenas com as novas tabelas
+vazias. Após novos registros legítimos, preservar o diário e evitar
+restauração automática que descarte evidência.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da

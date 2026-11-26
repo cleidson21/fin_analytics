@@ -8,6 +8,14 @@ import { WealthTable } from "@/components/wealth/ui/WealthTable";
 import { formatCurrency, colorForValue } from "@/lib/utils";
 import { TrendingUp, Percent, Clock, Calendar, BarChart2, DollarSign, Wallet } from "lucide-react";
 
+const unavailable = "Indisponível";
+function percent(value: number | null | undefined, digits = 2) {
+  return value == null ? unavailable : value.toFixed(digits) + "%";
+}
+function money(value: number | null | undefined) {
+  return value == null ? unavailable : formatCurrency(value);
+}
+
 export default function PerformancePage() {
   const { data, isLoading, isError } = usePerformanceData();
 
@@ -17,21 +25,21 @@ export default function PerformancePage() {
   const tableData = useMemo(() => {
     if (!data || !m) return [];
     return [
-      { metric: "Holding Days", value: `${data.holding_days} dias` },
+      { metric: "Holding Days", value: data.holding_days === null ? unavailable : data.holding_days + " dias" },
       { metric: "Cost Basis", value: formatCurrency(data.cost_basis) },
       { metric: "Market Value", value: formatCurrency(data.market_value) },
-      { metric: "Unrealized Gain", value: formatCurrency(m.unrealized_gain), color: colorForValue(m.unrealized_gain) },
-      { metric: "Unrealized %", value: `${m.unrealized_return_pct.toFixed(2)}%`, color: colorForValue(m.unrealized_return_pct) },
-      { metric: "Realized Gain", value: formatCurrency(m.realized_gain), color: colorForValue(m.realized_gain) },
-      { metric: "Total Return (Absoluto)", value: formatCurrency(m.total_return), color: colorForValue(m.total_return) },
-      { metric: "Total Return %", value: `${m.total_return_pct.toFixed(2)}%`, color: colorForValue(m.total_return_pct) },
-      { metric: "CAGR", value: `${m.cagr.toFixed(2)}%`, color: colorForValue(m.cagr) },
-      { metric: "TWR (Time-Weighted Return)", value: `${m.twr.toFixed(2)}%`, color: colorForValue(m.twr) },
-      { metric: "MWR (Money-Weighted Return)", value: `${m.mwr.toFixed(2)}%`, color: colorForValue(m.mwr) },
-      { metric: "Yield on Cost", value: `${m.yield_on_cost.toFixed(2)}%`, color: "text-[#f5a623]" },
-      { metric: "Annualized Return", value: `${m.annualized_return_pct.toFixed(2)}%`, color: colorForValue(m.annualized_return_pct) },
-      { metric: "Monthly Return", value: `${m.monthly_return_pct.toFixed(2)}%`, color: colorForValue(m.monthly_return_pct) },
-      { metric: "Daily Return", value: `${m.daily_return_pct.toFixed(4)}%`, color: colorForValue(m.daily_return_pct) },
+      { metric: "Unrealized Gain", value: money(m.unrealized_gain), color: colorForValue(m.unrealized_gain ?? 0) },
+      { metric: "Unrealized %", value: percent(m.unrealized_return_pct, 2), color: colorForValue(m.unrealized_return_pct ?? 0) },
+      { metric: "Realized Gain", value: money(m.realized_gain), color: colorForValue(m.realized_gain ?? 0) },
+      { metric: "Total Return (Absoluto)", value: money(m.total_return), color: colorForValue(m.total_return ?? 0) },
+      { metric: "Total Return %", value: percent(m.total_return_pct, 2), color: colorForValue(m.total_return_pct ?? 0) },
+      { metric: "CAGR", value: percent(m.cagr, 2), color: colorForValue(m.cagr ?? 0) },
+      { metric: "TWR (Time-Weighted Return)", value: percent(m.twr, 2), color: colorForValue(m.twr ?? 0) },
+      { metric: "MWR (Money-Weighted Return)", value: percent(m.mwr, 2), color: colorForValue(m.mwr ?? 0) },
+      { metric: "Yield on Cost", value: percent(m.yield_on_cost, 2), color: "text-[#f5a623]" },
+      { metric: "Annualized Return", value: percent(m.annualized_return_pct, 2), color: colorForValue(m.annualized_return_pct ?? 0) },
+      { metric: "Monthly Return", value: percent(m.monthly_return_pct, 2), color: colorForValue(m.monthly_return_pct ?? 0) },
+      { metric: "Daily Return", value: percent(m.daily_return_pct, 4), color: colorForValue(m.daily_return_pct ?? 0) },
     ];
   }, [data, m]);
 
@@ -43,49 +51,49 @@ export default function PerformancePage() {
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <WealthKpiCard
           title="CAGR"
-          value={<span className={colorForValue(m?.cagr || 0)}>{isLoading ? "..." : `${m?.cagr.toFixed(2)}%`}</span>}
+          value={<span className={colorForValue(m?.cagr || 0)}>{isLoading ? "..." : percent(m?.cagr, 2)}</span>}
           icon={TrendingUp}
           iconBgColor="bg-[#7F77DD]/10"
           iconColor="text-[#7F77DD]"
         />
         <WealthKpiCard
           title="TWR"
-          value={<span className={colorForValue(m?.twr || 0)}>{isLoading ? "..." : `${m?.twr.toFixed(2)}%`}</span>}
+          value={<span className={colorForValue(m?.twr || 0)}>{isLoading ? "..." : percent(m?.twr, 2)}</span>}
           icon={BarChart2}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
         />
         <WealthKpiCard
           title="MWR"
-          value={<span className={colorForValue(m?.mwr || 0)}>{isLoading ? "..." : `${m?.mwr.toFixed(2)}%`}</span>}
+          value={<span className={colorForValue(m?.mwr || 0)}>{isLoading ? "..." : percent(m?.mwr, 2)}</span>}
           icon={Percent}
           iconBgColor="bg-[#7EB8F7]/10"
           iconColor="text-[#7EB8F7]"
         />
         <WealthKpiCard
           title="Yield on Cost"
-          value={<span className="text-[#f5a623]">{isLoading ? "..." : `${m?.yield_on_cost.toFixed(2)}%`}</span>}
+          value={<span className="text-[#f5a623]">{isLoading ? "..." : percent(m?.yield_on_cost, 2)}</span>}
           icon={DollarSign}
           iconBgColor="bg-[#f5a623]/10"
           iconColor="text-[#f5a623]"
         />
         <WealthKpiCard
           title="Retorno Anual"
-          value={<span className={colorForValue(m?.annualized_return_pct || 0)}>{isLoading ? "..." : `${m?.annualized_return_pct.toFixed(2)}%`}</span>}
+          value={<span className={colorForValue(m?.annualized_return_pct || 0)}>{isLoading ? "..." : percent(m?.annualized_return_pct, 2)}</span>}
           icon={Calendar}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
         />
         <WealthKpiCard
           title="Retorno Mensal"
-          value={<span className={colorForValue(m?.monthly_return_pct || 0)}>{isLoading ? "..." : `${m?.monthly_return_pct.toFixed(2)}%`}</span>}
+          value={<span className={colorForValue(m?.monthly_return_pct || 0)}>{isLoading ? "..." : percent(m?.monthly_return_pct, 2)}</span>}
           icon={Calendar}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
         />
         <WealthKpiCard
           title="Retorno Diário"
-          value={<span className={colorForValue(m?.daily_return_pct || 0)}>{isLoading ? "..." : `${m?.daily_return_pct.toFixed(4)}%`}</span>}
+          value={<span className={colorForValue(m?.daily_return_pct || 0)}>{isLoading ? "..." : percent(m?.daily_return_pct, 4)}</span>}
           icon={Clock}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
@@ -97,28 +105,28 @@ export default function PerformancePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <WealthKpiCard
           title="Ganho Não Realizado"
-          value={<span className={colorForValue(m?.unrealized_gain || 0)}>{isLoading ? "..." : formatCurrency(m?.unrealized_gain || 0)}</span>}
+          value={<span className={colorForValue(m?.unrealized_gain || 0)}>{isLoading ? "..." : money(m?.unrealized_gain)}</span>}
           icon={Wallet}
           iconBgColor="bg-[#7F77DD]/10"
           iconColor="text-[#7F77DD]"
         />
         <WealthKpiCard
           title="Ganho Realizado"
-          value={<span className={colorForValue(m?.realized_gain || 0)}>{isLoading ? "..." : formatCurrency(m?.realized_gain || 0)}</span>}
+          value={<span className={colorForValue(m?.realized_gain || 0)}>{isLoading ? "..." : money(m?.realized_gain)}</span>}
           icon={Wallet}
           iconBgColor="bg-[#7EB8F7]/10"
           iconColor="text-[#7EB8F7]"
         />
         <WealthKpiCard
           title="Dividendos Recebidos"
-          value={<span className="text-[#f5a623]">{isLoading ? "..." : formatCurrency(m?.dividends_received || 0)}</span>}
+          value={<span className="text-[#f5a623]">{isLoading ? "..." : money(m?.dividends_received)}</span>}
           icon={DollarSign}
           iconBgColor="bg-[#f5a623]/10"
           iconColor="text-[#f5a623]"
         />
         <WealthKpiCard
           title="Retorno Total"
-          value={<span className={colorForValue(m?.total_return || 0)}>{isLoading ? "..." : formatCurrency(m?.total_return || 0)}</span>}
+          value={<span className={colorForValue(m?.total_return || 0)}>{isLoading ? "..." : money(m?.total_return)}</span>}
           icon={TrendingUp}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Database, LineChart, Tag, PieChart } from "lucide-react";
+import { LineChart, Tag, PieChart } from "lucide-react";
 
 export function DataNav() {
   const pathname = usePathname();

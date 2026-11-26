@@ -98,6 +98,7 @@ async def test_get_asset_detail_success_with_governance_value():
     assert data["position"]["valor_atual"] == 2500.0
     assert data["position"]["ganho"] == 500.0
     assert data["position"]["peso"] == 25.0 # 2500 / 10000 * 100
+    assert data["dividends"]["kpis"]["yield_on_cost_12m_pct"] is None
     
     app.dependency_overrides.clear()
 

@@ -2,7 +2,16 @@ import { useState, useEffect } from "react";
 import { fetchFromAPI } from "@/lib/api";
 import { PortfolioEvolutionPoint, PortfolioEvolutionSummary } from "./useGrowthData";
 
-import { PerformanceSummary } from "./usePerformanceData";
+interface EvolutionBenchmarkResponse {
+  current_wealth: number | null;
+  accumulated_return_pct: number | null;
+  total_dividends: number;
+  total_invested: number;
+  ibov_acumulado: number;
+  cdi_acumulado: number;
+  alpha_vs_ibov?: number;
+  alpha_vs_cdi?: number;
+}
 
 export function useAlphaData(period: string) {
   const [history, setHistory] = useState<PortfolioEvolutionPoint[]>([]);
@@ -16,7 +25,7 @@ export function useAlphaData(period: string) {
       setIsLoading(true);
       setIsError(false);
       try {
-        const summaryRes = await fetchFromAPI<any>("/investments/evolution/summary");
+        const summaryRes = await fetchFromAPI<EvolutionBenchmarkResponse>("/investments/evolution/summary");
         const historyRes = await fetchFromAPI<PortfolioEvolutionPoint[]>("/investments/evolution/history");
 
         if (!mounted) return;

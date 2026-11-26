@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.database import get_db_session
@@ -47,6 +48,7 @@ async def get_evolution_summary(
             "accumulated_return_pct": None,
             "total_dividends": 0,
             "total_invested": 0,
+            "yield_on_cost_pct": None,
             "ibov_acumulado": 0,
             "cdi_acumulado": 0
         }
@@ -60,7 +62,11 @@ async def get_evolution_summary(
     stmt_sums = select(
         func.sum(PortfolioSnapshotModel.proventos).label("total_dividends"),
         func.sum(PortfolioSnapshotModel.compras).label("total_compras"),
-        func.sum(PortfolioSnapshotModel.vendas).label("total_vendas")
+        func.sum(PortfolioSnapshotModel.vendas).label("total_vendas"),
+        func.count().label("months"),
+        func.count(PortfolioSnapshotModel.compras).label("months_with_purchases"),
+        func.count(PortfolioSnapshotModel.vendas).label("months_with_sales"),
+        func.count(PortfolioSnapshotModel.proventos).label("months_with_income"),
     )
     stmt_sums = stmt_sums.where(PortfolioSnapshotModel.account_id == account_id)
         
@@ -74,6 +80,11 @@ async def get_evolution_summary(
     net_capital_invested = total_compras - total_vendas
     # Se o capital líquido ficar negativo (ex: sacou mais do que colocou e o lucro rendeu), travamos em 0 para não quebrar a UI
     total_invested = max(net_capital_invested, 0)
+    yield_on_cost = None
+    if sums.months == sums.months_with_purchases == sums.months_with_sales == sums.months_with_income:
+        capital = sums.total_compras - sums.total_vendas
+        if capital > 0:
+            yield_on_cost = float(sums.total_dividends / capital * 100)
 
     # O backend salva pct_acumulada como decimal (0.05 para 5%).
     # O front espera um número formatado que ele mesmo não multiplica por 100 na maioria das vezes para exibição direta?
@@ -97,6 +108,7 @@ async def get_evolution_summary(
         "accumulated_return_pct": accumulated_return_pct if latest_snapshot.pct_acumulada is not None else None,
         "total_dividends": total_dividends,
         "total_invested": total_invested,
+        "yield_on_cost_pct": yield_on_cost,
         "ibov_acumulado": ibov_acumulado,
         "cdi_acumulado": cdi_acumulado,
         "alpha_vs_ibov": alpha_vs_ibov,
@@ -468,6 +480,8 @@ async def get_asset_detail(
     one_year_ago = datetime.utcnow() - timedelta(days=365)
     
     dividend_items = []
+    observed_income_12m = []
+    missing_income_12m = False
     for inc in income_rows:
         val = float(inc.gross_amount or 0)
         total_dividends += val
@@ -483,6 +497,11 @@ async def get_asset_detail(
                 
         if inc_date and inc_date >= one_year_ago:
             last_12m_dividends += val
+        if inc.account_id == pos.account_id:
+            if inc_date is None or (inc_date >= one_year_ago and inc.gross_amount is None):
+                missing_income_12m = True
+            elif inc_date >= one_year_ago:
+                observed_income_12m.append(inc.gross_amount)
             
         dividend_items.append({
             "data": inc_date.strftime("%Y-%m-%d") if inc_date else None,
@@ -490,7 +509,11 @@ async def get_asset_detail(
             "tipo": inc.event_type
         })
         
-    yoc = (total_dividends / invested_value * 100) if invested_value > 0 else 0.0
+    yoc = None
+    if not missing_income_12m and observed_income_12m and pos.quantity and pos.avg_price:
+        cost = Decimal(str(pos.quantity)) * Decimal(str(pos.avg_price))
+        if cost > 0:
+            yoc = float(sum(observed_income_12m, Decimal(0)) / cost * 100)
     
     # Ordenar dividendos decrescente por data para o frontend
     dividend_items.sort(key=lambda x: x["data"] or "", reverse=True)
@@ -619,7 +642,7 @@ async def get_asset_detail(
             "kpis": {
                 "total": total_dividends,
                 "last_12m": last_12m_dividends,
-                "yoc": yoc
+                "yield_on_cost_12m_pct": yoc,
             }
         },
         "timeline": timeline

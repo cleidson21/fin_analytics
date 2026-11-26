@@ -98,6 +98,7 @@ def test_migrated_portfolio_history_preserves_gaps_zero_and_scope(ledger):
     empty = ledger.client.get(summary_path, headers=ledger.headers)
     assert empty.status_code == 200
     assert empty.json()["current_wealth"] is None and empty.json()["reference_month"] is None
+    assert empty.json()["yield_on_cost_pct"] is None
 
     seed_patrimonial_history(ledger)
     summary = ledger.client.get(summary_path, headers=ledger.headers)
@@ -105,11 +106,21 @@ def test_migrated_portfolio_history_preserves_gaps_zero_and_scope(ledger):
     assert summary.json()["reference_month"] == "2026-03"
     assert summary.json()["current_wealth"] == 734.01
     assert summary.json()["accumulated_return_pct"] is None
+    assert summary.json()["yield_on_cost_pct"] is None
     history = ledger.client.get(history_path, headers=ledger.headers).json()
     assert [point["month"] for point in history] == ["2026-01", "2026-03"]
     assert history[0]["compras_value"] is None
     assert history[0]["vendas_value"] == 0
     assert history[0]["rentabilidade_mensal_pct"] is None
+    with ledger.sessions.begin() as db:
+        db.get(PortfolioSnapshotModel, ("escopo-a", "2026-01")).compras = Decimal("100")
+        for month in ("2026-01", "2026-03"):
+            snapshot = db.get(PortfolioSnapshotModel, ("escopo-a", month))
+            snapshot.vendas = Decimal("0")
+            snapshot.proventos = Decimal("0")
+    complete = ledger.client.get(summary_path, headers=ledger.headers)
+    assert complete.status_code == 200
+    assert complete.json()["yield_on_cost_pct"] == 0
 
     with ledger.sessions.begin() as db:
         db.add(PortfolioSnapshotModel(account_id="escopo-b", reference_month="2026-02",

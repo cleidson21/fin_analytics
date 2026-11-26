@@ -43,7 +43,7 @@ interface AssetDetails {
   };
   market_data: { available: boolean; history: MarketPoint[] };
   indicators: { available: boolean; indicators: Record<string, string> };
-  dividends: { items: { data: string | null; valor: number; tipo: string }[]; kpis: { total: number; last_12m: number; yoc: number; }; };
+  dividends: { items: { data: string | null; valor: number; tipo: string }[]; kpis: { total: number; last_12m: number; yield_on_cost_12m_pct: number | null; }; };
   timeline: { date: string; title: string; description: string; type: string; }[];
 }
 
@@ -172,7 +172,8 @@ function AssetDetail({ ticker }: { ticker: string }) {
       ? `Posição observada · ${formatBRDate(position.position_date.slice(0, 10))}`
       : null;
   
-  const yoc = position.valor_investido > 0 ? (dividends!.kpis.last_12m / position.valor_investido) * 100 : 0;
+  const yoc = dividends?.kpis.yield_on_cost_12m_pct ?? null;
+  const dividendYield = data.indicators.indicators["Div. Yield"];
   
   // Recharts dividend chart data (needs to aggregate by month or just take last few)
   // Reversing so oldest is left, newest right
@@ -297,8 +298,8 @@ function AssetDetail({ ticker }: { ticker: string }) {
                     onClick={() => setChartPeriod(p)}
                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                       chartPeriod === p 
-                        ? 'bg-white/10 text-white' 
-                        : 'text-neutral-500 bg-black/20 hover:bg-white/5'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {p}
@@ -350,11 +351,11 @@ function AssetDetail({ ticker }: { ticker: string }) {
               </div>
             ) : (
               <div className="w-full min-h-36 rounded-xl border border-border flex items-center justify-center">
-                 <div className="z-10 flex flex-col items-center gap-3 bg-[#141414]/80 px-6 py-4 rounded-xl backdrop-blur-sm border border-white/5">
-                   <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center">
-                     <TrendingUp size={18} className="text-neutral-500" />
+                 <div className="z-10 flex flex-col items-center gap-3 rounded-xl border border-border bg-muted px-6 py-4">
+                   <div className="w-9 h-9 rounded-lg bg-background flex items-center justify-center">
+                     <TrendingUp size={18} className="text-muted-foreground" />
                    </div>
-                   <p className="text-xs text-neutral-500 text-center max-w-[200px]">
+                   <p className="text-xs text-muted-foreground text-center max-w-[200px]">
                      {marketAttempt === 0 ? "Consulte os dados de mercado para carregar o histórico." : "Histórico indisponível."}
                    </p>
                  </div>
@@ -363,27 +364,27 @@ function AssetDetail({ ticker }: { ticker: string }) {
 
             {/* Mini cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
-              <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
-                <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Abertura</p>
-                <p className="text-sm font-medium text-neutral-200">
+              <div className="rounded-lg border border-border bg-muted p-2.5">
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">Abertura</p>
+                <p className="text-sm font-medium text-foreground">
                   {latestMarketData?.open ? formatCurrency(latestMarketData.open) : '—'}
                 </p>
               </div>
-              <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
-                <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Máxima</p>
-                <p className="text-sm font-medium text-neutral-200">
+              <div className="rounded-lg border border-border bg-muted p-2.5">
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">Máxima</p>
+                <p className="text-sm font-medium text-foreground">
                   {latestMarketData?.high ? formatCurrency(latestMarketData.high) : '—'}
                 </p>
               </div>
-              <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
-                <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Mínima</p>
-                <p className="text-sm font-medium text-neutral-200">
+              <div className="rounded-lg border border-border bg-muted p-2.5">
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">Mínima</p>
+                <p className="text-sm font-medium text-foreground">
                   {latestMarketData?.low ? formatCurrency(latestMarketData.low) : '—'}
                 </p>
               </div>
-              <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
-                <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Volume</p>
-                <p className="text-sm font-medium text-neutral-200">
+              <div className="rounded-lg border border-border bg-muted p-2.5">
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground">Volume</p>
+                <p className="text-sm font-medium text-foreground">
                   {latestMarketData?.volume != null ? (latestMarketData.volume >= 1e6 ? `${(latestMarketData.volume/1e6).toFixed(2)}M` : latestMarketData.volume.toLocaleString('pt-BR')) : '—'}
                 </p>
               </div>
@@ -396,25 +397,25 @@ function AssetDetail({ ticker }: { ticker: string }) {
           <WealthChartCard title="Indicadores" className="flex-1" tableMode={true}>
             <div className="flex flex-col mt-2">
               {/* Dividend Yield */}
-              <div className="flex justify-between items-center gap-3 py-[9px] border-b border-white/[0.04]">
+              <div className="flex justify-between items-center gap-3 py-[9px] border-b border-border">
                 <div className="flex items-center gap-[7px]">
-                  <Percent size={15} className="text-neutral-600 flex-shrink-0" />
-                  <span className="text-[12.5px] text-neutral-400 whitespace-nowrap">Dividend Yield</span>
+                  <Percent size={15} className="text-muted-foreground flex-shrink-0" />
+                  <span className="text-[12.5px] text-muted-foreground whitespace-nowrap">Dividend Yield</span>
                 </div>
-                <span className="text-[13px] font-medium text-[#4ecf98]">{dividends?.kpis?.yoc?.toFixed(2) || '0.00'}%</span>
+                <span className="text-sm text-foreground">{dividendYield ?? "Indisponível"}{dividendYield && <small className="ml-2 text-muted-foreground">Yahoo Finance</small>}</span>
               </div>
               
               {/* Yield on Cost */}
-              <div className="flex justify-between items-center gap-3 py-[9px] border-b border-white/[0.04]">
+              <div className="flex justify-between items-center gap-3 py-[9px] border-b border-border">
                 <div className="flex items-center gap-[7px]">
-                  <Receipt size={15} className="text-neutral-600 flex-shrink-0" />
-                  <span className="text-[12.5px] text-neutral-400 whitespace-nowrap">Yield on Cost</span>
+                  <Receipt size={15} className="text-muted-foreground flex-shrink-0" />
+                  <span className="text-[12.5px] text-muted-foreground whitespace-nowrap">Yield on Cost</span>
                 </div>
-                <span className="text-[13px] font-medium text-[#4ecf98]">{yoc.toFixed(2)}%</span>
+                <span className="text-sm text-foreground">{yoc === null ? "Indisponível" : `${yoc.toFixed(2)}%`}</span>
               </div>
               
               {/* Dynamic Indicators from API */}
-              {data.indicators?.available && Object.entries(data.indicators.indicators).map(([key, value]) => (
+              {data.indicators?.available && Object.entries(data.indicators.indicators).filter(([key]) => key !== "Div. Yield").map(([key, value]) => (
                 <div key={key} className="flex justify-between items-center gap-3 py-[9px] border-b border-white/[0.04] last:border-0">
                   <div className="flex items-center gap-[7px]">
                     <Scale size={15} className="text-neutral-600 flex-shrink-0" />

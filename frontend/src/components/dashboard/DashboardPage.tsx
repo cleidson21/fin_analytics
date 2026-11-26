@@ -11,7 +11,7 @@ import { addMonths, getCurrentMonth, getMonthBounds } from "@/lib/period";
 import { formatCurrency, colorForValue } from "@/lib/utils";
 import { formatBrlTotal, formatLedgerTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE, type LedgerMoney } from "@/lib/ledgerMoney";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
-import { formatBRLDecimalString, formatReferenceMonth } from "@/lib/planningLocale";
+import { PatrimonialComposition, type PatrimonialCompositionData } from "@/components/wealth/PatrimonialComposition";
 import type { GovernedTransaction } from "@/components/governance/TransactionGovernanceModal";
 
 interface PierreImportResponse {
@@ -36,44 +36,6 @@ interface DashboardSummaryV2 {
   receitas: KpiItem;
   despesas: KpiItem;
   saldo_liquido: KpiItem;
-}
-
-interface DashboardWealthData {
-  coverage: "PARTIAL" | "UNAVAILABLE";
-  investment_portfolio: { amount: string; currency: "BRL"; reference_month: string; source: "MYPROFIT_EVOLUCAO" } | null;
-  bank_availability: string | null;
-  recognized_liabilities: string | null;
-  gross_wealth: string | null;
-  net_wealth: string | null;
-}
-
-function displayWealthAmount(amount: string | null | undefined) {
-  return amount == null ? "Indisponível" : formatBRLDecimalString(amount);
-}
-
-function DashboardWealth({ data }: { data: DashboardWealthData | null | undefined }) {
-  const portfolio = data?.investment_portfolio;
-  return (
-    <section aria-label="Composição patrimonial" className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_2fr]">
-        <div>
-          <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Carteira de investimentos</h2>
-          <p className="mt-2 text-xl font-semibold text-foreground">
-            {data === undefined ? "Carregando…" : displayWealthAmount(portfolio?.amount)}
-          </p>
-          {portfolio && <p className="mt-1 text-sm text-muted-foreground">MyProfit · Competência {formatReferenceMonth(portfolio.reference_month)}</p>}
-          {data?.coverage === "PARTIAL" && <p className="mt-2 text-sm text-muted-foreground">Cobertura parcial. A consolidação exige saldos, obrigações e custódias conciliados.</p>}
-          {data === null && <p className="mt-2 text-sm text-muted-foreground">A consulta patrimonial está indisponível.</p>}
-        </div>
-        <dl className="grid grid-cols-2 gap-3 text-sm">
-          <div><dt className="text-muted-foreground">Disponibilidades bancárias</dt><dd>{displayWealthAmount(data?.bank_availability)}</dd></div>
-          <div><dt className="text-muted-foreground">Obrigações reconhecidas</dt><dd>{displayWealthAmount(data?.recognized_liabilities)}</dd></div>
-          <div><dt className="text-muted-foreground">Patrimônio bruto</dt><dd>{displayWealthAmount(data?.gross_wealth)}</dd></div>
-          <div><dt className="text-muted-foreground">Patrimônio líquido consolidado</dt><dd>{displayWealthAmount(data?.net_wealth)}</dd></div>
-        </dl>
-      </div>
-    </section>
-  );
 }
 
 interface DailyDataPoint {
@@ -191,7 +153,7 @@ export function DashboardPage() {
   const monthBounds = useMemo(() => getMonthBounds(currentMonth), [currentMonth]);
 
   const [summary, setSummary] = useState<DashboardSummaryV2 | null>(null);
-  const [wealth, setWealth] = useState<DashboardWealthData | null>();
+  const [wealth, setWealth] = useState<PatrimonialCompositionData | null>();
   const [pacing, setPacing] = useState<PacingV2 | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapDay[] | null>(null);
   const [catsCurrent, setCatsCurrent] = useState<CategoryBreakdown[] | null>(null);
@@ -369,7 +331,7 @@ export function DashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchFromAPI<DashboardWealthData>(`/dashboard/wealth?month=${currentMonth}`, { signal: controller.signal })
+    void fetchFromAPI<PatrimonialCompositionData>(`/dashboard/wealth?month=${currentMonth}`, { signal: controller.signal })
       .then((result) => { if (!controller.signal.aborted) setWealth(result); })
       .catch(() => { if (!controller.signal.aborted) setWealth(null); });
     return () => controller.abort();
@@ -525,7 +487,7 @@ export function DashboardPage() {
           || (!loading.heatmap && heatmap === null) || (!loading.categories && (catsCurrent === null || catsPrev === null))) && (
           <p role="status" className="text-sm text-neutral-400">{INCOMPATIBLE_MONEY_NOTICE}</p>
         )}
-        <DashboardWealth data={wealth} />
+        <PatrimonialComposition data={wealth} />
         <section className="grid gap-4 md:grid-cols-3">
           {loading.summary || !summary ? (
             Array.from({ length: 3 }).map((_, index) => (

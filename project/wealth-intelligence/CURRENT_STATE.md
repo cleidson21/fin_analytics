@@ -167,6 +167,17 @@ com cache compartilhado, concorrência limitada e observações datadas. O
 consulta os gates antes de montar as operações de laboratório.
 [Correções e pendência patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
 
+**FIN-07 e FIN-10 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.** FIN-05
+recebeu aceite técnico. A validação pública recebeu HTTP 429 do Yahoo e
+confirmou a degradação segura, sem retorno de cotações para validar preço,
+proveniência ou conversão real. O aceite definitivo ainda está pendente.
+
+**FIN-03 e FIN-04 — Registro Patrimonial Governado.** D13–D24 aprovadas.
+O registro manual, a conciliação e a integração com Dashboard e histórico
+foram implementados. A migration `73c9a2f1e6b4` fica pendente de autorização
+real. A disponibilidade do registro é verificada pelo schema e o banco
+operacional pode continuar em `a8c42e0f135d`. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#registro-patrimonial-governado--2026-11-26).
+
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
 Playwright com JWT sintético e Pierre simulado confirmou os recortes em

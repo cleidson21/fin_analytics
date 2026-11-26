@@ -149,8 +149,8 @@ export function TopNav() {
   }
 
   return (
-    <div className="relative flex flex-col gap-3 px-4 pt-4 sm:px-6 lg:block lg:pt-8">
-      <nav aria-label="Navegação da seção" className="relative z-10 flex w-full min-w-0 items-center gap-1 overflow-x-auto rounded-full border border-border bg-card p-1 shadow-sm lg:mx-auto lg:w-fit">
+    <div className="flex flex-col gap-3 px-4 pt-4 sm:px-6 lg:flex-row lg:items-start lg:pt-8">
+      <nav aria-label="Navegação da seção" className="flex w-full min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1 shadow-sm lg:flex-1">
         {tabs.map((tab) => {
           const isActive = isNavigationTabActive(
             pathname,
@@ -164,8 +164,9 @@ export function TopNav() {
             <Link
               key={tab.name}
               href={buildPeriodAwareTabHref(pathname, tab.href, searchParams)}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                "flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                 isActive
                   ? "bg-accent font-semibold text-accent-foreground shadow-sm ring-1 ring-inset ring-border"
                   : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -182,7 +183,7 @@ export function TopNav() {
       </nav>
 
       {/* User Menu — top right */}
-      <div className="order-first flex items-center justify-end gap-2 lg:absolute lg:right-6 lg:top-6 lg:z-20">
+      <div className="relative z-20 order-first flex shrink-0 items-center justify-end gap-2 lg:order-last">
         <ThemeSwitcher compact />
         <UserMenu />
       </div>

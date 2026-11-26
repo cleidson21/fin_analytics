@@ -13,7 +13,7 @@ interface RawEvent {
   event_type: string;
   event_date: string;
   amount_cents: number;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown> & { descricao_original?: string };
 }
 
 interface SuggestedLink {

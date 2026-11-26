@@ -56,7 +56,7 @@ export default function WealthHome() {
             icon={Coins}
             iconBgColor="bg-[#f5a623]/10"
             iconColor="text-[#f5a623]"
-            sub={isLoading ? "" : `Yield on Cost: ${divYield.toFixed(2)}%`}
+            sub={isLoading ? "" : `Yield on Cost: ${divYield === null ? "indisponível" : `${divYield.toFixed(2)}%`}`}
             subColor="neutral"
             className="group-hover:border-[#f5a623]/30 transition-all"
           />

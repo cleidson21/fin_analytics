@@ -7,9 +7,9 @@ export interface WealthSummary {
   total_unrealized_gain: number;
   total_unrealized_gain_percent: number;
   asset_count: number;
-  by_institution: any[];
-  by_class: any[];
-  by_asset: any[];
+  by_institution: unknown[];
+  by_class: unknown[];
+  by_asset: unknown[];
 }
 
 export function usePortfolioData() {

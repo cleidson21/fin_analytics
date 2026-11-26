@@ -35,7 +35,7 @@ export default function DividendsPage() {
         />
         <WealthKpiCard
           title="Yield on Cost"
-          value={isLoading ? "..." : `${yieldOnCost.toFixed(2)}%`}
+          value={isLoading ? "..." : yieldOnCost === null ? "Indisponível" : `${yieldOnCost.toFixed(2)}%`}
           icon={Percent}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
@@ -60,7 +60,7 @@ export default function DividendsPage() {
                   <div
                     className="h-full rounded-full transition-all duration-700"
                     style={{
-                      width: `${Math.min((ytdReceived / (average12m * 12)) * 100, 100)}%`,
+                      width: average12m > 0 ? `${Math.min((ytdReceived / (average12m * 12)) * 100, 100)}%` : "0%",
                       background: "#f5a623",
                     }}
                   />

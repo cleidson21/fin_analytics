@@ -3,16 +3,37 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
-import { ArrowLeft, BrainCircuit } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { fetchFromAPI } from "@/lib/api";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 
+interface LearningMetrics {
+  memory_health_score: number;
+  total_rules: number;
+  active_rules?: number;
+  observing_rules?: number;
+  quarantined_rules?: number;
+}
+
+interface LearningRule {
+  id: string;
+  pattern: string;
+  rule_type: string;
+  status: string;
+  confidence_score: number;
+  hit_count: number;
+  miss_count: number;
+  evidence_count: number;
+  created_at: string;
+  status_changed_at?: string;
+}
+
 export default function LearningDashboard() {
-  const [metrics, setMetrics] = useState<any>(null);
-  const [topRules, setTopRules] = useState<any[]>([]);
-  const [probRules, setProbRules] = useState<any[]>([]);
-  const [allRules, setAllRules] = useState<any[]>([]);
+  const [metrics, setMetrics] = useState<LearningMetrics | null>(null);
+  const [topRules, setTopRules] = useState<LearningRule[]>([]);
+  const [probRules, setProbRules] = useState<LearningRule[]>([]);
+  const [allRules, setAllRules] = useState<LearningRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [isUnauthorized, setIsUnauthorized] = useState(false);
 
@@ -20,23 +41,18 @@ export default function LearningDashboard() {
     async function loadData() {
       try {
         const [metRes, topRes, probRes, allRes] = await Promise.all([
-          fetchFromAPI("/governance/learning/metrics"),
-          fetchFromAPI("/governance/learning/rules/top?limit=10"),
-          fetchFromAPI("/governance/learning/rules/problematic?limit=10"),
-          fetchFromAPI("/governance/learning/rules?limit=50"),
+          fetchFromAPI<LearningMetrics>("/governance/learning/metrics"),
+          fetchFromAPI<LearningRule[]>("/governance/learning/rules/top?limit=10"),
+          fetchFromAPI<LearningRule[]>("/governance/learning/rules/problematic?limit=10"),
+          fetchFromAPI<LearningRule[]>("/governance/learning/rules?limit=50"),
         ]);
         
-        const met = metRes;
-        const top = topRes;
-        const prob = probRes;
-        const all = allRes;
-
-        setMetrics(met);
-        setTopRules((top as any[]) ?? []);
-        setProbRules((prob as any[]) ?? []);
-        setAllRules((all as any[]) ?? []);
-      } catch (e: any) {
-        if (e.message?.includes("401") || e.message?.includes("403")) {
+        setMetrics(metRes);
+        setTopRules(topRes ?? []);
+        setProbRules(probRes ?? []);
+        setAllRules(allRes ?? []);
+      } catch (e) {
+        if (e instanceof Error && (e.message.includes("401") || e.message.includes("403"))) {
           setIsUnauthorized(true);
         } else {
           console.error("Error loading learning data", e);
@@ -56,13 +72,13 @@ export default function LearningDashboard() {
   if (!metrics) return <div className="flex h-screen items-center justify-center text-red-500">Erro ao carregar dados.</div>;
 
   const getStatusBadge = (status: string) => {
-    const colors: any = {
+    const colors: Record<string, string> = {
       ACTIVE: "bg-green-500/20 text-green-400 border border-green-500/30",
       OBSERVING: "bg-blue-500/20 text-blue-400 border border-blue-500/30",
       QUARANTINED: "bg-red-500/20 text-red-400 border border-red-500/30",
       RETIRED: "bg-gray-500/20 text-gray-400 border border-gray-500/30",
     };
-    const ptBrStatus: any = {
+    const ptBrStatus: Record<string, string> = {
       ACTIVE: "Ativa",
       OBSERVING: "Observando",
       QUARANTINED: "Quarentena",

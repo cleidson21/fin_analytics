@@ -12,6 +12,7 @@ import { GrowthComposedChart } from "@/components/wealth/charts/GrowthComposedCh
 import { WealthTable } from "@/components/wealth/ui/WealthTable";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
 import Link from "next/link";
+import { PatrimonialHistory } from "@/components/wealth/PatrimonialHistory";
 
 function displayObservedMoney(value: number | null) {
   return value === null ? "Sem dado governado" : formatCurrency(value);
@@ -148,6 +149,7 @@ export default function PatrimonioPage() {
           ]}
         />
       </WealthChartCard>
+      <PatrimonialHistory period={period} />
     </div>
   );
 }

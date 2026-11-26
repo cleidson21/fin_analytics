@@ -2,10 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ArrowDownRight,
   ArrowRightLeft,
-  ArrowUpRight,
-  Building2,
   CalendarRange,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +10,6 @@ import {
   Pencil,
   Scale,
   Search,
-  SlidersHorizontal,
   TrendingUp,
   TrendingDown,
   AlertTriangle,
@@ -314,11 +310,6 @@ function TransactionsPageBody() {
     }).catch(() => setDetailError("Não foi possível atualizar os detalhes. Reabra a transação para consultar o histórico."));
   }
 
-  // Tipos simplificados: ENTRADA / SAIDA (mapeados de economic_classification)
-  const DIRECTION_OPTIONS = [
-    { value: "ENTRADA", label: "Entrada" },
-    { value: "SAIDA",   label: "Saída"  },
-  ];
 
   const goToPreviousPage = () => {
     if (!hasPreviousPage) {

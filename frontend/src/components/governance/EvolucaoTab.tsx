@@ -8,7 +8,7 @@ import { useEvolucaoAdmin, Evolucao } from "@/hooks/useEvolucaoAdmin";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 
 export function EvolucaoTab() {
-  const { user, isAdmin, isLoading: isAuthLoading } = useCurrentUser();
+  const { user, isLoading: isAuthLoading } = useCurrentUser();
   
   const [limit] = useState(50);
   const [offset, setOffset] = useState(0);

@@ -43,6 +43,26 @@ class PlanningPortfolioSourceResolver:
         current_user_id: UUID,
         as_of_date: date,
     ) -> InitialWealthFact:
+        eligible = self._eligible(db, current_user_id, as_of_date)
+        if not eligible:
+            raise PlanningPortfolioSourceUnavailableError(
+                "No eligible investment portfolio snapshot is available for as_of_date.",
+                reason=PortfolioSourceFailure.NO_ELIGIBLE_AS_OF,
+            )
+        return self._reader.initial_wealth_from_snapshot(eligible[-1])
+
+    def history(
+        self, db: Session, current_user_id: UUID, as_of_date: date,
+    ) -> tuple[InitialWealthFact, ...]:
+        """Return the same admitted current versions in monthly order."""
+        return tuple(
+            self._reader.initial_wealth_from_snapshot(row)
+            for row in self._eligible(db, current_user_id, as_of_date)
+        )
+
+    def _eligible(
+        self, db: Session, current_user_id: UUID, as_of_date: date,
+    ) -> tuple[PortfolioSnapshotModel, ...]:
         current_user = self._as_uuid(current_user_id, "current_user_id")
         self._require_single_tenant_user(db, current_user)
 
@@ -85,20 +105,12 @@ class PlanningPortfolioSourceResolver:
                 "More than one eligible investment portfolio scope exists."
             )
 
-        eligible = tuple(
+        return tuple(
             snapshot
             for snapshot in snapshots
             if snapshot.account_id == scopes[0]
             and self._is_eligible_as_of(snapshot, as_of_date)
         )
-        if not eligible:
-            raise PlanningPortfolioSourceUnavailableError(
-                "No eligible investment portfolio snapshot is available for as_of_date.",
-                reason=PortfolioSourceFailure.NO_ELIGIBLE_AS_OF,
-            )
-
-        selected = max(eligible, key=lambda snapshot: self._reference_month_key(snapshot.reference_month))
-        return self._reader.initial_wealth_from_snapshot(selected)
 
     @staticmethod
     def _as_uuid(value: object, field_name: str) -> UUID:

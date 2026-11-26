@@ -36,6 +36,7 @@ interface DividendSummaryResponse {
   accumulated_return_pct: number | string | null;
   total_dividends: number | string | null;
   total_invested: number | string | null;
+  yield_on_cost_pct: number | null;
 }
 
 interface DividendBreakdownResponse {
@@ -64,6 +65,7 @@ export function useDividendsData() {
   const [history, setHistory] = useState<DividendHistory[]>([]);
   const [breakdown, setBreakdown] = useState<DividendBreakdown[]>([]);
   const [summary, setSummary] = useState<PortfolioEvolutionSummary | null>(null);
+  const [yieldOnCost, setYieldOnCost] = useState<number | null>(null);
   const [monthlyAssets, setMonthlyAssets] = useState<MonthlyAssets>({});
   const [monthlyAssetDetails, setMonthlyAssetDetails] = useState<MonthlyAssetDetails>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -157,6 +159,7 @@ export function useDividendsData() {
             ultimo_recebimento: ""
           })));
 
+          setYieldOnCost(summaryRes.yield_on_cost_pct ?? null);
           setSummary({
             patrimonio_atual: String(summaryRes.current_wealth || 0),
             patrimonio_atual_value: Number(summaryRes.current_wealth || 0),
@@ -190,10 +193,6 @@ export function useDividendsData() {
     const sum12m = last12.reduce((acc, curr) => acc + (curr.amount_received_value || 0), 0);
     average12m = sum12m / (last12.length || 1);
   }
-
-  const yieldOnCost = summary?.compras_totais && summary.compras_totais > 0
-    ? (totalDividends / summary.compras_totais) * 100
-    : 0;
 
   const currentYear = new Date().getFullYear().toString();
   const ytdReceived = history

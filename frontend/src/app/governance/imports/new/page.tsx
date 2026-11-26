@@ -7,7 +7,6 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { fetchFromAPI } from "@/lib/api";
 
 interface ImportResponse {
   run_id: string;
@@ -98,7 +97,9 @@ export default function GovernanceUploadPage() {
           if (errData.detail) {
             errText = typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail);
           }
-        } catch(e) {}
+        } catch {
+          // Keep the HTTP status fallback when the error body is not JSON.
+        }
         throw new Error(errText);
       }
 
