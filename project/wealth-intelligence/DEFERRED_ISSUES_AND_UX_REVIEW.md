@@ -619,6 +619,39 @@ gravações legítimas. Se já houver gravações posteriores, preservar o estad
 atual e avaliar reconciliação antes de restaurar. Os gates foram preservados.
 O primeiro salvamento real e o aceite ficam a cargo do proprietário.
 
+#### Correção do HTTP 500 — 2026-11-25
+
+O primeiro teste do proprietário retornou HTTP 500 porque o CHECK legado de
+`governance_audit_log.action` não admitia `UPDATE_CUSTOMIZATION`. A
+fixture anterior criava a tabela pelo ORM sem esse CHECK. A leitura da
+transação mostrou revisão `0`, personalizações ausentes e somente a
+classificação prévia. A correção autorizada em `a8c42e0f135d` admite o novo
+evento e preserva o CHECK, os três valores anteriores, a tabela de
+auditoria, seus índices e a sequência de IDs.
+
+Com as escritas suspensas, o backup privado criado às 22h24min50s
+(America/Bahia) foi restaurado e a revisão foi ensaiada nessa cópia. O
+upgrade real partiu de `19ae237d6c44` e aplicou somente `a8c42e0f135d`.
+Após o upgrade e a inicialização, `integrity_check` retornou `ok` e
+`foreign_key_check` retornou zero violações. Os hashes lógicos das 22
+tabelas e os 1.617 eventos de auditoria permaneceram iguais. O guard
+reconheceu o certificado vigente com suas quatro capacidades. O backup
+pode ser usado para recuperação antes de novas gravações legítimas.
+
+Passaram 26 testes backend direcionados em SQLite 3.54.1, três testes
+frontend, TypeScript, build Webpack e ESLint sem erros. O Playwright usou o
+schema legado com as revisões do Pierre e a autenticação e o guard reais
+com certificado sintético. Confirmou PATCH pelo navegador, categoria da
+fonte, valor provisório, classificação, evento registrado, revisão,
+recarga e reimportação simulada. A regressão HTTP confirmou rollback quando
+o insert de auditoria é rejeitado. Foram verificadas as duas telas e quatro
+combinações de viewport e tema. O modal passou a usar os tokens e botões
+existentes, com feedback em português e salvamentos independentes.
+
+O ambiente local foi atualizado. A validação de escrita em navegador foi
+feita em isolamento. O novo salvamento real e o aceite permanecem a cargo
+do proprietário.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da

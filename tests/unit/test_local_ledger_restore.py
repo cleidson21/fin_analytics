@@ -6,10 +6,14 @@ import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from importlib import import_module
+from pathlib import Path
 from types import SimpleNamespace
 from threading import Barrier
 from uuid import UUID, uuid4
 
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import create_engine, event, select
@@ -49,12 +53,30 @@ def raw(txid, amount="0.10"):
             "date": "2026-01-12T00:00:00", "status": "POSTED", "type": "DEBIT", "category": "New category"}
 
 
+def apply_pierre_revision(connection, module):
+    revision = import_module(f"backend.database.migrations.versions.{module}")
+    with Operations.context(MigrationContext.configure(connection)):
+        revision.upgrade()
+
+
+AUDIT_REPAIR = "a8c42e0f135d_allow_customization_audit_action"
+
+
 @pytest.fixture
-def ledger(tmp_path, monkeypatch):
+def ledger(tmp_path, monkeypatch, request):
     path = tmp_path / "synthetic.db"
     engine = create_engine(f"sqlite:///{path.as_posix()}", connect_args={"check_same_thread": False})
     event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
-    LegacyBase.metadata.create_all(engine)
+    if getattr(request, "param", None) == "legacy_audit":
+        with engine.begin() as conn:
+            apply_pierre_revision(conn, "8a1fe46d6dcc_initial_pierre_schema")
+            legacy_governance = Path("database/migrations/016_governance_sprint28.sql").read_text(encoding="utf-8")
+            for statement in legacy_governance.split(";"):
+                if statement.strip():
+                    conn.exec_driver_sql(statement)
+            apply_pierre_revision(conn, "19ae237d6c44_add_pierre_transaction_customization")
+    else:
+        LegacyBase.metadata.create_all(engine)
     UserModel.__table__.create(engine)
     SyncLogModel.__table__.create(engine)
     sessions = sessionmaker(bind=engine)
@@ -146,6 +168,69 @@ def import_request(ledger, endpoint):
     dates = {"start_date": "2026-01-01", "end_date": "2026-01-31"}
     return ledger.client.post(endpoint, headers=ledger.headers,
                               **({"json": dates} if endpoint.endswith("/import") else {"params": dates}))
+
+
+@pytest.mark.parametrize("ledger", ["legacy_audit"], indirect=True)
+def test_fin02_customization_patch_with_migrated_legacy_audit_check(ledger):
+    purchase = {**raw("pending-purchase", "35.00"), "status": "PENDING",
+                "category": "Oficina", "original_description": "Comprovante da fonte"}
+    ledger.state.payload["data"] = [purchase]
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    path = "/api/v1/governance/transactions/pierre/pending-purchase"
+    route = path + "/customization"
+    before = ledger.client.patch(path + "/classify", headers=ledger.headers,
+                                 json={"economic_classification": "SAIDA"}).json()
+    patch = {"expected_revision": 0, "custom_description": "Oficina personalizada"}
+    engine = ledger.sessions.kw["bind"]
+    audit_errors = []
+
+    def capture_error(context):
+        audit_errors.append(context.original_exception.sqlite_errorname)
+
+    event.listen(engine, "handle_error", capture_error)
+    try:
+        assert ledger.client.patch(route, headers=ledger.headers, json=patch).status_code == 500
+    finally:
+        event.remove(engine, "handle_error", capture_error)
+    assert audit_errors == ["SQLITE_CONSTRAINT_CHECK"]
+
+    def detail():
+        response = ledger.client.get(path, headers=ledger.headers)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    before_repair = detail()
+    assert before_repair["customization"]["revision"] == 0 and len(before_repair["history"]) == 1
+    with engine.begin() as conn:
+        apply_pierre_revision(conn, AUDIT_REPAIR)
+        conn.exec_driver_sql("""
+            CREATE TRIGGER force_audit_failure BEFORE INSERT ON governance_audit_log
+            WHEN NEW.action='UPDATE_CUSTOMIZATION' BEGIN SELECT RAISE(ABORT, 'synthetic'); END
+        """)
+    assert ledger.client.patch(route, headers=ledger.headers, json=patch).status_code == 500
+    assert detail() == before_repair
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP TRIGGER force_audit_failure")
+
+    saved = ledger.client.patch(route, headers=ledger.headers, json=patch)
+    assert saved.status_code == 200, saved.text
+    current = detail()
+    assert current["raw"] == before["raw"]
+    assert current["governance"] == before["governance"]
+    assert current["raw"]["status"] == "PENDING"
+    assert current["customization"]["custom_category"] is None
+    assert current["customization"]["effective_category"] == "Oficina"
+    assert current["customization"]["effective_description"] == "Oficina personalizada"
+    assert current["customization"]["revision"] == 1
+    assert [item["action"] for item in current["history"]] == ["UPDATE_CUSTOMIZATION", "CREATE_CLASSIFICATION"]
+    assert current["history"][0]["after_json"]["revision"] == 1
+    ledger.state.payload["data"] = [{**purchase, "description": "Descrição RAW atualizada"}]
+    assert import_request(ledger, IMPORTS[0]).status_code == 200
+    refreshed = detail()
+    assert refreshed["customization"] == current["customization"]
+    assert refreshed["history"] == current["history"]
+    assert refreshed["raw"]["description"] == "Descrição RAW atualizada"
+    assert refreshed["raw"]["monetary"] == current["raw"]["monetary"]
 
 
 def test_fin02_b_customization_survives_import_fin01_and_read_models(ledger, monkeypatch):

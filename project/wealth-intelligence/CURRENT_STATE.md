@@ -114,7 +114,7 @@ preserva identidade, titularidade, governança e auditoria. O proprietário
 esclareceu que as edições diretas no banco se limitaram à conversão já
 resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
 
-**FIN-02 — RECORTE B IMPLEMENTED / VALIDATED / REAL MIGRATION COMPLETED / ACTIVATED / OWNER ACCEPTANCE PENDING**.
+**FIN-02 — HTTP 500 CORRECTED / REAL SCHEMA UPDATED / UI STANDARDIZED / READY FOR OWNER ACCEPTANCE**.
 D1–D12 aprovadas em 25/11/2026. Descrição e categoria persistem no ledger
 Pierre com revisão, auditoria e resolução efetiva compartilhada. Transações
 usa o modal governado em substituição à chamada legada que retornava HTTP 404.
@@ -127,10 +127,16 @@ verificada. Cada etapa teve `integrity_check=ok`, zero violações de FK e
 preservação lógica das 18 tabelas preexistentes.
 Backend e frontend responderam após a inicialização local. O certificado
 vigente e suas quatro capacidades foram confirmados pelo guard. A homologação
-real ocorreu em leitura nos handlers. A inspeção do navegador se limitou à tela
-de login, sem sessão autenticada acessível. O primeiro salvamento real e o
+real ocorreu em leitura nos handlers. O primeiro teste do proprietário
+retornou HTTP 500. A leitura confirmou revisão `0`, sem personalização nem
+novo evento. A revisão corretiva `a8c42e0f135d` passou a admitir
+`UPDATE_CUSTOMIZATION` no CHECK da auditoria. Ela foi aplicada após backup
+restaurado e ensaio privado, com hashes lógicos iguais nas 22 tabelas. O
+modal foi padronizado nos dois temas e o fluxo completo passou em navegador
+no ambiente isolado. Após reiniciar, o guard reconheceu o certificado
+vigente e as duas telas responderam em loopback. O novo salvamento real e o
 aceite permanecem reservados ao proprietário.
-[Ativação real e recuperação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-recorte-b--2026-11-25).
+[Correção, evidências e recuperação](DEFERRED_ISSUES_AND_UX_REVIEW.md#correção-do-http-500--2026-11-25).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
