@@ -42,17 +42,13 @@ export interface InstitutionSummaryDTO {
 }
 
 export interface AccountDTO {
-  id: string;
-  external_id: string | null;
-  provider: ProviderType;
+  external_id: string;
+  provider: string;
   name: string;
-  type: AccountType;
+  type: string;
   subtype: string | null;
-  currency_code: CurrencyCode;
-  balance: number | null;
-  balance_updated_at: string | null;
-  institution: InstitutionSummaryDTO | null;
-  is_active: boolean;
+  bank: string | null;
+  connector: string | null;
 }
 
 export interface CategorySummaryDTO {

@@ -1,5 +1,6 @@
 "use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useState, useMemo } from "react";
 import { usePositionsData } from "@/hooks/usePositionsData";
 import { WealthKpiCard } from "@/components/wealth/ui/WealthKpiCard";
@@ -8,7 +9,7 @@ import { WealthChartCard } from "@/components/wealth/ui/WealthChartCard";
 import { AllocationDonut } from "@/components/wealth/charts/AllocationDonut";
 import { formatCurrency, colorForValue } from "@/lib/utils";
 import { Wallet, PiggyBank, TrendingUp, Search, Building2, Filter } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 
 export default function PositionsPage() {
   const { data: positions, isLoading, isError } = usePositionsData();
@@ -144,7 +145,7 @@ export default function PositionsPage() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <WealthChartCard title="Top 10 Posições" isLoading={isLoading} isError={isError} className="h-[350px]">
-          <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+          <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
             <BarChart data={top10Positions} margin={{ top: 20, right: 0, left: -20, bottom: 0 }}>
               <XAxis dataKey="name" tick={{ fill: "#6b7280", fontSize: 11 }} tickLine={false} axisLine={false} />
               <YAxis tickFormatter={(val) => `R$ ${val / 1000}k`} tick={{ fill: "#6b7280", fontSize: 11 }} tickLine={false} axisLine={false} />
@@ -155,7 +156,7 @@ export default function PositionsPage() {
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </MeasuredChart>
         </WealthChartCard>
 
         <WealthChartCard title="Distribuição por Instituição" isLoading={isLoading} isError={isError} className="h-[350px]">

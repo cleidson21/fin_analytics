@@ -1,4 +1,5 @@
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
 
 interface AssetHistoryChartProps {
@@ -10,7 +11,7 @@ export function AssetHistoryChart({ data }: AssetHistoryChartProps) {
 
   return (
     <div className="w-full h-full min-h-[300px]">
-      <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+      <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="colorClose" x1="0" y1="0" x2="0" y2="1">
@@ -56,7 +57,7 @@ export function AssetHistoryChart({ data }: AssetHistoryChartProps) {
             isAnimationActive={false}
           />
         </AreaChart>
-      </ResponsiveContainer>
+      </MeasuredChart>
     </div>
   );
 }

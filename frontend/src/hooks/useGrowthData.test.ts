@@ -17,3 +17,16 @@ it("shows unobserved calendar months without imputation or hiding genuine zeroes
   expect(portfolioMonths([january, may], "ALL")[1].compras_value).toBeNull();
   expect(portfolioMonths([], "ALL")).toEqual([]);
 });
+
+it.each([["3M", 3], ["6M", 6], ["1A", 12], ["2A", 24], ["ALL", 25]])(
+  "uses calendar-month boundaries for %s",
+  (period, length) => {
+    const january = { month: "2024-01", patrimonio_value: 100, compras_value: null, vendas_value: null,
+      proventos_value: null, rentabilidade_mensal_pct: null };
+    const january2026 = { ...january, month: "2026-01" };
+    const months = portfolioMonths([january, january2026], period);
+    expect(months).toHaveLength(length);
+    expect(months.at(-1)).toEqual(january2026);
+    expect(months.at(-2)?.patrimonio_value).toBeNull();
+  },
+);

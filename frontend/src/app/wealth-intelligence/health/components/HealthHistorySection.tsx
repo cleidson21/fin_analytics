@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -7,7 +8,6 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -69,12 +69,11 @@ export function HealthHistorySection({ history }: { history: HistoricalFinancial
         role="img"
         aria-label="Gráfico mensal de receitas, despesas e fluxo líquido"
       >
-        <ResponsiveContainer
+        <MeasuredChart
           width="100%"
           height="100%"
           minWidth={1}
           minHeight={1}
-          initialDimension={{ width: 800, height: 340 }}
         >
           <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
@@ -116,7 +115,7 @@ export function HealthHistorySection({ history }: { history: HistoricalFinancial
             <Bar dataKey="expense" fill="var(--chart-5)" radius={[4, 4, 0, 0]} maxBarSize={24} />
             <Bar dataKey="net" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={24} />
           </BarChart>
-        </ResponsiveContainer>
+        </MeasuredChart>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-border">

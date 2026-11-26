@@ -1,6 +1,7 @@
 "use client";
 
-import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { Cell, Legend, Pie, PieChart, Tooltip } from "recharts";
 
 import { formatCurrency } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ export function AllocationChart({ data }: { data: AllocationData[] }) {
       <p className="text-sm text-zinc-400">Alocação de Ativos</p>
 
       <div className="mt-6 h-80">
-        <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+        <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
           <PieChart>
             <Pie
               data={chartData}
@@ -57,7 +58,7 @@ export function AllocationChart({ data }: { data: AllocationData[] }) {
             />
             <Legend />
           </PieChart>
-        </ResponsiveContainer>
+        </MeasuredChart>
       </div>
     </section>
   );

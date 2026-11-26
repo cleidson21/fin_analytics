@@ -1,3 +1,4 @@
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import {
   ComposedChart,
   Line,
@@ -6,8 +7,7 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
+  Tooltip
 } from "recharts";
 import { PortfolioGrowthMonth } from "@/hooks/useGrowthData";
 import { formatCurrency } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function GrowthComposedChart({ data }: GrowthComposedChartProps) {
   if (!data || data.length === 0) return null;
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+    <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
       <ComposedChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
         <defs>
           {/* Gradiente principal da área de patrimônio */}
@@ -108,6 +108,6 @@ export function GrowthComposedChart({ data }: GrowthComposedChartProps) {
           activeDot={{ r: 5, fill: "#4ecf98", stroke: "#0f0f0f", strokeWidth: 2, style: { filter: "drop-shadow(0 0 6px #4ecf9880)" } }}
         />
       </ComposedChart>
-    </ResponsiveContainer>
+    </MeasuredChart>
   );
 }

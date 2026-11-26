@@ -139,16 +139,21 @@ o salvamento real e confirmou “Funcionou, aprovado”, com referência ao
 commit `f998f4451985871da5592d7f65aa610c3ece4c91` e ao schema `a8c42e0f135d`.
 [Correção, evidências e recuperação](DEFERRED_ISSUES_AND_UX_REVIEW.md#correção-do-http-500--2026-11-25).
 
-**Bloco 2 — FIN-03, FIN-04, FIN-06 e FIN-08.** O Dashboard exibe o resultado
-do período separadamente e mantém o Patrimônio Total indisponível, pois
-falta uma composição consolidada governada. A carteira MyProfit mostra
-as competências observadas e distingue lacunas de zero. A Governança
-exibe a identidade das posições e separa a data de referência da data
-da importação. O banco real foi consultado em leitura com as 493 posições
-distribuídas em 17 datas, sem duplicação por identidade composta. A decisão
-sobre patrimônio consolidado e reconstrução de competências sem evidência
-continua pendente do proprietário.
-[Achados do núcleo patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#bloco-2--núcleo-patrimonial).
+**FIN-06 e FIN-08 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.** O aceite
+preserva a semântica de posição observada, a identidade composta e os
+limites de reconstrução registrados no baseline `1a5515dfa4089c7153809eeeb9280c6cc7645967`.
+
+**FIN-03 e FIN-04.** Com D1–D12 aprovadas, o Dashboard exibe a carteira
+MyProfit observada em BRL, com competência e fonte, e mantém o resultado
+financeiro do período independente. Disponibilidades conciliadas, obrigações,
+patrimônio bruto e líquido permanecem indisponíveis por falta de cobertura
+governada e conciliação entre contas e custódias. O histórico usa as 51
+competências observadas e mantém lacunas explícitas, sem reconstrução.
+
+**FIN-09, FIN-11 e FIN-12.** O Planning preserva o cancelamento e descarta
+respostas obsoletas na leitura de metas. Contas usa a identidade composta do
+DTO. Gráficos responsivos aguardam dimensões positivas, sem suprimir o console.
+[Evidências e limites](DEFERRED_ISSUES_AND_UX_REVIEW.md#conclusão-patrimonial-e-estabilidade-do-frontend--2026-11-26).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
@@ -163,7 +168,7 @@ Governança, Dashboard, ritmo de gastos, categorias e mapa de calor. Naquele
 recorte, um total só era publicado se todas as contribuições fossem nativas
 em BRL. Uma contribuição incompatível tornava o total dependente
 indisponível e preservava os indicadores independentes. O campo legado
-`patrimonio` permanece indisponível até a decisão de composição do FIN-03.
+`patrimonio` permanece indisponível enquanto faltar cobertura para a consolidação.
 
 Passaram 292 testes backend em SQLite 3.54.1 descartável, 15 frontend,
 TypeScript, ESLint direcionado e build Webpack isolado. O Playwright com

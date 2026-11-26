@@ -1,4 +1,5 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { PieChart, Pie, Cell, Tooltip } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface AllocationDonutProps {
@@ -38,7 +39,7 @@ export function AllocationDonut({ data }: AllocationDonutProps) {
   if (!data || data.length === 0) return null;
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+    <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
       <PieChart>
         <Pie
           data={data}
@@ -60,6 +61,6 @@ export function AllocationDonut({ data }: AllocationDonutProps) {
         </Pie>
         <Tooltip content={<DonutTooltip />} />
       </PieChart>
-    </ResponsiveContainer>
+    </MeasuredChart>
   );
 }

@@ -1,7 +1,10 @@
+from calendar import monthrange
 from datetime import date
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, Response
+from backend.application.exceptions.planning_portfolio_source_error import PlanningPortfolioSourceError
+from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied
 from backend.domains.pierre.pipeline import PierreImportPipeline
@@ -21,6 +24,46 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 def _current_month() -> str:
     today = date.today()
     return f"{today.year}-{today.month:02d}"
+
+
+@router.get("/wealth")
+def get_dashboard_wealth(
+    response: Response,
+    month: str | None = Query(None, pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$"),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
+):
+    """Show the authorized monthly portfolio and explicit consolidation gaps."""
+    response.headers["Cache-Control"] = "no-store"
+    as_of = date.today()
+    if month:
+        year, selected_month = (int(part) for part in month.split("-"))
+        if year == 0:
+            raise HTTPException(422, detail="Competência inválida.")
+        as_of = min(as_of, date(year, selected_month, monthrange(year, selected_month)[1]))
+
+    investment_portfolio = None
+    try:
+        fact = PlanningPortfolioSourceResolver().resolve(scope.db, current_user.id, as_of)
+    except PlanningPortfolioSourceError:
+        # A missing, ambiguous or unauthorized portfolio never becomes a monetary value.
+        pass
+    else:
+        investment_portfolio = {
+            "amount": format(fact.amount, "f"),
+            "currency": "BRL",
+            "reference_month": fact.as_of.reference_month,
+            "source": fact.provenance.source_type,
+        }
+    # Neither source currently certifies bank balances, liability coverage or overlap.
+    return {
+        "coverage": "PARTIAL" if investment_portfolio is not None else "UNAVAILABLE",
+        "investment_portfolio": investment_portfolio,
+        "bank_availability": None,
+        "recognized_liabilities": None,
+        "gross_wealth": None,
+        "net_wealth": None,
+    }
 
 
 @router.get("/summary-v2")

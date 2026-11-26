@@ -42,10 +42,14 @@ def seed_patrimonial_history(ledger):
         db.add_all([
             PortfolioSnapshotModel(account_id="escopo-a", reference_month="2026-01",
                                    patrimonio=Decimal("600.25"), compras=None, vendas=Decimal("0"),
-                                   source_type="MYPROFIT_EVOLUCAO"),
+                                   source_type="MYPROFIT_EVOLUCAO", run_id="portfolio-run",
+                                   updated_at=datetime(2026, 1, 20)),
             PortfolioSnapshotModel(account_id="escopo-a", reference_month="2026-03",
                                    patrimonio=Decimal("734.01"), compras=Decimal("100"),
-                                   source_type="MYPROFIT_EVOLUCAO"),
+                                   source_type="MYPROFIT_EVOLUCAO", run_id="portfolio-run",
+                                   updated_at=datetime(2026, 3, 20)),
+            SyncLogModel(id="portfolio-run", user_id=str(OWNER), provider=ProviderType.MYPROFIT_EVOLUCAO,
+                         status=SyncStatus.SUCCESS, start_time=datetime(2026, 1, 20)),
             SyncLogModel(id="snapshot-run", user_id=str(OWNER), provider=ProviderType.MYPROFIT_ATIVOS,
                          status=SyncStatus.SUCCESS, start_time=imported_at, end_time=imported_at,
                          inserted=1, updated=2,
@@ -115,3 +119,29 @@ def test_migrated_portfolio_history_preserves_gaps_zero_and_scope(ledger):
     response = ledger.client.get(history_path, params={"account_id": "escopo-b"}, headers=ledger.headers)
     assert response.status_code == 200
     assert [point["patrimonio_value"] for point in response.json()] == [500]
+
+
+@pytest.mark.parametrize("ledger", ["legacy_audit"], indirect=True)
+def test_dashboard_wealth_keeps_exact_owned_portfolio_separate_from_unknown_totals(ledger):
+    install_patrimonial_schema(ledger)
+    seed_patrimonial_history(ledger)
+    endpoint = "/api/v1/dashboard/wealth"
+    res = ledger.client.get(endpoint, headers=ledger.headers, params={"month": "2026-02"})
+    assert res.status_code == 200, res.text
+    assert res.headers["cache-control"] == "no-store"
+    assert res.json() == {
+        "coverage": "PARTIAL",
+        "investment_portfolio": {"amount": "600.25", "currency": "BRL",
+                                 "reference_month": "2026-01", "source": "MYPROFIT_EVOLUCAO"},
+        "bank_availability": None, "recognized_liabilities": None, "gross_wealth": None, "net_wealth": None,
+    }
+    invalid = ledger.client.get(endpoint, headers=ledger.headers, params={"month": "2026-15"})
+    assert invalid.status_code == 422
+    past = ledger.client.get(endpoint, headers=ledger.headers, params={"month": "2025-12"})
+    assert past.json()["investment_portfolio"] is None
+    with ledger.sessions.begin() as db:
+        db.get(SyncLogModel, "portfolio-run").user_id = "00000000-0000-0000-0000-000000009102"
+    denied = ledger.client.get(endpoint, headers=ledger.headers, params={"month": "2026-03"})
+    assert denied.status_code == 200
+    assert denied.json()["coverage"] == "UNAVAILABLE"
+    assert denied.json()["investment_portfolio"] is None

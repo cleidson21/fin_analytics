@@ -1,3 +1,4 @@
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import {
   ComposedChart,
   Area,
@@ -6,7 +7,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
 } from "recharts";
 import { WealthTooltip } from "@/components/wealth/ui/WealthTooltip";
@@ -46,7 +46,7 @@ export function AdvancedAlphaChart({ data, showCarteira, showIbov, showCdi, show
   if (!data || data.length === 0) return null;
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+    <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
       <ComposedChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
         <defs>
           {/* Área fill abaixo da linha Carteira */}
@@ -175,6 +175,6 @@ export function AdvancedAlphaChart({ data, showCarteira, showIbov, showCdi, show
           />
         )}
       </ComposedChart>
-    </ResponsiveContainer>
+    </MeasuredChart>
   );
 }

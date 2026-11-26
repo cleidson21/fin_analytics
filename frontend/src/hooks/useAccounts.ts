@@ -16,6 +16,7 @@ export function useAccounts(params?: { is_active?: boolean; type?: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchAccounts = async () => {
       setIsLoading(true);
       setError(null);
@@ -28,18 +29,20 @@ export function useAccounts(params?: { is_active?: boolean; type?: string }) {
 
         const qs = queryParams.toString();
         const result = await fetchFromAPI<AccountDTO[]>(
-          `/accounts${qs ? `?${qs}` : ""}`
+          `/accounts${qs ? `?${qs}` : ""}`, { signal: controller.signal }
         );
-        setData(result ?? []);
+        if (!controller.signal.aborted) setData(result);
       } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
         setError(err instanceof Error ? err.message : "Erro ao carregar contas");
         setData([]);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
-    fetchAccounts();
+    void fetchAccounts();
+    return () => controller.abort();
   }, [params?.is_active, params?.type]);
 
   return { data, isLoading, error };

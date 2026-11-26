@@ -1,11 +1,12 @@
 'use client';
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo } from 'react';
 import { Percent, TrendingUp, ChevronLeft, Wallet, Hash, PieChart, ClipboardList, Receipt, Scale, Droplets, Activity } from "lucide-react";
 import { Dividend } from "@/types/entities";
 import Link from 'next/link';
-import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, BarChart, Bar } from 'recharts';
 
 import { WealthKpiCard } from '@/components/wealth/ui/WealthKpiCard';
 import { WealthChartCard } from '@/components/wealth/ui/WealthChartCard';
@@ -271,7 +272,7 @@ export default function AssetDetailPage() {
             
             {data.market_data.available && filteredHistory.length > 0 ? (
               <div className="w-full h-[320px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <MeasuredChart width="100%" height="100%">
                   <AreaChart data={filteredHistory} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorClose" x1="0" y1="0" x2="0" y2="1">
@@ -311,7 +312,7 @@ export default function AssetDetailPage() {
                       fill="url(#colorClose)" 
                     />
                   </AreaChart>
-                </ResponsiveContainer>
+                </MeasuredChart>
               </div>
             ) : (
               <div className="relative w-full h-[320px] bg-[#141414] rounded-xl border border-white/[0.04] overflow-hidden flex items-center justify-center">
@@ -446,11 +447,11 @@ export default function AssetDetailPage() {
           >
             {chartData.length >= 2 && (
               <div className="w-full h-[50px] mb-6 mt-4 opacity-70">
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
                   <BarChart data={chartData}>
                     <Bar dataKey="value" fill="#f5a623" radius={[4, 4, 0, 0]} />
                   </BarChart>
-                </ResponsiveContainer>
+                </MeasuredChart>
               </div>
             )}
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchFromAPIMock = vi.hoisted(() => vi.fn());
@@ -22,7 +23,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigationMock.query),
 }));
 
-vi.mock("@/lib/api", () => ({ fetchFromAPI: fetchFromAPIMock, AuthError: class AuthError extends Error {} }));
+vi.mock("@/lib/api", () => ({ requestFromAPI: fetchFromAPIMock, AuthError: class AuthError extends Error {} }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("./components/GeminiPlanningLab", () => ({ GeminiPlanningLab: () => <div>Laboratório Gemini independente</div> }));
 vi.mock("@/components/layout/PageLayout", () => ({
@@ -187,6 +188,34 @@ describe("PlanningPage route integration", () => {
     await waitFor(() => expect(fetchFromAPIMock).toHaveBeenCalledTimes(2));
     expect(fetchFromAPIMock).toHaveBeenNthCalledWith(1, "/goals", { signal: expect.any(AbortSignal) });
     expect(fetchFromAPIMock).toHaveBeenNthCalledWith(2, "/goals", { signal: expect.any(AbortSignal) });
+  });
+
+  it("cancels Strict Mode and replaced-session requests without reporting an expected abort", async () => {
+    const requests: AbortSignal[] = [];
+    fetchFromAPIMock.mockImplementation((_path, { signal }: { signal: AbortSignal }) => {
+      requests.push(signal);
+      if (requests.length === 3) return Promise.resolve([]);
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Cancelled", "AbortError")), { once: true });
+      });
+    });
+    navigationMock.query = "intent=objective&task=goals";
+    const error = vi.spyOn(console, "error");
+    try {
+      const view = render(<StrictMode><PlanningPage /></StrictMode>);
+      await waitFor(() => expect(requests).toHaveLength(2));
+      expect(requests[0].aborted).toBe(true);
+      await act(async () => {
+        authState.token = "replacement";
+        view.rerender(<StrictMode><PlanningPage /></StrictMode>);
+      });
+      expect(requests[1].aborted).toBe(true);
+      await waitFor(() => expect(requests).toHaveLength(3));
+      expect(screen.queryByText(/As metas não puderam ser carregadas/)).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+      view.unmount();
+      expect(requests[2].aborted).toBe(true);
+    } finally { error.mockRestore(); }
   });
 
   it.each([

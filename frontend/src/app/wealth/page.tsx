@@ -1,5 +1,6 @@
 "use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useGrowthData } from "@/hooks/useGrowthData";
 import { useDividendsData } from "@/hooks/useDividendsData";
 import { useAllocationData } from "@/hooks/useAllocationData";
@@ -11,7 +12,7 @@ import { Wallet, TrendingUp, PieChart, Coins, Activity, Target, ShieldAlert } fr
 import { formatCurrency, cn, colorForValue, getScoreColor } from "@/lib/utils";
 import Link from "next/link";
 import { WealthChartCard } from "@/components/wealth/ui/WealthChartCard";
-import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart as RechartsPie, Pie, Cell } from "recharts";
 import { getSemanticColor } from "@/lib/colors";
 
 export default function WealthHome() {
@@ -143,7 +144,7 @@ export default function WealthHome() {
                 </p>
               </div>
               <div className="w-12 h-12 flex-shrink-0 relative">
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
                   <RechartsPie>
                     <Pie
                       data={[
@@ -156,7 +157,7 @@ export default function WealthHome() {
                       <Cell fill="rgba(255,255,255,0.05)" />
                     </Pie>
                   </RechartsPie>
-                </ResponsiveContainer>
+                </MeasuredChart>
               </div>
             </div>
 

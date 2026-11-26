@@ -25,7 +25,7 @@ const ACCOUNT_TYPE_CONFIG: Record<
     ring: "ring-sky-400/20",
     bg: "bg-sky-400/10",
   },
-  CREDIT_CARD: {
+  CREDIT: {
     label: "Cartão de Crédito",
     icon: CreditCard,
     color: "text-rose-400",
@@ -66,17 +66,6 @@ const DEFAULT_CONFIG = {
 function AccountCard({ account }: { account: AccountDTO }) {
   const config = ACCOUNT_TYPE_CONFIG[account.type] ?? DEFAULT_CONFIG;
   const Icon = config.icon;
-  const balance = account.balance ?? 0;
-  const isCredit = account.type === "CREDIT_CARD";
-  const isNegative = balance < 0;
-
-  const balanceColor = isCredit
-    ? isNegative
-      ? "text-rose-400"
-      : "text-zinc-300"
-    : balance >= 0
-    ? "text-emerald-400"
-    : "text-rose-400";
 
   return (
     <div className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 transition-all duration-200 hover:border-white/[0.12] hover:bg-white/[0.04]">
@@ -90,22 +79,13 @@ function AccountCard({ account }: { account: AccountDTO }) {
         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${config.bg} ${config.ring}`}>
           <Icon className={`w-5 h-5 ${config.color}`} />
         </div>
-        <span
-          className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ring-1 ring-inset ${
-            account.is_active
-              ? "bg-emerald-400/10 text-emerald-400 ring-emerald-400/20"
-              : "bg-zinc-500/10 text-zinc-500 ring-zinc-500/20"
-          }`}
-        >
-          {account.is_active ? "Ativa" : "Inativa"}
-        </span>
       </div>
 
       {/* Info */}
       <div className="relative z-10 flex-1 min-w-0">
         <p className="text-sm font-semibold text-zinc-100 truncate">{account.name}</p>
-        {account.institution && (
-          <p className="text-xs text-zinc-500 mt-0.5 truncate">{account.institution.name}</p>
+        {account.bank && (
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">{account.bank}</p>
         )}
         <div className="flex items-center gap-2 mt-1">
           <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md ${config.bg} ${config.color}`}>
@@ -117,17 +97,6 @@ function AccountCard({ account }: { account: AccountDTO }) {
         </div>
       </div>
 
-      {/* Balance */}
-      <div className="relative z-10 flex items-end justify-between border-t border-white/[0.05] pt-3">
-        <p className="text-[10px] uppercase tracking-wider text-zinc-600">Saldo</p>
-        <p className={`text-lg font-bold tabular-nums ${balanceColor}`}>
-          {account.currency_code}{" "}
-          {balance.toLocaleString("pt-BR", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
-        </p>
-      </div>
     </div>
   );
 }
@@ -154,14 +123,6 @@ function SkeletonCard() {
 export default function AccountsPage() {
   const { data: accounts, isLoading, error } = useAccounts();
 
-  // Group by type for summary
-  const totalBalance = accounts.reduce((sum, a) => {
-    if (a.type === "CREDIT_CARD") return sum;
-    return sum + (a.balance ?? 0);
-  }, 0);
-
-  const activeCount = accounts.filter((a) => a.is_active).length;
-
   return (
     <PageLayout title="Contas">
       <div className="space-y-6 pb-12">
@@ -173,16 +134,14 @@ export default function AccountsPage() {
               <Building2 className="w-4 h-4 text-zinc-500" />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-zinc-600">Contas</p>
-                <p className="text-sm font-semibold text-zinc-200">{activeCount} ativas de {accounts.length}</p>
+                <p className="text-sm font-semibold text-zinc-200">{accounts.length} cadastradas</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-3">
               <CircleDollarSign className="w-4 h-4 text-emerald-500" />
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-600">Saldo total (excl. cartões)</p>
-                <p className={`text-sm font-semibold tabular-nums ${totalBalance >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                  R$ {totalBalance.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                </p>
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Disponibilidades bancárias</p>
+                <p className="text-sm font-semibold text-muted-foreground">Sem saldo conciliado</p>
               </div>
             </div>
           </div>
@@ -221,7 +180,7 @@ export default function AccountsPage() {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {accounts.map((account) => (
-                <AccountCard key={account.id} account={account} />
+                <AccountCard key={JSON.stringify([account.provider, account.external_id])} account={account} />
               ))}
             </div>
             <p className="flex items-center gap-1.5 text-xs text-zinc-600">

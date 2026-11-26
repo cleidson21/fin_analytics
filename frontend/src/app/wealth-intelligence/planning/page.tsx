@@ -15,7 +15,7 @@ import {
 import type { Goal } from "@/app/goals/types";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { AuthError, fetchFromAPI } from "@/lib/api";
+import { AuthError, requestFromAPI } from "@/lib/api";
 
 import { GoalPlanningCapability } from "./components/GoalPlanningCapability";
 import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
@@ -127,14 +127,14 @@ function PlanningPageContent() {
 
     async function loadGoals() {
       try {
-        const response = await fetchFromAPI<Goal[]>("/goals", { signal: controller.signal });
-        if (!response) throw new Error("Goals response is unavailable");
+        const response = await requestFromAPI<Goal[]>("/goals", { signal: controller.signal });
+        if (!Array.isArray(response)) throw new Error("Goals response is unavailable");
         if (active) {
           setGoals(response);
           setGoalsIdentity(identityKey);
         }
       } catch (caught) {
-        if (active) {
+        if (active && !(caught instanceof DOMException && caught.name === "AbortError")) {
           if (caught instanceof AuthError) setGoalsExpiredIdentity(identityKey);
           else setGoalsError("As metas não puderam ser carregadas. As análises com valor informado continuam disponíveis.");
         }

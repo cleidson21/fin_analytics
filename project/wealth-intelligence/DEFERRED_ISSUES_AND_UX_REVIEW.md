@@ -709,6 +709,42 @@ anterior à ativação.
 [Autoridades dos dados](DATA_AND_SOURCE_OF_TRUTH.md)
 · [Auditoria da carteira](PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md).
 
+## Conclusão patrimonial e estabilidade do frontend — 2026-11-26
+
+- **FIN-06 e FIN-08 — CLOSED / ACCEPTED BY OWNER.** Aceite de 26/11/2026 no
+  baseline `1a5515dfa4089c7153809eeeb9280c6cc7645967`. Permanecem os limites
+  de observação, replay e identidade registrados no núcleo patrimonial.
+  FIN-01 e FIN-02 continuam encerrados e aceitos.
+- **FIN-03 e FIN-04.** D1–D12 aprovadas. `/api/v1/dashboard/wealth` reusa
+  a admissão MyProfit da ADR-023 com leitura certificada, preserva a
+  competência observada, publica a carteira em BRL com cobertura parcial
+  e mantém o resultado do período independente. Disponibilidades,
+  obrigações, patrimônio bruto e líquido dependem de reconciliação e
+  evidência suficiente. O banco tinha 51 competências de `2022-09` a
+  `2026-11` no escopo observado, todas com valor, compras, vendas, proventos
+  e rentabilidade mensal e acumulada. Janelas 3M, 6M, 1A, 2A e Tudo mantêm
+  lacunas explícitas. Nenhum snapshot foi reescrito.
+- **FIN-09, FIN-11 e FIN-12.** A leitura de metas preserva cancelamento sem
+  mascarar erros reais. A página Contas usa `(provider, external_id)` e
+  indica ausência de saldo conciliado. Os gráficos aguardam a medição de
+  um contêiner visível e positivo, reagem a redimensionamento e dispensam
+  a supressão de avisos do console. O detalhe de importação recebeu ajustes
+  de superfície e quebra de linha compatíveis com o escopo aceito.
+
+Validação de 26/11/2026: 62 testes backend em SQLite 3.54.1 e 54 frontend,
+TypeScript e build Webpack aprovados. O ESLint direcionado manteve os mesmos
+10 erros e cinco avisos do baseline. Playwright com backend isolado validou
+Dashboard, carteira, Contas, detalhe de importação, Health e Planning em
+desktop e mobile, incluindo redimensionamento e cancelamento da leitura de
+metas. Nos recortes validados, o console ficou sem os avisos de dimensão,
+chave e abortamento investigados. Permaneceram o 404 da fonte no build
+offline de teste e o 503 esperado do Lab com o gate fechado.
+
+Backend e frontend locais foram reiniciados. O esquema `a8c42e0f135d`,
+a integridade, as FKs e os hashes lógicos coincidiram com o baseline.
+O certificado vigente foi reconhecido nos leitores locais. A inspeção visual
+foi realizada com dados sintéticos.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da

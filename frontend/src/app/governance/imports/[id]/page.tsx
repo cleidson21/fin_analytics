@@ -40,23 +40,23 @@ export default function AuditRunPage({ params }: { params: Promise<{ id: string 
   if (!run) return <div className="flex h-screen items-center justify-center text-rose-400">Run não encontrado</div>;
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-20">
+    <div className="min-h-screen bg-background pb-20">
 
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
         
-        <Link href="/governance/imports" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition-colors">
+        <Link href="/governance/imports" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4" />
           Voltar para Importações
         </Link>
 
-        <section className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">
-          <div className="flex items-start justify-between mb-8 pb-6 border-b border-slate-800/50">
+        <section className="rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-6">
+          <div className="mb-8 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-6">
             <div>
-              <h1 className="text-2xl font-semibold text-slate-100 flex items-center gap-3 mb-2">
+              <h1 className="mb-2 flex items-center gap-3 text-xl font-semibold sm:text-2xl">
                 <FileSearch className="w-6 h-6 text-indigo-400" />
                 Detalhamento da Importação
               </h1>
-              <div className="text-sm text-slate-500 font-mono">ID: {run.id}</div>
+              <div className="break-all font-mono text-sm text-muted-foreground">ID: {run.id}</div>
             </div>
             <div className="flex flex-col items-end gap-3">
               <StatusBadge status={run.status} />
@@ -76,38 +76,38 @@ export default function AuditRunPage({ params }: { params: Promise<{ id: string 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
-                <div className="text-sm text-slate-500 mb-1">Arquivo</div>
-                <div className="font-medium text-slate-200">{run.file_name || "Sem nome"}</div>
+                <div className="text-sm text-muted-foreground mb-1">Arquivo</div>
+                <div className="break-words font-medium text-card-foreground">{run.file_name || "Sem nome"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Início da importação</div>
-                <div className="font-medium text-slate-200">{run.started_at ? new Date(run.started_at).toLocaleString('pt-BR') : "—"}</div>
+                <div className="text-sm text-muted-foreground mb-1">Início da importação</div>
+                <div className="break-words font-medium text-card-foreground">{run.started_at ? new Date(run.started_at).toLocaleString('pt-BR') : "—"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Usuário</div>
-                <div className="font-medium text-slate-200">{run.created_by || "Sistema"}</div>
+                <div className="text-sm text-muted-foreground mb-1">Usuário</div>
+                <div className="break-words font-medium text-card-foreground">{run.created_by || "Sistema"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Tipo de Fonte</div>
-                <div className="font-medium text-slate-200">{run.source_type}</div>
+                <div className="text-sm text-muted-foreground mb-1">Tipo de Fonte</div>
+                <div className="break-words font-medium text-card-foreground">{run.source_type}</div>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <div className="text-sm text-slate-500 mb-1">Linhas Lidas</div>
-                <div className="font-medium text-slate-200">{run.rows_read}</div>
+                <div className="text-sm text-muted-foreground mb-1">Linhas Lidas</div>
+                <div className="break-words font-medium text-card-foreground">{run.rows_read}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Linhas Inseridas</div>
+                <div className="text-sm text-muted-foreground mb-1">Linhas Inseridas</div>
                 <div className="font-medium text-emerald-400">{run.rows_inserted ?? "—"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Linhas Atualizadas</div>
+                <div className="text-sm text-muted-foreground mb-1">Linhas Atualizadas</div>
                 <div className="font-medium text-blue-400">{run.rows_updated ?? "—"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Linhas Falhas</div>
+                <div className="text-sm text-muted-foreground mb-1">Linhas Falhas</div>
                 <div className="font-medium text-rose-400">{run.rows_failed ?? "—"}</div>
               </div>
             </div>

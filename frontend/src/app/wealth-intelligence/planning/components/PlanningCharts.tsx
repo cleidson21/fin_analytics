@@ -1,12 +1,12 @@
-﻿"use client";
+"use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import {
   CartesianGrid,
   Legend,
   Line,
   LineChart,
   ReferenceLine,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -81,7 +81,7 @@ export function ProjectionChart({ result, targetAmount }: { result: ForwardProje
 
   return (
     <ChartFrame title="Trajetória projetada">
-      <ResponsiveContainer width="100%" height="90%" minWidth={1}>
+      <MeasuredChart width="100%" height="90%" minWidth={1}>
         <LineChart data={data} margin={{ top: 10, right: 12, left: 6, bottom: 0 }}>
           {/* Grid: very low opacity — orient without competing */}
           <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" vertical={false} />
@@ -96,7 +96,7 @@ export function ProjectionChart({ result, targetAmount }: { result: ForwardProje
           <Line type="linear" dataKey="cumulativeContributions" name="Aportes acumulados" stroke="var(--chart-2)" strokeWidth={1.5} dot={false} />
           <Line type="linear" dataKey="cumulativeGrowth" name="Crescimento acumulado" stroke="var(--chart-1)" strokeWidth={1.5} dot={false} />
         </LineChart>
-      </ResponsiveContainer>
+      </MeasuredChart>
     </ChartFrame>
   );
 }
@@ -167,7 +167,7 @@ export function ScenarioComparisonChart({ entries, referenceScenarioId }: { entr
 
   return (
     <ChartFrame title="Trajetórias por cenário">
-      <ResponsiveContainer width="100%" height="90%" minWidth={1}>
+      <MeasuredChart width="100%" height="90%" minWidth={1}>
         <LineChart data={data} margin={{ top: 10, right: 12, left: 6, bottom: 0 }}>
           <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" vertical={false} />
           <XAxis dataKey="periodEndLabel" stroke="var(--chart-axis)" fontSize={10} tickLine={false} axisLine={false} minTickGap={28} />
@@ -194,7 +194,7 @@ export function ScenarioComparisonChart({ entries, referenceScenarioId }: { entr
             );
           })}
         </LineChart>
-      </ResponsiveContainer>
+      </MeasuredChart>
     </ChartFrame>
   );
 }

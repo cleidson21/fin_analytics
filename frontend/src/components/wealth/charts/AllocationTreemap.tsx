@@ -1,4 +1,5 @@
-import { ResponsiveContainer, Treemap, Tooltip } from "recharts";
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { Treemap, Tooltip } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface TreemapNode {
@@ -80,7 +81,7 @@ export function AllocationTreemap({ data }: AllocationTreemapProps) {
   if (!data || data.length === 0) return null;
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+    <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
       <Treemap
         data={data}
         dataKey="size"
@@ -107,6 +108,6 @@ export function AllocationTreemap({ data }: AllocationTreemapProps) {
           }}
         />
       </Treemap>
-    </ResponsiveContainer>
+    </MeasuredChart>
   );
 }

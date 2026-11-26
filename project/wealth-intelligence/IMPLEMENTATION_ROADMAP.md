@@ -2911,9 +2911,11 @@ Proposta de execução para autorizações futuras. Diagnóstico, implementaçã
 testes proporcionais e validação operacional seguem na mesma tarefa quando
 os contratos vigentes forem suficientes. Impedimentos materiais e ampliações
 de escopo continuam sujeitos a decisão do proprietário. A numeração oficial
-é preservada. O bloco 1 está encerrado. O bloco 2 entregou as correções de
-leitura e apresentação. A composição integral e a reconstrução de
-competências sem evidência continuam pendentes de decisão financeira.
+é preservada. O bloco 1 está encerrado. FIN-06 e FIN-08 foram aceitos pelo
+proprietário em 26/11/2026. FIN-03 e FIN-04 avançaram até a cobertura
+MyProfit observada, conforme D1–D12 aprovadas. A consolidação e a
+reconstrução dependem de fontes conciliadas e cobertura suficiente.
+FIN-09, FIN-11 e FIN-12 tiveram correções técnicas nesta mesma entrega.
 
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.
@@ -2921,7 +2923,7 @@ competências sem evidência continuam pendentes de decisão financeira.
 4. FIN-07 e FIN-10 — integrações, permissões e disponibilidade.
 5. FIN-09, FIN-11 e FIN-12 — estabilidade do frontend.
 
-[Evidências do bloco 2](DEFERRED_ISSUES_AND_UX_REVIEW.md#bloco-2--núcleo-patrimonial).
+[Evidências da entrega](DEFERRED_ISSUES_AND_UX_REVIEW.md#conclusão-patrimonial-e-estabilidade-do-frontend--2026-11-26).
 
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

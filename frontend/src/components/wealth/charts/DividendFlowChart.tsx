@@ -1,5 +1,6 @@
 "use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useState } from "react";
 import {
   ComposedChart,
@@ -9,7 +10,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Cell,
 } from "recharts";
 import { DividendHistory, MonthlyAssets } from "@/hooks/useDividendsData";
@@ -90,7 +90,7 @@ export function DividendFlowChart({ data, monthlyAssets = {} }: DividendFlowChar
 
       {/* Chart */}
       <div style={{ height: 260 }}>
-        <ResponsiveContainer width="100%" height={260} minWidth={1}>
+        <MeasuredChart width="100%" height={260} minWidth={1}>
           <ComposedChart
             data={processedData}
             margin={{ top: 4, right: 8, left: -10, bottom: 0 }}
@@ -171,7 +171,7 @@ export function DividendFlowChart({ data, monthlyAssets = {} }: DividendFlowChar
               activeDot={{ r: 4, fill: "#7EB8F7", stroke: "#0f0f0f", strokeWidth: 2 }}
             />
           </ComposedChart>
-        </ResponsiveContainer>
+        </MeasuredChart>
       </div>
 
       {/* Hint */}

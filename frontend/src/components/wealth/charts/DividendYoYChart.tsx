@@ -1,5 +1,6 @@
 "use client";
 
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useState, useEffect } from "react";
 import {
   BarChart,
@@ -8,8 +9,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+  } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 import { WealthTooltip } from "@/components/wealth/ui/WealthTooltip";
 
@@ -93,7 +93,7 @@ export function DividendYoYChart({ data, years }: DividendYoYChartProps) {
 
       {/* Chart */}
       <div className="flex-1 min-h-0" style={{ minHeight: 260 }}>
-        <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+        <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
           <BarChart data={data} margin={{ top: 4, right: 8, left: -10, bottom: 0 }} barCategoryGap="20%">
             <defs>
               {YEAR_COLORS.map((color, i) => (
@@ -143,7 +143,7 @@ export function DividendYoYChart({ data, years }: DividendYoYChartProps) {
               ) : null
             )}
           </BarChart>
-        </ResponsiveContainer>
+        </MeasuredChart>
       </div>
     </div>
   );

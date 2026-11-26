@@ -1,3 +1,4 @@
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import {
   BarChart,
   Bar,
@@ -5,7 +6,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
 } from "recharts";
 import { formatCurrency } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function CashflowBarChart({ data }: CashflowBarChartProps) {
   if (!data || data.length === 0) return null;
 
   return (
-    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+    <MeasuredChart width="100%" height="100%" minWidth={1} minHeight={1}>
       <BarChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
         <defs>
           <linearGradient id="gradAportesCash" x1="0" y1="0" x2="0" y2="1">
@@ -91,6 +91,6 @@ export function CashflowBarChart({ data }: CashflowBarChartProps) {
         <Bar dataKey="proventos_value" fill="url(#gradProventosCash)" radius={[3, 3, 0, 0]} stackId="a" />
         <Bar dataKey="vendas_value" fill="url(#gradVendasCash)" radius={[3, 3, 0, 0]} stackId="b" />
       </BarChart>
-    </ResponsiveContainer>
+    </MeasuredChart>
   );
 }

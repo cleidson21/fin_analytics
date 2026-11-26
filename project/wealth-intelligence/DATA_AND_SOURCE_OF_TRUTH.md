@@ -8,6 +8,22 @@ external context, assumptions, and interpretation.
 
 ---
 
+## FIN-03 e FIN-04 — Carteira observada e consolidação patrimonial
+
+Em 26/11/2026, o proprietário aprovou D1–D12 para o patrimônio. A carteira
+mensal observada usa MyProfit no escopo comprovado pela ADR-023. O Dashboard
+consulta a última competência elegível até o período selecionado e mostra a
+competência efetiva e a fonte em BRL. O histórico usa as competências
+observadas e preserva lacunas e dados parciais. Compras, vendas, proventos,
+rentabilidade informada e estoque patrimonial têm significados distintos.
+
+Disponibilidades exigem saldo bancário conciliado. Obrigações desconhecidas
+permanecem indisponíveis. A composição exige conciliar contas, investimentos
+e custódias. Patrimônio bruto soma os ativos reconhecidos sem sobreposição.
+Patrimônio líquido deduz passivos reconhecidos quando a cobertura for
+suficiente. Em cobertura parcial, os componentes conhecidos permanecem
+visíveis e o resultado financeiro do período permanece independente.
+
 ## FIN-01 — Normalização monetária do ledger Pierre
 
 Escopo aprovado pelo proprietário em 24/11/2026. A titularidade continua sob

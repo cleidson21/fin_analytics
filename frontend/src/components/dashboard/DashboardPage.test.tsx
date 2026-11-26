@@ -21,7 +21,10 @@ function responses(importResponse: Response, deniedReads = false) {
   const fetchMock = vi.fn(async (url: string, options: RequestInit) => {
     if (options.method === "POST") return importResponse;
     if (deniedReads) return new Response("{}", { status: 403 });
-    const body = url.includes("summary-v2") ? {
+    const body = url.includes("/dashboard/wealth") ? {
+      coverage: "PARTIAL", investment_portfolio: { amount: "1214.26", currency: "BRL", reference_month: "2025-12", source: "MYPROFIT_EVOLUCAO" },
+      bank_availability: null, recognized_liabilities: null, gross_wealth: null, net_wealth: null,
+    } : url.includes("summary-v2") ? {
       receitas: { current: 12, previous: 10, delta_pct: 20 }, despesas: { current: 5, previous: 5, delta_pct: 0 },
       saldo_liquido: { current: 7, previous: 5, delta_pct: 40 }, patrimonio: { current: null, previous: null, delta_pct: null },
     } : url.includes("pacing") ? {
@@ -51,16 +54,18 @@ it("shows authorization pending, hides financial results and preserves the sessi
   await waitFor(() => expect(screen.getAllByText(/Autorização financeira pendente/).length).toBeGreaterThan(0));
   expect(localStorage.getItem("fin_token")).toBe("synthetic-token");
   expect(localStorage.getItem("pierre_last_sync")).toBe("previous successful synchronization");
-  expect(screen.queryByText("Patrimônio Total")).toBeNull();
+  expect(screen.queryByLabelText("Composição patrimonial")).toBeNull();
 });
 
 it("keeps a positive monthly result separate from unavailable consolidated wealth", async () => {
   responses(new Response("{}"));
   render(<DashboardPage />);
-  const wealth = (await screen.findByText("Patrimônio Total")).closest("article");
-  const result = screen.getByText("Resultado do Período").closest("article");
-  expect(wealth?.textContent).toContain("Sem composição patrimonial governada.");
-  expect(wealth?.textContent).not.toMatch(/R\$\s*7,00/);
+  expect(await screen.findByText(/R\$\s*1\.214,26/)).toBeTruthy();
+  const wealth = screen.getByLabelText("Composição patrimonial");
+  const result = (await screen.findByText("Resultado do Período")).closest("article");
+  expect(wealth.textContent).toContain("Cobertura parcial");
+  expect(screen.getByText("Patrimônio líquido consolidado").nextElementSibling?.textContent).toBe("Indisponível");
+  expect(wealth.textContent).not.toMatch(/R\$\s*7,00/);
   expect(result?.textContent).toMatch(/R\$\s*7,00/);
 });
 
@@ -84,7 +89,7 @@ it("FIN-01 keeps independent cards and native transactions when expense charts a
     if (url.includes("categories") || url.includes("heatmap")) {
       return new Response(JSON.stringify({ detail: { code: "INCOMPATIBLE_CURRENCY" } }), { status: 422 });
     }
-    const data = url.includes("summary-v2") ? {
+    const data = url.includes("/dashboard/wealth") ? { coverage: "UNAVAILABLE", investment_portfolio: null } : url.includes("summary-v2") ? {
       receitas: available, despesas: unavailable, saldo_liquido: unavailable, patrimonio: unavailable,
       currency_status: "INCOMPATIBLE_CURRENCY",
     } : url.includes("pacing") ? {
@@ -97,7 +102,7 @@ it("FIN-01 keeps independent cards and native transactions when expense charts a
   render(<DashboardPage />);
   expect(await screen.findByText(/sem valor confiável em BRL/)).toBeTruthy();
   expect(screen.getByText("Receitas", { exact: true }).closest("article")?.textContent).toMatch(/R\$\s*20,50/);
-  expect(screen.getByText("Patrimônio Total", { exact: true }).closest("article")?.textContent).toContain("Indisponível");
+  expect(screen.getByText("Patrimônio líquido consolidado").nextElementSibling?.textContent).toBe("Indisponível");
   expect(screen.getByText(/US\$\s*10,25/)).toBeTruthy();
   expect(screen.queryByText(/^R\$\s*0,00$/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
