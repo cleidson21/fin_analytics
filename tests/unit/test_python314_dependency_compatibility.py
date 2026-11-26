@@ -86,7 +86,7 @@ def test_pandas_history_preserves_dates_order_and_numeric_output(monkeypatch):
     ]
     assert all(type(row["volume"]) is int for row in result)
     ticker_factory.assert_called_once_with("SYNTH3.SA")
-    ticker.history.assert_called_once_with(period="1mo")
+    ticker.history.assert_called_once_with(period="1mo", timeout=3)
 
 
 def test_pandas_empty_history_preserves_unavailable_result(monkeypatch):

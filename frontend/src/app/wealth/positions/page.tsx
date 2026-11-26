@@ -10,13 +10,26 @@ import { AllocationDonut } from "@/components/wealth/charts/AllocationDonut";
 import { formatCurrency, colorForValue } from "@/lib/utils";
 import { Wallet, PiggyBank, TrendingUp, Search, Building2, Filter } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
+import type { TooltipContentProps } from "recharts";
+
+const POSITION_FILTERS = ["Todas", "Positiva", "Negativa", "Zerada"] as const;
+
+function PositionValueTooltip({ active, payload, label }: TooltipContentProps) {
+  const value = payload[0]?.value;
+  if (!active || typeof value !== "number") return null;
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#141414]/95 p-3 shadow-2xl backdrop-blur-xl">
+      <p className="mb-1 font-medium text-white">{label}</p>
+      <p className="font-semibold text-[#4ecf98]">{formatCurrency(value)}</p>
+    </div>
+  );
+}
 
 export default function PositionsPage() {
   const { data: positions, isLoading, isError } = usePositionsData();
   
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterType, setFilterType] = useState<"Todas" | "Positiva" | "Negativa" | "Zerada">("Todas");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [filterType, setFilterType] = useState<(typeof POSITION_FILTERS)[number]>("Todas");
   const pageSize = 15;
 
   // KPIs
@@ -94,19 +107,6 @@ export default function PositionsPage() {
       .sort((a, b) => b.value - a.value);
   }, [filteredPositions]);
 
-  // Custom Tooltip for Top 10 BarChart
-  const CustomBarTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-[#141414]/95 border border-white/10 rounded-xl p-3 shadow-2xl backdrop-blur-xl">
-          <p className="text-white font-medium mb-1">{payload[0].payload.name}</p>
-          <p className="text-[#4ecf98] font-semibold">{formatCurrency(payload[0].value)}</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
     <div className="space-y-6">
       
@@ -149,9 +149,9 @@ export default function PositionsPage() {
             <BarChart data={top10Positions} margin={{ top: 20, right: 0, left: -20, bottom: 0 }}>
               <XAxis dataKey="name" tick={{ fill: "#6b7280", fontSize: 11 }} tickLine={false} axisLine={false} />
               <YAxis tickFormatter={(val) => `R$ ${val / 1000}k`} tick={{ fill: "#6b7280", fontSize: 11 }} tickLine={false} axisLine={false} />
-              <Tooltip content={<CustomBarTooltip />} cursor={{ fill: "rgba(255,255,255,0.02)" }} />
+              <Tooltip content={PositionValueTooltip} cursor={{ fill: "rgba(255,255,255,0.02)" }} />
               <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                {top10Positions.map((entry, index) => (
+                {top10Positions.map((_, index) => (
                   <Cell key={`cell-${index}`} fill="#4ecf98" />
                 ))}
               </Bar>
@@ -199,10 +199,10 @@ export default function PositionsPage() {
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
             <Filter className="w-4 h-4 text-neutral-500 hidden sm:block mr-1" />
-            {["Todas", "Positiva", "Negativa", "Zerada"].map((type) => (
+            {POSITION_FILTERS.map((type) => (
               <button
                 key={type}
-                onClick={() => setFilterType(type as any)}
+                onClick={() => setFilterType(type)}
                 className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
                   filterType === type 
                     ? "bg-[#4ecf98]/10 text-[#4ecf98] border-[#4ecf98]/30" 

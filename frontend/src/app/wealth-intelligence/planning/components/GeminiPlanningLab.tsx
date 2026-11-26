@@ -20,6 +20,7 @@ export function GeminiPlanningLab() {
   const [busy, setBusy] = useState(false);
   const [used, setUsed] = useState(false);
   const [error, setError] = useState("");
+  const [statusError, setStatusError] = useState("");
   const [result, setResult] = useState<GeminiLabResult | null>(null);
   const [retrieved, setRetrieved] = useState(false);
   const [reading, setReading] = useState(false);
@@ -45,11 +46,24 @@ export function GeminiPlanningLab() {
   useEffect(() => {
     active.current = true;
     const status = new AbortController();
-    void getGeminiLab(status.signal).then(info => { if (active.current) { setEnabled(info.enabled && info.model_id === "models/gemini-3.5-flash-lite"); setGenerationEnabled(info.enabled); setUsed(info.used === true); } }).catch(() => {});
-    void retrieve(true);
+    void getGeminiLab(status.signal).then(info => {
+      if (!status.signal.aborted) {
+        const supported = info.enabled && info.model_id === "models/gemini-3.5-flash-lite";
+        if (supported) setEnabled(true);
+        setGenerationEnabled(supported);
+        if (info.used) setUsed(true);
+      }
+    }).catch(caught => {
+      if (!status.signal.aborted) {
+        setStatusError(caught instanceof APIRequestError && caught.code
+          ? errors[caught.code] ?? "Não foi possível consultar a autorização do laboratório."
+          : "Não foi possível consultar a autorização do laboratório.");
+      }
+    });
+    void retrieve();
     return () => { active.current = false; status.abort(); controller.current?.abort(); };
   }, []);
-  async function retrieve(initial = false) {
+  async function retrieve() {
     const version = ++sequence.current;
     controller.current?.abort();
     controller.current = new AbortController();
@@ -61,14 +75,18 @@ export function GeminiPlanningLab() {
         setResult(response); setRetrieved(true); setEnabled(true); setUsed(true); setError("");
       }
     } catch (caught) {
-      if (active.current && version === sequence.current && (!initial || (caught instanceof APIRequestError && [404, 410].includes(caught.status)))) {
+      if (active.current && version === sequence.current) {
         if (caught instanceof APIRequestError && [404, 410].includes(caught.status)) setEnabled(true);
         setResult(null);
-        setError(caught instanceof APIRequestError && caught.status === 410 ? "A explicação expirou. Nenhuma geração foi realizada." : "A explicação está indisponível. Nenhuma geração foi realizada.");
+        setError(caught instanceof APIRequestError && caught.code === "LAB_DISABLED"
+          ? errors.LAB_DISABLED
+          : caught instanceof APIRequestError && caught.status === 410
+            ? "A explicação expirou. Nenhuma geração foi realizada."
+            : "A explicação está indisponível. Nenhuma geração foi realizada.");
       }
     } finally { if (active.current && version === sequence.current) setReading(false); }
   }
-  if (!enabled) return null;
+  if (!enabled) return statusError ? <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">{statusError}</p> : null;
   async function generate() {
     if (!consent || pending.current || used) return;
     ++sequence.current; setReading(false); setRetrieved(false);
@@ -93,7 +111,7 @@ export function GeminiPlanningLab() {
     <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={busy || reading} onClick={() => void retrieve()}>Consultar última explicação</button>
     {reading && <p role="status">Consultando explicação…</p>}
     {busy && <><p role="status">Gerando explicação…</p><button className="underline" onClick={() => controller.current?.abort()}>Parar de aguardar</button><p>A geração já iniciada pode continuar no servidor. A autorização permanece consumida.</p></>}
-    {error && <p role="alert">{error}</p>}
+    {(error || (statusError && !result)) && <p role="alert">{error || statusError}</p>}
     {used && !busy && <p>A tentativa desta sessão foi consumida. Sem repetição automática.</p>}
     {result && <div className="space-y-3" role="status">
       <p className="font-semibold">{result.simulation ? "Simulação do transporte Gemini — nenhuma geração real — validação aprovada." : "Explicação gerada por Gemini — dados fictícios — validação aprovada."}</p>

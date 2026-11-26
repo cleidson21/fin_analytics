@@ -948,7 +948,13 @@ def test_offline_review_requires_evidence_and_does_not_change_database(ledger, t
 
 
 def test_proxy_stays_closed_without_provider_scope_contract(ledger):
-    assert ledger.client.get("/api/v1/pierre/installments", headers=ledger.headers).status_code == 403
+    response = ledger.client.get("/api/v1/pierre/installments", headers=ledger.headers)
+    assert response.status_code == 403
+    assert response.json() == {"detail": {"code": "INSTALLMENTS_SCOPE_UNCERTIFIED"}}
+    ledger.save_cert(ledger.cert.model_copy(update={"capabilities": frozenset({"history"})}))
+    refused = ledger.client.get("/api/v1/pierre/installments", headers=ledger.headers)
+    assert refused.status_code == 403 and refused.json() != response.json()
+    assert ledger.client.get("/api/v1/pierre/installments").status_code == 401
     assert ledger.state.calls == []
 
 

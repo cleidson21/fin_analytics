@@ -158,12 +158,17 @@ async def get_evolution_history(
 from backend.infrastructure.persistence.models.wealth.position_snapshot import PositionSnapshotModel
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 from backend.application.services.market_data_service import market_data_service
+from backend.core.config import settings
+
+MARKET_PRICE_CLASSES = {"STOCK", "FII", "BDR", "ETF_GLOBAL", "CRYPTO"}
+
 
 @router.get("/dashboard/allocation", response_model=Dict[str, Any])
 async def get_dashboard_allocation(
     account_id: str = Query(None),
     current_user: UserResponseDTO = Depends(get_current_user),
-    session: AsyncSession = Depends(get_db_session)
+    session: AsyncSession = Depends(get_db_session),
+    include_market: bool = True,
 ):
     """
     Retorna os dados de alocação de carteira (Score de diversificação e insights de risco).
@@ -194,6 +199,11 @@ async def get_dashboard_allocation(
         
     result = await session.execute(stmt)
     rows = result.all()
+    quotes = await market_data_service.get_quotes(
+        (asset.ticker, asset.asset_class)
+        for pos, asset in rows
+        if pos.current_value is None and asset.asset_class in MARKET_PRICE_CLASSES
+    ) if include_market and settings.YFINANCE_ENABLED else {}
     
     by_asset = []
     class_aggregation = {}
@@ -210,18 +220,22 @@ async def get_dashboard_allocation(
         
         market_price = None
         price_date = None
-        market_data_provider = "GOVERNANCE"
+        market_data_provider = "GOVERNANCE" if market_value is not None else None
+        fetched_at = None
+        fx_source_ticker = None
         has_market_value = market_value is not None
 
         # FASE 6 & 7: Market Data Fallback se Governança não tiver valor
-        if market_value is None and asset.asset_class in ["STOCK", "FII", "BDR", "ETF_GLOBAL", "CRYPTO"]:
-            quote = market_data_service.get_quote(asset.ticker, asset.asset_class)
+        if market_value is None:
+            quote = quotes.get((asset.ticker, asset.asset_class))
             if quote:
                 market_price = float(quote.price)
                 market_value = market_price * qty
                 has_market_value = True
                 market_data_provider = quote.provider
                 price_date = quote.price_date.isoformat() if quote.price_date else None
+                fetched_at = quote.timestamp.isoformat()
+                fx_source_ticker = quote.fx_source_ticker
         
         # Para fins de agregação de peso da carteira, usamos o valor investido como proxy se market_value for nulo
         val_for_agg = market_value if market_value is not None else invested_value
@@ -242,6 +256,9 @@ async def get_dashboard_allocation(
             "market_price": market_price,
             "market_data_provider": market_data_provider,
             "price_date": price_date,
+            "fetched_at": fetched_at,
+            "fx_source_ticker": fx_source_ticker,
+            "position_date": pos.reference_date,
             "has_market_value": has_market_value
         })
 
@@ -267,6 +284,9 @@ async def get_dashboard_allocation(
             "market_price": item["market_price"],
             "market_data_provider": item["market_data_provider"],
             "price_date": item["price_date"],
+            "fetched_at": item["fetched_at"],
+            "fx_source_ticker": item["fx_source_ticker"],
+            "position_date": item["position_date"],
             "has_market_value": item["has_market_value"]
         })
         
@@ -365,7 +385,8 @@ async def get_asset_detail(
     ticker: str,
     account_id: str = Query(None),
     current_user: UserResponseDTO = Depends(get_current_user),
-    session: AsyncSession = Depends(get_db_session)
+    session: AsyncSession = Depends(get_db_session),
+    include_market: bool = True,
 ):
     """
     Retorna os detalhes de um ativo específico, combinando dados governados (posição, custo, proventos)
@@ -399,24 +420,26 @@ async def get_asset_detail(
     
     # 3. Market Data (Valuation)
     current_value_governed = float(pos.current_value) if (pos and pos.current_value is not None) else None
+    market = await market_data_service.get_asset_market(
+        asset.ticker, asset.asset_class,
+        needs_quote=current_value_governed is None,
+        needs_indicators=asset.asset_class != "CRYPTO",
+    ) if include_market and settings.YFINANCE_ENABLED and asset.asset_class in MARKET_PRICE_CLASSES else {}
+    quote = market.get("quote")
     
     market_price = None
     market_value = None
-    gain = 0.0
+    gain = None
     
     if current_value_governed is not None:
         market_value = current_value_governed
         if qty > 0:
             market_price = market_value / qty
         gain = market_value - invested_value
-    else:
-        # Market Data Enrichment
-        if asset.asset_class in ["STOCK", "FII", "BDR", "ETF_GLOBAL", "CRYPTO"]:
-            quote = market_data_service.get_quote(asset.ticker, asset.asset_class)
-            if quote:
-                market_price = float(quote.price)
-                market_value = market_price * qty
-                gain = market_value - invested_value
+    elif quote:
+        market_price = float(quote.price)
+        market_value = market_price * qty
+        gain = market_value - invested_value
 
     # 4. Peso no portfólio (Aproximação: buscar patrimônio do último snapshot)
     stmt_port = select(PortfolioSnapshotModel.patrimonio).order_by(
@@ -473,18 +496,12 @@ async def get_asset_detail(
     dividend_items.sort(key=lambda x: x["data"] or "", reverse=True)
 
     # 6. Histórico de Mercado (Read Model apenas)
-    history_data = []
-    if market_price is not None:
-        # Se temos preço atual, tentamos buscar histórico
-        hist = market_data_service.get_history(asset.ticker, asset.asset_class, period="1y")
-        history_data = hist
+    history_data = market.get("history", [])
         
     market_data_available = len(history_data) > 0
 
     # 7. Indicadores Fundamentalistas
-    indicators_data = {}
-    if asset.asset_class in ["STOCK", "FII", "BDR", "ETF_GLOBAL"]:
-        indicators_data = market_data_service.get_indicators(asset.ticker, asset.asset_class)
+    indicators_data = market.get("indicators", {})
         
     indicators_available = len(indicators_data) > 0
 
@@ -541,25 +558,26 @@ async def get_asset_detail(
             })
             
     # 8.3 Marcos de Valorização (se houver lucro)
-    if invested_value > 0 and gain > 0:
+    valuation_date = pos.reference_date if current_value_governed is not None else quote.price_date if quote else None
+    if valuation_date and invested_value > 0 and gain is not None and gain > 0:
         gain_pct = (gain / invested_value) * 100
         if gain_pct >= 50:
             timeline.append({
-                "date": datetime.utcnow().strftime("%Y-%m-%d"),
+                "date": format_date(valuation_date),
                 "title": "Super Valorização",
                 "description": f"Ativo atingiu mais de 50% de ganho de capital",
                 "type": "gain_50"
             })
         elif gain_pct >= 20:
             timeline.append({
-                "date": datetime.utcnow().strftime("%Y-%m-%d"),
+                "date": format_date(valuation_date),
                 "title": "Ótima Valorização",
                 "description": f"Ativo atingiu mais de 20% de ganho de capital",
                 "type": "gain_20"
             })
         elif gain_pct >= 10:
             timeline.append({
-                "date": datetime.utcnow().strftime("%Y-%m-%d"),
+                "date": format_date(valuation_date),
                 "title": "Boa Valorização",
                 "description": f"Ativo rompeu a marca de 10% de ganho",
                 "type": "gain_10"
@@ -574,15 +592,22 @@ async def get_asset_detail(
             "quantidade": qty,
             "preco_medio": avg_price,
             "valor_investido": invested_value,
-            "preco_atual": market_price or 0.0,
-            "valor_atual": market_value or 0.0,
+            "preco_atual": market_price,
+            "valor_atual": market_value,
             "ganho": gain,
+            "position_date": pos.reference_date,
+            "valuation_source": "GOVERNANCE" if current_value_governed is not None else quote.provider if quote else None,
+            "price_date": quote.price_date.isoformat() if quote and quote.price_date else None,
+            "fetched_at": quote.timestamp.isoformat() if quote else None,
+            "fx_source_ticker": quote.fx_source_ticker if quote else None,
             "asset_class": asset.asset_class or "Desconhecido",
             "asset_subclass": "N/A",
             "peso": peso
         },
         "market_data": {
             "available": market_data_available,
+            "provider": "YFINANCE" if market_data_available else None,
+            "currency": "BRL" if market_data_available else None,
             "history": history_data
         },
         "indicators": {

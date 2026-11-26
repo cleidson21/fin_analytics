@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/api", () => ({ requestFromAPI: fetchFromAPIMock, AuthError: class AuthError extends Error {} }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => authState }));
-vi.mock("./components/GeminiPlanningLab", () => ({ GeminiPlanningLab: () => <div>Laboratório Gemini independente</div> }));
+vi.mock("./components/PlanningLabAvailability", () => ({ PlanningLabAvailability: () => <div>Laboratório independente</div> }));
 vi.mock("@/components/layout/PageLayout", () => ({
   PageLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -302,5 +302,3 @@ describe("PlanningPage route integration", () => {
     expect(fetchFromAPIMock).toHaveBeenCalledTimes(1);
   });
 });
-
-vi.mock("./components/SimulatedComparison", () => ({ SimulatedComparison: () => <div>Comparação independente</div> }));

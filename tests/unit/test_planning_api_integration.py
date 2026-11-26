@@ -142,7 +142,9 @@ def _install_reader(goal=None):
     )
 
 
-def test_openapi_has_exactly_nine_authenticated_planning_posts():
+def test_openapi_has_exactly_the_approved_authenticated_planning_posts():
+    from tests.unit.planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
+
     schema = app.openapi()
     planning_operations = {
         path: operations["post"]
@@ -153,15 +155,8 @@ def test_openapi_has_exactly_nine_authenticated_planning_posts():
     }
 
     assert set(planning_operations) == {
-        "/api/v1/planning/projection",
-        "/api/v1/planning/projection/explanation",
-        "/api/v1/planning/ai-lab/gemini-explanation",
-        "/api/v1/planning/goals/batch-contribution-preview",
-        "/api/v1/planning/goals/budget-preview",
-        "/api/v1/planning/target-achievement",
-        "/api/v1/planning/required-contribution",
-        "/api/v1/planning/goals/{goal_id}/projection",
-        "/api/v1/planning/scenarios/compare",
+        path for path, methods in APPROVED_PLANNING_OPERATIONS.items()
+        if "post" in methods and path != "/api/v1/planning/goals/budget-context/session"
     }
     operation_ids = [operation["operationId"] for operation in planning_operations.values()]
     assert len(operation_ids) == len(set(operation_ids))

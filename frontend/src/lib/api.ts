@@ -77,7 +77,7 @@ export async function requestFromAPI<T>(
       const previewCodes = ["PORTFOLIO_PREVIEW_INVALID_REQUEST", "PORTFOLIO_PREVIEW_FORBIDDEN",
         "PORTFOLIO_PREVIEW_NO_DATA", "PORTFOLIO_PREVIEW_NO_ELIGIBLE_AS_OF",
         "PORTFOLIO_PREVIEW_UNAVAILABLE", "PORTFOLIO_PREVIEW_READ_FAILED"];
-      if (typeof candidate === "string" && (previewCodes.includes(candidate) || candidate === "INCOMPATIBLE_CURRENCY")) code = candidate;
+      if (typeof candidate === "string" && (previewCodes.includes(candidate) || ["INCOMPATIBLE_CURRENCY", "INSTALLMENTS_SCOPE_UNCERTIFIED"].includes(candidate))) code = candidate;
       if (typeof candidate === "string" && ["COMPARISON_DISABLED", "COMPARISON_FIXTURE_UNAVAILABLE", "COMPARISON_UNAVAILABLE", "LAB_RESPONSE_NOT_FOUND", "LAB_RESPONSE_EXPIRED", "LAB_RESPONSE_INVALID", "LAB_DISABLED", "LAB_UNAVAILABLE", "LAB_ALREADY_USED", "CONSENT_REQUIRED", "TIMEOUT", "RATE_LIMITED", "QUOTA_EXHAUSTED", "MODEL_UNAVAILABLE", "PROVIDER_OVERLOADED", "PROVIDER_UNAVAILABLE", "DEMO_DISABLED", "AUDIT_UNAVAILABLE", "REFERENCE_NOT_FOUND", "REFERENCE_INVALID", "REFERENCE_EXPIRED", "REFERENCE_OWNER_MISMATCH", "AUTHORIZATION_DENIED", "EXPLANATION_REJECTED", "EXPLANATION_UNAVAILABLE"].includes(candidate)) code = candidate;
     } catch { /* Status-only errors remain supported. */ }
     throw new APIRequestError(response.status, endpoint, code);

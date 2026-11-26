@@ -16,6 +16,7 @@ from backend.api.dependencies.planning import (
     require_disposable_budget_context,
     get_goal_budget_context_service,
 )
+from backend.api.dependencies.planning_gemini_lab import gemini_lab_enabled, simulated_comparison_enabled
 from backend.api.planning_errors import raise_planning_error
 from backend.api.planning_ipca_reference import planning_ipca_now, read_planning_ipca_reference
 from backend.api.planning_selic_reference import planning_selic_now, read_planning_selic_reference
@@ -157,11 +158,20 @@ async def health_read_only_login(request: LoginRequest, response: Response, db: 
         raise HTTPException(503, detail={'code':'BUDGET_CONTEXT_UNAVAILABLE'}) from None
 
 
+@router.get("/ai-lab/status")
+async def planning_lab_status(response: Response, current_user: CurrentPlanningUser) -> dict[str, bool]:
+    """Report only the gates. Authorization remains operation-specific."""
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "gemini_enabled": gemini_lab_enabled(),
+        "comparison_enabled": simulated_comparison_enabled(),
+    }
+
+
 @router.get('/ai-lab/comparison')
 async def simulated_comparison(request: Request, current_user: CurrentPlanningUser):
-    from backend.core.config import settings
     from backend.application.services.simulated_planning_comparison import compare_fixture, FixtureUnavailable, UnknownScenario, FIXTURE_ID, FIXTURE_IDS
-    if settings.ENVIRONMENT != 'development' or not settings.PLANNING_COMPARISON_DEMO_ENABLED:
+    if not simulated_comparison_enabled():
         raise HTTPException(503, detail={'code': 'COMPARISON_DISABLED'})
     if set(request.query_params)-{'scenario','fixture'} or any(len(request.query_params.getlist(key))>1 for key in ('scenario','fixture')):
         raise HTTPException(422, detail={'code': 'COMPARISON_INVALID_REQUEST'})
@@ -183,9 +193,8 @@ async def simulated_comparison(request: Request, current_user: CurrentPlanningUs
 
 @router.get('/ai-lab/gemini-explanation/latest')
 async def latest_gemini_explanation(current_user: CurrentPlanningUser):
-    from backend.core.config import settings
     from backend.application.services.approved_lab_responses import approved_lab_responses, RetrievalError
-    if settings.ENVIRONMENT != 'development' or not settings.PLANNING_GEMINI_LAB_ENABLED:
+    if not gemini_lab_enabled():
         raise HTTPException(503, detail={'code': 'LAB_DISABLED'})
     try:
         return approved_lab_responses.latest(str(current_user.id))

@@ -553,10 +553,14 @@ The validated 10.3.6-B comparison engine applies the locked 10.3.6-A boundary: a
 - **Limitation:** MyProfit is a third-party app. Data is as accurate as the user's MyProfit account. Manual reconciliation required for full trust.
 
 ### yfinance Data [VERIFIED]
-- **Quote freshness:** 15-min in-memory cache (not market real-time)
+- **Quote cache:** 15 minutes in memory. The quote exposes its observation
+  date and retrieval time. Cache age is distinct from the age of the market observation.
 - **History:** OHLCV, not adjusted for corporate actions in all cases
 - **Fundamentals (yf.info):** Unreliable, especially for Brazilian FIIs and smaller stocks
-- **FX:** BRL=X via Yahoo, 1-hour cache, fallback 5.0 hardcoded
+- **FX:** USD market prices use Yahoo `BRL=X` on the observation date.
+  A missing historical rate leaves a gap and a missing quote rate leaves the
+  valuation unavailable. FX observations have a one-hour cache and never
+  revalue a governed MyProfit portfolio snapshot.
 - **FIXED_INCOME assets:** No yfinance ticker available — returns None
 
 ### Goals Data [VERIFIED FOUNDATION / GOAL PLANNING IMPLEMENTED]

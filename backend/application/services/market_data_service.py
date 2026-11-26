@@ -1,113 +1,140 @@
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timedelta
-import threading
+"""Single bounded cache and request coordinator for the existing market provider."""
+import asyncio
+import logging
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError
+from datetime import datetime, timedelta, timezone
+from threading import RLock
+from typing import Callable, Iterable, TypeVar
 
 from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
+from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
+
+logger = logging.getLogger(__name__)
+Value = TypeVar("Value")
+AssetKey = tuple[str, str]
+
 
 class MarketDataService:
-    """
-    Serviço de enriquecimento de mercado responsável por orquestrar
-    a busca de cotações com cache em memória (TTL default de 15 min).
-    """
-    
-    def __init__(self, provider: MarketDataProvider, ttl_minutes: int = 15):
+    def __init__(
+        self,
+        provider: MarketDataProvider,
+        ttl_minutes: int = 15,
+        *,
+        wait_seconds: float = 5.0,
+        clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ):
         self.provider = provider
         self.ttl = timedelta(minutes=ttl_minutes)
-        # Cache em memória simples para evitar dependências extras neste lote.
-        # Estrutura: { "TICKER_CLASS": {"quote": MarketQuote, "expires_at": datetime} }
-        self._cache: Dict[str, dict] = {}
-        self._lock = threading.Lock()
+        self.wait_seconds = wait_seconds
+        self._clock = clock
+        self._cache = {}
+        self._pending = {}
+        self._lock = RLock()
+        self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="market")
 
-    def get_quote(self, ticker: str, asset_class: str) -> Optional[MarketQuote]:
-        """
-        Retorna a cotação de mercado para um ativo.
-        Utiliza cache para evitar múltiplas requisições sequenciais.
-        """
+    def _submit(
+        self,
+        key: tuple[str, ...],
+        load: Callable[[], Value],
+        unavailable: Value,
+        ttl: timedelta,
+        retry: timedelta,
+    ) -> Future[Value]:
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached and self._clock() < cached["expires_at"]:
+                future = Future()
+                future.set_result(cached["value"])
+                return future
+
+            self._cache.pop(key, None)
+            if key in self._pending:
+                return self._pending[key]
+
+            # Bound queued work as well as active network calls.
+            if len(self._pending) >= 32:
+                future = Future()
+                future.set_result(unavailable)
+                return future
+
+            def refresh():
+                try:
+                    return load()
+                except Exception as error:
+                    logger.warning("Market data request failed: %s", type(error).__name__)
+                    return unavailable
+
+            def remember(future):
+                value = future.result()
+                with self._lock:
+                    self._cache[key] = {"value": value, "expires_at": self._clock() + (ttl if value else retry)}
+                    del self._pending[key]
+
+            future = self._executor.submit(refresh)
+            self._pending[key] = future
+            future.add_done_callback(remember)
+            return future
+
+    def _quote(self, ticker: str, asset_class: str) -> Future[MarketQuote | None]:
+        return self._submit(
+            ("quote", ticker, asset_class),
+            lambda: self.provider.get_quote(ticker, asset_class),
+            None, self.ttl, timedelta(minutes=2),
+        )
+
+    def _history(self, ticker: str, asset_class: str, period: str):
+        return self._submit(
+            ("history", ticker, asset_class, period),
+            lambda: self.provider.get_history(ticker, asset_class, period),
+            [], timedelta(minutes=60), timedelta(minutes=5),
+        )
+
+    def _indicators(self, ticker: str, asset_class: str):
+        return self._submit(
+            ("indicators", ticker, asset_class),
+            lambda: self.provider.get_indicators(ticker, asset_class),
+            {}, timedelta(hours=24), timedelta(minutes=5),
+        )
+
+    def _result(self, future: Future[Value], unavailable: Value) -> Value:
+        try:
+            return future.result(timeout=self.wait_seconds)
+        except TimeoutError:
+            return unavailable
+
+    def get_quote(self, ticker: str, asset_class: str) -> MarketQuote | None:
         if not ticker or not asset_class:
             return None
-            
-        cache_key = f"{ticker}_{asset_class}"
-        
-        # 1. Verifica Cache
-        with self._lock:
-            cached_item = self._cache.get(cache_key)
-            if cached_item:
-                if datetime.utcnow() < cached_item["expires_at"]:
-                    return cached_item["quote"]
-                else:
-                    # Expirado
-                    del self._cache[cache_key]
-                    
-        # 2. Busca do Provider Externo
-        quote = self.provider.get_quote(ticker, asset_class)
-        
-        # 3. Atualiza Cache (mesmo se for None, para fazer negative caching por curto tempo)
-        with self._lock:
-            # Negative caching: se deu erro, tentamos de novo em 2 minutos em vez de 15 min
-            expires = datetime.utcnow() + (self.ttl if quote else timedelta(minutes=2))
-            self._cache[cache_key] = {
-                "quote": quote,
-                "expires_at": expires
-            }
-            
-        return quote
+        return self._result(self._quote(ticker, asset_class), None)
 
-    def get_history(self, ticker: str, asset_class: str, period: str = "1mo") -> List[Dict[str, Any]]:
-        """
-        Retorna o histórico de preços com cache.
-        O cache para histórico será um pouco mais longo (ex: 60 minutos), 
-        pois a mudança intraday não justifica re-fetch constante para um gráfico geral,
-        e previne overloading na API se houver muitos assets sendo navegados.
-        """
-        cache_key = f"HIST_{ticker}_{asset_class}_{period}"
-        
-        with self._lock:
-            cached_item = self._cache.get(cache_key)
-            if cached_item:
-                if datetime.utcnow() < cached_item["expires_at"]:
-                    return cached_item["history"]
-                else:
-                    del self._cache[cache_key]
-                    
-        history = self.provider.get_history(ticker, asset_class, period)
-        
-        with self._lock:
-            # TTL mais alto para histórico
-            ttl = timedelta(minutes=60) if history else timedelta(minutes=5)
-            self._cache[cache_key] = {
-                "history": history,
-                "expires_at": datetime.utcnow() + ttl
-            }
-            
-        return history
+    def get_history(self, ticker: str, asset_class: str, period: str = "1mo"):
+        return self._result(self._history(ticker, asset_class, period), [])
 
-    def get_indicators(self, ticker: str, asset_class: str) -> Dict[str, Any]:
-        """
-        Retorna indicadores financeiros com cache longo.
-        """
-        cache_key = f"IND_{ticker}_{asset_class}"
-        
-        with self._lock:
-            cached_item = self._cache.get(cache_key)
-            if cached_item:
-                if datetime.utcnow() < cached_item["expires_at"]:
-                    return cached_item["indicators"]
-                else:
-                    del self._cache[cache_key]
-                    
-        indicators = self.provider.get_indicators(ticker, asset_class)
-        
-        with self._lock:
-            ttl = timedelta(hours=24) if indicators else timedelta(minutes=5)
-            self._cache[cache_key] = {
-                "indicators": indicators,
-                "expires_at": datetime.utcnow() + ttl
-            }
-            
-        return indicators
+    def get_indicators(self, ticker: str, asset_class: str):
+        return self._result(self._indicators(ticker, asset_class), {})
 
-# Instância global para ser utilizada como Singleton (cache compartilhado) nos roteadores
-from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
-market_data_service = MarketDataService(YFinanceProvider(), ttl_minutes=15)
+    async def _within_budget(self, requests: dict):
+        if not requests:
+            return {}
+        awaiting = {key: asyncio.wrap_future(future) for key, future in requests.items()}
+        done, _ = await asyncio.wait(awaiting.values(), timeout=self.wait_seconds)
+        # A slow provider cannot block the response or cancel another caller's work.
+        return {key: future.result() for key, future in awaiting.items() if future in done}
+
+    async def get_quotes(self, assets: Iterable[AssetKey]) -> dict[AssetKey, MarketQuote]:
+        requests = {key: self._quote(*key) for key in dict.fromkeys(assets) if all(key)}
+        results = await self._within_budget(requests)
+        return {key: value for key, value in results.items() if value is not None}
+
+    async def get_asset_market(self, ticker: str, asset_class: str, *, needs_quote: bool, needs_indicators: bool):
+        requests = {"history": self._history(ticker, asset_class, "1y")}
+        if needs_quote:
+            requests["quote"] = self._quote(ticker, asset_class)
+        if needs_indicators:
+            requests["indicators"] = self._indicators(ticker, asset_class)
+        return await self._within_budget(requests)
+
+
+market_data_service = MarketDataService(YFinanceProvider())
 

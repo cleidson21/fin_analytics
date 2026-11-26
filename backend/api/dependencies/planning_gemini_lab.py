@@ -10,8 +10,16 @@ def _instance(path):
     return configured_lab(path)
 
 
+def gemini_lab_enabled() -> bool:
+    return settings.ENVIRONMENT == "development" and settings.PLANNING_GEMINI_LAB_ENABLED
+
+
+def simulated_comparison_enabled() -> bool:
+    return settings.ENVIRONMENT == "development" and settings.PLANNING_COMPARISON_DEMO_ENABLED
+
+
 def get_lab():
-    if settings.ENVIRONMENT != "development" or not settings.PLANNING_GEMINI_LAB_ENABLED:
+    if not gemini_lab_enabled():
         raise HTTPException(503, detail={"code": "LAB_DISABLED"})
     try:
         if not settings.PLANNING_GEMINI_LAB_PRIVATE_FILE:

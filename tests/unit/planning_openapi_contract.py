@@ -18,6 +18,7 @@ APPROVED_PLANNING_OPERATIONS = {
     "/api/v1/planning/projection": ["post"],
     "/api/v1/planning/projection/explanation": ["post"],
     "/api/v1/planning/ai-lab/comparison": ["get"],
+    "/api/v1/planning/ai-lab/status": ["get"],
     "/api/v1/planning/ai-lab/gemini-explanation/latest": ["get"],
     "/api/v1/planning/ai-lab/gemini-explanation": ["get", "post"],
     "/api/v1/planning/required-contribution": ["post"],

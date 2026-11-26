@@ -745,6 +745,68 @@ a integridade, as FKs e os hashes lógicos coincidiram com o baseline.
 O certificado vigente foi reconhecido nos leitores locais. A inspeção visual
 foi realizada com dados sintéticos.
 
+## Mercado, integrações e disponibilidade — 2026-11-26
+
+**Aceites.** FIN-01, FIN-02, FIN-06, FIN-08, FIN-09, FIN-11 e FIN-12 estão
+`CLOSED / ACCEPTED BY OWNER`. O proprietário aceitou os recortes de
+carteira observada de FIN-03 e FIN-04 no baseline
+`cf607a33c231e689950fdb1c0c52225482689357`. A consolidação segue pendente.
+
+- **FIN-05.** O carregamento de alocação e detalhe aguardava chamadas
+  síncronas individuais. Agora o primeiro carregamento usa observações locais,
+  com consulta externa sob ação explícita. O cache existente agrupa chamadas
+  idênticas em curso, limita concorrência e retorna em até cinco segundos de
+  espera por mercado. O câmbio fixo e o uso de câmbio atual em histórico
+  foram substituídos pela observação Yahoo da mesma data, com indisponibilidade
+  explícita se faltar evidência. Custo de aquisição usado em pesos legados
+  permanece identificado separadamente da valoração da posição.
+- **FIN-07.** `GET /api/v1/pierre/installments` permanece 403 após a
+  certificação por ser um resumo global sem prova de escopo, conforme ADR-031.
+  A tela distingue o bloqueio intencional, a recusa de autorização, a falha
+  de consulta e o vazio confirmado. Nenhum dado foi reconstruído.
+- **FIN-10.** `GET /api/v1/planning/ai-lab/status` consulta apenas os gates
+  autenticados e sem cache. O frontend informa bloqueio e evita chamadas
+  a operações fechadas. Falhas de status e falhas operacionais permanecem
+  distinguíveis. Autorizações e gates de IA permanecem intactos.
+
+No ensaio com 60 ms por chamada simulada, oito cotações frias levaram
+486 ms antes e 123 ms depois, com oito chamadas distintas. Quatro consultas
+concorrentes à mesma chave passaram de quatro chamadas para uma. O cache
+quente não gerou chamadas adicionais. Nenhum fornecedor foi consultado.
+Passaram 38 testes backend direcionados, 114 frontend, TypeScript, ESLint
+nos arquivos afetados e build Webpack. Playwright desktop e mobile verificou
+consulta sob demanda, falha simulada de mercado, 403 preservado e apenas uma
+consulta de status com ambos os gates de Lab fechados.
+A suíte do Lab habilitado reproduziu as mesmas 11 falhas no baseline e
+na revisão atual deste ambiente. O teste de cancelamento dessa suíte ficou
+pendente nos dois, aguardando a descoberta do provedor sintético. A
+validação entregue abrange a consulta dos gates e o Lab desativado.
+
+O reinício local publicou as rotas atualizadas, reconheceu o certificado,
+preservou o schema `a8c42e0f135d` e manteve os hashes lógicos do banco.
+FIN-05, FIN-07 e FIN-10 aguardam aceite do proprietário.
+
+**FIN-03 e FIN-04.** O contrato legado Pierre prevê um campo de saldo no
+DTO de contas, porém o fluxo certificado e a tabela real não persistem saldo
+bancário conciliado ou sua competência. `official_bill_amount` é o total
+nominal da fatura e se repete entre transações. A amostra local encontrou
+409 linhas ligadas a 18 faturas, com uma divergência de total no mesmo grupo.
+Faltam saldo em aberto, quitação verificável por data e moeda própria da
+fatura. Os snapshots MyProfit preservam a carteira mensal e as posições no
+escopo importado. Falta mapeamento certificado entre custódias e contas
+Pierre. O flag `is_manual` de posição e o contexto declarado do Perfil
+têm autoridades próprias e não oferecem observações de saldo.
+
+**Próxima decisão patrimonial.** Aprovar um registro mínimo de observações
+manuais para disponibilidades e obrigações em aberto. Usar identidade do
+titular e da conta ou obrigação, data-base, valor exato e moeda, proveniência
+manual, evidência opcional privada e correção auditável por revisão.
+Reaproveitar a autorização e o padrão de auditoria existentes. Exigir
+conciliação explícita com as custódias MyProfit e cobertura reconhecida
+por competência antes de consolidar em BRL. Uma observação sem cobertura,
+moeda ou reconciliação suficiente continua separada. A implementação e
+qualquer migration dessa frente têm autorização própria pendente.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da

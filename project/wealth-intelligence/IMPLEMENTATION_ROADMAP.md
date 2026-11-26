@@ -2915,7 +2915,10 @@ de escopo continuam sujeitos a decisão do proprietário. A numeração oficial
 proprietário em 26/11/2026. FIN-03 e FIN-04 avançaram até a cobertura
 MyProfit observada, conforme D1–D12 aprovadas. A consolidação e a
 reconstrução dependem de fontes conciliadas e cobertura suficiente.
-FIN-09, FIN-11 e FIN-12 tiveram correções técnicas nesta mesma entrega.
+No baseline `cf607a33c231e689950fdb1c0c52225482689357`, o proprietário aceitou
+as entregas parciais FIN-03/04 e encerrou FIN-09/11/12. FIN-05/07/10 foram
+tratados na frente seguinte e aguardam aceite do proprietário. A implementação
+patrimonial adicional depende da definição de observações manuais e conciliação.
 
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.
@@ -2924,6 +2927,7 @@ FIN-09, FIN-11 e FIN-12 tiveram correções técnicas nesta mesma entrega.
 5. FIN-09, FIN-11 e FIN-12 — estabilidade do frontend.
 
 [Evidências da entrega](DEFERRED_ISSUES_AND_UX_REVIEW.md#conclusão-patrimonial-e-estabilidade-do-frontend--2026-11-26).
+[Mercado, integrações e disponibilidade](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
 
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

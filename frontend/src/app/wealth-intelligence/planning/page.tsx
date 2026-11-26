@@ -22,8 +22,7 @@ import { GoalBudgetCapability } from "./components/GoalBudgetCapability";
 import { ProjectionCapability } from "./components/ProjectionCapability";
 import type { ProjectionComparisonSeed } from "./components/projectionComparison";
 import type { PlanningInputState } from "./components/planningForm";
-import { GeminiPlanningLab } from "./components/GeminiPlanningLab";
-import { SimulatedComparison } from "./components/SimulatedComparison";
+import { PlanningLabAvailability } from "./components/PlanningLabAvailability";
 import { RequiredContributionCapability } from "./components/RequiredContributionCapability";
 import { ScenarioComparisonCapability } from "./components/ScenarioComparisonCapability";
 import { TargetCapability } from "./components/TargetCapability";
@@ -332,8 +331,7 @@ function PlanningPageContent() {
             <ScenarioComparisonCapability key={authLoading ? "loading" : identityKey ?? "signed-out"} goals={activeGoals} seed={comparisonSeed} />
           ) : null}
         </div>
-        {identityKey ? <GeminiPlanningLab key={identityKey} /> : null}
-        {identityKey ? <SimulatedComparison key={`comparison:${identityKey}`} /> : null}
+        {identityKey ? <PlanningLabAvailability key={identityKey} /> : null}
       </div>
     </PageLayout>
   );

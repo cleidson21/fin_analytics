@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, AsyncMock
 from decimal import Decimal
 from datetime import datetime, timedelta
 
@@ -56,7 +56,7 @@ async def test_get_asset_detail_success_with_governance_value():
     app.dependency_overrides[get_current_user] = mock_user
     
     mock_asset = MagicMock(id=1, ticker="ITUB4", asset_class="STOCK", user_id="user-123")
-    mock_pos = MagicMock(asset_id=1, quantity=100, avg_price=20.0, current_value=2500.0)
+    mock_pos = MagicMock(asset_id=1, quantity=100, avg_price=20.0, current_value=2500.0, reference_date="2026-11-01")
     
     class MockSession:
         def __init__(self):
@@ -78,13 +78,17 @@ async def test_get_asset_detail_success_with_governance_value():
             elif self.call_count == 4:
                 # Income Events
                 mock_result.scalars.return_value.all.return_value = []
+            elif self.call_count == 5:
+                mock_result.scalar_one_or_none.return_value = mock_pos
                 
             return mock_result
 
     from backend.api.dependencies.database import get_db_session
     app.dependency_overrides[get_db_session] = lambda: MockSession()
     
-    response = client.get("/api/v1/investments/asset/ITUB4")
+    with patch("backend.api.routers.investments.market_data_service.get_asset_market", new_callable=AsyncMock) as market:
+        response = client.get("/api/v1/investments/asset/ITUB4?include_market=false")
+        market.assert_not_called()
     assert response.status_code == 200
     data = response.json()
     
@@ -104,7 +108,7 @@ async def test_get_asset_detail_success_with_market_data():
     
     mock_asset = MagicMock(id=1, ticker="PETR4", asset_class="STOCK", user_id="user-123")
     # current_value is None, should trigger Market Data
-    mock_pos = MagicMock(asset_id=1, quantity=100, avg_price=10.0, current_value=None)
+    mock_pos = MagicMock(asset_id=1, quantity=100, avg_price=10.0, current_value=None, reference_date="2026-11-01")
     
     class MockSession:
         def __init__(self):
@@ -122,17 +126,19 @@ async def test_get_asset_detail_success_with_market_data():
                 mock_result.scalar_one_or_none.return_value = 10000.0
             elif self.call_count == 4:
                 mock_result.scalars.return_value.all.return_value = []
+            elif self.call_count == 5:
+                mock_result.scalar_one_or_none.return_value = mock_pos
                 
             return mock_result
 
     from backend.api.dependencies.database import get_db_session
     app.dependency_overrides[get_db_session] = lambda: MockSession()
     
-    with patch("backend.api.routers.investments.market_data_service") as mock_market_data:
-        mock_market_data.get_quote.return_value = MarketQuote(
-            provider="YFINANCE", source_ticker="PETR4.SA", price=Decimal("15.0"), timestamp=datetime.utcnow(), price_date=None
-        )
-        mock_market_data.get_history.return_value = [{"date": "2023-01-01", "close": 14.5}]
+    with patch("backend.api.routers.investments.market_data_service.get_asset_market", new_callable=AsyncMock) as market:
+        market.return_value = {"quote": MarketQuote(
+            provider="YFINANCE", source_ticker="PETR4.SA", price=Decimal("15.0"),
+            timestamp=datetime(2026, 11, 26), price_date=datetime(2026, 11, 25)
+        ), "history": [{"date": "2023-01-01", "close": 14.5}]}
         
         response = client.get("/api/v1/investments/asset/PETR4")
         assert response.status_code == 200
@@ -140,7 +146,19 @@ async def test_get_asset_detail_success_with_market_data():
         
         assert data["position"]["valor_atual"] == 1500.0
         assert data["position"]["ganho"] == 500.0
+        assert data["position"]["price_date"] == "2026-11-25T00:00:00"
+        assert data["position"]["valuation_source"] == "YFINANCE"
         assert data["market_data"]["available"] == True
         assert len(data["market_data"]["history"]) == 1
+
+        market.return_value = {}
+        response = client.get("/api/v1/investments/asset/PETR4")
+        assert response.status_code == 200
+        position = response.json()["position"]
+        assert position["quantidade"] == 100
+        assert position["valor_investido"] == 1000
+        assert position["valor_atual"] is None
+        assert position["preco_atual"] is None
+        assert position["ganho"] is None
         
     app.dependency_overrides.clear()

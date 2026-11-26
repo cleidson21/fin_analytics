@@ -8,6 +8,7 @@ import { WealthChartCard } from "@/components/wealth/ui/WealthChartCard";
 import { WealthTable } from "@/components/wealth/ui/WealthTable";
 import { PieChart, ShieldAlert, LayoutGrid, Target } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { formatBRDate } from "@/lib/planningLocale";
 import { AllocationTreemap } from "@/components/wealth/charts/AllocationTreemap";
 import { AllocationDonut } from "@/components/wealth/charts/AllocationDonut";
 import { DiversificationGauge } from "@/components/wealth/charts/DiversificationGauge";
@@ -61,7 +62,7 @@ export default function AllocationPage() {
   const {
     allocation, positions, top5Concentration,
     totalAssets, dominantClass, diversificationScore,
-    isLoading, isError
+    isLoading, isError, marketLoading, marketUnavailable, loadMarket,
   } = useAllocationData();
 
   const treemapData = positions.map((p) => ({
@@ -96,7 +97,16 @@ export default function AllocationPage() {
 
   return (
     <div className="space-y-6">
-
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={isLoading || isError || marketLoading || positions.length === 0} onClick={loadMarket}
+          className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-50">
+          {marketLoading ? "Consultando mercado…" : "Consultar cotações"}
+        </button>
+        {positions.some(position => !position.has_market_value) && (
+          <p className="text-sm text-muted-foreground">Os pesos usam o custo de aquisição onde falta valoração.</p>
+        )}
+        {marketUnavailable && <p role="status" className="text-sm text-muted-foreground">Parte das posições continua sem valoração disponível.</p>}
+      </div>
 
       {/* KPI Cards — Score com Gauge embutido */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -277,18 +287,15 @@ export default function AllocationPage() {
               { header: "Preço Médio", cell: (item: unknown) => formatCurrency((item as PositionDetail).preco_medio_value || 0), align: "right" },
               { header: "Valor Investido", cell: (item: unknown) => formatCurrency((item as PositionDetail).valor_investido_value || 0), align: "right" },
               { 
-                header: "Valor Atual", 
+                header: "Valoração",
                 cell: (item: unknown) => {
                   const p = item as PositionDetail;
-                  if (!p.has_market_value) return <span className="text-neutral-500 font-mono">-</span>;
+                  if (!p.has_market_value) return <span className="text-muted-foreground">Indisponível</span>;
                   return (
                     <div className="flex flex-col items-end gap-0.5 leading-tight">
                       <span>{formatCurrency(p.valor_atual_value)}</span>
-                      {p.market_data_provider === "YFINANCE" && (
-                        <span className="text-[9px] text-neutral-500 border border-white/5 bg-white/[0.03] px-1 rounded uppercase tracking-wider">
-                          Mercado
-                        </span>
-                      )}
+                      {p.market_data_provider === "YFINANCE" && p.price_date && <span className="text-xs text-muted-foreground">Yahoo Finance · {formatBRDate(p.price_date.slice(0, 10))}</span>}
+                      {p.market_data_provider === "GOVERNANCE" && p.position_date && <span className="text-xs text-muted-foreground">Posição · {formatBRDate(p.position_date.slice(0, 10))}</span>}
                     </div>
                   );
                 }, 

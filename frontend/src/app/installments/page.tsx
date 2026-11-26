@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { InstallmentCard, type InstallmentItem } from "@/components/dashboard/InstallmentCard";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { fetchFromAPI } from "@/lib/api";
+import { APIRequestError, requestFromAPI } from "@/lib/api";
 import { getCurrentMonth } from "@/lib/period";
 import { formatCurrency } from "@/lib/utils";
 
@@ -21,10 +21,6 @@ interface InstallmentsSummary {
 
 type ActiveTab = "andamento" | "finalizadas";
 type SortBy = "restantes" | "maior_valor" | "menor_valor";
-
-function LoadingLine({ width = "w-full" }: { width?: string }) {
-  return <div className={`h-5 ${width} animate-pulse rounded bg-white/[0.05]`} />;
-}
 
 function compareItems(sortBy: SortBy, a: InstallmentItem, b: InstallmentItem) {
   if (sortBy === "restantes") {
@@ -43,6 +39,8 @@ function compareItems(sortBy: SortBy, a: InstallmentItem, b: InstallmentItem) {
 export default function InstallmentsPage() {
   const [summary, setSummary] = useState<InstallmentsSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<"scope" | "authorization" | "unavailable" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [activeTab, setActiveTab] = useState<ActiveTab>("andamento");
   const [sortBy, setSortBy] = useState<SortBy>("restantes");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -50,26 +48,26 @@ export default function InstallmentsPage() {
   const month = useMemo(() => getCurrentMonth(), []);
 
   useEffect(() => {
-    let active = true;
-
+    const controller = new AbortController();
     async function load() {
-      setLoading(true);
-      const payload = await fetchFromAPI<InstallmentsSummary>("/pierre/installments");
-
-      if (!active) {
-        return;
+      try {
+        const payload = await requestFromAPI<InstallmentsSummary>("/pierre/installments", { signal: controller.signal });
+        if (!controller.signal.aborted && Array.isArray(payload?.items)) setSummary(payload);
+        else if (!controller.signal.aborted) setFailure("unavailable");
+      } catch (error) {
+        if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
+        if (error instanceof APIRequestError && error.status === 403) {
+          setFailure(error.code === "INSTALLMENTS_SCOPE_UNCERTIFIED" ? "scope" : "authorization");
+        } else {
+          setFailure("unavailable");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-
-      setSummary(payload);
-      setLoading(false);
     }
-
     void load();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [attempt]);
 
   const allItems = useMemo(() => summary?.items ?? [], [summary]);
 
@@ -96,15 +94,11 @@ export default function InstallmentsPage() {
     return base.slice().sort((a, b) => compareItems(sortBy, a, b));
   }, [activeItems, activeTab, finishedItems, sortBy]);
 
-  // Auto-abre o primeiro card ao trocar de aba
-  useEffect(() => {
-    if (displayedItems.length > 0) {
-      const first = displayedItems[0];
-      const rowId = first.purchase_id;
-      setExpandedId(rowId);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  function changeTab(tab: ActiveTab) {
+    setActiveTab(tab);
+    const items = tab === "andamento" ? activeItems : finishedItems;
+    setExpandedId([...items].sort((a, b) => compareItems(sortBy, a, b))[0]?.purchase_id ?? null);
+  }
 
   const handleToggle = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -116,65 +110,77 @@ export default function InstallmentsPage() {
       ? Math.min((cardTotals.totalPaid / cardTotals.totalEstimated) * 100, 100)
       : 0;
 
+  if (failure) {
+    return (
+      <PageLayout title="Parcelamentos">
+        <section role={failure === "unavailable" ? "alert" : "status"} className="space-y-2 rounded-xl border border-border bg-card p-5">
+          <h2 className="font-semibold text-foreground">Parcelamentos indisponíveis</h2>
+          <p className="text-sm text-muted-foreground">
+            {failure === "scope" ? "O Pierre fornece um resumo global. Ainda falta comprovar quais parcelas pertencem às contas certificadas."
+              : failure === "authorization" ? "A sessão atual não tem autorização para consultar parcelamentos."
+              : "Não foi possível consultar os parcelamentos agora."}
+          </p>
+          {failure === "unavailable" && <button type="button" className="mt-2 rounded-md border border-border px-3 py-2 text-sm"
+            onClick={() => { setFailure(null); setLoading(true); setAttempt(value => value + 1); }}>Tentar novamente</button>}
+        </section>
+      </PageLayout>
+    );
+  }
+
+  if (loading || !summary) {
+    return (
+      <PageLayout title="Parcelamentos">
+        <p role="status" className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+          Consultando parcelamentos…
+        </p>
+      </PageLayout>
+    );
+  }
+
   return (
     <PageLayout title="Parcelamentos" subtitle={`Visão global do histórico de compras parceladas. Referência atual: ${month}.`} hideTitle={true}>
 
       {/* ── KPI Cards ──────────────────────────────────────────────── */}
       <section>
-        {loading || !summary ? (
-          <div className="grid gap-4 md:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <article key={`inst-card-loading-${index}`} className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <LoadingLine width="w-24" />
-                <div className="mt-3">
-                  <LoadingLine width="w-32" />
-                </div>
-              </article>
-            ))}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
+            <p className="text-xs uppercase tracking-widest text-neutral-500">Em andamento</p>
+            <p className="mt-2 text-4xl font-semibold text-white">{cardTotals.totalInstallments}</p>
+            <p className="text-sm text-neutral-400">compras parceladas</p>
+          </article>
+
+          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
+            <p className="text-xs uppercase tracking-widest text-neutral-500">Valor total (estimado)</p>
+            <p className="mt-2 text-4xl font-semibold text-white">{formatCurrency(cardTotals.totalEstimated)}</p>
+          </article>
+
+          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
+            <p className="text-xs uppercase tracking-widest text-neutral-500">Já pago</p>
+            <p className="mt-2 text-4xl font-semibold text-[#4ecf98]">{formatCurrency(cardTotals.totalPaid)}</p>
+          </article>
+
+          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
+            <p className="text-xs uppercase tracking-widest text-neutral-500">Restante</p>
+            <p className="mt-2 text-4xl font-semibold text-[#f5a623]">{formatCurrency(cardTotals.totalRemaining)}</p>
+          </article>
+        </div>
+
+        {/* Card de progresso geral */}
+        <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-sm text-neutral-400">Progresso geral</span>
+            <span className="text-sm font-medium text-[#4ecf98]">{globalProgress.toFixed(0)}% pago</span>
           </div>
-        ) : (
-          <>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <p className="text-xs uppercase tracking-widest text-neutral-500">Em andamento</p>
-                <p className="mt-2 text-4xl font-semibold text-white">{cardTotals.totalInstallments}</p>
-                <p className="text-sm text-neutral-400">compras parceladas</p>
-              </article>
-
-              <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <p className="text-xs uppercase tracking-widest text-neutral-500">Valor total (estimado)</p>
-                <p className="mt-2 text-4xl font-semibold text-white">{formatCurrency(cardTotals.totalEstimated)}</p>
-              </article>
-
-              <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <p className="text-xs uppercase tracking-widest text-neutral-500">Já pago</p>
-                <p className="mt-2 text-4xl font-semibold text-[#4ecf98]">{formatCurrency(cardTotals.totalPaid)}</p>
-              </article>
-
-              <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <p className="text-xs uppercase tracking-widest text-neutral-500">Restante</p>
-                <p className="mt-2 text-4xl font-semibold text-[#f5a623]">{formatCurrency(cardTotals.totalRemaining)}</p>
-              </article>
-            </div>
-
-            {/* Card de progresso geral */}
-            <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm text-neutral-400">Progresso geral</span>
-                <span className="text-sm font-medium text-[#4ecf98]">{globalProgress.toFixed(0)}% pago</span>
-              </div>
-              <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#4ecf98] to-[#3bb882] transition-all duration-500"
-                  style={{ width: `${globalProgress}%` }}
-                />
-              </div>
-              <p className="mt-3 text-xs text-neutral-500">
-                📅 Última parcela: {summary.last_installment_date ?? "-"}
-              </p>
-            </div>
-          </>
-        )}
+          <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#4ecf98] to-[#3bb882] transition-all duration-500"
+              style={{ width: `${globalProgress}%` }}
+            />
+          </div>
+          <p className="mt-3 text-xs text-neutral-500">
+            📅 Última parcela: {summary.last_installment_date ?? "-"}
+          </p>
+        </div>
       </section>
 
       {/* ── Lista ─────────────────────────────────────────────────── */}
@@ -184,7 +190,7 @@ export default function InstallmentsPage() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab("andamento")}
+              onClick={() => changeTab("andamento")}
               className={`rounded-full px-3 py-1.5 text-sm transition ${
                 activeTab === "andamento"
                   ? "border border-white/[0.12] bg-[#1a1a1a] text-white"
@@ -195,7 +201,7 @@ export default function InstallmentsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab("finalizadas")}
+              onClick={() => changeTab("finalizadas")}
               className={`rounded-full px-3 py-1.5 text-sm transition ${
                 activeTab === "finalizadas"
                   ? "border border-white/[0.12] bg-[#1a1a1a] text-white"
@@ -221,13 +227,7 @@ export default function InstallmentsPage() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="mt-4 space-y-2">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <LoadingLine key={`inst-list-loading-${index}`} width="w-full" />
-            ))}
-          </div>
-        ) : displayedItems.length === 0 ? (
+        {displayedItems.length === 0 ? (
           <p className="py-8 text-sm text-neutral-500">Nenhum parcelamento para esta aba.</p>
         ) : (
           <div className="mt-3 space-y-2">

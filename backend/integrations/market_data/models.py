@@ -14,3 +14,4 @@ class MarketQuote:
     price_date: Optional[datetime]
     timestamp: datetime
     is_stale: bool = False
+    fx_source_ticker: Optional[str] = None

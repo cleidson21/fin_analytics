@@ -150,10 +150,22 @@ patrimônio bruto e líquido permanecem indisponíveis por falta de cobertura
 governada e conciliação entre contas e custódias. O histórico usa as 51
 competências observadas e mantém lacunas explícitas, sem reconstrução.
 
-**FIN-09, FIN-11 e FIN-12.** O Planning preserva o cancelamento e descarta
+**FIN-09, FIN-11 e FIN-12 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.**
+O Planning preserva o cancelamento e descarta
 respostas obsoletas na leitura de metas. Contas usa a identidade composta do
 DTO. Gráficos responsivos aguardam dimensões positivas, sem suprimir o console.
 [Evidências e limites](DEFERRED_ISSUES_AND_UX_REVIEW.md#conclusão-patrimonial-e-estabilidade-do-frontend--2026-11-26).
+
+O proprietário aceitou as entregas parciais de **FIN-03 e FIN-04** no baseline
+`cf607a33c231e689950fdb1c0c52225482689357`. A consolidação ainda exige saldos,
+obrigações em aberto e reconciliação com a cobertura MyProfit.
+
+**FIN-05, FIN-07 e FIN-10.** A leitura inicial de investimentos usa a base
+local. A consulta de mercado é solicitada separadamente na interface,
+com cache compartilhado, concorrência limitada e observações datadas. O
+403 de parcelamentos permanece protegido e explicado na tela. O Planning
+consulta os gates antes de montar as operações de laboratório.
+[Correções e pendência patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.

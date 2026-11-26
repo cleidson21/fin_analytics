@@ -1,181 +1,161 @@
-import yfinance as yf
-from typing import Optional, List, Dict, Any
-from decimal import Decimal
-from datetime import datetime
+"""Yahoo Finance adapter for optional market observations."""
 import logging
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from threading import Lock
+
+import requests
+import yfinance as yf
 
 from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
 
 logger = logging.getLogger(__name__)
+NETWORK_TIMEOUT = 3
+
+
+class _YahooSession(requests.Session):
+    def request(self, method, url, **kwargs):
+        # yfinance's fundamentals interface does not expose a timeout argument.
+        kwargs["timeout"] = NETWORK_TIMEOUT
+        return super().request(method, url, **kwargs)
+
+
+def _positive_price(value, *, allow_zero: bool = False) -> Decimal | None:
+    try:
+        price = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return price if price.is_finite() and (price > 0 or (allow_zero and price == 0)) else None
+
 
 class YFinanceProvider(MarketDataProvider):
-    """
-    Implementação do provedor de Market Data utilizando a biblioteca yfinance.
-    """
-    
     def __init__(self):
-        self._usd_brl_rate: Optional[float] = None
-        self._usd_brl_expires_at: Optional[datetime] = None
+        self._fx_cache = {}
+        self._fx_lock = Lock()
 
-    def _get_usd_to_brl_rate(self) -> float:
-        """Busca a taxa de câmbio USD/BRL e faz cache em memória por 1 hora."""
-        now = datetime.utcnow()
-        if self._usd_brl_rate and self._usd_brl_expires_at and now < self._usd_brl_expires_at:
-            return self._usd_brl_rate
-            
-        try:
-            ticker = yf.Ticker("BRL=X")
-            hist = ticker.history(period="1d")
-            if not hist.empty:
-                self._usd_brl_rate = float(hist.iloc[-1]['Close'])
-                from datetime import timedelta
-                self._usd_brl_expires_at = now + timedelta(hours=1)
-                return self._usd_brl_rate
-        except Exception as e:
-            logger.warning(f"Erro ao buscar taxa USD/BRL: {e}")
-            
-        # Fallback rate if yfinance fails
-        return self._usd_brl_rate or 5.0
-    
-    def _normalize_ticker(self, ticker: str, asset_class: str) -> Optional[str]:
-        """
-        Gera o símbolo reconhecido pelo Yahoo Finance com base no ativo governado.
-        Retorna None se a classe não for suportada ou o ticker for duvidoso.
-        """
+    def _fx_by_day(self, period: str) -> dict:
+        with self._fx_lock:
+            now = datetime.now(timezone.utc)
+            cached = self._fx_cache.get(period)
+            if cached and now < cached[0]:
+                return cached[1]
+
+            rates = {}
+            try:
+                history = yf.Ticker("BRL=X").history(period=period, timeout=NETWORK_TIMEOUT)
+                if not history.empty:
+                    rates = {
+                        timestamp.date(): rate
+                        for timestamp, value in history["Close"].items()
+                        if (rate := _positive_price(value)) is not None
+                    }
+            except Exception as error:
+                logger.warning("USD/BRL quote unavailable: %s", type(error).__name__)
+
+            ttl = timedelta(hours=1) if rates else timedelta(minutes=5)
+            self._fx_cache[period] = (datetime.now(timezone.utc) + ttl, rates)
+            return rates
+
+    @staticmethod
+    def _is_usd(ticker: str, asset_class: str) -> bool:
+        return asset_class in {"CRYPTO", "ETF_GLOBAL"} or (
+            asset_class == "BDR" and not any(char.isdigit() for char in ticker)
+        )
+
+    def _normalize_ticker(self, ticker: str, asset_class: str) -> str | None:
         ticker = ticker.strip().upper()
-        
+        if not ticker:
+            return None
         if asset_class == "CRYPTO":
             return f"{ticker}-USD"
-            
-        elif asset_class == "ETF_GLOBAL":
-            # Geralmente listados no mercado americano (ex: IVV, AGG, VXUS)
-            return ticker
-            
-        elif asset_class in ["STOCK", "FII"]:
-            # Ativos B3
-            return f"{ticker}.SA"
-            
-        elif asset_class == "BDR":
-            # Se possui números (ex: BABA34), é um BDR real da B3.
-            if any(char.isdigit() for char in ticker):
-                return f"{ticker}.SA"
-            # Se não possui números (ex: BABA), é o ativo original americano (Avenue etc).
-            return ticker
-            
-        # FIXED_INCOME, OTHER, ou classes desconhecidas
+        if asset_class in {"STOCK", "FII", "BDR", "ETF_GLOBAL"}:
+            return ticker if self._is_usd(ticker, asset_class) else f"{ticker}.SA"
         return None
 
-    def get_quote(self, ticker: str, asset_class: str) -> Optional[MarketQuote]:
-        yf_symbol = self._normalize_ticker(ticker, asset_class)
-        if not yf_symbol:
+    def get_quote(self, ticker: str, asset_class: str) -> MarketQuote | None:
+        symbol = self._normalize_ticker(ticker, asset_class)
+        if not symbol:
             return None
-            
+
         try:
-            # Não faz download em massa. Pega apenas o histórico de 1 dia ou 5 dias para garantir que há preço recente.
-            # Utilizamos period="5d" para cobrir finais de semana e feriados
-            yf_ticker = yf.Ticker(yf_symbol)
-            hist = yf_ticker.history(period="5d")
-            
-            if hist.empty:
-                logger.warning(f"YFinance sem dados para {yf_symbol}")
+            history = yf.Ticker(symbol).history(period="5d", timeout=NETWORK_TIMEOUT)
+            if history.empty:
                 return None
-                
-            # Pega o último fechamento (Close)
-            last_row = hist.iloc[-1]
-            price_float = float(last_row['Close'])
-            
-            # Verifica se precisa converter USD -> BRL
-            is_usd = asset_class in ["ETF_GLOBAL", "CRYPTO"] or (asset_class == "BDR" and not any(char.isdigit() for char in ticker))
-            
-            if is_usd:
-                rate = self._get_usd_to_brl_rate()
-                price_float = price_float * rate
-                
-            price = Decimal(str(round(price_float, 2)))
-            # O índice do pandas DataFrame retornado pelo yfinance é um datetime com timezone
-            date_obj = hist.index[-1].to_pydatetime()
-            
+            price_date = history.index[-1].to_pydatetime()
+            price = _positive_price(history.iloc[-1]["Close"])
+            rate = self._fx_by_day("5d").get(price_date.date()) if self._is_usd(ticker, asset_class) else Decimal(1)
+            if price is None or rate is None:
+                return None
+
             return MarketQuote(
                 provider="YFINANCE",
-                source_ticker=yf_symbol,
-                price=price,
-                price_date=date_obj,
-                timestamp=datetime.utcnow()
+                source_ticker=symbol,
+                price=(price * rate).quantize(Decimal("0.01")),
+                price_date=price_date,
+                timestamp=datetime.now(timezone.utc),
+                fx_source_ticker="BRL=X" if self._is_usd(ticker, asset_class) else None,
             )
-            
-        except Exception as e:
-            logger.warning(f"Erro ao buscar MarketQuote para {ticker} via yfinance: {e}")
+        except Exception as error:
+            logger.warning("Market quote unavailable: %s", type(error).__name__)
             return None
 
-    def get_history(self, ticker: str, asset_class: str, period: str = "1mo") -> List[Dict[str, Any]]:
-        norm_ticker = self._normalize_ticker(ticker, asset_class)
-        if not norm_ticker:
-            logger.debug(f"Ticker {ticker} (Classe: {asset_class}) não suportado pelo YFinanceProvider para histórico.")
-            return []
-            
-        try:
-            yt = yf.Ticker(norm_ticker)
-            # Retorna df com datetime index
-            hist = yt.history(period=period)
-            
-            if hist.empty:
-                logger.debug(f"Histórico retornado vazio pelo YFinance para {norm_ticker} (period={period}).")
-                return []
-                
-            history_data = []
-            
-            # Verifica se precisa converter USD -> BRL
-            is_usd = asset_class in ["ETF_GLOBAL", "CRYPTO"] or (asset_class == "BDR" and not any(char.isdigit() for char in ticker))
-            rate = self._get_usd_to_brl_rate() if is_usd else 1.0
-            
-            for date_idx, row in hist.iterrows():
-                history_data.append({
-                    "date": date_idx.strftime("%Y-%m-%d"),
-                    "close": float(row["Close"]) * rate,
-                    "open": float(row["Open"]) * rate,
-                    "high": float(row["High"]) * rate,
-                    "low": float(row["Low"]) * rate,
-                    "volume": int(row["Volume"])
-                })
-                
-            return history_data
-            
-        except Exception as e:
-            logger.warning(f"Erro ao buscar histórico para {ticker} via yfinance: {e}")
+    def get_history(self, ticker: str, asset_class: str, period: str = "1mo") -> list[dict]:
+        symbol = self._normalize_ticker(ticker, asset_class)
+        if not symbol:
             return []
 
-    def get_indicators(self, ticker: str, asset_class: str) -> Dict[str, Any]:
-        norm_ticker = self._normalize_ticker(ticker, asset_class)
-        if not norm_ticker:
-            return {}
-            
         try:
-            yt = yf.Ticker(norm_ticker)
-            info = yt.info
-            
-            # Extract relevant indicators
+            history = yf.Ticker(symbol).history(period=period, timeout=NETWORK_TIMEOUT)
+            if history.empty:
+                return []
+            rates = self._fx_by_day(period) if self._is_usd(ticker, asset_class) else None
+            points = []
+            for timestamp, row in history.iterrows():
+                rate = rates.get(timestamp.date()) if rates is not None else Decimal(1)
+                prices = {}
+                for field in ("close", "open", "high", "low"):
+                    price = _positive_price(row[field.title()])
+                    prices[field] = float(price * rate) if price is not None and rate is not None else None
+                volume = _positive_price(row["Volume"], allow_zero=True)
+                points.append({
+                    "date": timestamp.strftime("%Y-%m-%d"),
+                    **prices,
+                    "volume": int(volume) if volume is not None else None,
+                })
+            return points if any(point["close"] is not None for point in points) else []
+        except Exception as error:
+            logger.warning("Market history unavailable: %s", type(error).__name__)
+            return []
+
+    def get_indicators(self, ticker: str, asset_class: str) -> dict[str, str]:
+        symbol = self._normalize_ticker(ticker, asset_class)
+        if not symbol:
+            return {}
+
+        try:
+            with _YahooSession() as session:
+                info = yf.Ticker(symbol, session=session).info
             indicators = {}
-            if "trailingPE" in info:
-                indicators["P/L"] = f"{info['trailingPE']:.2f}"
-            if "priceToBook" in info:
-                indicators["P/VP"] = f"{info['priceToBook']:.2f}"
-            if "dividendYield" in info and info["dividendYield"] is not None:
-                indicators["Div. Yield"] = f"{info['dividendYield']:.2f}%"
-            if "beta" in info:
-                indicators["Beta"] = f"{info['beta']:.2f}"
-            if "marketCap" in info:
-                # Format market cap
-                mc = info["marketCap"]
-                if mc >= 1e9:
-                    indicators["Valor de Mercado"] = f"R$ {mc / 1e9:.2f}B"
-                elif mc >= 1e6:
-                    indicators["Valor de Mercado"] = f"R$ {mc / 1e6:.2f}M"
+            for key, label, suffix in (
+                ("trailingPE", "P/L", ""),
+                ("priceToBook", "P/VP", ""),
+                ("dividendYield", "Div. Yield", "%"),
+                ("beta", "Beta", ""),
+            ):
+                value = info.get(key)
+                if value is not None:
+                    indicators[label] = f"{value:.2f}{suffix}"
+            cap = info.get("marketCap")
+            if cap is not None:
+                currency = "US$" if self._is_usd(ticker, asset_class) else "R$"
+                if cap >= 1e9:
+                    indicators["Valor de Mercado"] = f"{currency} {cap / 1e9:.2f}B"
+                elif cap >= 1e6:
+                    indicators["Valor de Mercado"] = f"{currency} {cap / 1e6:.2f}M"
                 else:
-                    indicators["Valor de Mercado"] = f"R$ {mc}"
-                    
+                    indicators["Valor de Mercado"] = f"{currency} {cap}"
             return indicators
-            
-        except Exception as e:
-            logger.warning(f"Erro ao buscar indicadores para {ticker} via yfinance: {e}")
+        except Exception as error:
+            logger.warning("Market fundamentals unavailable: %s", type(error).__name__)
             return {}

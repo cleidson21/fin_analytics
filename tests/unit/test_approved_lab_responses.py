@@ -76,3 +76,32 @@ def test_http_reads_without_permit_provider_or_audit(monkeypatch):
     monkeypatch.setattr(settings,'ENVIRONMENT','development');monkeypatch.setattr(settings,'PLANNING_GEMINI_LAB_ENABLED',False)
     assert client.get(path).status_code==503
     app.dependency_overrides.clear();assert client.get(path).status_code==401
+
+
+def test_planning_lab_status_reports_independent_gates_without_initializing_provider(monkeypatch):
+    from backend.api.dependencies import planning_gemini_lab
+
+    def unexpected(*args):
+        pytest.fail("A read of the gates must not initialize Gemini")
+
+    monkeypatch.setattr(planning_gemini_lab, "_instance", unexpected)
+    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+    monkeypatch.setattr(settings, "PLANNING_GEMINI_LAB_ENABLED", False)
+    monkeypatch.setattr(settings, "PLANNING_COMPARISON_DEMO_ENABLED", False)
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+    client = TestClient(app)
+    base = "/api/v1/planning/ai-lab"
+    assert client.get(f"{base}/status").status_code == 401
+    app.dependency_overrides[get_current_user] = lambda: synthetic_scenario().principal
+
+    response = client.get(f"{base}/status")
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    assert response.json() == {"gemini_enabled": False, "comparison_enabled": False}
+    assert client.get(f"{base}/gemini-explanation").json()["detail"]["code"] == "LAB_DISABLED"
+    assert client.get(f"{base}/comparison").json()["detail"]["code"] == "COMPARISON_DISABLED"
+
+    monkeypatch.setattr(settings, "PLANNING_COMPARISON_DEMO_ENABLED", True)
+    assert client.get(f"{base}/status").json() == {"gemini_enabled": False, "comparison_enabled": True}
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    assert client.get(f"{base}/status").json() == {"gemini_enabled": False, "comparison_enabled": False}

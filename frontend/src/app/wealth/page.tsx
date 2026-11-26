@@ -173,7 +173,7 @@ export default function WealthHome() {
                 <span className={cn("text-xl font-semibold", allocation.top5Concentration > 70 ? "text-[#e97070]" : allocation.top5Concentration > 50 ? "text-[#f5a623]" : "text-[#4ecf98]")}>
                   {allocation.top5Concentration.toFixed(1)}%
                 </span>
-                <span className="text-xs text-neutral-500 mb-1">das 5 maiores posições no patrimônio</span>
+                <span className="text-xs text-neutral-500 mb-1">das 5 maiores posições na alocação</span>
               </div>
               <div className="w-full bg-white/[0.05] rounded-full h-1 overflow-hidden mt-1 mb-3">
                 <div 
@@ -181,6 +181,9 @@ export default function WealthHome() {
                   style={{ width: `${allocation.top5Concentration}%` }} 
                 />
               </div>
+              {allocation.positions.some(position => !position.has_market_value) && (
+                <p className="mb-2 text-xs text-muted-foreground">Os pesos usam o custo de aquisição onde falta valoração.</p>
+              )}
               <Link href="/wealth/allocation" className="text-xs text-neutral-500 hover:text-white transition-colors self-start">
                 Ver análise de risco &rarr;
               </Link>

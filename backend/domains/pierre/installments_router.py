@@ -16,4 +16,7 @@ async def get_installments(
 ):
     # Provider-global aggregates are not demonstrably limited to the reviewed
     # account set. Keep the proxy closed until that payload contract is approved.
-    raise HTTPException(status_code=403, detail="Parcelamentos indisponíveis: escopo das contas do provedor ainda não certificado")
+    raise HTTPException(
+        status_code=403,
+        detail={"code": "INSTALLMENTS_SCOPE_UNCERTIFIED"},
+    )

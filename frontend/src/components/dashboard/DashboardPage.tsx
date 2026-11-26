@@ -122,10 +122,6 @@ interface TransactionItem {
   monetary?: LedgerMoney;
 }
 
-interface TransactionListResponse {
-  items: TransactionItem[];
-}
-
 type LoadState = {
   summary: boolean;
   pacing: boolean;

@@ -3,8 +3,7 @@
 import { MeasuredChart } from "@/components/charts/MeasuredChart";
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo } from 'react';
-import { Percent, TrendingUp, ChevronLeft, Wallet, Hash, PieChart, ClipboardList, Receipt, Scale, Droplets, Activity } from "lucide-react";
-import { Dividend } from "@/types/entities";
+import { Percent, TrendingUp, ChevronLeft, Wallet, Hash, PieChart, ClipboardList, Receipt, Scale } from "lucide-react";
 import Link from 'next/link';
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, BarChart, Bar } from 'recharts';
 
@@ -13,6 +12,16 @@ import { WealthChartCard } from '@/components/wealth/ui/WealthChartCard';
 
 import { formatCurrency } from '@/lib/utils';
 import { getAssetIdentity } from '@/lib/colors';
+import { formatBRDate } from '@/lib/planningLocale';
+
+interface MarketPoint {
+  date: string;
+  close: number | null;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  volume: number | null;
+}
 
 // Types (reusing original + custom for UI)
 interface AssetDetails {
@@ -21,29 +30,38 @@ interface AssetDetails {
     quantidade: number;
     preco_medio: number;
     valor_investido: number;
-    preco_atual: number;
-    valor_atual: number;
-    ganho: number;
+    preco_atual: number | null;
+    valor_atual: number | null;
+    ganho: number | null;
+    position_date: string;
+    valuation_source: "GOVERNANCE" | "YFINANCE" | null;
+    price_date: string | null;
+    fx_source_ticker: string | null;
     asset_class: string;
     asset_subclass: string;
     peso: number;
   };
-  market_data: { available: boolean; history: Record<string, unknown>[] };
+  market_data: { available: boolean; history: MarketPoint[] };
   indicators: { available: boolean; indicators: Record<string, string> };
-  dividends: { items: Dividend[]; kpis: { total: number; last_12m: number; yoc: number; }; };
+  dividends: { items: { data: string | null; valor: number; tipo: string }[]; kpis: { total: number; last_12m: number; yoc: number; }; };
   timeline: { date: string; title: string; description: string; type: string; }[];
 }
 
-import { fetchFromAPI } from "@/lib/api";
+import { APIRequestError, requestFromAPI } from "@/lib/api";
 
 export default function AssetDetailPage() {
-  const params = useParams();
-  const router = useRouter();
-  const ticker = params.ticker as string;
+  const { ticker } = useParams<{ ticker: string }>();
+  return <AssetDetail key={ticker} ticker={ticker} />;
+}
 
+function AssetDetail({ ticker }: { ticker: string }) {
+  const router = useRouter();
   const [data, setData] = useState<AssetDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState<"not-found" | "unavailable" | null>(null);
+  const [marketAttempt, setMarketAttempt] = useState(0);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [marketUnavailable, setMarketUnavailable] = useState(false);
   const [dividendPage, setDividendPage] = useState(1);
   const [chartPeriod, setChartPeriod] = useState("1A");
   const DIVIDEND_PAGE_SIZE = 8;
@@ -51,41 +69,46 @@ export default function AssetDetailPage() {
 
 
   useEffect(() => {
-    let mounted = true;
+    const controller = new AbortController();
+    const includeMarket = marketAttempt > 0;
     const fetchData = async () => {
       try {
-        setIsLoading(true);
-        const json = await fetchFromAPI<AssetDetails>(`/investments/asset/${ticker}`);
-        if (!json) throw new Error('Failed to fetch');
-        if (mounted) {
-          setData(json);
-          setIsError(false);
+        const json = await requestFromAPI<AssetDetails>(`/investments/asset/${encodeURIComponent(ticker)}?include_market=${includeMarket}`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setData(json);
+        if (includeMarket) {
+          setMarketUnavailable(!json.market_data.available && !json.indicators.available && json.position.valuation_source !== "YFINANCE");
         }
-      } catch {
-        if (mounted) setIsError(true);
+      } catch (caught) {
+        if (controller.signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) return;
+        if (includeMarket) setMarketUnavailable(true);
+        else setError(caught instanceof APIRequestError && caught.status === 404 ? "not-found" : "unavailable");
       } finally {
-        if (mounted) setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          setMarketLoading(false);
+        }
       }
     };
-    fetchData();
-    return () => { mounted = false; };
-  }, [ticker]);
+    void fetchData();
+    return () => controller.abort();
+  }, [ticker, marketAttempt]);
 
   const { position, dividends, timeline } = data || {};
+  const history = data?.market_data.history;
 
   const identity = useMemo(() => {
     return getAssetIdentity(position?.asset_class);
   }, [position?.asset_class]);
 
   const filteredHistory = useMemo(() => {
-    if (!data?.market_data?.history) return [];
-    const hist = data.market_data.history as any[];
-    if (chartPeriod === '1D') return hist.slice(-2);
-    if (chartPeriod === '1S') return hist.slice(-5);
-    if (chartPeriod === '1M') return hist.slice(-21);
-    if (chartPeriod === '6M') return hist.slice(-126);
-    return hist; // 1A
-  }, [data?.market_data?.history, chartPeriod]);
+    if (!history) return [];
+    if (chartPeriod === '1D') return history.slice(-2);
+    if (chartPeriod === '1S') return history.slice(-5);
+    if (chartPeriod === '1M') return history.slice(-21);
+    if (chartPeriod === '6M') return history.slice(-126);
+    return history;
+  }, [history, chartPeriod]);
 
   const latestMarketData = useMemo(() => {
     if (filteredHistory.length > 0) {
@@ -113,7 +136,7 @@ export default function AssetDetailPage() {
     );
   }
 
-  if (isError || !data || !position) {
+  if (error || !data || !position) {
     return (
       <div className="p-6">
         <button onClick={() => router.back()} className="flex items-center text-neutral-400 hover:text-white transition-colors mb-6 text-sm">
@@ -128,10 +151,10 @@ export default function AssetDetailPage() {
              <div className="flex items-center gap-3 mb-1">
                <h1 className="text-[22px] font-medium text-white">{ticker}</h1>
                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/30">
-                 Não Encontrado
+                 {error === "not-found" ? "Não encontrado" : "Indisponível"}
                </span>
              </div>
-             <p className="text-sm text-neutral-500">O ativo não foi encontrado na sua carteira.</p>
+             <p className="text-sm text-neutral-500">{error === "not-found" ? "O ativo não foi encontrado na sua carteira." : "Não foi possível carregar a posição."}</p>
            </div>
         </div>
       </div>
@@ -140,8 +163,14 @@ export default function AssetDetailPage() {
 
   // Pre-calculated values
   const pm = position.quantidade > 0 ? (position.valor_investido / position.quantidade) : 0;
-  const isPositive = position.ganho >= 0;
-  const ganhoPct = position.valor_investido > 0 ? (position.ganho / position.valor_investido) * 100 : 0;
+  const gain = position.ganho;
+  const isPositive = gain !== null && gain >= 0;
+  const ganhoPct = gain !== null && position.valor_investido > 0 ? (gain / position.valor_investido) * 100 : null;
+  const valuationReference = position.valuation_source === "YFINANCE" && position.price_date
+    ? `Yahoo Finance · ${formatBRDate(position.price_date.slice(0, 10))}${position.fx_source_ticker ? " · câmbio da mesma data" : ""}`
+    : position.valuation_source === "GOVERNANCE" && position.position_date
+      ? `Posição observada · ${formatBRDate(position.position_date.slice(0, 10))}`
+      : null;
   
   const yoc = position.valor_investido > 0 ? (dividends!.kpis.last_12m / position.valor_investido) * 100 : 0;
   
@@ -187,7 +216,7 @@ export default function AssetDetailPage() {
                   Na Carteira
                 </span>
               </div>
-              <p className="text-sm text-neutral-500 ml-auto">{ticker} · {position.asset_class} listado na B3</p>
+              <p className="text-sm text-neutral-500 ml-auto">{ticker} · {position.asset_class}</p>
             </div>
           </div>
         </div>
@@ -196,12 +225,12 @@ export default function AssetDetailPage() {
       {/* Secção 1 - KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <WealthKpiCard 
-          title="Valor Atual" 
-          value={formatCurrency(position.valor_atual)}
+          title="Valoração da posição"
+          value={position.valor_atual === null ? "Indisponível" : formatCurrency(position.valor_atual)}
           icon={Wallet}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
-          sub={`Investido: ${formatCurrency(position.valor_investido)}`}
+          sub={valuationReference ?? `Investido: ${formatCurrency(position.valor_investido)}`}
           subType="text"
         />
         
@@ -215,11 +244,11 @@ export default function AssetDetailPage() {
           </h3>
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-[20px] font-medium tracking-tight leading-snug ${isPositive ? 'text-[#4ecf98]' : 'text-[#e97070]'}`}>
-              {isPositive ? '+' : ''}{formatCurrency(position.ganho)}
+              {gain === null ? "Indisponível" : `${isPositive ? "+" : ""}${formatCurrency(gain)}`}
             </span>
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${isPositive ? 'bg-[#4ecf98]/10 text-[#4ecf98]' : 'bg-[#e97070]/10 text-[#e97070]'}`}>
+            {ganhoPct !== null && <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${isPositive ? 'bg-[#4ecf98]/10 text-[#4ecf98]' : 'bg-[#e97070]/10 text-[#e97070]'}`}>
               {isPositive ? '+' : ''}{ganhoPct.toFixed(2)}%
-            </span>
+            </span>}
           </div>
         </div>
 
@@ -252,8 +281,16 @@ export default function AssetDetailPage() {
         {/* Histórico de Preço */}
         <div className="lg:col-span-2 flex flex-col gap-4">
           <WealthChartCard title="Histórico de Preço" className="h-full flex-1" tableMode={true}>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button type="button" disabled={marketLoading} className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-50"
+                onClick={() => { setMarketLoading(true); setMarketUnavailable(false); setMarketAttempt(value => value + 1); }}>
+                {marketLoading ? "Consultando mercado…" : "Consultar dados de mercado"}
+              </button>
+              {marketUnavailable && <p role="status" className="text-sm text-muted-foreground">Dados de mercado indisponíveis. A posição observada continua disponível.</p>}
+            </div>
+            {data.market_data.available && <p className="mb-3 text-xs text-muted-foreground">Yahoo Finance · preços em BRL por data de referência</p>}
             <div className="flex justify-between items-center mb-6">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {["1D", "1S", "1M", "6M", "1A"].map(p => (
                   <button 
                     key={p} 
@@ -298,10 +335,7 @@ export default function AssetDetailPage() {
                       contentStyle={{ backgroundColor: '#1a1a1a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '8px' }}
                       itemStyle={{ color: '#fff', fontSize: '12px' }}
                       labelStyle={{ color: '#a3a3a3', fontSize: '10px', marginBottom: '4px' }}
-                      formatter={(value: any) => {
-                        const numValue = Number(value);
-                        return [`R$ ${isNaN(numValue) ? '0.00' : numValue.toFixed(2)}`, 'Cotação'];
-                      }}
+                      formatter={(value) => [typeof value === "number" ? formatCurrency(value) : "Indisponível", "Cotação"]}
                     />
                     <Area 
                       type="monotone" 
@@ -315,28 +349,20 @@ export default function AssetDetailPage() {
                 </MeasuredChart>
               </div>
             ) : (
-              <div className="relative w-full h-[320px] bg-[#141414] rounded-xl border border-white/[0.04] overflow-hidden flex items-center justify-center">
-                 <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
-                   <path d="M 0,200 Q 100,180 200,150 T 400,100 T 600,80 T 800,40" 
-                         fill="none" 
-                         stroke={identity.color} 
-                         strokeOpacity={0.15}
-                         strokeWidth={2}
-                         strokeDasharray="6 4" />
-                 </svg>
+              <div className="w-full min-h-36 rounded-xl border border-border flex items-center justify-center">
                  <div className="z-10 flex flex-col items-center gap-3 bg-[#141414]/80 px-6 py-4 rounded-xl backdrop-blur-sm border border-white/5">
                    <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center">
                      <TrendingUp size={18} className="text-neutral-500" />
                    </div>
                    <p className="text-xs text-neutral-500 text-center max-w-[200px]">
-                     Histórico temporariamente indisponível.
+                     {marketAttempt === 0 ? "Consulte os dados de mercado para carregar o histórico." : "Histórico indisponível."}
                    </p>
                  </div>
               </div>
             )}
 
             {/* Mini cards */}
-            <div className="grid grid-cols-4 gap-3 mt-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
               <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
                 <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Abertura</p>
                 <p className="text-sm font-medium text-neutral-200">
@@ -358,7 +384,7 @@ export default function AssetDetailPage() {
               <div className="bg-[#141414] rounded-lg p-2.5 border border-white/[0.04]">
                 <p className="text-[10px] uppercase text-neutral-600 tracking-wider mb-1">Volume</p>
                 <p className="text-sm font-medium text-neutral-200">
-                  {latestMarketData?.volume ? (latestMarketData.volume >= 1e6 ? `${(latestMarketData.volume/1e6).toFixed(2)}M` : latestMarketData.volume.toLocaleString('pt-BR')) : '—'}
+                  {latestMarketData?.volume != null ? (latestMarketData.volume >= 1e6 ? `${(latestMarketData.volume/1e6).toFixed(2)}M` : latestMarketData.volume.toLocaleString('pt-BR')) : '—'}
                 </p>
               </div>
             </div>
@@ -480,19 +506,18 @@ export default function AssetDetailPage() {
                     const startIdx = (dividendPage - 1) * DIVIDEND_PAGE_SIZE;
                     const paginatedItems = dividends.items.slice(startIdx, startIdx + DIVIDEND_PAGE_SIZE);
                     
-                    return paginatedItems.map((item: Dividend, i: number) => {
-                      const parts = ((item as any).data || "").split("-");
-                      const dtFormat = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : (item as any).data;
+                    return paginatedItems.map((item, i) => {
+                      const dtFormat = item.data ? formatBRDate(item.data) : "—";
                       return (
                         <tr key={`${dividendPage}-${i}`} className="hover:bg-white/5 transition-colors">
                           <td className="py-3 text-neutral-300 font-mono text-[13px]">{dtFormat}</td>
                           <td className="py-3">
                              <span className="bg-[#f5a623]/10 border border-[#f5a623]/20 text-[#f5a623] px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider">
-                               {(item as any).tipo}
+                               {item.tipo}
                              </span>
                           </td>
                           <td className="py-3 text-neutral-500">—</td>
-                          <td className="px-4 py-3 text-[#4ecf98] font-medium text-right">{formatCurrency((item as any).valor || 0)}</td>
+                           <td className="px-4 py-3 text-[#4ecf98] font-medium text-right">{formatCurrency(item.valor)}</td>
                         </tr>
                       );
                     });

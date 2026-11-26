@@ -29,6 +29,7 @@ from backend.infrastructure.persistence.models.user import UserModel
 from backend.main import app
 
 from tests.unit.test_goal_budget import CountingEngine, goal
+from tests.unit.planning_openapi_contract import APPROVED_PLANNING_OPERATIONS
 
 
 URL = "/api/v1/planning/goals/budget-preview"
@@ -478,25 +479,7 @@ def test_real_sql_batch_is_owner_filtered_read_only_and_has_no_n_plus_one(monkey
 def test_openapi_exact_addition_and_strict_nested_schema():
     schema = app.openapi()
     paths = schema["paths"]
-    expected = {
-        "/api/v1/planning/projection": "post",
-        "/api/v1/planning/target-achievement": "post",
-        "/api/v1/planning/required-contribution": "post",
-        "/api/v1/planning/goals/{goal_id}/projection": "post",
-        "/api/v1/planning/scenarios/compare": "post",
-        "/api/v1/planning/goals/{goal_id}/context": "get",
-        "/api/v1/planning/goals/{goal_id}/progress": "get",
-        "/api/v1/planning/goals/overview": "get",
-        "/api/v1/planning/goals/batch-contribution-preview": "post",
-        URL: "post",
-        "/api/v1/planning/projection/explanation": "post",
-        "/api/v1/planning/ai-lab/comparison": "get",
-        "/api/v1/planning/ai-lab/gemini-explanation": "get",
-        "/api/v1/planning/ai-lab/gemini-explanation/latest": "get",
-        "/api/v1/planning/goals/budget-context": "get",
-        "/api/v1/planning/goals/budget-context/session": "post",
-    }
-    assert {p: next(iter(v)) for p, v in paths.items() if p.startswith("/api/v1/planning/")} == expected
+    assert {p: sorted(v) for p, v in paths.items() if p.startswith("/api/v1/planning/")} == APPROVED_PLANNING_OPERATIONS
     assert paths[URL]["post"]["security"] == [{"OAuth2PasswordBearer": []}]
     assert not paths[URL]["post"].get("parameters")
     schemas = schema["components"]["schemas"]
