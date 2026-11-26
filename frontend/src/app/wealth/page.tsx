@@ -24,8 +24,7 @@ export default function WealthHome() {
 
   const isLoading = growth.isLoading || dividends.isLoading || allocation.isLoading || alpha.isLoading;
 
-  const currentPatrimonio = growth.summary?.patrimonio_atual_value || 0;
-  const growthAcc = growth.summary?.rentabilidade_acumulada || 0;
+  const currentPatrimonio = growth.summary?.patrimonio_atual_value ?? null;
   const div12m = dividends.average12m;
   const divYield = dividends.yieldOnCost;
   const alphaVal = alpha.summary?.alpha_vs_ibov || 0;
@@ -39,13 +38,12 @@ export default function WealthHome() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link href="/wealth/patrimonio" className="block group">
           <WealthKpiCard
-            title="Patrimônio Consolidado"
-            value={isLoading ? "..." : formatCurrency(currentPatrimonio)}
+            title="Carteira de investimentos"
+            value={growth.isLoading ? "..." : currentPatrimonio === null ? "Sem dado governado" : formatCurrency(currentPatrimonio)}
             icon={Wallet}
             iconBgColor="bg-[#4ecf98]/10"
             iconColor="text-[#4ecf98]"
-            sub={isLoading ? "" : `Crescimento: ${growthAcc >= 0 ? "+" : ""}${growthAcc.toFixed(2)}%`}
-            subColor={growthAcc >= 0 ? "positive" : "negative"}
+            sub={growth.summary?.reference_month ? `MyProfit · ${growth.summary.reference_month}` : ""}
             className="group-hover:border-[#4ecf98]/30 transition-all"
           />
         </Link>

@@ -22,12 +22,12 @@ export function EvolucaoTab() {
     { key: "reference_month", header: "Mês Ref." },
     { 
       key: "patrimonio", 
-      header: "Patrimônio",
+      header: "Carteira observada",
       renderCell: (row) => {
-        const val = typeof row.patrimonio === 'number' ? row.patrimonio : parseFloat(String(row.patrimonio || "0"));
+        if (row.patrimonio === null) return <span>Sem dado governado</span>;
         return (
           <span className="font-medium text-emerald-400">
-            {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(val)}
+            {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(row.patrimonio)}
           </span>
         );
       },

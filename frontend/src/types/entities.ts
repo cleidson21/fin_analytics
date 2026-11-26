@@ -161,8 +161,11 @@ export interface Position {
   // campos usados pelos componentes admin (API /governance/positions)
   classe_ativo?: string;
   nome?: string;
-  quantidade?: string | number;
-  preco_medio?: string | number;
+  quantidade?: string | number | null;
+  preco_medio?: string | number | null;
+  valor_investido?: string | number | null;
+  account_id?: string;
+  source_type?: string;
   snapshot_date?: string;
   data_snapshot?: string;  // alias usado pelo PositionEditDialog
   observacao?: string;

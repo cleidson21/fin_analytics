@@ -79,26 +79,30 @@ async def get_import_detail(
     metadata = log.provider_metadata or {}
     parse_report = metadata.get("parse_report", {})
     staging_rows = metadata.get("staging_rows", [])
+    source_type = metadata.get("source_type", log.provider.value if log.provider else "")
+    is_position_import = source_type == "MYPROFIT_ATIVOS"
+    confirmation = (metadata.get("confirmation") or {}) if is_position_import else {}
+    report = metadata.get("confirmation_report") or (metadata.get("report") if is_position_import else None)
 
     return {
         "id": log.id,
-        "source_type": metadata.get("source_type", log.provider.value if log.provider else ""),
+        "source_type": source_type,
         "file_name": metadata.get("filename", ""),
         "checksum": "",
         "started_at": log.start_time.isoformat() if log.start_time else "",
         "finished_at": log.end_time.isoformat() if log.end_time else None,
         "status": log.status.value if log.status else "UNKNOWN",
         "rows_read": parse_report.get("total_rows", len(staging_rows)),
-        "rows_inserted": log.transactions_synced or 0,
-        "rows_updated": 0,
-        "rows_failed": 0,
+        "rows_inserted": log.inserted if is_position_import else log.transactions_synced or 0,
+        "rows_updated": log.updated if is_position_import else 0,
+        "rows_failed": (report or {}).get("rows_invalid") if is_position_import else 0,
         "created_by": log.user_id or "",
         "error_log": _build_error_log(parse_report),
         "preview_summary": None,
         # Campos extras para a UI de confirmação
-        "account_id": metadata.get("confirmed_account_id"),
-        "reference_date": metadata.get("confirmed_reference_date"),
-        "report": metadata.get("confirmation_report"),
+        "account_id": confirmation.get("account_id") or metadata.get("confirmed_account_id"),
+        "reference_date": confirmation.get("reference_date") or metadata.get("confirmed_reference_date"),
+        "report": report,
     }
 
 
@@ -384,7 +388,9 @@ async def get_positions(
     # Paginação
     stmt = stmt.order_by(
         PositionSnapshotModel.reference_date.desc(),
-        AssetModel.ticker
+        AssetModel.ticker,
+        PositionSnapshotModel.account_id,
+        PositionSnapshotModel.id,
     ).limit(limit).offset(offset)
 
     result = await session.execute(stmt)
@@ -447,7 +453,8 @@ async def get_evolution_data(
     total = total_result.scalar_one()
 
     stmt = stmt.order_by(
-        PortfolioSnapshotModel.reference_month.desc()
+        PortfolioSnapshotModel.reference_month.desc(),
+        PortfolioSnapshotModel.account_id,
     ).limit(limit).offset(offset)
 
     result = await session.execute(stmt)

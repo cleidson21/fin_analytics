@@ -6,12 +6,16 @@ import { useWealthStore } from "@/hooks/useWealthStore";
 import { WealthKpiCard } from "@/components/wealth/ui/WealthKpiCard";
 import { WealthPeriodToggle } from "@/components/wealth/ui/WealthPeriodToggle";
 import { WealthChartCard } from "@/components/wealth/ui/WealthChartCard";
-import { Wallet, TrendingUp, PiggyBank, LayoutGrid, Check, ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { formatCurrency, colorForValue } from "@/lib/utils";
+import { Wallet, TrendingUp, PiggyBank, LayoutGrid, Check } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 import { GrowthComposedChart } from "@/components/wealth/charts/GrowthComposedChart";
 import { WealthTable } from "@/components/wealth/ui/WealthTable";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
 import Link from "next/link";
+
+function displayObservedMoney(value: number | null) {
+  return value === null ? "Sem dado governado" : formatCurrency(value);
+}
 
 export default function PatrimonioPage() {
   const { period, setPeriod } = useWealthStore();
@@ -20,48 +24,48 @@ export default function PatrimonioPage() {
 
   const isLoading = isGrowthLoading || isAllocLoading;
 
-  const currentPat = summary?.patrimonio_atual_value || 0;
-  const growthAcc = summary?.rentabilidade_acumulada || 0;
-  const totalInv = summary?.compras_totais || 0;
-  const ganhoReal = currentPat - totalInv;
-  const cdiAcc = summary?.cdi_acumulado_pct || 0;
-  const alphaVsCdi = growthAcc - cdiAcc;
+  const currentPat = summary?.patrimonio_atual_value ?? null;
+  const growthAcc = summary?.rentabilidade_acumulada ?? null;
 
   const tableData = [...history].reverse();
+  const latestMonth = history.at(-1);
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p className="text-sm text-muted-foreground">
+          Fonte MyProfit · competências observadas da carteira de investimentos.
+        </p>
         <WealthPeriodToggle active={period} onChange={setPeriod} />
       </div>
 
       {/* KPI Cards secundários — menores, abaixo do hero */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <WealthKpiCard
-          title="Patrimônio"
-          value={isLoading ? "..." : formatCurrency(currentPat)}
+          title="Carteira de investimentos"
+          value={isGrowthLoading ? "..." : displayObservedMoney(currentPat)}
           icon={Wallet}
           iconBgColor="bg-[#4ecf98]/10"
           iconColor="text-[#4ecf98]"
-          sub={isLoading ? "" : <DeltaBadge value={growthAcc} />}
+          sub={summary?.reference_month ? `Competência ${summary.reference_month}` : ""}
           subType="text"
         />
         <WealthKpiCard
-          title="Total Aportado"
-          value={isLoading ? "..." : formatCurrency(totalInv)}
+          title="Compras na última competência"
+          value={isGrowthLoading ? "..." : displayObservedMoney(latestMonth?.compras_value ?? null)}
           icon={PiggyBank}
           iconBgColor="bg-[#7EB8F7]/10"
           iconColor="text-[#7EB8F7]"
-          sub={isLoading ? "" : <span className={`text-xs ${colorForValue(ganhoReal)}`}>Ganho real: {ganhoReal >= 0 ? "+" : ""}{formatCurrency(ganhoReal)}</span>}
+          sub={latestMonth ? `Vendas: ${displayObservedMoney(latestMonth.vendas_value)}` : ""}
           subType="text"
         />
         <WealthKpiCard
-          title="Rentab. Acumulada"
-          value={<span className={colorForValue(growthAcc)}>{isLoading ? "..." : `${growthAcc >= 0 ? "+" : ""}${growthAcc.toFixed(2)}%`}</span>}
+          title="Rentabilidade informada"
+          value={isGrowthLoading ? "..." : growthAcc === null ? "Sem dado governado" : <DeltaBadge value={growthAcc} />}
           icon={TrendingUp}
           iconBgColor="bg-[#7F77DD]/10"
           iconColor="text-[#7F77DD]"
-          sub={isLoading ? "" : <span className={`text-xs ${colorForValue(alphaVsCdi)}`}>vs CDI: {alphaVsCdi >= 0 ? "+" : ""}{alphaVsCdi.toFixed(2)}%</span>}
+          sub="Acumulada na fonte"
           subType="text"
         />
         <WealthKpiCard
@@ -78,8 +82,8 @@ export default function PatrimonioPage() {
       {/* Gráfico principal + Marcos */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <WealthChartCard title="Patrimônio vs Aportes" isLoading={isLoading} isError={isError} className="h-[400px]">
-            <GrowthComposedChart data={history} />
+          <WealthChartCard title="Carteira observada e compras" isLoading={isGrowthLoading} isError={isError} className="h-[400px]">
+            {history.length ? <GrowthComposedChart data={history} /> : <p className="text-sm text-muted-foreground">Sem dado governado</p>}
           </WealthChartCard>
         </div>
         <div className="flex flex-col gap-6">
@@ -108,7 +112,7 @@ export default function PatrimonioPage() {
                 })
               )}
 
-              {currentPat > 0 && (
+              {currentPat !== null && currentPat > 0 && (
                 <div className="flex items-center gap-4 relative py-3 pl-6 mt-2">
                   <div className="absolute left-[-11px] w-[22px] h-[22px] rounded-full bg-white/[0.04] border border-white/[0.08] border-dashed" />
                   <div className="flex-1">
@@ -136,10 +140,11 @@ export default function PatrimonioPage() {
           pageSize={12}
           columns={[
             { header: "Mês", accessorKey: "month", className: "text-white font-medium" },
-            { header: "Patrimônio", cell: (item) => formatCurrency(item.patrimonio_value), align: "right" },
-            { header: "Aportes", cell: (item) => formatCurrency(item.compras_value), align: "right" },
-            { header: "Proventos", cell: (item) => formatCurrency(item.proventos_value), align: "right", className: "text-[#f5a623]" },
-            { header: "Rentabilidade", cell: (item) => `${item.rentabilidade_mensal_pct.toFixed(2)}%`, align: "right", className: (item) => item.rentabilidade_mensal_pct >= 0 ? "text-[#4ecf98] font-medium" : "text-[#e97070] font-medium" },
+            { header: "Carteira observada", cell: (item) => displayObservedMoney(item.patrimonio_value), align: "right" },
+            { header: "Compras", cell: (item) => displayObservedMoney(item.compras_value), align: "right" },
+            { header: "Vendas", cell: (item) => displayObservedMoney(item.vendas_value), align: "right" },
+            { header: "Proventos", cell: (item) => displayObservedMoney(item.proventos_value), align: "right", className: "text-[#f5a623]" },
+            { header: "Rentabilidade", cell: (item) => item.rentabilidade_mensal_pct === null ? "Sem dado governado" : `${item.rentabilidade_mensal_pct.toFixed(2)}%`, align: "right" },
           ]}
         />
       </WealthChartCard>

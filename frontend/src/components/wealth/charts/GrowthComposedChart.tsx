@@ -9,13 +9,17 @@ import {
   Tooltip,
   ResponsiveContainer
 } from "recharts";
-import { PortfolioEvolutionPoint } from "@/hooks/useGrowthData";
+import { PortfolioGrowthMonth } from "@/hooks/useGrowthData";
 import { formatCurrency } from "@/lib/utils";
 import { WealthTooltip } from "@/components/wealth/ui/WealthTooltip";
 
 interface GrowthComposedChartProps {
-  data: PortfolioEvolutionPoint[];
+  data: PortfolioGrowthMonth[];
 }
+
+const chartCurrency = new Intl.NumberFormat("pt-BR", {
+  style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1,
+});
 
 export function GrowthComposedChart({ data }: GrowthComposedChartProps) {
   if (!data || data.length === 0) return null;
@@ -57,39 +61,33 @@ export function GrowthComposedChart({ data }: GrowthComposedChartProps) {
           fontSize={11}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(val) => `R$${(val / 1000).toFixed(0)}k`}
-        />
-        {/* Eixo separado para aportes, escala própria */}
-        <YAxis
-          yAxisId="aportes"
-          orientation="right"
-          hide={true}
+          tickFormatter={(value) => chartCurrency.format(value)}
         />
         <Tooltip
           content={(props) => (
             <WealthTooltip
               {...props}
-              nameMap={{ patrimonio_value: "Patrimônio", compras_value: "Aportes" }}
+              nameMap={{ patrimonio_value: "Carteira observada", compras_value: "Compras informadas" }}
               colorMap={{ patrimonio_value: "#4ecf98", compras_value: "#7EB8F7" }}
               valueFormatter={(v) => formatCurrency(v)}
             />
           )}
         />
 
-        {/* Barras de aportes com eixo Y próprio */}
         <Bar
-          yAxisId="aportes"
+          yAxisId="patrimonio"
           dataKey="compras_value"
           fill="url(#gradAportes)"
           radius={[3, 3, 0, 0]}
           barSize={18}
-          name="Aportes"
+          name="Compras informadas"
         />
 
         {/* Área de preenchimento abaixo da linha principal */}
         <Area
           yAxisId="patrimonio"
-          type="monotone"
+          type="linear"
+          connectNulls={false}
           dataKey="patrimonio_value"
           stroke="none"
           fill="url(#gradPatrimonio)"
@@ -101,11 +99,12 @@ export function GrowthComposedChart({ data }: GrowthComposedChartProps) {
         {/* Linha principal do patrimônio */}
         <Line
           yAxisId="patrimonio"
-          type="monotone"
+          type="linear"
+          connectNulls={false}
           dataKey="patrimonio_value"
           stroke="#4ecf98"
           strokeWidth={2.5}
-          dot={false}
+          dot={{ r: 2.5, fill: "#4ecf98", strokeWidth: 0 }}
           activeDot={{ r: 5, fill: "#4ecf98", stroke: "#0f0f0f", strokeWidth: 2, style: { filter: "drop-shadow(0 0 6px #4ecf9880)" } }}
         />
       </ComposedChart>

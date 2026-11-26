@@ -11,6 +11,15 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { Button } from "@/components/ui/button";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 
+const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 });
+const brlFormat = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+function formatPositionValue(value: string | number | null | undefined, format: Intl.NumberFormat) {
+  return value === null || value === undefined || value === "" || !Number.isFinite(Number(value))
+    ? "—"
+    : format.format(Number(value));
+}
+
 export function PositionsTab() {
   const { user, isAdmin, isViewer, isLoading: isAuthLoading } = useCurrentUser();
   
@@ -18,15 +27,18 @@ export function PositionsTab() {
   const [offset, setOffset] = useState(0);
   const [tickerSearch, setTickerSearch] = useState("");
   const [classeAtivoSearch, setClasseAtivoSearch] = useState("");
+  const [dateSearch, setDateSearch] = useState("");
   
   const [activeTicker, setActiveTicker] = useState("");
   const [activeClasseAtivo, setActiveClasseAtivo] = useState("");
+  const [activeDate, setActiveDate] = useState("");
 
   const { data, total, isLoading, refetch } = usePositionsAdmin({
     limit,
     offset,
     ticker: activeTicker,
     classe_ativo: activeClasseAtivo,
+    snapshot_date: activeDate,
   });
 
   const [editingPos, setEditingPos] = useState<Position | null>(null);
@@ -36,6 +48,7 @@ export function PositionsTab() {
     setOffset(0);
     setActiveTicker(tickerSearch);
     setActiveClasseAtivo(classeAtivoSearch);
+    setActiveDate(dateSearch);
   };
 
   const columns: ColumnDef<Position>[] = [
@@ -47,7 +60,7 @@ export function PositionsTab() {
     },
     { 
       key: "data_snapshot", 
-      header: "Data Snapshot",
+      header: "Data de referência",
       renderCell: (row) => {
         if (!row.data_snapshot) return <span>-</span>;
         const parts = String(row.data_snapshot).split("-");
@@ -55,43 +68,22 @@ export function PositionsTab() {
         return <span>{row.data_snapshot}</span>;
       }
     },
+    { key: "account_id", header: "Escopo da posição", renderCell: (row) => <span>{row.account_id ?? "—"}</span> },
+    { key: "source_type", header: "Fonte", renderCell: (row) => <span>{row.source_type ?? "—"}</span> },
     {
       key: "quantidade",
       header: "Quantidade",
-      renderCell: (row) => {
-        const val = typeof row.quantidade === 'number' ? row.quantidade : parseFloat(String(row.quantidade || "0"));
-        return <span>{val.toFixed(2)}</span>;
-      },
+      renderCell: (row) => <span>{formatPositionValue(row.quantidade, quantityFormat)}</span>,
     },
     {
       key: "preco_medio",
       header: "Preço Médio",
-      renderCell: (row) => {
-        const val = typeof row.preco_medio === 'number' ? row.preco_medio : parseFloat(String(row.preco_medio || "0"));
-        return (
-          <span>
-            {new Intl.NumberFormat("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            }).format(val)}
-          </span>
-        );
-      },
+      renderCell: (row) => <span>{formatPositionValue(row.preco_medio, brlFormat)}</span>,
     },
     {
       key: "valor_investido",
       header: "Total Investido",
-      renderCell: (row) => {
-        const val = typeof row.valor_investido === 'number' ? row.valor_investido : parseFloat(String(row.valor_investido || "0"));
-        return (
-          <span>
-            {val > 0 ? new Intl.NumberFormat("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            }).format(val) : "-"}
-          </span>
-        );
-      },
+      renderCell: (row) => <span>{formatPositionValue(row.valor_investido, brlFormat)}</span>,
     },
     { key: "observacao", header: "Observação" },
   ];
@@ -127,8 +119,11 @@ export function PositionsTab() {
 
   return (
     <div className="space-y-6 mt-4">
+      <p className="text-sm text-muted-foreground">
+        Cada linha registra um ativo, um escopo e uma data de referência. Use o filtro de data para consultar um recorte do histórico.
+      </p>
       <AdminFilters>
-        <form onSubmit={handleSearch} className="flex w-full items-center space-x-2">
+        <form onSubmit={handleSearch} className="flex w-full flex-wrap items-center gap-2">
           <input
             type="text"
             placeholder="Buscar por Ticker..."
@@ -136,6 +131,11 @@ export function PositionsTab() {
             onChange={(e) => setTickerSearch(e.target.value)}
             className="flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
           />
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Data de referência
+            <input type="date" value={dateSearch} onChange={(event) => setDateSearch(event.target.value)}
+              className="rounded-md border border-input bg-background px-2 py-2 text-foreground" />
+          </label>
           <input
             type="text"
             placeholder="Classe de Ativo..."
@@ -153,7 +153,7 @@ export function PositionsTab() {
         columns={columns}
         data={data}
         isLoading={isLoading}
-        keyExtractor={(row) => `${row.ticker}_${row.data_snapshot || row.snapshot_date}`}
+        keyExtractor={(row) => row.id ?? JSON.stringify([row.account_id, row.ticker, row.data_snapshot || row.snapshot_date])}
       />
 
       <AdminPagination

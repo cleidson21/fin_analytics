@@ -26,6 +26,13 @@ export interface PerformanceSummary {
   holding_days: number;
 }
 
+interface EvolutionSummaryResponse {
+  current_wealth: number | null;
+  total_invested: number;
+  total_dividends: number;
+  accumulated_return_pct: number | null;
+}
+
 let performancePromiseCache: Promise<PerformanceSummary | null> | null = null;
 let lastFetchTime = 0;
 
@@ -35,8 +42,8 @@ export async function fetchPerformanceDataShared(): Promise<PerformanceSummary |
     return performancePromiseCache;
   }
   
-  const promise = fetchFromAPI<any>("/investments/evolution/summary").then(res => {
-    if (!res) return null;
+  const promise = fetchFromAPI<EvolutionSummaryResponse>("/investments/evolution/summary").then(res => {
+    if (!res || res.current_wealth == null) return null;
     return {
       cost_basis: Number(res.total_invested || 0),
       market_value: Number(res.current_wealth || 0),

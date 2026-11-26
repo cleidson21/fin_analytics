@@ -494,14 +494,15 @@ export function DashboardPage() {
             ))
           ) : (
             [
-              { label: "Patrimônio Total", value: summary.patrimonio, color: summary.patrimonio.current === null ? "text-neutral-400" : colorForValue(summary.patrimonio.current), isExpense: false },
+              { label: "Patrimônio Total", value: summary.patrimonio, color: "text-neutral-400", isExpense: false, note: "Sem composição patrimonial governada." },
               { label: "Receitas", value: summary.receitas, color: "text-[#4ecf98]", isExpense: false },
               { label: "Despesas", value: summary.despesas, color: "text-[#e97070]", isExpense: true },
-              { label: "Saldo Líquido", value: summary.saldo_liquido, color: summary.saldo_liquido.current === null ? "text-neutral-400" : colorForValue(summary.saldo_liquido.current), isExpense: false },
+              { label: "Resultado do Período", value: summary.saldo_liquido, color: summary.saldo_liquido.current === null ? "text-neutral-400" : colorForValue(summary.saldo_liquido.current), isExpense: false, note: "Receitas menos despesas." },
             ].map((item) => (
               <article key={item.label} className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
                 <p className="text-xs uppercase tracking-widest text-neutral-500">{item.label}</p>
                 <p className={`mt-3 text-xl font-medium ${item.color}`}>{formatBrlTotal(item.value.current)}</p>
+                {item.note && <p className="mt-1 text-xs text-neutral-400">{item.note}</p>}
                 <div className="mt-3">
                   {item.value.delta_pct !== null && <DeltaBadge value={item.value.delta_pct} invertido={item.isExpense} />}
                 </div>

@@ -87,13 +87,13 @@ def test_investments_evolution_summary(client, mock_session):
         total_compras = 1000.0
         total_vendas = 0.0
 
-    # O endpoint faz 2 executes para o summary
+    # O escopo explícito é consultado sem inferir uma carteira de vários escopos.
     mock_session.execute.side_effect = [
         MockResult([snap]),        # 1. latest_snapshot
         MockResult([MockSums()])   # 2. sums
     ]
 
-    response = client.get("/api/v1/investments/evolution/summary")
+    response = client.get("/api/v1/investments/evolution/summary", params={"account_id": test_user_id})
     assert response.status_code == 200
     data = response.json()
     
@@ -121,7 +121,7 @@ def test_investments_evolution_history(client, mock_session):
         MockResult([snap1, snap2])
     ]
 
-    response = client.get("/api/v1/investments/evolution/history")
+    response = client.get("/api/v1/investments/evolution/history", params={"account_id": test_user_id})
     assert response.status_code == 200
     data = response.json()
     

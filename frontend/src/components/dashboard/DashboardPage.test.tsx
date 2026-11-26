@@ -23,7 +23,7 @@ function responses(importResponse: Response, deniedReads = false) {
     if (deniedReads) return new Response("{}", { status: 403 });
     const body = url.includes("summary-v2") ? {
       receitas: { current: 12, previous: 10, delta_pct: 20 }, despesas: { current: 5, previous: 5, delta_pct: 0 },
-      saldo_liquido: { current: 7, previous: 5, delta_pct: 40 }, patrimonio: { current: 7, previous: 5, delta_pct: 40 },
+      saldo_liquido: { current: 7, previous: 5, delta_pct: 40 }, patrimonio: { current: null, previous: null, delta_pct: null },
     } : url.includes("pacing") ? {
       current_expenses: 5, previous_expenses: 5, delta_percentage: 0, daily_data: [],
     } : url.includes("governance/transactions") ? { items: [], total: 0 } : [];
@@ -52,6 +52,16 @@ it("shows authorization pending, hides financial results and preserves the sessi
   expect(localStorage.getItem("fin_token")).toBe("synthetic-token");
   expect(localStorage.getItem("pierre_last_sync")).toBe("previous successful synchronization");
   expect(screen.queryByText("Patrimônio Total")).toBeNull();
+});
+
+it("keeps a positive monthly result separate from unavailable consolidated wealth", async () => {
+  responses(new Response("{}"));
+  render(<DashboardPage />);
+  const wealth = (await screen.findByText("Patrimônio Total")).closest("article");
+  const result = screen.getByText("Resultado do Período").closest("article");
+  expect(wealth?.textContent).toContain("Sem composição patrimonial governada.");
+  expect(wealth?.textContent).not.toMatch(/R\$\s*7,00/);
+  expect(result?.textContent).toMatch(/R\$\s*7,00/);
 });
 
 it.each([

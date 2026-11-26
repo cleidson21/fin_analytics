@@ -3,9 +3,10 @@ import { fetchFromAPI } from "@/lib/api";
 // Let's define local types based on the backend schema.
 
 export interface PortfolioEvolutionSummary {
-  patrimonio_atual: string;
-  patrimonio_atual_value: number;
-  rentabilidade_acumulada: number;
+  patrimonio_atual: string | null;
+  patrimonio_atual_value: number | null;
+  reference_month?: string | null;
+  rentabilidade_acumulada: number | null;
   proventos_totais: number;
   compras_totais: number;
   vendas_totais: number;
@@ -19,13 +20,13 @@ export interface PortfolioEvolutionPoint {
   month: string;
   patrimonio: string;
   patrimonio_value: number;
-  compras: string;
-  compras_value: number;
-  vendas: string;
-  vendas_value: number;
-  proventos: string;
-  proventos_value: number;
-  rentabilidade_mensal_pct: number;
+  compras: string | null;
+  compras_value: number | null;
+  vendas: string | null;
+  vendas_value: number | null;
+  proventos: string | null;
+  proventos_value: number | null;
+  rentabilidade_mensal_pct: number | null;
   rentabilidade_acumulada_pct: number;
   ibov_mensal_pct: number;
   ibov_acumulado_pct: number;
@@ -41,7 +42,44 @@ export interface PortfolioEvolutionPoint {
   idiv_acumulado_pct: number;
 }
 
-import { PerformanceSummary, fetchPerformanceDataShared } from "./usePerformanceData";
+type PortfolioGrowthResponse = {
+  current_wealth: number | null;
+  reference_month: string | null;
+  accumulated_return_pct: number | null;
+  total_dividends: number;
+  total_invested: number;
+};
+
+export type PortfolioGrowthMonth = {
+  month: string;
+  patrimonio_value: number | null;
+  compras_value: number | null;
+  vendas_value: number | null;
+  proventos_value: number | null;
+  rentabilidade_mensal_pct: number | null;
+};
+
+export function portfolioMonths(history: readonly PortfolioGrowthMonth[], period: string): PortfolioGrowthMonth[] {
+  if (history.length === 0) return [];
+  const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+  const byMonth = new Map(history.map((point) => [monthIndex(point.month), point]));
+  const first = monthIndex(history[0].month);
+  const last = monthIndex(history[history.length - 1].month);
+  const lengths: Record<string, number> = { "3M": 3, "6M": 6, "1A": 12, "2A": 24 };
+  const length = lengths[period];
+  const start = length ? Math.max(first, last - length + 1) : first;
+
+  return Array.from({ length: last - start + 1 }, (_, index) => {
+    const cursor = start + index;
+    const point = byMonth.get(cursor);
+    if (point) return point;
+    return {
+      month: `${Math.floor(cursor / 12)}-${String(cursor % 12 + 1).padStart(2, "0")}`,
+      patrimonio_value: null, compras_value: null, vendas_value: null, proventos_value: null,
+      rentabilidade_mensal_pct: null,
+    };
+  });
+}
 
 export function useGrowthData(period: string) {
   const [summary, setSummary] = useState<PortfolioEvolutionSummary | null>(null);
@@ -56,16 +94,17 @@ export function useGrowthData(period: string) {
       setIsLoading(true);
       setIsError(false);
       try {
-        const summaryRes = await fetchFromAPI<any>("/investments/evolution/summary");
+        const summaryRes = await fetchFromAPI<PortfolioGrowthResponse>("/investments/evolution/summary");
         const historyRes = await fetchFromAPI<PortfolioEvolutionPoint[]>("/investments/evolution/history");
 
         if (!mounted) return;
 
         if (summaryRes && historyRes) {
           setSummary({
-            patrimonio_atual: String(summaryRes.current_wealth),
-            patrimonio_atual_value: Number(summaryRes.current_wealth || 0),
-            rentabilidade_acumulada: Number(summaryRes.accumulated_return_pct || 0),
+            patrimonio_atual: summaryRes.current_wealth === null ? null : String(summaryRes.current_wealth),
+            patrimonio_atual_value: summaryRes.current_wealth,
+            reference_month: summaryRes.reference_month,
+            rentabilidade_acumulada: summaryRes.accumulated_return_pct,
             proventos_totais: Number(summaryRes.total_dividends || 0),
             compras_totais: Number(summaryRes.total_invested || 0),
             vendas_totais: 0,
@@ -91,19 +130,6 @@ export function useGrowthData(period: string) {
       mounted = false;
     };
   }, []);
-
-  // Filter history based on period
-  let filteredHistory = history;
-  if (period !== "ALL" && history.length > 0) {
-    let monthsToKeep = history.length;
-    switch (period) {
-      case "3M": monthsToKeep = 3; break;
-      case "6M": monthsToKeep = 6; break;
-      case "1A": monthsToKeep = 12; break;
-      case "2A": monthsToKeep = 24; break;
-    }
-    filteredHistory = history.slice(Math.max(history.length - monthsToKeep, 0));
-  }
 
   // Calculate milestones
   const milestones: { value: number; label: string; date: string }[] = [];
@@ -137,7 +163,7 @@ export function useGrowthData(period: string) {
 
   return {
     summary,
-    history: filteredHistory,
+    history: portfolioMonths(history, period),
     milestones,
     nextTarget,
     isLoading,

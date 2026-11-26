@@ -7,12 +7,15 @@ export interface AuditRun {
   file_name: string;
   source_type: string;
   started_at: string;
+  finished_at?: string | null;
+  reference_date?: string | null;
+  account_id?: string | null;
   status: string;
   created_by: string;
   rows_read: number;
-  rows_inserted: number;
-  rows_updated: number;
-  rows_failed: number;
+  rows_inserted: number | null;
+  rows_updated: number | null;
+  rows_failed: number | null;
 }
 
 export interface AuditRollback {

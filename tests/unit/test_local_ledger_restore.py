@@ -637,7 +637,7 @@ def test_fin01_native_currency_and_brl_dashboard_aggregates(ledger, currency, ot
     assert kpis["receitas"]["current"] == 30.75
     assert kpis["despesas"]["current"] == expected_expenses
     assert kpis["saldo_liquido"]["current"] == (0 if currency == "BRL" else None)
-    assert kpis["patrimonio"] == kpis["saldo_liquido"]
+    assert kpis["patrimonio"] == {"current": None, "previous": None, "delta_pct": None, "provisional": False}
     assert kpis["despesas"]["delta_pct"] == (100 if currency == "BRL" else None)
     assert kpis["currency_status"] == ("BRL" if currency == "BRL" else "INCOMPATIBLE_CURRENCY")
 

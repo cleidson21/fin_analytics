@@ -114,7 +114,7 @@ preserva identidade, titularidade, governança e auditoria. O proprietário
 esclareceu que as edições diretas no banco se limitaram à conversão já
 resolvida no FIN-01. Os atributos RAW continuam sob autoridade do Pierre.
 
-**FIN-02 — HTTP 500 CORRECTED / REAL SCHEMA UPDATED / UI STANDARDIZED / READY FOR OWNER ACCEPTANCE**.
+**FIN-02 — CLOSED / ACCEPTED BY OWNER**.
 D1–D12 aprovadas em 25/11/2026. Descrição e categoria persistem no ledger
 Pierre com revisão, auditoria e resolução efetiva compartilhada. Transações
 usa o modal governado em substituição à chamada legada que retornava HTTP 404.
@@ -134,9 +134,21 @@ novo evento. A revisão corretiva `a8c42e0f135d` passou a admitir
 restaurado e ensaio privado, com hashes lógicos iguais nas 22 tabelas. O
 modal foi padronizado nos dois temas e o fluxo completo passou em navegador
 no ambiente isolado. Após reiniciar, o guard reconheceu o certificado
-vigente e as duas telas responderam em loopback. O novo salvamento real e o
-aceite permanecem reservados ao proprietário.
+vigente e as duas telas responderam em loopback. O proprietário homologou
+o salvamento real e confirmou “Funcionou, aprovado”, com referência ao
+commit `f998f4451985871da5592d7f65aa610c3ece4c91` e ao schema `a8c42e0f135d`.
 [Correção, evidências e recuperação](DEFERRED_ISSUES_AND_UX_REVIEW.md#correção-do-http-500--2026-11-25).
+
+**Bloco 2 — FIN-03, FIN-04, FIN-06 e FIN-08.** O Dashboard exibe o resultado
+do período separadamente e mantém o Patrimônio Total indisponível, pois
+falta uma composição consolidada governada. A carteira MyProfit mostra
+as competências observadas e distingue lacunas de zero. A Governança
+exibe a identidade das posições e separa a data de referência da data
+da importação. O banco real foi consultado em leitura com as 493 posições
+distribuídas em 17 datas, sem duplicação por identidade composta. A decisão
+sobre patrimônio consolidado e reconstrução de competências sem evidência
+continua pendente do proprietário.
+[Achados do núcleo patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#bloco-2--núcleo-patrimonial).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
@@ -151,7 +163,7 @@ Governança, Dashboard, ritmo de gastos, categorias e mapa de calor. Naquele
 recorte, um total só era publicado se todas as contribuições fossem nativas
 em BRL. Uma contribuição incompatível tornava o total dependente
 indisponível e preservava os indicadores independentes. O campo legado
-`patrimonio` segue o saldo. Sua composição permanece no FIN-03.
+`patrimonio` permanece indisponível até a decisão de composição do FIN-03.
 
 Passaram 292 testes backend em SQLite 3.54.1 descartável, 15 frontend,
 TypeScript, ESLint direcionado e build Webpack isolado. O Playwright com

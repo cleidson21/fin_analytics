@@ -2894,14 +2894,16 @@ O seletor global BRL/USD fica no backlog futuro de apresentação.
 **FIN-02 — RECORTE A IMPLEMENTED / VALIDATED / ACCEPTED BY OWNER**.
 Sincronismo de metadados de conta nos dois endpoints, aceito com base na
 implementação `029b5023786be376eef7a4a3cddbf9ffc52180df` e nos 97 testes direcionados.
-**FIN-02 — HTTP 500 CORRECTED / REAL SCHEMA UPDATED / UI STANDARDIZED / READY FOR OWNER ACCEPTANCE**.
+**FIN-02 — CLOSED / ACCEPTED BY OWNER**.
 D1–D12 aprovadas. Descrição e categoria persistentes, auditoria, revisão
 otimista, consultas históricas em leitura e substituição da referência legada
 de Transações implementadas. A revisão corretiva `a8c42e0f135d` sucedeu
 `19ae237d6c44` no banco real em 25/11/2026 e passou a admitir o evento de
 personalização no CHECK da auditoria. O fluxo foi validado em HTTP e navegador
 isolados, com dados e auditoria reais preservados na aplicação da migration.
-Os serviços locais foram reiniciados. Novo salvamento real e aceite pendentes.
+O proprietário homologou o salvamento em produção local e confirmou
+“Funcionou, aprovado” no baseline `f998f4451985871da5592d7f65aa610c3ece4c91`,
+schema `a8c42e0f135d`.
 Gerenciamento híbrido de categorias próprias adiado.
 [Correção e validação](DEFERRED_ISSUES_AND_UX_REVIEW.md#correção-do-http-500--2026-11-25).
 
@@ -2909,13 +2911,17 @@ Proposta de execução para autorizações futuras. Diagnóstico, implementaçã
 testes proporcionais e validação operacional seguem na mesma tarefa quando
 os contratos vigentes forem suficientes. Impedimentos materiais e ampliações
 de escopo continuam sujeitos a decisão do proprietário. A numeração oficial
-é preservada. Somente o bloco 1 foi executado nesta entrega.
+é preservada. O bloco 1 está encerrado. O bloco 2 entregou as correções de
+leitura e apresentação. A composição integral e a reconstrução de
+competências sem evidência continuam pendentes de decisão financeira.
 
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.
 3. FIN-05 — dados de mercado e desempenho.
 4. FIN-07 e FIN-10 — integrações, permissões e disponibilidade.
 5. FIN-09, FIN-11 e FIN-12 — estabilidade do frontend.
+
+[Evidências do bloco 2](DEFERRED_ISSUES_AND_UX_REVIEW.md#bloco-2--núcleo-patrimonial).
 
 O item 4 mantém sua posição na fila oficial, sujeito aos gates operacionais.
 [Diagnóstico complementar](DEFERRED_ISSUES_AND_UX_REVIEW.md#fin-01--normalização-em-brl)

@@ -30,7 +30,8 @@ def get_dashboard_summary_v2(
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
     """
-    KPIs do Dashboard: receitas, despesas, saldo_líquido, patrimônio.
+    KPIs de fluxo do Dashboard. Patrimônio consolidado fica indisponível
+    enquanto faltar uma composição patrimonial governada.
 
     Usa somente transações CLASSIFIED da camada Pierre/governança.
     Retorna variação percentual vs mês anterior.

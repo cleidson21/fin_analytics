@@ -2,13 +2,9 @@
 
 import { use } from "react";
 import { useAuditRunDetail } from "@/hooks/useAudit";
-import { TopNav } from "@/components/layout/TopNav";
-import { FileSearch, Clock, ArrowLeft, CheckCircle2, AlertCircle, History, RotateCw, Loader2 } from "lucide-react";
+import { FileSearch, Clock, ArrowLeft, CheckCircle2, AlertCircle, History, RotateCw } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { fetchFromAPI } from "@/lib/api";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === 'CONFIRMED' || status === 'SUCCESS') {
@@ -28,10 +24,6 @@ import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 export default function AuditRunPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const { data: run, isLoading, isUnauthorized, error } = useAuditRunDetail(resolvedParams.id);
-  const router = useRouter();
-
-  const [isReprocessing, setIsReprocessing] = useState(false);
-  const [reprocessError, setReprocessError] = useState<string | null>(null);
 
   if (isUnauthorized) {
     return <AuthRequiredCard title="Auditoria" />;
@@ -88,8 +80,8 @@ export default function AuditRunPage({ params }: { params: Promise<{ id: string 
                 <div className="font-medium text-slate-200">{run.file_name || "Sem nome"}</div>
               </div>
               <div>
-                <div className="text-sm text-slate-500 mb-1">Data / Hora</div>
-                <div className="font-medium text-slate-200">{new Date(run.started_at).toLocaleString('pt-BR')}</div>
+                <div className="text-sm text-slate-500 mb-1">Início da importação</div>
+                <div className="font-medium text-slate-200">{run.started_at ? new Date(run.started_at).toLocaleString('pt-BR') : "—"}</div>
               </div>
               <div>
                 <div className="text-sm text-slate-500 mb-1">Usuário</div>
@@ -108,18 +100,31 @@ export default function AuditRunPage({ params }: { params: Promise<{ id: string 
               </div>
               <div>
                 <div className="text-sm text-slate-500 mb-1">Linhas Inseridas</div>
-                <div className="font-medium text-emerald-400">{run.rows_inserted}</div>
+                <div className="font-medium text-emerald-400">{run.rows_inserted ?? "—"}</div>
               </div>
               <div>
                 <div className="text-sm text-slate-500 mb-1">Linhas Atualizadas</div>
-                <div className="font-medium text-blue-400">{run.rows_updated}</div>
+                <div className="font-medium text-blue-400">{run.rows_updated ?? "—"}</div>
               </div>
               <div>
                 <div className="text-sm text-slate-500 mb-1">Linhas Falhas</div>
-                <div className="font-medium text-rose-400">{run.rows_failed}</div>
+                <div className="font-medium text-rose-400">{run.rows_failed ?? "—"}</div>
               </div>
             </div>
           </div>
+
+          {(run.source_type === "MYPROFIT_ATIVOS" || run.source_type === "MYPROFIT_EVOLUCAO") && (
+            <div className="mt-6 rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
+              <h2 className="font-semibold text-foreground">Referência dos dados</h2>
+              {run.source_type === "MYPROFIT_ATIVOS" ? (
+                <p className="mt-2">Data de referência informada na confirmação: {run.reference_date ?? "Sem dado governado"}. Cada linha aplicada registra uma posição do arquivo nessa data.</p>
+              ) : (
+                <p className="mt-2">O arquivo informa as competências mensais e os valores agregados da carteira. Consulte a evolução para ver os meses disponíveis.</p>
+              )}
+              {run.account_id && <p className="mt-1 break-all">Escopo: {run.account_id}</p>}
+              <p className="mt-2">Os dados têm a cobertura do arquivo. O histórico de importações registra o processamento e as linhas recebidas.</p>
+            </div>
+          )}
         </section>
 
       </div>

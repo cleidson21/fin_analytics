@@ -12,6 +12,17 @@ from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import 
 
 router = APIRouter(prefix="/investments", tags=["Investments"])
 
+
+async def _resolve_evolution_scope(session: AsyncSession, account_id: str | None) -> str | None:
+    if account_id is not None:
+        return account_id
+    result = await session.execute(select(PortfolioSnapshotModel.account_id).distinct().limit(2))
+    scopes = result.scalars().all()
+    if len(scopes) > 1:
+        raise HTTPException(409, detail="Há mais de um escopo de carteira. Selecione um escopo.")
+    return scopes[0] if scopes else None
+
+
 @router.get("/evolution/summary", response_model=Dict[str, Any])
 async def get_evolution_summary(
     account_id: str = Query(None),
@@ -21,10 +32,9 @@ async def get_evolution_summary(
     """
     Retorna o resumo da evolução patrimonial para o Dashboard.
     """
-    # 1. Recuperar o último snapshot para os valores correntes e benchmarks acumulados
-    stmt_latest = select(PortfolioSnapshotModel)
-    if account_id:
-        stmt_latest = stmt_latest.where(PortfolioSnapshotModel.account_id == account_id)
+    account_id = await _resolve_evolution_scope(session, account_id)
+    # The latest observed month belongs to one portfolio scope.
+    stmt_latest = select(PortfolioSnapshotModel).where(PortfolioSnapshotModel.account_id == account_id)
     stmt_latest = stmt_latest.order_by(PortfolioSnapshotModel.reference_month.desc()).limit(1)
     
     result_latest = await session.execute(stmt_latest)
@@ -32,8 +42,9 @@ async def get_evolution_summary(
 
     if not latest_snapshot:
         return {
-            "current_wealth": 0,
-            "accumulated_return_pct": 0,
+            "current_wealth": None,
+            "reference_month": None,
+            "accumulated_return_pct": None,
             "total_dividends": 0,
             "total_invested": 0,
             "ibov_acumulado": 0,
@@ -51,8 +62,7 @@ async def get_evolution_summary(
         func.sum(PortfolioSnapshotModel.compras).label("total_compras"),
         func.sum(PortfolioSnapshotModel.vendas).label("total_vendas")
     )
-    if account_id:
-        stmt_sums = stmt_sums.where(PortfolioSnapshotModel.account_id == account_id)
+    stmt_sums = stmt_sums.where(PortfolioSnapshotModel.account_id == account_id)
         
     result_sums = await session.execute(stmt_sums)
     sums = result_sums.fetchone()
@@ -82,8 +92,9 @@ async def get_evolution_summary(
     alpha_vs_cdi = accumulated_return_pct - cdi_acumulado
 
     return {
-        "current_wealth": float(latest_snapshot.patrimonio or 0),
-        "accumulated_return_pct": accumulated_return_pct,
+        "current_wealth": float(latest_snapshot.patrimonio),
+        "reference_month": latest_snapshot.reference_month,
+        "accumulated_return_pct": accumulated_return_pct if latest_snapshot.pct_acumulada is not None else None,
         "total_dividends": total_dividends,
         "total_invested": total_invested,
         "ibov_acumulado": ibov_acumulado,
@@ -102,9 +113,8 @@ async def get_evolution_history(
     Retorna a série histórica da evolução patrimonial e benchmarks.
     O frontend espera um array de pontos mensais ordenados cronologicamente (crescente).
     """
-    stmt = select(PortfolioSnapshotModel)
-    if account_id:
-        stmt = stmt.where(PortfolioSnapshotModel.account_id == account_id)
+    account_id = await _resolve_evolution_scope(session, account_id)
+    stmt = select(PortfolioSnapshotModel).where(PortfolioSnapshotModel.account_id == account_id)
         
     # Ordenar por mês crescente
     stmt = stmt.order_by(PortfolioSnapshotModel.reference_month.asc())
@@ -119,15 +129,15 @@ async def get_evolution_history(
     for row in rows:
         history.append({
             "month": row.reference_month,
-            "patrimonio": str(row.patrimonio or 0),
-            "patrimonio_value": float(row.patrimonio or 0),
-            "compras": str(row.compras or 0),
-            "compras_value": float(row.compras or 0),
-            "vendas": str(row.vendas or 0),
-            "vendas_value": float(row.vendas or 0),
-            "proventos": str(row.proventos or 0),
-            "proventos_value": float(row.proventos or 0),
-            "rentabilidade_mensal_pct": to_pct(row.pct_mensal),
+            "patrimonio": str(row.patrimonio),
+            "patrimonio_value": float(row.patrimonio),
+            "compras": str(row.compras) if row.compras is not None else None,
+            "compras_value": float(row.compras) if row.compras is not None else None,
+            "vendas": str(row.vendas) if row.vendas is not None else None,
+            "vendas_value": float(row.vendas) if row.vendas is not None else None,
+            "proventos": str(row.proventos) if row.proventos is not None else None,
+            "proventos_value": float(row.proventos) if row.proventos is not None else None,
+            "rentabilidade_mensal_pct": float(row.pct_mensal * 100) if row.pct_mensal is not None else None,
             "rentabilidade_acumulada_pct": to_pct(row.pct_acumulada),
             "ibov_mensal_pct": to_pct(row.ibov_mensal),
             "ibov_acumulado_pct": to_pct(row.ibov_acumulado),

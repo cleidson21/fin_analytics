@@ -648,9 +648,66 @@ o insert de auditoria é rejeitado. Foram verificadas as duas telas e quatro
 combinações de viewport e tema. O modal passou a usar os tokens e botões
 existentes, com feedback em português e salvamentos independentes.
 
-O ambiente local foi atualizado. A validação de escrita em navegador foi
-feita em isolamento. O novo salvamento real e o aceite permanecem a cargo
-do proprietário.
+O ambiente local foi atualizado. A validação de escrita em navegador pela
+equipe foi feita em isolamento. Na homologação real, o proprietário confirmou
+“Funcionou, aprovado”. **FIN-02 — CLOSED / ACCEPTED BY OWNER** no baseline
+`f998f4451985871da5592d7f65aa610c3ece4c91`, schema `a8c42e0f135d`.
+
+#### Bloco 2 — Núcleo patrimonial
+
+- **FIN-08.** A consulta de Governança retorna todas as observações. No
+  banco real havia 493 registros MyProfit em 17 datas, 30 ativos em um
+  escopo e 30 posições na data mais recente. O JOIN com ativos preservou
+  as 493 linhas, sem colisão da chave `(account_id, asset_id, reference_date)`.
+  A alocação lê a última data. Seus fallbacks de cotação e custo ficam fora
+  da composição patrimonial. A tabela agora distingue origem, escopo e
+  data, filtra por referência e pagina com desempate determinístico. A
+  apresentação preserva quantidades fracionárias e distingue zero de ausência.
+- **FIN-06.** As 17 importações bem-sucedidas de Ativos mantinham staging e
+  data de referência confirmada. Todos os registros de posição tinham run
+  associado. A referência de posição é escolhida na confirmação. As
+  competências da Evolução vêm do arquivo. O detalhe agora distingue essas
+  referências do horário de início da importação e mostra os contadores
+  persistidos da confirmação de Ativos. Os arquivos de Ativos
+  fornecem posições observadas com a cobertura do arquivo. O staging e os
+  logs ajudam a verificar a importação, mas o UPSERT não guarda versões
+  históricas completas. A ausência de linha não estabelece saldo zero.
+- **FIN-04.** A carteira contém 51 competências MyProfit, de `2022-09`
+  a `2026-11`, sem lacuna interna no escopo observado. As quantidades de
+  posições abrangem quatro competências entre `2026-08` e `2026-11`. Só
+  34 de 493 registros têm valoração explícita na posição, dois na última
+  data. A série de carteira informa competência, preserva lacunas e
+  separa compras, vendas e rentabilidade da fonte. Uma consulta sem
+  escopo explícito com múltiplas carteiras retorna conflito. Os snapshots
+  mensais são observações de carteira, com revisões por UPSERT, sem
+  reconstrução retroativa de estados com posições ou câmbio atuais.
+- **FIN-03.** A API do Dashboard usava o mesmo saldo do mês como
+  `saldo_liquido` e `patrimonio`. A primeira métrica continua como fluxo
+  e aparece como “Resultado do Período”. O patrimônio consolidado passou
+  a indisponível. As contas Pierre identificam cinco contas bancárias e
+  uma conta de crédito, sem coluna de saldo observado e sem série de
+  saldos ou passivos conciliados. O ledger tem cobertura de fluxo para 19
+  competências. O crédito possui metadados de limites, datas, mínimo e
+  moeda estrangeira, insuficientes como inventário de obrigações. A carteira
+  MyProfit é um agregado próprio, com a semântica
+  da ADR-023. A base local de observações externas estava vazia. Uma
+  composição total exige aprovar cobertura, fonte de saldos e obrigações,
+  identidade entre conta e custódia e política de referência e moeda.
+
+Os quatro recortes mantêm as autoridades financeiras existentes. Nenhuma
+posição ou snapshot real foi alterado. Uma futura reconstrução deve começar
+pelos meses e escopos com evidência completa de quantidades, valores, câmbio
+quando aplicável e obrigações, com política explícita de reconciliação.
+Passaram 45 testes backend e oito frontend, TypeScript e build. O
+Playwright autenticado em ambiente descartável com schema patrimonial
+produzido pelas migrations verificou Dashboard, Posições, detalhe de
+Importações e carteira em desktop e mobile.
+Após o reinício local, as rotas responderam e os handlers passaram em
+somente leitura. O certificado vigente foi reconhecido e o schema
+`a8c42e0f135d` e os hashes lógicos do banco coincidiram com a referência
+anterior à ativação.
+[Autoridades dos dados](DATA_AND_SOURCE_OF_TRUTH.md)
+· [Auditoria da carteira](PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md).
 
 ## Gestão do ciclo de vida dos certificados locais
 

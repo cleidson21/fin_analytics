@@ -581,7 +581,8 @@ class GovernedFinancialQuery:
             "receitas": kpi(current[0], previous[0]),
             "despesas": kpi(current[1], previous[1]),
             "saldo_liquido": balance,
-            "patrimonio": balance,
+            # The certified Pierre ledger covers cash flow, not consolidated assets and liabilities.
+            "patrimonio": {"current": None, "previous": None, "delta_pct": None, "provisional": False},
         }
 
     @staticmethod
