@@ -2916,18 +2916,19 @@ proprietário em 26/11/2026. FIN-03 e FIN-04 avançaram até a cobertura
 MyProfit observada, conforme D1–D12 aprovadas. A consolidação e a
 reconstrução dependem de fontes conciliadas e cobertura suficiente.
 No baseline `cf607a33c231e689950fdb1c0c52225482689357`, o proprietário aceitou
-as entregas parciais FIN-03/04 e encerrou FIN-09/11/12. FIN-05/07/10 foram
-tratados na frente seguinte e aguardam aceite do proprietário. A implementação
-patrimonial adicional depende da definição de observações manuais e conciliação.
+as entregas parciais FIN-03/04 e encerrou FIN-09/11/12. A frente seguinte
+tratou FIN-05/07/10 e delimitou as observações manuais e a conciliação
+patrimonial.
 
-O proprietário encerrou FIN-07 e FIN-10 e aceitou tecnicamente o FIN-05.
-A validação pública do FIN-05 encontrou HTTP 429. D13–D24 foram aprovadas e
-o Registro Patrimonial Governado está ativo na revisão `73c9a2f1e6b4`.
-O proprietário aprovou D25–D36. A valoração histórica USD/BRL foi
-implementada e ensaiada. Sua ativação depende da autorização da revisão
-`8f6fa1b2c49e` e da aquisição governada do intervalo necessário. A
-homologação em BRL pode ocorrer no schema ativo. O reteste do FIN-05 voltou
-a receber HTTP 429. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#câmbio-patrimonial-e-revisão-técnica--2026-11-26).
+FIN-07 e FIN-10 foram encerrados pelo proprietário. **FIN-05 — CLOSED /
+ACCEPTED BY OWNER WITH EXTERNAL PROVIDER LIMITATION** após HTTP 429 nas
+tentativas públicas anteriores. A obtenção de preços reais e a avaliação
+de fontes alternativas permanecem no backlog operacional.
+O Registro Patrimonial Governado está ativo com D1–D36 na revisão real
+`8f6fa1b2c49e`. A aquisição SGS 1 e a valoração histórica USD/BRL foram
+verificadas; o primeiro salvamento em BRL ou USD e o aceite de FIN-03 e
+FIN-04 ficam com o proprietário.
+[Evidências da ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-cambial-real-e-encerramento-do-fin-05--2026-11-26).
 
 1. FIN-02 — correção e homologação.
 2. FIN-03, FIN-04, FIN-06 e FIN-08 — dependências e autoridades patrimoniais.

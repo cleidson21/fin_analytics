@@ -47,8 +47,9 @@ livre, venda, divulgação diária, fonte Sisbacen PTAX800, escala 4 e
 `BRL/USD` no período normalizado a partir de 01/07/1994. A cobertura nominal
 da série começa em 28/11/1984 e inclui regimes monetários anteriores.
 O catálogo atual não oferece taxa de compra nem pares em EUR, GBP ou JPY.
-Em 26/11/2026, o diário local de observações externas e o estado de
-sincronização estavam vazios. [Registro SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
+Na ativação de 26/11/2026, o diário local recebeu a primeira taxa pública
+da SGS 1, com cobertura comprovada de 14 a 17/11/2024.
+[Registro SGS 1](EXTERNAL_SERIES_REGISTRY.md#35-bcb_sgs_usd_sell--sgs-1).
 
 O proprietário autorizou a SGS 1 de venda como referência de valoração em
 BRL para ativos e obrigações em USD, exclusiva do Registro Patrimonial.

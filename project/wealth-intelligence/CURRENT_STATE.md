@@ -167,21 +167,18 @@ com cache compartilhado, concorrência limitada e observações datadas. O
 consulta os gates antes de montar as operações de laboratório.
 [Correções e pendência patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
 
-**FIN-07 e FIN-10 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.** FIN-05
-recebeu aceite técnico. A validação pública recebeu HTTP 429 do Yahoo e
-confirmou a degradação segura, sem retorno de cotações para validar preço,
-proveniência ou conversão real. O aceite definitivo ainda está pendente.
+**FIN-07 e FIN-10 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.**
+**FIN-05 — CLOSED / ACCEPTED BY OWNER WITH EXTERNAL PROVIDER LIMITATION.**
+As tentativas anteriores receberam HTTP 429 do Yahoo. O aceite definitivo
+abrange a correção técnica. A obtenção de cotações reais segue sem evidência.
 
-**FIN-03 e FIN-04 — Registro Patrimonial Governado.** D13–D24 aprovadas.
-A revisão `73c9a2f1e6b4` foi aplicada e o registro está ativo localmente.
-Os handlers em leitura reconheceram o certificado e confirmaram 51
-competências MyProfit, patrimônio de cobertura parcial e diário inicialmente
-vazio. A primeira gravação real e o aceite ficam com o proprietário. A
-valoração histórica USD/BRL de D25–D36 foi implementada e verificada com
-taxas públicas em isolamento. As correções compatíveis estão ativas. O
-registro em BRL segue disponível no schema real `73c9a2f1e6b4`; USD
-permanece nativo até autorização da revisão `8f6fa1b2c49e` e aquisição
-governada. [Evidências](DEFERRED_ISSUES_AND_UX_REVIEW.md#câmbio-patrimonial-e-revisão-técnica--2026-11-26).
+**FIN-03 e FIN-04 — Registro Patrimonial Governado.** A revisão real
+`8f6fa1b2c49e` está ativa com BRL e valoração patrimonial histórica USD/BRL
+conforme D1–D36. A aquisição BCB/SGS 1 foi verificada em uma janela pública
+de 14 a 17/11/2024. As leituras confirmaram o certificado, as 51 competências
+MyProfit e a cobertura parcial, com patrimônio líquido indisponível.
+A primeira gravação real e o aceite funcional ficam com o proprietário.
+[Evidências da ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-cambial-real-e-encerramento-do-fin-05--2026-11-26).
 
 Validação isolada da normalização: 410 testes backend em SQLite 3.54.1,
 26 testes frontend, TypeScript, ESLint direcionado sem erros e build Webpack.
@@ -4217,7 +4214,7 @@ blocked on its pre-execution guard and `DURABLE` audit requirement.
 | Pierre Finance | Active import/API | Governed after ingestion under existing rules |
 | MyProfit CSV | Active import for positions, portfolio history, and income events | Provider facts with grain/provenance limitations |
 | yfinance | Active quote/history/fundamental adapter with memory cache | Provider-specific reference; not a shared external-context layer |
-| BCB/SGS | R3-C and R3-D closed. Governed R3-E acquisition and the patrimonial USD/BRL read model verified with bounded public SGS 1 windows in disposable SQLite | Operational patrimonial FX awaits the additional evidence schema. No public refresh API, scheduler, or automatic refresh |
+| BCB/SGS | R3-C and R3-D closed. Governed R3-E acquisition and the patrimonial USD/BRL read model verified on `8f6fa1b2c49e` with one bounded public SGS 1 window and receipt-backed cache | Internal acquisition for explicit intervals. Public refresh API, scheduler, and automatic refresh remain out of scope |
 | News | Absent | No provider, provenance, or relevance contract |
 
 The R3-C foundation and R3-D persistence implementation now exist. R3-D adds

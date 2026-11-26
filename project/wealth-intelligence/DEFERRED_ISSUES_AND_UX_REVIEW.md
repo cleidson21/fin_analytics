@@ -936,6 +936,44 @@ em leitura antes e depois. As 51 competências MyProfit foram preservadas.
 A aquisição BCB ocorreu em isolamento. O banco real manteve vazios o
 diário externo e o estado de sincronização.
 
+## Ativação cambial real e encerramento do FIN-05 — 2026-11-26
+
+Com a autorização do proprietário e as escritas suspensas, foi criado um
+backup privado pela API SQLite 3.54.1 a partir do banco em WAL. A restauração
+comprovou equivalência lógica e estrutural. O ensaio sobre a cópia restaurada
+confirmou a coluna de evidência e a tabela de recibos com proteções append-only.
+A única revisão aplicada ao banco real foi `8f6fa1b2c49e`, sobre
+`73c9a2f1e6b4`, às 19h52 de 26/11 (America/Bahia). O `integrity_check`
+retornou `ok` e o `foreign_key_check` retornou zero violações. Os hashes
+lógicos das 25 tabelas preexistentes coincidiram após a migration. O backup
+foi preservado para recuperação condicionada à ausência de gravações legítimas
+posteriores. SHA-256 `66f5651d2f992879bc97cb22ce5debf62ac4e6480c2ca59bf37c36f9b98be09a`.
+
+Como não havia observações vigentes em USD, uma única consulta pública à
+SGS 1 cobriu 14–17/11/2024. Ela persistiu uma versão da taxa, um estado de
+sincronização e um recibo de aquisição. A repetição reutilizou o recibo
+sem nova chamada. Em leitura com valor sintético, USD 100,00 equivaleram
+a BRL 578,85 pela taxa de venda 5,7885, versão 1 de 14/11, válida no dia
+e como observação anterior no feriado e no fim de semana cobertos.
+18/11 ficou indisponível por falta de cobertura. Os dados financeiros
+privados permaneceram idênticos após a aquisição e a reinicialização.
+
+Backend e frontend locais responderam após a reinicialização. Os handlers
+em leitura reconheceram o certificado e suas capacidades e confirmaram as
+51 competências MyProfit, os fluxos mensais separados, a cobertura parcial
+e a indisponibilidade do patrimônio líquido. Cinco testes direcionados
+passaram em isolamento, incluindo consolidação, migração, cache e regressões
+FIN-01 e FIN-02. O navegador apresentou o login; a homologação visual
+autenticada e o primeiro salvamento ficam com o proprietário. Os gates
+operacionais permaneceram preservados.
+
+**FIN-05 — CLOSED / ACCEPTED BY OWNER WITH EXTERNAL PROVIDER LIMITATION.**
+As tentativas anteriores retornaram HTTP 429 do Yahoo. Cache, deduplicação,
+timeout, indisponibilidade e normalização de símbolos foram validados. A
+obtenção de preços reais segue sem comprovação. A entrega manteve o
+yfinance e encerrou o item sem novo reteste. Fica no backlog avaliar fontes
+alternativas e validar cotações públicas quando houver disponibilidade.
+
 ## Gestão do ciclo de vida dos certificados locais
 
 Melhoria operacional futura adiada. O escopo proposto abrange exibição da
