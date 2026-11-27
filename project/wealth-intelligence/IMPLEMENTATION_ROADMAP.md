@@ -1,5 +1,24 @@
 # Implementation Roadmap — Wealth OS
 
+## Atualização de execução — 27/11/2026
+
+O proprietário autorizou e as revisões reais `29ba531c8e74` (SEC-SESSION)
+e `63e2a147bf90` (orçamento mensal UC-24) foram aplicadas após backup,
+restauração e ensaio conjunto. Watchlist tem aceite técnico; sua escrita real
+aguarda homologação do proprietário. Senha e `/budget` estão disponíveis
+localmente, sem alteração real de senha ou limites pelo agente.
+
+UC-20 avançou como despesas recorrentes determinísticas sob REC-01–REC-14:
+detecção conservadora, evidência histórica, decisões humanas, revisão e
+auditoria. O legado `get_subscriptions.py` não foi remontado porque usa
+`TransactionModel.is_recurring`, float e periodicidade mensal presumida.
+A revisão `7c8e2f19a4b6` é apenas isolada; `/recurring-expenses` aguarda
+autorização de migration real. Estimativa mensal/anual, futura integração com
+orçamento e capacidade sustentável de aporte conservam contratos próprios.
+10.5-B permanece sob a evidência MyProfit já delimitada. A próxima entrega
+funcional é homologar as ativações por sessão do titular e, quando autorizada,
+ativar a decisão de recorrências sem remediar transações históricas.
+
 ## 2026-11-20 — R6 / Jornada B, horizonte até o mês da meta
 
 O proprietário aprovou a adoção explícita do mês-alvo da meta como horizonte

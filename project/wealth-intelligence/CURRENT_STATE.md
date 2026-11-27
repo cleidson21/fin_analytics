@@ -1,5 +1,53 @@
 # Current Repository State
 
+## 2026-11-27 — ativações de segurança/orçamento e recorrências
+
+O proprietário aceitou tecnicamente a Watchlist e autorizou exclusivamente
+as revisões reais `29ba531c8e74` e `63e2a147bf90`. Os serviços locais foram
+suspensos. Um backup SQLite consistente com WAL foi criado em
+`_temp/security-budget-activation-20261127/before.db` com SHA-256
+`261cf83afeb313aeae1b823de5440d08f8afae8c844cd9a8849c36fb8b17bf7e`.
+A restauração e o ensaio conjunto passaram. A cadeia oficial continha
+somente essas duas revisões entre `4da15f80c7e2` e o alvo autorizado.
+As migrations reais foram aplicadas nessa ordem: schema final
+`63e2a147bf90`, `integrity_check=ok`, `foreign_key_check` vazio. As 26
+tabelas anteriores, inclusive `users`, dados financeiros e Watchlist,
+mantiveram contagens e hashes lógicos. As cinco tabelas novas estavam
+vazias após a ativação. O certificado pessoal `read` e `governance.write`
+continua reconhecido; gates Health e Gemini Lab permanecem falsos.
+
+O versionamento de JWT está ativo. Tokens anteriores sem `sv` exigem novo
+login, conforme SEC-P01–P10. A senha real do proprietário não foi alterada.
+Configurações dispõe do formulário condicionado ao backend. `/budget` usa
+as tabelas ativas, mas nenhum limite real foi criado pelo agente. API e UI
+locais responderam HTTP 200; uma sessão autenticada do proprietário não
+foi usada pelo agente para homologar escrita real.
+
+REC-01–REC-14 foram aceitas. `/recurring-expenses` tem detector
+determinístico, lista de candidatos e histórico de ocorrências, decisão
+humana confirmada/rejeitada/em revisão, fingerprint da evidência, revisões
+auditáveis e estados `REVIEW_REQUIRED`/`STALE`. A migration aditiva
+`7c8e2f19a4b6` foi ensaiada **somente em SQLite isolado**; a nova superfície
+permanece pendente de ativação real. O caso legado `get_subscriptions.py`
+não foi remontado por incompatibilidade com a fonte Pierre governada.
+Estimativas futuras aguardam método financeiro; 10.5-B permanece sob a
+lacuna MyProfit já delimitada. FIN-03/04 aguardam aceite funcional e R4-F,
+C2, R7 e IA LIVE mantêm seus gates.
+
+Validação direcionada: 49 testes de regressão aprovados sobre fixtures
+sintéticas e migrations oficiais; 14 testes afetados repetidos após o ajuste
+final da integridade referencial. TypeScript e ESLint de `src` passaram sem
+erros/avisos. O build Next gerou 42 páginas com uma resposta local simulada
+apenas para a fonte Inter, pois o build normal tentou acessar Google Fonts e
+essa chamada externa não foi autorizada. Playwright sintético verificou lista,
+filtros e decisão sem chamadas à API real. Após reinício, OpenAPI contém senha,
+orçamento e recorrências, as três páginas responderam HTTP 200 e a API de
+recorrências recusou consulta anônima com 401. Conferência final de leitura
+confirmou schema real `63e2a147bf90`, 26 tabelas prévias logicamente iguais
+ao backup, integridade/FKs válidas e ausência da migration de recorrências.
+
+O registro abaixo descreve o checkpoint anterior a estas ativações.
+
 ## 2026-11-27 — Bloco 01 autorizado e orçamento mensal
 
 O proprietário aceitou a emenda de sequenciamento e SEC-P01–P10. A revisão

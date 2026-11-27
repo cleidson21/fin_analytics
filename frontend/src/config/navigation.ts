@@ -7,6 +7,7 @@ import {
   LineChart,
   PieChart,
   Receipt,
+  Repeat2,
   Settings,
   Star,
   Tag,
@@ -43,6 +44,7 @@ export const SECTION_TABS = {
     { name: "Categorias", href: "/categories", icon: Tag },
     { name: "Parcelamentos", href: "/installments", icon: CreditCard },
     { name: "Orçamento", href: "/budget", icon: Wallet },
+    { name: "Recorrências", href: "/recurring-expenses", icon: Repeat2 },
   ],
   wealth: [
     { name: "Resumo", href: "/wealth", icon: LayoutDashboard },
@@ -92,6 +94,7 @@ export function isSidebarNavigationActive(pathname: string, href: string): boole
       pathname.startsWith("/categories") ||
       pathname.startsWith("/installments")
       || pathname.startsWith("/budget")
+      || pathname.startsWith("/recurring-expenses")
     );
   }
   if (href === "/governance") return pathname.startsWith("/governance");

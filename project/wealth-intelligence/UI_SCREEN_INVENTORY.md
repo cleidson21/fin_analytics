@@ -2,13 +2,18 @@
 
 **Baseline verificado em 26/11/2026** `develop` em `e5e6d129786d303636b1503501b5c8cd04af5454`. A árvore do App Router contém **39 arquivos `page.tsx`**, incluindo duas rotas dinâmicas, dois redirecionamentos e um alias de Metas. As áreas conceituais, funcionalidades e gates constam da [reconciliação funcional](FUNCTIONAL_ROADMAP_RECONCILIATION.md). Este inventário descreve o produto existente para transferência futura ao design.
 
+**Incrementos de 27/11/2026.** O App Router contém agora 42 entradas após
+Watchlist, orçamento e despesas recorrentes. A revisão real do orçamento e a de
+segurança foram aplicadas; a revisão de despesas recorrentes permanece apenas
+em isolamento. O baseline de 39 entradas abaixo é histórico.
+
 **Evidência.** Leitura das páginas, layouts, navegação, componentes, hooks, clientes HTTP e routers montados em [backend/main.py](../../backend/main.py). As descrições responsivas e temáticas são observações do código. A validação visual citada é histórica e delimitada. Os endpoints são relativos a `/api/v1`. “Sem contrato montado” indica que a interface ou hook existe, mas a operação pedida está ausente no registro atual do backend. Nas páginas sem formulário ou modal descrito, a interação identificada é de consulta/filtro/navegação. Leitura e escrita respeitam os gates do backend, mesmo quando um botão está visível.
 
 ## Shell, navegação e Design System
 
 - [RootLayout](../../frontend/src/app/layout.tsx) usa Inter Latin por `next/font`, `pt-BR`, `ThemeProvider`, `AuthProvider` e `AppShell`. [AppShell](../../frontend/src/components/layout/AppShell.tsx) reúne marca, sidebar e a área de conteúdo. A sidebar ocupa `w-72` e aparece em `lg`. Abaixo de `lg`, permanecem as abas da seção e os links contextuais. O shell inspecionado carece de menu móvel equivalente para alternar todas as áreas primárias. Login tem layout sem navegação do produto.
 - [TopNav](../../frontend/src/components/layout/TopNav.tsx), [PageLayout](../../frontend/src/components/layout/PageLayout.tsx) e [configuração de navegação](../../frontend/src/config/navigation.ts) compõem cabeçalho, identificação de seção, indicadores de aba, menu de usuário (avatar, nome, e-mail, papel, Meu perfil e Sair) e controle `ThemeSwitcher`. O trilho de abas quebra linhas, separando os controles de tema/usuário em telas estreitas. Breadcrumbs aparecem nos fluxos de administração e importação; o detalhe de ativo mantém Alocação ativa.
-- **Controle Financeiro** → Visão Geral, Transações, Categorias, Parcelamentos, Orçamento mensal. **Investimentos** → Resumo, Patrimônio, Alocação, Dividendos, Evolução, Watchlist. **Inteligência Patrimonial** → Visão geral, Posição patrimonial, Metas, Saúde Financeira, Planejamento, Independência Financeira. **Governança** → Visão Geral, Pierre Finance, MyProfit, Importações, Auditoria. **Configurações** → Geral, Perfil, Contas. MyProfit tem subabas Posições, Evolução, Proventos e Categorias por `DataNav`.
+- **Controle Financeiro** → Visão Geral, Transações, Categorias, Parcelamentos, Orçamento mensal, Despesas recorrentes. **Investimentos** → Resumo, Patrimônio, Alocação, Dividendos, Evolução, Watchlist. **Inteligência Patrimonial** → Visão geral, Posição patrimonial, Metas, Saúde Financeira, Planejamento, Independência Financeira. **Governança** → Visão Geral, Pierre Finance, MyProfit, Importações, Auditoria. **Configurações** → Geral, Perfil, Contas. MyProfit tem subabas Posições, Evolução, Proventos e Categorias por `DataNav`.
 - **Iconografia.** Lucide. Dashboard representa visão geral; Receipt, transação; Tag, categoria; CreditCard, parcelas; LineChart, investimentos/evolução; PieChart, patrimônio/alocação; BarChart3, proventos; Target, meta/FIRE; HeartPulse, saúde; ShieldCheck, governança/capacidade; Database, dados; Upload/Cloud, importação; History, trilha; Settings, configuração; UserCircle, perfil; Building2, conta/posição. Chevron/setas navegam ou expandem, lápis edita, X fecha, lixeira remove mediante confirmação, check confirma, alerta sinaliza erro ou atenção, spinner indica operação em curso.
 - **Tokens e superfícies.** [globals.css](../../frontend/src/app/globals.css) usa Tailwind, shadcn e tw-animate-css. Base em OKLCH com `background/foreground`, `surface/surface-raised`, `card`, `popover`, `muted`, `accent`, `border/input/ring`, `destructive`, `success/warning/unavailable`, `financial-positive/negative/neutral`, `chart-1…5`, eixos e grid. A classe `.dark` troca os valores. `System/Light/Dark` persiste apenas a preferência de tema e tem bootstrap anterior à hidratação. Há legado com cores literais e superfícies próprias, em especial Investimentos, alguns formulários e Governança.
 - **Escalas atuais.** Textos auxiliares `text-xs`/`text-sm`, conteúdo `text-sm`, títulos frequentes `text-lg`/`text-xl`, KPIs até `text-3xl`; espaçamento utilitário em múltiplos de 4 px, frequentemente `gap-3/4/6`, `p-4/6`. Raio-base 0,625 rem com escala CSS, grupos `rounded-xl/2xl`, chips e abas `rounded-full`; bordas de 1 px e sombras de elevação do menu/cartão. O foco usa `ring`/outline e há suporte a redução de movimento. A grade varia por componente em `sm/md/lg/xl` e alguns `2xl`; por padrão Tailwind 640/768/1024/1280/1536 px. O inventário usa “estreito” para layouts anteriores à expansão da grade.
@@ -59,7 +64,33 @@ checkpoint de 39; aba de Controle Financeiro, distinta do orçamento de metas.
   competência parcial, limite ausente versus zero, despesa sem cobertura,
   conflito de revisão e confirmação de persistência. Grade de duas colunas
   em largura `sm`, campos empilhados no móvel, tokens de tema Claro/Escuro/
-  Sistema. Migration de orçamento ainda não foi aplicada ao banco real.
+  Sistema. Migration de orçamento aplicada ao banco real em 27/11/2026;
+  cadastro real de limites permanece com o proprietário.
+
+### `/recurring-expenses` — Despesas recorrentes observadas
+
+[Página Next](../../frontend/src/app/recurring-expenses/page.tsx). 42ª entrada
+Next, em Controle Financeiro, sem alterar a navegação global além da aba.
+
+- **Finalidade e componentes.** `PageLayout`, cards, lista e `Button` existentes;
+  ícone `Repeat2`. Resumo separa candidatos, confirmadas e casos em revisão.
+  Pesquisa por descrição/categoria e filtro por estado; detalhe abre as
+  ocorrências, valores originais, BRL quando certificado, cobertura, fonte,
+  periodicidade observada, janela e histórico de decisão.
+- **Ações e fontes.** Botões Confirmar, Rejeitar e Revisar exigem evidência
+  vigente e revisão esperada. `GET /api/v1/recurring-expenses`,
+  `PUT /api/v1/recurring-expenses/{candidate_id}/decision` e
+  `GET /api/v1/recurring-expenses/{candidate_id}/history`. Dados vêm das
+  despesas governadas Pierre, categorias efetivas FIN-02 e valores FIN-01;
+  decisões são trilha separada, sem lançamento financeiro futuro. JWT,
+  certificado pessoal `read` e `governance.write` para mutação.
+- **Estados e apresentação.** Carregando, vazio, indisponibilidade de schema
+  ou certificado, erro, candidato, confirmado, rejeitado, em revisão, evidência
+  desatualizada, cobertura parcial, mês em curso e conflito de revisão. Sem
+  estimativa mensal/anual até método financeiro aprovado. Busca e controles
+  quebram em telas estreitas; cards e detalhe empilham. Usa tokens dos temas
+  Claro/Escuro/Sistema. A revisão `7c8e2f19a4b6` foi ensaiada apenas em
+  isolamento; a tela real mostra estado pendente até autorização e ativação.
 
 ### `/installments` — Parcelamentos
 
@@ -84,8 +115,8 @@ Painel central com marca, e-mail, senha, ação Entrar, carregamento/desabilita�
 
 [Página Next](../../frontend/src/app/settings/page.tsx)
 
-- **Seções.** Segurança, Notificações, Aparência, Dados e Sistema. Alterar senha usa cadeado e consulta `GET /auth/password-change/availability`. No schema atual exibe Indisponível; após migration de segurança mostra senha atual, nova senha, confirmação e botão Salvar nova senha. `POST /auth/password-change` só confirma após commit, limpa a sessão e envia ao login. Erros de senha, validação e limite de tentativas aparecem no formulário. Celular marca 2FA indisponível. Monitor “Esta sessão” é indicação visual. Toggles de e-mail, relatório semanal e anomalia usam estado React.
-- **Dados/ações.** Tema Sistema/Claro/Escuro funciona. Idioma PT-BR aparece fixo. Download exporta conteúdo local de perfil e timestamp em JSON. Lixeira, confirmação nativa e reload removem esse conteúdo local. A área usa cards em coluna, linhas com ícone/descrição/controle e tokens de tema. A troca real aguarda [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha).
+- **Seções.** Segurança, Notificações, Aparência, Dados e Sistema. Alterar senha usa cadeado e consulta `GET /auth/password-change/availability`. Com a revisão real `29ba531c8e74`, mostra senha atual, nova senha, confirmação e botão Salvar nova senha. `POST /auth/password-change` só confirma após commit, limpa a sessão e envia ao login. Erros de senha, validação e limite de tentativas aparecem no formulário. Celular marca 2FA indisponível. Monitor “Esta sessão” é indicação visual. Toggles de e-mail, relatório semanal e anomalia usam estado React.
+- **Dados/ações.** Tema Sistema/Claro/Escuro funciona. Idioma PT-BR aparece fixo. Download exporta conteúdo local de perfil e timestamp em JSON. Lixeira, confirmação nativa e reload removem esse conteúdo local. A área usa cards em coluna, linhas com ícone/descrição/controle e tokens de tema. A troca segue [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha); a senha real do proprietário não foi alterada pelo agente.
 
 ### `/profile` — Perfil
 

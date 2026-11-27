@@ -1,5 +1,48 @@
 # Data Lineage & Source of Truth Matrix
 
+## Despesas recorrentes — REC-01–REC-14, 27/11/2026
+
+O proprietário aprovou REC-01 a REC-14. Despesas recorrentes usam somente
+transações `CLASSIFIED`/`SAIDA` do ledger Pierre certificado (REC-01),
+`LedgerMoneyResolver` e BRL elegível da FIN-01 (REC-02), descrição e categoria
+efetivas da FIN-02 (REC-03). O detector é determinístico (REC-04/12) e gera
+**candidatos**, nunca confirmação automática (REC-05). O titular pode
+confirmar, rejeitar ou marcar para revisão, com revisão otimista e evento
+append-only (REC-06/14). Cobranças observadas diferem de compromisso futuro
+(REC-07); nenhuma transação futura ou limite de orçamento é criado (REC-13).
+
+A identidade conservadora V1 combina provider, conta, moeda original,
+contraparte quando presente, categoria efetiva e descrição normalizada
+por NFKC/casefold/espaços. Não há agrupamento aproximado nem equivalência
+por valor. O mesmo fundamento de normalização e o limiar mensal 3 meses em
+6 vêm do Smart Financial Context, sem compartilhar autoridade de receita.
+Quatro ocorrências com intervalos de 5–9 dias em 8 semanas são candidato
+semanal; três meses adjacentes em seis indicam mensal, três com intervalos
+de dois meses indicam bimestral e três intervalos trimestrais em doze meses
+indicam trimestral. Outros padrões 3/6 permanecem `UNDETERMINED`. A janela
+e o mês incompleto são explícitos. A falta de cobrança recente produz
+evidência desatualizada, nunca cancelamento presumido.
+
+Parcelas identificadas e estornos são inelegíveis (REC-08). Pagamentos de
+fatura por tipo/descrição/categoria e transações governadas fora de `SAIDA`
+não geram nova despesa recorrente (REC-09). Valores por ocorrência e suas
+variações ficam na leitura, sem substituir transações RAW (REC-10).
+Periodicidade só aparece quando o padrão é observável (REC-11). Linhas
+sem BRL certificado conservam valor original, mas não total BRL; cobranças
+semelhantes no mesmo dia recebem conflito de possível duplicata e o total
+fica indisponível, sem remoção arbitrária de lançamentos. A decisão guarda
+fingerprint e resumo da evidência, não cópia das transações. Nova evidência
+torna a decisão `REVIEW_REQUIRED`; perda do limiar mostra `STALE`.
+
+Não há método financeiro aprovado para estimativa mensal ou equivalente
+anual de despesas variáveis, nem prova de obrigação futura. Ambos permanecem
+`null/METHOD_NOT_APPROVED`. Esta leitura pode ser consumida futuramente por
+orçamento e Planning sem somar estimativas a despesas realizadas nem definir
+capacidade sustentável de aporte. O caso legado `get_subscriptions.py` usa
+outro modelo, `is_recurring=True`, float e mensalidade presumida; não foi
+remontado. A revisão `7c8e2f19a4b6` foi validada em isolamento e **não**
+aplicada ao banco real.
+
 ## Orçamento mensal Fase 13/UC-24 — incremento de 27/11/2026
 
 O limite é `DECLARED` pelo titular para `(titular, competência,
@@ -15,8 +58,9 @@ competência original. Reclassificações podem mudar o realizado histórico,
 mas não alteram os limites declarados nem suas revisões. Não existe
 fechamento mensal, congelamento, recorrência ou transferência de sobras.
 Restante de limite é apenas comparação de planejamento, sem equivalência
-com saldo bancário ou capacidade de aporte. O código depende da migration
-isolada `63e2a147bf90` e não está ativo no banco real.
+com saldo bancário ou capacidade de aporte. O orçamento foi ativado com a
+migration real `63e2a147bf90` em 27/11/2026; nenhum limite real foi
+cadastrado pelo agente.
 **Status:** `CONTRACT LOCKED — 10.R1 + 10.R2-A` plus accepted domain contracts
 **Date:** 2026-10-09
 

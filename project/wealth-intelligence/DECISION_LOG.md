@@ -1,5 +1,17 @@
 # Architecture Decision Records — Lote 10.0
 
+## Ativação conjunta e REC-01–REC-14 — 27/11/2026
+
+O proprietário aceitou tecnicamente a Watchlist e autorizou aplicar no banco
+real, em um único procedimento com backup e ensaio, somente as revisões
+`29ba531c8e74` e `63e2a147bf90`. Ambas foram aplicadas na ordem Alembic.
+SEC-P01–P10 continuam vinculantes; tokens antigos sem versão exigem novo
+login. O proprietário aprovou REC-01–REC-14 para despesas recorrentes,
+detalhadas no [dono dos dados](DATA_AND_SOURCE_OF_TRUTH.md#despesas-recorrentes--rec-01rec-14-27112026).
+A migration `7c8e2f19a4b6` de decisões de recorrência foi autorizada apenas
+para ensaio isolado, sem aplicação real. Não há aprovação de estimativa de
+obrigação futura, capacidade sustentável de aporte ou IA operacional.
+
 ## Execução autorizada de 27/11/2026 — Bloco 01 e UC-24
 
 O proprietário aceitou a emenda ADR-026/027 de sequenciamento e a política

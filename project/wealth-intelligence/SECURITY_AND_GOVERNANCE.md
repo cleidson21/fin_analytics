@@ -5,7 +5,7 @@
 **Política aprovada pelo proprietário em 27/11/2026 (SEC-P01–P10).**
 Autenticação e senha atual são obrigatórias (P01); a senha nova é validada
 no backend com 12–72 bytes UTF-8, confirmação e diferença da atual (P02).
-Bcrypt é o único valor de credencial persistido (P03). A revisão isolada
+Bcrypt é o único valor de credencial persistido (P03). A revisão
 `29ba531c8e74` acrescenta versão de sessão por titular. Login emite `sv` em
 access e refresh; cada rota autenticada compara `sv` com a versão persistida.
 A troca incrementa a versão e invalida inclusive a sessão corrente e os
@@ -16,8 +16,10 @@ Troca de hash, incremento de versão e evento são uma transação SQLite com
 comparação otimista do hash anterior (P08/P10). Tentativas de troca têm limite
 persistente por titular: cinco em quinze minutos (P09). A API responde 503 e
 o formulário permanece indisponível na instalação sem a revisão de segurança.
-Esta migration **não foi autorizada no banco real**; a política está
-implementada e validada em schema isolado, ainda não operacional.
+Em 27/11/2026 o proprietário autorizou e a revisão real
+`29ba531c8e74` foi aplicada após backup consistente, restauração e ensaio.
+A política está operacional. Nenhuma senha real foi alterada pelo agente;
+tokens legados sem `sv` exigem novo login.
 
 O texto de 26/11 abaixo é histórico e foi superado por esta decisão.
 

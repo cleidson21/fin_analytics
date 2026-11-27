@@ -1,6 +1,6 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from types import SimpleNamespace
@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from fastapi import Depends, HTTPException
 import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -386,3 +387,103 @@ def test_password_change_attempt_limit_persists_across_sessions(watchlist_db):
             "email": "watchlist-1@example.test", "password": password}).status_code == 200
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT attempts FROM security_password_attempts WHERE user_id=?", (ids[0].hex,)).scalar_one() == 6
+
+
+def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
+    from backend.api.dependencies.auth import get_current_user
+    from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+
+    config, engine, ids, _ = watchlist_db
+    command.upgrade(config, "63e2a147bf90")
+    password = "synthetic-password-old"
+    with engine.begin() as connection:
+        connection.execute(sa.update(UserModel.__table__).values(
+            hashed_password=PasswordHasher().hash_password(password)))
+        connection.exec_driver_sql("INSERT INTO accounts(provider,external_id,name,type) VALUES('pierre','a','Synthetic','BANK')")
+        for name in ("Servicos", "Digital", "Pagamento de Fatura"):
+            connection.exec_driver_sql("INSERT INTO categories(provider,name) VALUES('pierre',?)", (name,))
+        current_month = date.today().year * 12 + date.today().month - 1
+        months = [f"{(current_month - offset) // 12}-{(current_month - offset) % 12 + 1:02d}"
+                  for offset in (3, 2, 1)]
+        for index, month in enumerate(months):
+            for kind, description, category, amount, tx_type, installment in (
+                ("service", "Digital service", "Servicos", str(10 + index) + ".00", "DEBIT", None),
+                ("invoice", "Pagamento de fatura", "Pagamento de Fatura", "100.00", "DEBIT", None),
+                ("installment", "Monthly purchase", "Servicos", "20.00", "DEBIT", 3),
+                ("refund", "Estorno", "Servicos", "5.00", "REFUND", None),
+            ):
+                connection.exec_driver_sql(
+                    "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
+                    "description,category,amount,currency,date,status,type,manual_transaction,"
+                    "governance_status,economic_classification,total_installments,"
+                    "custom_category_provider,custom_category_name) "
+                    "VALUES('pierre',?,'pierre','a',?,? ,?,'BRL',?,'POSTED',?,0,'CLASSIFIED','SAIDA',?,"
+                    "CASE WHEN ?='service' THEN 'pierre' ELSE NULL END,"
+                    "CASE WHEN ?='service' THEN 'Digital' ELSE NULL END)",
+                    (f"{kind}-{index}", description, category, amount, month + "-05", tx_type,
+                     installment, kind, kind),
+                )
+    def certified_scope(current_user=Depends(get_current_user)):
+        if current_user.id != ids[0]:
+            raise HTTPException(403, detail="synthetic owner mismatch")
+        with sa.orm.Session(engine) as db:
+            yield SimpleNamespace(db=db, certificate=SimpleNamespace(accounts=()), begin_write=lambda _: None)
+    app.dependency_overrides[require_certified_legacy_financial_scope] = certified_scope
+    with TestClient(app) as client:
+        first = client.post("/api/v1/auth/login", json={"email": "watchlist-0@example.test", "password": password})
+        second = client.post("/api/v1/auth/login", json={"email": "watchlist-1@example.test", "password": password})
+        auth = {"Authorization": f"Bearer {first.json()['access_token']}"}
+        other = {"Authorization": f"Bearer {second.json()['access_token']}"}
+        resource = "/api/v1/recurring-expenses"
+        assert client.get(resource).status_code == 401
+        assert client.get(resource, headers=other).status_code == 403
+        assert client.get(resource, headers=auth).status_code == 503
+        command.upgrade(config, "7c8e2f19a4b6")
+        data = client.get(resource, headers=auth).json()
+        assert len(data["candidates"]) == 1
+        candidate = data["candidates"][0]
+        assert candidate["state"] == "CANDIDATE"
+        assert candidate["category_name"] == "Digital"
+        assert candidate["observed_total_brl"] == "33.00"
+        assert candidate["occurrence_count"] == 3
+        endpoint = f"{resource}/{candidate['candidate_id']}/decision"
+        body = {"decision": "CONFIRMED", "evidence_fingerprint": candidate["evidence_fingerprint"],
+                "expected_revision": 0}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = list(pool.map(lambda _: client.put(endpoint, headers=auth, json=body).status_code,
+                                     range(2)))
+        assert statuses.count(200) == 1 and all(status in (200, 409, 503) for status in statuses)
+        assert client.put(endpoint, headers=auth, json=body).status_code == 409
+        assert client.get(resource, headers=auth).json()["candidates"][0]["state"] == "CONFIRMED"
+        body["decision"], body["expected_revision"] = "REJECTED", 1
+        assert client.put(endpoint, headers=auth, json=body).json()["revision"] == 2
+        body["decision"], body["expected_revision"] = "REVIEW", 2
+        assert client.put(endpoint, headers=auth, json=body).json()["revision"] == 3
+        history = client.get(f"{resource}/{candidate['candidate_id']}/history", headers=auth).json()
+        assert len(history) == 3
+        assert history[0]["observed_total_brl"] == "33.00"
+        assert history[0]["periodicity"] == "MONTHLY"
+        assert len(history[0]["source_keys"]) == 3
+        assert client.get(f"{resource}/{candidate['candidate_id']}/history", headers=other).status_code == 403
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
+                "description,category,amount,currency,date,status,type,manual_transaction,"
+                "governance_status,economic_classification,custom_category_provider,custom_category_name) "
+                "VALUES('pierre','service-new','pierre','a','Digital service','Servicos',"
+                "'13.00','BRL',?,'POSTED','DEBIT',0,'CLASSIFIED','SAIDA','pierre','Digital')",
+                (date.today().isoformat(),),
+            )
+        changed = next(row for row in client.get(resource, headers=auth).json()["candidates"]
+                       if row["candidate_id"] == candidate["candidate_id"])
+        assert changed["state"] == "REVIEW_REQUIRED" and changed["occurrence_count"] == 4
+        with engine.begin() as connection:
+            connection.exec_driver_sql("UPDATE transactions SET custom_description='Digital service revised' "
+                                       "WHERE external_id IN ('service-0','service-1')")
+        stale = client.get(resource, headers=auth).json()["candidates"]
+        assert len(stale) == 1 and stale[0]["state"] == "STALE"
+    with TestClient(app) as restarted:
+        assert restarted.get(resource, headers=auth).json()["candidates"][0]["state"] == "STALE"
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM recurring_expense_events").scalar_one() == 3
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 13
