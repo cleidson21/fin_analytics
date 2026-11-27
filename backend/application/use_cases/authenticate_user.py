@@ -54,17 +54,20 @@ class AuthenticateUserUseCase:
             await self._user_repository.update_last_login(id=user.id, at=last_login)
 
         # Gerar Access Token utilizando IJWTService
+        version_reader = getattr(self._user_repository, "security_version", None)
+        security_version = await version_reader(user.id) if version_reader is not None else None
+        version_kwargs = {"security_version": security_version} if security_version is not None else {}
         if read_only_scope is None:
-            access_token = self._jwt_service.create_access_token(user_id=str(user.id))
+            access_token = self._jwt_service.create_access_token(user_id=str(user.id), **version_kwargs)
         elif read_only_session_id is None:
-            access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope)
+            access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope, **version_kwargs)
         else:
             access_token = self._jwt_service.create_access_token(user_id=str(user.id), scope=read_only_scope,
                                                                session_id=read_only_session_id,
-                                                               expires_at=read_only_expires_at)
+                                                               expires_at=read_only_expires_at, **version_kwargs)
 
         # Gerar Refresh Token
-        refresh_token = self._jwt_service.create_refresh_token(user_id=str(user.id)) if read_only_scope is None else ''
+        refresh_token = self._jwt_service.create_refresh_token(user_id=str(user.id), **version_kwargs) if read_only_scope is None else ''
 
         # Decodificar token apenas para extrair a validade exata (exp - iat)
         decoded = self._jwt_service.decode_token(access_token)

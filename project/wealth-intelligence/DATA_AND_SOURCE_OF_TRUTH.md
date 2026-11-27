@@ -1,4 +1,22 @@
 # Data Lineage & Source of Truth Matrix
+
+## Orçamento mensal Fase 13/UC-24 — incremento de 27/11/2026
+
+O limite é `DECLARED` pelo titular para `(titular, competência,
+provider de categoria, nome de categoria)`; zero declarado difere de
+limite ausente. Eventos append-only conservam cada revisão. Despesa
+realizada é `OBSERVED` no ledger Pierre certificado e reutiliza o filtro
+`CLASSIFIED` + `SAIDA`, classificação econômica, categoria efetiva,
+exclusões governadas e `LedgerMoneyResolver` da FIN-01. Transação sem BRL
+elegível torna o total da categoria e o total mensal indisponíveis, sem
+substituir valor ausente por zero; provisoriedade continua explícita.
+Consulta histórica recalcula a classificação efetiva vigente para a
+competência original. Reclassificações podem mudar o realizado histórico,
+mas não alteram os limites declarados nem suas revisões. Não existe
+fechamento mensal, congelamento, recorrência ou transferência de sobras.
+Restante de limite é apenas comparação de planejamento, sem equivalência
+com saldo bancário ou capacidade de aporte. O código depende da migration
+isolada `63e2a147bf90` e não está ativo no banco real.
 **Status:** `CONTRACT LOCKED — 10.R1 + 10.R2-A` plus accepted domain contracts
 **Date:** 2026-10-09
 
@@ -347,7 +365,10 @@ sampling remain separately gated.
   locally certified performance engine.
 - Portfolio allocation/concentration becomes authoritative only after 10.5-B
   contracts one valuation basis, temporal alignment, completeness, Decimal
-  precision, and ownership.
+  precision, and ownership. The resumed [position valuation contract](PORTFOLIO_POSITION_VALUATION_CONTRACT.md)
+  records the evidence and approval still required for MyProfit promotion.
+- Watchlist entries are owner-declared monitoring interests in the listed
+  exchange symbol namespace. They provide no position or valuation evidence.
 
 ### AI INTERPRETATION (never authoritative, always labeled)
 

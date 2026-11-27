@@ -1,4 +1,17 @@
 # Architecture Decision Records — Lote 10.0
+
+## Execução autorizada de 27/11/2026 — Bloco 01 e UC-24
+
+O proprietário aceitou a emenda ADR-026/027 de sequenciamento e a política
+SEC-P01–P10 de [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha),
+incluindo invalidação de todos os JWTs anteriores e novo login após troca.
+Autorizou **somente** a migration real `4da15f80c7e2` da Watchlist.
+As revisões de segurança `29ba531c8e74` e orçamento `63e2a147bf90` são
+preparação isolada, sem autorização de aplicação real. Autorizou análise
+somente leitura dos arquivos MyProfit existentes e o núcleo determinístico
+mensal da Fase 13/UC-24. A evidência financeira adicional está no
+[contrato 10.5-B](PORTFOLIO_POSITION_VALUATION_CONTRACT.md). R4-F, C2, R7,
+IA LIVE e Learning mantêm seus gates.
 **Document:** Decision Log
 **Updated:** 2026-11-17 — Perfil C architectural target approved
 
@@ -603,6 +616,21 @@ authorization to rewrite validated engines.
 recommendations. Future Smart Context, external-provider, AI-tool, navigation,
 theme, and product-recomposition contracts remain unapproved until their
 explicit phases. `10.5-B = PAUSED / PENDING WEALTH OS REALIGNMENT`.
+
+### Emenda ADR-026/027 — Desenvolvimento determinístico — 26/11/2026
+
+**Aprovada pelo proprietário na retomada funcional, D1–D12.** A matriz dos
+103 itens e o inventário das 39 entradas são aceitos como checkpoint documental.
+A precedência de R7 sobre a retomada de 10.5-B e a precedência de 10.5 sobre a
+Watchlist mínima eram dependências de fila. A emenda autoriza segurança e
+configurações independentes, Watchlist e retomada contratual 10.5-B. Read models
+certificados e futuros recortes determinísticos de rebalanceamento, qualidade,
+orçamento e monitoramento podem avançar sob seus requisitos e autorizações.
+
+R7 continua aberto e bloqueado em seu escopo original. R4, R4-F operacional,
+Perfil C2, verificações de segurança, titularidade, proveniência e auditoria
+conservam suas exigências. IA LIVE e uso de dados financeiros reais em modelos
+continuam vedados. [Fila canônica](IMPLEMENTATION_ROADMAP.md#emenda-de-sequenciamento--26112026).
 
 ---
 

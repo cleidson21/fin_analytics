@@ -2980,7 +2980,44 @@ accepted ADRs and locked contracts remain binding. The phase inventory below
 is dependency/history context, not a competing queue. One main task runs at a
 time; an unmet gate stops that task rather than silently selecting another phase.
 
-### Next five concrete deliveries
+### Emenda de sequenciamento — 26/11/2026
+
+**Aceite e execução de 27/11/2026.** O proprietário aceitou esta emenda.
+Watchlist 10.6 mínima foi ativada com a revisão real `4da15f80c7e2`.
+Segurança SEC-P01–P10 e orçamento mensal Fase 13/UC-24 têm código e
+migrations isoladas (`29ba531c8e74`, `63e2a147bf90`), mas aguardam
+autorização específica para aplicar essas revisões ao banco real. 10.5-B
+avançou na evidência de arquivos originais e na precisão de `total_atual`
+no staging futuro; promoção certificada e Read Model continuam condicionados
+ao contrato financeiro. Assinaturas são o próximo incremento funcional
+independente candidato, seguido da capacidade sustentável de aporte sob
+contrato próprio. R7 não foi encerrado por esta exceção de sequenciamento.
+
+A [emenda ADR-026/027](DECISION_LOG.md#emenda-adr-026027--desenvolvimento-determinístico--26112026)
+separa precedência de fila de dependência técnica, financeira ou de segurança.
+R4-F, C2, R7, IA LIVE e os controles sob seus respectivos contratos mantêm
+os gates. R7 continua aberto e bloqueado. A validação de segurança aplicável
+aos read models de carteira continua obrigatória.
+
+- Segurança e Configurações avançam de forma independente. A troca real de
+  senha aguarda a decisão delimitada em [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha).
+- A Watchlist mínima da 10.6/Jornada E independe de 10.5, IA e mercado externo.
+  O recorte está disponível para ativação após a revisão SQLite `4da15f80c7e2`.
+  O restante da Jornada E conserva requisitos próprios.
+- 10.5-B/Jornada D retomada a partir da auditoria 10.5-A. Promoção de valor
+  por posição e read models certificados dependem da aprovação e das evidências
+  em [10.5-B](PORTFOLIO_POSITION_VALUATION_CONTRACT.md).
+- Próxima entrega a contratar após este bloco é **orçamento mensal
+  determinístico**, com escopo, competência e fontes certificados. Assinaturas
+  e capacidade sustentável de aporte vêm em seguida, cada qual com seus
+  requisitos. Validação de tipos de lançamento, qualidade de dados,
+  monitoramento e rebalanceamento determinísticos podem ter recortes próprios.
+- Learning permanece condicionado à finalidade, consentimento, minimização,
+  retenção, privacidade, titularidade, auditoria e R4-H. Validação de tipos de
+  lançamento e qualidade dos dados independem de treinamento. FIN-03/04
+  continuam ativos e aguardam aceite funcional. Revisão de UI/UX documental.
+
+### Cinco entregas do checkpoint de realinhamento de 28/10
 
 | Order | Existing ID / bounded work package | Deliverable and exit | State / next action |
 |---:|---|---|---|
@@ -3012,8 +3049,10 @@ ACEITA PELO PROPRIETÁRIO EM 21/11/2026** para o commit
 após retomada e edição foi confirmada conforme
 [evidência dirigida](CURRENT_STATE.md#2026-11-21--cenários-salvos-de-planning-v1).
 O recorte determinístico de premissas declaradas independe de P5 e Perfil C.
-A migração foi exercitada somente em SQLite descartável. O encerramento
-é delimitado à V1. A ordem da fila, as APIs transitórias e os gates
+No checkpoint de 21/11, a migração foi exercitada em SQLite descartável.
+A revisão `6fd2e1b4a9c7` foi depois aplicada na sequência real do FIN-02.
+[Evidência de aplicação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-real-do-recorte-b--2026-11-25).
+O encerramento é delimitado à V1. A ordem da fila, as APIs transitórias e os gates
 vigentes permanecem.
 [Contrato D1–D4](PLANNING_SAVED_SCENARIOS_V1_PROPOSAL.md).
 
@@ -3054,11 +3093,12 @@ advisory and safe-probe evidence belongs to `SECURITY_AND_GOVERNANCE.md`.
 Applicable security assessment precedes public deployment;
 this record authorizes none of these follow-on remediations or provider execution.
 
-Then, sequentially: R4-E Gemini adapter (mocks first) → R4-F guarded dispatch
+Within the original AI and transversal scope: R4-E Gemini adapter (mocks first) → R4-F guarded dispatch
 and approved durable audit implementation → R4-G equivalent offline/online
 pilot → bounded R6 Health/Smart Context and contextual AI integration → R7
-independent closure → 10.5-B contract lock → contracted 10.5 delivery → 10.6
-watchlist/conditions and 10.7 Market/news → full Copilot/10.9 briefing.
+independent closure. For deterministic features, the 26/11 amendment above
+governs queue exemptions. Market/news, conditions and Copilot/10.9 briefing
+retain the dependencies in their milestones.
 Each arrow requires the preceding applicable gates and a bounded authorization.
 Online pilot execution follows its safety gates; it is not postponed until
 Portfolio Intelligence and cannot bypass R4-F just to satisfy a calendar.
@@ -3086,8 +3126,8 @@ blanket authorization. Repository paths are relative to the repository root.
 | External Context: sourced economic references | 10.7 foundation | R3 → R6/Market | BCB/SGS ingestion/store and point-in-time reference service | `backend/domains/external_context/`; `backend/application/services/external_reference_context.py`; `tests/unit/test_external_reference_context.py` | No activated Market consumer; Focus deferred; yfinance remediation gated | ADR-029 purpose matrix; R3-G before yfinance admission | Foundation independently approved; later scope gated | E / approved Market consumer, never auto-return input |
 | IA local: usable private interpretation | 10.8 | R4-D/F/G | Local Ollama adapter, fake, tools/audit; compact synthetic demo | `backend/integrations/ai/ollama_provider.py`; `tests/unit/test_ollama_provider.py`; R2 execution record in `AI_AND_LLM.md` | Slow prefill and compact exact-value failure; guard/audit mechanisms exist in isolation, operational composition remains blocked | ADR-030; operational R4-F contract and applicable provider gates | `ADAPTER IMPLEMENTED / QWEN PERFORMANCE BLOCKED`, no operational dispatch | C / bound the operational contract; Qwen backlog, no automatic rerun |
 | IA online: governed remote option | 10.8 | R4-E/F/G | Single google-genai adapter and existing guard/audit; owner-confirmed key/project and Free Tier | `gemini_provider.py`; U1 minimized evidence; 40 affected tests passed | U1: 3 real synthetic attempts, 2 WORKING, 3.8 HTTP 503; one call/model | Scoped lab permit only; operational audit/key/recovery and real-data policy remain gated | `BOUNDED LIVE SYNTHETIC VALIDATION COMPLETED; OPERATIONAL AI DISABLED` | C / define the first certified read-only use case and its operational gates under a separate task |
-| Portfolio Intelligence: understand composition/concentration | 10.5-A/B | R7 prerequisite, then 10.5-B | Operational Investments, certified aggregate investment wealth | `PORTFOLIO_INTELLIGENCE_CONTRACT_AUDIT.md`; `backend/application/services/planning_portfolio_source_resolver.py` | Position valuation completeness/reconciliation; no certified portfolio-analysis service | R7 closure; preserved `total_atual` decision | 10.5-A resolved; 10.5-B `PAUSED` | D / 10.5-B, not another audit |
-| Watchlist: track chosen assets | 10.6 | Post-R7/10.5, no new Rn assigned | Asset detail/market infrastructure only | `frontend/src/app/wealth/`; current-state absence record | No governed watchlist lifecycle/CRUD | 10.5 completion; ownership/persistence contract | `NOT STARTED` | E / 10.6 contract |
+| Portfolio Intelligence: understand composition/concentration | 10.5-A/B | 10.5-B deterministic work reprioritized | Operational Investments, certified aggregate investment wealth | 10.5-A audit and 10.5-B position contract | Position valuation completeness/reconciliation; no certified portfolio-analysis service | Evidence for ownership, amount, currency, date, scope and reconciliation | 10.5-B `CONTRACT RESUMED / FINANCIAL APPROVAL PENDING` | Resolve the evidence gap for the first certified cohort |
+| Watchlist: track chosen assets | 10.6 | Journey E, minimum deterministic scope | Owned persistent list | `/wealth/watchlist`; `/api/v1/watchlist` | Legacy detail requires safe identity and ownership | Additive SQLite migration for activation | `IMPLEMENTED / ACTIVATION PENDING` | E / conditions and market retain their gates |
 | Mercado e notícias: sourced events and context | 10.7 | R3 foundation; later Market product | Existing yfinance and BCB/reference foundations, not news runtime | `backend/domains/external_context/`; ADR-006/012/029 | News acquisition, rights, sanitization, relevance and consumer contract | 10.5 completion for historical 10.7 product; R3-G only if yfinance admitted | Foundation exists; product `CONTRACT REQUIRED` | E / 10.7 |
 | Alertas: surface an explicit condition | 10.6, later 10.9 scheduling | Monitor after dependencies, no Rn invented | Health anomalies and Goal data flags only | Health service; `backend/domains/planning/goal_monitoring.py` | No persistent alert rules, delivery or acknowledgement lifecycle | Sourced facts; rule/lifecycle contract | `NOT STARTED` alert product | E / objective UI conditions before push/scheduler |
 | Copilot: ask and explain certified results | 10.8–10.10 vision | R4 foundation + bounded R6 entry; full product later | Five internal read-only tools; no conversational product | `backend/application/services/read_only_ai_tools.py`, `minimal_ai_context.py`; `tests/unit/test_ai_runtime_tools.py` | Adapter/guard, approved result/tool schema and user experience | R4 security/quality gates; domain capability must exist | `NOT STARTED` product | F / one bounded explanation before full Copilot |
@@ -3316,29 +3356,30 @@ As alternativas B e C, a ordem oficial da fila e os gates preservam seus estados
 - **Acceptance / AI / state / next:** explicit closure decision with unresolved
   blockers visible; R4 validation is required, full future Copilot/Portfolio is
   not a circular prerequisite. `BLOCKED / NOT STARTED`; define the bounded
-  closure checklist after the preceding accepted journeys. Only then 10.5-B.
+  closure checklist after the preceding accepted journeys.
 
 #### 10.5-B and contracted 10.5 delivery — Journey D
 
 - **User objective / delivery:** understand certified composition/concentration;
   first lock the preserved 10.5-A valuation and temporal contract, then implement
   its separately approved MVP.
-- **Prerequisites / source / contract:** R7 closed; `total_atual` direction and
+- **Prerequisites / source / contract:** `total_atual` direction and
   deferred performance decision remain resolved; complete position valuation,
   ownership, currency and aggregate reconciliation rules still need contract.
 - **Implementation / tests / manual:** governed read model only after approval;
   completeness, date mismatch, Decimal and ownership tests; manually inspect
   source/unavailable disclosures. No inferred Goal allocation or double counting.
 - **Acceptance / AI / state / next:** source-backed composition without calling
-  wealth evolution performance; AI not required; `PAUSED / BLOCKED`; resume
-  10.5-B, do not repeat 10.5-A absent new contradictory evidence.
+  wealth evolution performance. Contract resumed under the 26/11 amendment.
+  See [10.5-B](PORTFOLIO_POSITION_VALUATION_CONTRACT.md) for the pending decisions.
 
 #### 10.6 and 10.7 — Journey E / watchlist, market and alerts
 
 - **User objective / delivery:** follow chosen assets and sourced events; show
   the exact condition, time and facts behind an alert. Separate bounded tasks
   for watchlist, condition evaluation and Market/news; no bulk authorization.
-- **Prerequisites / source / contract:** historical 10.5 completion gate; R3
+- **Prerequisites / source / contract:** the minimum Watchlist uses the 26/11
+  amendment and its additive schema. For further increments, apply R3
   purposes/freshness, R3-G before eligible yfinance use, approved source rights,
   watchlist/rule lifecycle and notification contracts. Focus remains deferred.
 - **Implementation / tests / manual:** reuse providers/read boundaries, no second
@@ -3346,7 +3387,8 @@ As alternativas B e C, a ordem oficial da fila e os gates preservam seus estados
   injection and rule determinism; inspect UI-only conditions before any schedule.
 - **Acceptance / AI / state / next:** factual conditions, no invented causes or
   trading advice; deterministic core has no AI dependency, summaries do;
-  `CONTRACT REQUIRED / NOT STARTED`; activate only after preceding gates.
+  Watchlist minimum implemented, pending local migration. Further increments
+  require their own contracts.
 
 #### Copilot / 10.9 briefing / conditional 10.10 — Journey F
 
@@ -3511,7 +3553,7 @@ becomes financial authority. No LLM dependency, optimization or advice.
 | 5.5 | 10.R6.5-A/B/C | Limited monthly budget across owned Goals | A `CONTRACT APPROVED`; B `IMPLEMENTED / FOCUSED TESTS PASSED / COMMITTED / PUSHED`; C `IMPLEMENTED / AUTOMATED GATES PASSED / USER ACCEPTED / COMMITTED / PUSHED` | `GOAL_BUDGET_PREVIEW_CONTRACT.md`; Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED` |
 | — | Later R6 increments | Remaining bounded recomposition | `NOT AUTHORIZED` | Explicit contract and scoped task; no authorization inherited from R6.5 |
 | 6 | 10.R7 | Fresh-context independent product, architecture, contract, privacy, UX, and regression validation | `NOT STARTED` | R1–R6 complete |
-| 7 | 10.5-B | Resume Portfolio Intelligence contract lock using the realigned architecture | `PAUSED / PENDING WEALTH OS REALIGNMENT` | R7 closure; preserve 10.5-A |
+| 7 | 10.5-B | Portfolio Intelligence position valuation contract | `RESUMED / FINANCIAL APPROVAL PENDING` | Preserve 10.5-A; prove ownership, valuation and reconciliation |
 
 R2 must not become an AI feature. R3 must not silently implement the final
 Explore product. R4 is infrastructure, not the complete Copilot. R5 cannot
@@ -3912,7 +3954,7 @@ dependency/package suggestions are historical inputs requiring a current
 contract before implementation. In particular, the old 10.8 provider list,
 automatic Ollama-to-Gemini fallback, and raw `ai_runs` reuse proposals are superseded
 by ADR-030 and `AI_AND_LLM.md`; 10.9 does not authorize scheduling/persistence.
-Nothing here supersedes a locked financial contract or the R7 → 10.5-B gate.
+The 26/11 amendment governs the sequencing of deterministic 10.5-B work. Locked financial contracts remain authoritative.
 
 ---
 

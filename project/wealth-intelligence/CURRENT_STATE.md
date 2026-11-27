@@ -1,5 +1,93 @@
 # Current Repository State
 
+## 2026-11-27 — Bloco 01 autorizado e orçamento mensal
+
+O proprietário aceitou a emenda de sequenciamento e SEC-P01–P10. A revisão
+real `4da15f80c7e2` da Watchlist foi aplicada isoladamente após suspensão das
+escritas, backup SQLite consistente com WAL, restauração testada, ensaio da
+migration em cópia, comparação lógica das 25 tabelas anteriores e checks de
+integridade e FKs. A lista real permanece vazia até cadastro pelo proprietário.
+As revisões `29ba531c8e74` (sessões) e `63e2a147bf90` (orçamento) foram
+criadas para validação isolada; **não estão autorizadas no banco real**.
+
+Troca de senha: bcrypt e versionamento JWT por titular implementados. A API
+recusa tokens legados sem versão após a migration e invalida access/refresh
+anteriores atomicamente com a troca. Configurações só habilita o formulário
+quando o schema de segurança está presente. Nenhuma senha real foi alterada.
+
+Orçamento mensal: limite por titular/competência/categoria, revisão auditável,
+leitura de despesas governadas pelo Read Model Pierre e valores Decimal. A
+interface `/budget` e API foram implementadas e ensaiadas em schema isolado;
+no schema real, a ativação aguarda autorização da migration de orçamento e da
+revisão de segurança que a antecede.
+
+MyProfit: `Ativos.csv`, `Evolução.csv` e `Proventos.csv` originais foram
+inspecionados em leitura. `Total atual` tem evidência de valor total de posição
+em algumas classes, mas não há data ou moeda explícita por posição e há
+divergências de `Qtd × Preço atual` em outras. O parser agora conserva
+`total_atual` como texto Decimal exato no staging futuro, incluindo zero.
+Não houve reimportação nem promoção para novas classes. O Read Model
+certificado de 10.5-B permanece bloqueado pela evidência delimitada no
+[contrato](PORTFOLIO_POSITION_VALUATION_CONTRACT.md).
+
+FIN-03/04 seguem aguardando aceite funcional; os outros dez FINs estão
+encerrados. R4-F, C2, R7 e IA LIVE permanecem em seus gates.
+
+**Validação e ativação.** 44 testes direcionados passaram, incluindo cadeia
+Alembic, JWTs, concorrência, rollback, limite de tentativas, orçamento,
+categorias efetivas e MyProfit. TypeScript, ESLint de `src` sem erros/avisos,
+build Next de 41 páginas e `git diff --check` passaram. Playwright com API
+inteiramente sintética validou salvar limite e redirecionar ao login após
+troca de senha; a Watchlist tivera cobertura sintética no Bloco 01. Serviços
+locais em 127.0.0.1:8080 e :3000 responderam; OpenAPI inclui Watchlist e
+orçamento, rota Watchlist sem JWT respondeu 401. Banco real está em
+`4da15f80c7e2`, `integrity_check=ok`, FKs sem erro e lista vazia.
+Certificado de leitura reconhecido; gates Health e Gemini Lab continuam
+falsos. Nenhuma senha ou transação real foi modificada.
+
+O registro de 26–27/11 abaixo documenta o estado anterior a esta execução.
+
+## 2026-11-26–27 — retomada funcional, Bloco 01
+
+O proprietário aceitou a matriz de 103 itens e o inventário de 39 entradas do
+baseline `e5e6d129786d303636b1503501b5c8cd04af5454`. A [emenda ADR-026/027](DECISION_LOG.md#emenda-adr-026027--desenvolvimento-determinístico--26112026)
+permite recortes determinísticos independentes. R7 segue aberto e bloqueado.
+R4-F, C2 e gates operacionais e financeiros conservam seus escopos.
+
+- Configurações exibe a troca de senha como indisponível. A definição do
+  destino dos JWTs existentes é o bloqueio da gravação real.
+  [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha)
+- A Watchlist mínima adiciona `/wealth/watchlist` e o recurso autenticado
+  `/api/v1/watchlist`. Busca e filtro funcionam sobre a lista do titular.
+  A revisão aditiva `4da15f80c7e2` aguarda ativação no banco real.
+  [Inventário](UI_SCREEN_INVENTORY.md#wealthwatchlist--lista-de-acompanhamento)
+- 10.5-B retomada. O valor de staging de `total_atual` e a promoção legada
+  restrita a RDB continuam vigentes. A primeira promoção certificada e o
+  read model aguardam evidência de origem e aprovação financeira.
+  [Contrato 10.5-B](PORTFOLIO_POSITION_VALUATION_CONTRACT.md)
+- FIN-03 e FIN-04 seguem ativos, aguardando aceite funcional. Os demais dez
+  FINs seguem encerrados. A próxima entrega a contratar é orçamento mensal
+  determinístico. [Roadmap](IMPLEMENTATION_ROADMAP.md#emenda-de-sequenciamento--26112026)
+
+**Validação de 27/11.** A revisão aditiva passou na cadeia Alembic em SQLite
+sintético, com caminho até `8f6fa1b2c49e`, upgrade, downgrade vazio e novo
+upgrade. A API foi testada com JWT de dois usuários, requisições concorrentes,
+duplicata, exclusão, reinício e schema antigo. Seleção de regressões teve
+`168 passed, 2 failed`. As duas falhas foram reproduzidas contra o backend
+do HEAD anterior. Uma é o mock sem `months` em Investments Evolution. A outra
+depende de CSV real ausente no ambiente. TypeScript, ESLint de `src` com zero
+avisos e build Next de 40 páginas passaram. Playwright sintético validou
+Configurações, Watchlist, schema anterior, dois titulares, reinício,
+filtro, busca, desktop e mobile.
+
+Os serviços locais foram iniciados em `127.0.0.1:8080` e `:3000` com o runtime
+SQLite 3.54.1. OpenAPI registra a Watchlist, a consulta sem JWT responde 401 e
+as duas páginas respondem 200. O banco real permanece em `8f6fa1b2c49e`,
+sem tabela Watchlist, com `quick_check=ok` e certificado de leitura reconhecido.
+Gates Health de leitura e AI Lab permanecem falsos. A Watchlist mostra
+`WATCHLIST_SCHEMA_PENDING` após login até uma migration real autorizada.
+Nenhuma senha real, posição, importação ou migration real foi alterada.
+
 ## 2026-11-23 — abertura da estabilização funcional
 
 **FUNCTIONAL STABILIZATION AUTHORIZED BY OWNER — 2026-11-23**

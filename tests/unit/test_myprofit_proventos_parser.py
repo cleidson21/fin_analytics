@@ -30,6 +30,21 @@ def make_proventos_csv(with_tipo: bool = True, tipo_value: str = "DIVIDENDO") ->
     return f"{header}\n{row}\n".encode("utf-8")
 
 
+def test_synthetic_proventos_values_and_dates_without_private_csv():
+    """A tracked fixture proves parsing; it does not certify a real export."""
+    parser = MyProfitParser(
+        ("Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas,YOC,DY\n"
+         'TAEE11,"R$ 10,59",DIVIDENDO,26/11/2026,14/08/2026,"R$ 0,24",44,"0,62 %","0,63 %"\n').encode()
+    )
+    rows, report = parser.parse_proventos()
+    assert report["errors"] == [] and len(rows) == 1
+    row = rows[0]
+    assert (row["ativo"], row["tipo"], row["recebido"], row["cotas"], row["valor_por_cota"]) == (
+        "TAEE11", "DIVIDENDO", 10.59, 44.0, 0.24)
+    assert (row["data_pgto"], row["data_com"], row["yoc"], row["dy"]) == (
+        "2026-11-26", "2026-08-14", 0.0062, 0.0063)
+
+
 # ---------------------------------------------------------------------------
 # Teste 1: arquivo com 'tipo' presente - valor preservado
 # ---------------------------------------------------------------------------

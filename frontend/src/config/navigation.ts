@@ -8,6 +8,7 @@ import {
   PieChart,
   Receipt,
   Settings,
+  Star,
   Tag,
   Target,
   TrendingUp,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   History,
   UserCircle,
+  Wallet,
 } from "lucide-react";
 
 type SearchParamsLike = {
@@ -40,6 +42,7 @@ export const SECTION_TABS = {
     { name: "Transações", href: "/transactions", icon: Receipt },
     { name: "Categorias", href: "/categories", icon: Tag },
     { name: "Parcelamentos", href: "/installments", icon: CreditCard },
+    { name: "Orçamento", href: "/budget", icon: Wallet },
   ],
   wealth: [
     { name: "Resumo", href: "/wealth", icon: LayoutDashboard },
@@ -47,6 +50,7 @@ export const SECTION_TABS = {
     { name: "Alocação", href: "/wealth/allocation", icon: TrendingUp },
     { name: "Dividendos", href: "/wealth/dividends", icon: BarChart3 },
     { name: "Evolução", href: "/wealth/evolution", icon: LineChart },
+    { name: "Watchlist", href: "/wealth/watchlist", icon: Star },
   ],
   governance: [
     { name: "Visão Geral",     href: "/governance",          icon: LayoutDashboard },
@@ -87,6 +91,7 @@ export function isSidebarNavigationActive(pathname: string, href: string): boole
       pathname.startsWith("/transactions") ||
       pathname.startsWith("/categories") ||
       pathname.startsWith("/installments")
+      || pathname.startsWith("/budget")
     );
   }
   if (href === "/governance") return pathname.startsWith("/governance");

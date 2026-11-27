@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useEffect } from "react";
+import { requestFromAPI, APIRequestError } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import {
@@ -14,9 +17,6 @@ import {
   AlertTriangle,
   ChevronRight,
   Smartphone,
-  Eye,
-  EyeOff,
-  CheckCircle2,
 } from "lucide-react";
 
 function SectionCard({
@@ -105,78 +105,74 @@ function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: b
 }
 
 function PasswordSection() {
-  const [show, setShow] = useState(false);
+  const { user, logout } = useAuth();
+  const [available, setAvailable] = useState(false);
   const [current, setCurrent] = useState("");
-  const [newPw, setNewPw] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [next, setNext] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
 
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaved(true);
-    setTimeout(() => { setSaved(false); setOpen(false); setCurrent(""); setNewPw(""); setConfirm(""); }, 2500);
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    requestFromAPI<{ available: boolean }>("/auth/password-change/availability", { signal: controller.signal })
+      .then((result) => setAvailable(result.available), () => setAvailable(false));
+    return () => controller.abort();
+  }, [user]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setMessage("");
+    if (next !== confirmation) {
+      setMessage("A confirmação não corresponde à nova senha.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await requestFromAPI<void>("/auth/password-change", {
+        method: "POST",
+        body: JSON.stringify({ current_password: current, new_password: next, confirmation }),
+      });
+      setCurrent("");
+      setNext("");
+      setConfirmation("");
+      logout();
+      window.location.assign("/login?password_changed=1");
+    } catch (error) {
+      if (error instanceof APIRequestError && error.status === 400) {
+        setMessage("Senha atual incorreta.");
+      } else if (error instanceof APIRequestError && error.status === 429) {
+        setMessage("Muitas tentativas. Tente novamente mais tarde.");
+      } else if (error instanceof APIRequestError && error.status === 422) {
+        setMessage("Confira a nova senha. Use de 12 a 72 bytes e confirme-a.");
+      } else {
+        setMessage("Não foi possível alterar a senha. Tente novamente.");
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
+  if (!available) return <SettingsRow icon={Lock} label="Alterar senha" description="Aguardando atualização de segurança desta instalação" action={<span className="text-xs text-muted-foreground">Indisponível</span>} />;
   return (
-    <div>
-      <div
-        className="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-muted/30 cursor-pointer"
-        onClick={() => setOpen(!open)}
-      >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/40 text-muted-foreground">
-          <Lock className="w-4 h-4" />
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-foreground">Alterar senha</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Atualize sua senha de acesso</p>
-        </div>
-        <ChevronRight className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
-      </div>
-      {open && (
-        <form onSubmit={handleSave} className="px-6 pb-5 space-y-3">
-          <div className="h-px bg-muted/45 mb-4" />
-          {[
-            { label: "Senha atual", value: current, set: setCurrent },
-            { label: "Nova senha", value: newPw, set: setNewPw },
-            { label: "Confirmar nova senha", value: confirm, set: setConfirm },
-          ].map(({ label, value, set }) => (
-            <div key={label}>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{label}</label>
-              <div className="relative">
-                <input
-                  type={show ? "text" : "password"}
-                  value={value}
-                  onChange={(e) => set(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full rounded-xl border border-border bg-muted/40 py-2.5 pl-4 pr-10 text-sm text-foreground placeholder-zinc-600 outline-none transition-colors focus:border-emerald-500/40 focus:ring-1 focus:ring-emerald-500/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                >
-                  {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-          ))}
-          <div className="flex justify-end pt-1">
-            <button
-              type="submit"
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
-                saved
-                  ? "bg-emerald-500/20 text-emerald-400 ring-1 ring-inset ring-emerald-400/30"
-                  : "bg-emerald-500 text-white hover:bg-emerald-400"
-              }`}
-            >
-              {saved ? <><CheckCircle2 className="w-4 h-4" /> Senha alterada</> : "Salvar nova senha"}
-            </button>
-          </div>
-        </form>
-      )}
-    </div>
+    <form onSubmit={submit} className="space-y-3 px-6 py-4">
+      <p className="text-sm font-medium">Alterar senha</p>
+      <p className="text-xs text-muted-foreground">Após salvar, entre novamente em todos os dispositivos.</p>
+      {[
+        { label: "Senha atual", value: current, change: setCurrent },
+        { label: "Nova senha", value: next, change: setNext },
+        { label: "Confirmar nova senha", value: confirmation, change: setConfirmation },
+      ].map((field) => (
+        <label key={field.label} className="block space-y-1 text-sm">
+          <span>{field.label}</span>
+          <input type="password" autoComplete="off" required value={field.value} onChange={(event) => field.change(event.target.value)} className="block w-full rounded-lg border border-input bg-background px-3 py-2" />
+        </label>
+      ))}
+      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+      <button type="submit" disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">{busy ? "Salvando…" : "Salvar nova senha"}</button>
+    </form>
   );
 }
 

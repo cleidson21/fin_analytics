@@ -1,5 +1,58 @@
 # Security, Privacy & AI Governance
 
+## SEC-SESSION — Alteração de senha
+
+**Política aprovada pelo proprietário em 27/11/2026 (SEC-P01–P10).**
+Autenticação e senha atual são obrigatórias (P01); a senha nova é validada
+no backend com 12–72 bytes UTF-8, confirmação e diferença da atual (P02).
+Bcrypt é o único valor de credencial persistido (P03). A revisão isolada
+`29ba531c8e74` acrescenta versão de sessão por titular. Login emite `sv` em
+access e refresh; cada rota autenticada compara `sv` com a versão persistida.
+A troca incrementa a versão e invalida inclusive a sessão corrente e os
+refresh tokens emitidos (P04–P06). Tokens legados sem `sv` são recusados após
+a migration: seu efeito inicial é exigir novo login em todos os dispositivos.
+O evento append-only guarda somente titular, tipo e instante (P07).
+Troca de hash, incremento de versão e evento são uma transação SQLite com
+comparação otimista do hash anterior (P08/P10). Tentativas de troca têm limite
+persistente por titular: cinco em quinze minutos (P09). A API responde 503 e
+o formulário permanece indisponível na instalação sem a revisão de segurança.
+Esta migration **não foi autorizada no banco real**; a política está
+implementada e validada em schema isolado, ainda não operacional.
+
+O texto de 26/11 abaixo é histórico e foi superado por esta decisão.
+
+Em 26/11/2026, a confirmação simulada foi removida de Configurações.
+JWT HS256 exige expiração e usuário ativo, mas a validação não vincula o
+token à versão da credencial. O login usa bcrypt e retorna access/refresh,
+sem rota de refresh ou mecanismo geral de revogação montado. O logout atual
+limpa a sessão no cliente. Uma troca que alterasse apenas `users.hashed_password`
+recusaria a senha anterior em novos logins, enquanto access JWTs já emitidos
+continuariam válidos até expirar sob as regras existentes.
+
+**Decisão indispensável.** Aprovar a continuidade dos access JWTs até expirar
+ou exigir invalidação por usuário na troca, definindo se a sessão corrente
+reautentica ou recebe um token novo. A segunda opção exige contrato de versão
+de credencial e transição para tokens legados. O fluxo real fica bloqueado por
+essa decisão. O recorte futuro exige senha atual, confirmação, política de
+nova senha compatível com o limite de bytes do bcrypt, gravação atômica e
+respostas/validação sem credenciais. SEC-SESSION, 2FA e recuperação preservam
+seus escopos.
+
+## Watchlist mínima — 10.6
+
+`GET/PUT /api/v1/watchlist` e `DELETE /api/v1/watchlist/{market}/{symbol}`
+usam a sessão JWT geral. Todas as operações vinculam a lista ao UUID
+autenticado e o banco exige referência a `users.id`. A chave da lista combina
+titular, mercado e código no namespace fixo de símbolos listados por bolsa,
+com B3, Nasdaq, NYSE e NYSE Arca neste incremento. A declaração do titular
+identifica o interesse. O catálogo legado usa ticker único sem mercado
+verificado e seu detalhamento ainda requer validação de identidade e
+titularidade da consulta financeira antes de ser vinculado à Watchlist.
+
+Inclusões e remoções são idempotentes e confirmadas após commit SQLite.
+A revisão aditiva `4da15f80c7e2` é requisito para ativação. Instalações na
+revisão anterior recebem `WATCHLIST_SCHEMA_PENDING` após autenticação.
+
 ## 2026-11-21 — Aceite do Marco C1 do Perfil C
 
 **FINANALYTICS V3 — R4-C/F — MARCO C1 — CONTRATO LÓGICO OPERACIONAL DO PERFIL C APROVADO PELO PROPRIETÁRIO — PROVISIONAMENTO NÃO AUTORIZADO.**

@@ -11,7 +11,8 @@ class IJWTService(ABC):
 
     @abstractmethod
     def create_access_token(self, user_id: str, *, scope: str | None = None,
-                            session_id: str | None = None, expires_at: datetime | None = None) -> str:
+                            session_id: str | None = None, expires_at: datetime | None = None,
+                            security_version: int | None = None) -> str:
         """
         Gera um JWT access_token de curta duração.
 
@@ -26,7 +27,7 @@ class IJWTService(ABC):
         ...
 
     @abstractmethod
-    def create_refresh_token(self, user_id: str) -> str:
+    def create_refresh_token(self, user_id: str, *, security_version: int | None = None) -> str:
         """
         Gera um JWT refresh_token de longa duração.
 

@@ -6,11 +6,14 @@
 
 **Status:** `AUDIT COMPLETE / USER DECISIONS RESOLVED`
 
-**Next gate:** Phase 10.5-B — `PAUSED / PENDING WEALTH OS REALIGNMENT`
+**Checkpoint original:** 10.5-A concluída. A
+[retomada 10.5-B em 26/11/2026](PORTFOLIO_POSITION_VALUATION_CONTRACT.md)
+preserva as decisões e delimita a evidência e a aprovação ainda necessárias.
 
-**Resume policy:** preserve this audit and its resolved decisions; resume 10.5-B
-only after Phase 10.R7 closes the Wealth OS realignment. Do not rerun 10.5-A
-unless new evidence invalidates a finding.
+**Original resume policy:** preserve this audit and its resolved decisions.
+The owner's 26/11 sequencing amendment permits the deterministic 10.5-B
+contract to resume while R7 remains open. Do not rerun 10.5-A unless new
+evidence invalidates a finding.
 
 ---
 
@@ -23,7 +26,8 @@ performance/benchmark presentation is deferred from the MVP. Phase 10.5-B may
 now lock the exact contract without reopening those decisions.
 
 No production code, test, migration, package, endpoint, frontend, score,
-threshold, or recommendation was created. Phase 10.5-B has not started.
+threshold, or recommendation was created by 10.5-A. The later 10.5-B status
+is recorded in the position valuation contract.
 
 ## 2. Executive Summary
 

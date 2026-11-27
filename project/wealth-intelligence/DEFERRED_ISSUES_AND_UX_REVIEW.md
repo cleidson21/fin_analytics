@@ -995,16 +995,14 @@ taxa e o escopo visual dependem de aprovação futura.
 
 ## Inventário futuro de UX
 
-Iniciar por **Controle Financeiro** e avançar pelos demais módulos. Para cada
-módulo, documentar página, rota, menu, submenu, ícones, ações, botões, entradas,
-filtros, tabelas e colunas, cards, indicadores, gráficos e modais. Mapear
-mensagens, carregamento, vazio, erros, permissões, APIs e fontes de verdade.
-Comparar comportamentos observados e contratados, fluxos entre telas,
-responsividade e acessibilidade. Registrar problemas, propostas, prioridades e
-evidências de validação. A revisão e o redesenho ficam para uma etapa futura.
+O [inventário das interfaces existentes](UI_SCREEN_INVENTORY.md) está
+documentado no baseline de 26/11/2026 junto com a
+[reconciliação funcional](FUNCTIONAL_ROADMAP_RECONCILIATION.md).
+A revisão visual, a validação exaustiva de acessibilidade e o redesenho
+continuam adiados e dependem de autorização própria.
 
 Observações não bloqueantes do aceite de **Comparar → FIRE** em 20/11/2026,
-para avaliar quando houver autorização para o inventário:
+para avaliar quando houver autorização para a revisão visual:
 
 - **UX-1 — Navegação superior mobile.** Opções da navegação horizontal ficam
   parcialmente ocultas em telas pequenas, também observado no aceite de

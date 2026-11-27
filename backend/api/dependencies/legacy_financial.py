@@ -19,7 +19,7 @@ def requested_capability(request: Request) -> str:
     operation = request.scope["route"].name
     if operation == "import_pierre_data":
         return "import"
-    if operation in {"classify_transaction", "rollback_to_event", "customize_transaction"}:
+    if operation in {"classify_transaction", "rollback_to_event", "customize_transaction", "set_monthly_budget_limit"}:
         return "governance.write"
     if operation in {"get_history", "get_global_audit_log"}:
         return "history"

@@ -13,7 +13,9 @@ Regras comuns a todos os tipos:
 
 import csv
 import io
+import re
 import unicodedata
+from decimal import Decimal, InvalidOperation
 from typing import Dict, List, Any, Optional, Tuple
 
 
@@ -86,6 +88,22 @@ def parse_pt_br_amount(val: str) -> Optional[float]:
         return -result if is_negative else result
     except ValueError:
         return None
+
+
+def parse_pt_br_money_text(val: str) -> Optional[str]:
+    """Preserve the exact decimal amount through JSON staging, including zero."""
+    raw = (val or "").strip().replace("R$", "").strip()
+    if not raw or raw == "-":
+        return None
+    if "," not in raw and re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+", raw):
+        return None  # Dot-only groups cannot distinguish thousands from decimals.
+    if "," in raw:
+        raw = raw.replace(".", "").replace(",", ".")
+    try:
+        amount = Decimal(raw)
+    except InvalidOperation:
+        return None
+    return str(amount) if amount.is_finite() else None
 
 
 MONTH_MAP = {
@@ -327,7 +345,7 @@ class MyProfitParser:
 
             avg_price = parse_pt_br_amount(row.get("preco_medio") or "")
             total_investido = parse_pt_br_amount(row.get("total_investido") or "")
-            total_atual = parse_pt_br_amount(row.get("total_atual") or "")
+            total_atual = parse_pt_br_money_text(row.get("total_atual") or "")
 
             valid_rows.append({
                 "ticker": ticker,

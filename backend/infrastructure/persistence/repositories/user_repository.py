@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import select, update, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.application.ports.i_user_repository import IUserRepository
@@ -43,3 +43,14 @@ class SQLAlchemyUserRepository(IUserRepository):
     async def update_last_login(self, id: uuid.UUID, at: datetime) -> None:
         stmt = update(UserModel).where(UserModel.id == id).values(last_login_at=at)
         await self._session.execute(stmt)
+
+    async def security_version(self, id: uuid.UUID) -> int | None:
+        available = await self._session.scalar(text(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='security_session_versions'"
+        ))
+        if available is None:
+            return None
+        value = await self._session.scalar(text(
+            "SELECT version FROM security_session_versions WHERE user_id=:user_id"
+        ), {"user_id": id.hex})
+        return 0 if value is None else int(value)

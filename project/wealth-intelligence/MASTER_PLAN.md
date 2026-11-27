@@ -118,7 +118,8 @@ The project owner reaffirmed six connected journeys, not a new architecture:
   initially evaluating Qwen 3.5 4B locally and Gemini remotely with synthetic
   equivalent fixtures. Local-first, remote opt-in, and financial authority
   remain binding; laboratory success is not production approval.
-- **D — Portfolio Intelligence:** after R7, resume 10.5-B using the preserved
+- **D — Portfolio Intelligence:** resume 10.5-B under the 26/11 sequencing
+  amendment, using the preserved
   10.5-A decisions, without conflating investment wealth with net worth or
   automatically attributing the same investments to several Goals.
 - **E — Market and alerts:** sourced market/news/event context, watchlists and
@@ -147,7 +148,9 @@ The official strategy is **incremental composition refactor**:
 5. implement navigation, design foundations, and System/Light/Dark;
 6. recompose Goals, Planning, FIRE, and Wealth Home;
 7. validate independently;
-8. resume Portfolio Intelligence 10.5-B under the new boundaries.
+8. proceed with contracted Portfolio Intelligence under the governing financial
+   and security requirements. The 26/11 sequencing amendment governs
+   deterministic work that can proceed before step 7.
 
 Existing routes remain operational until an implementation phase explicitly
 migrates them. Deep links must not be broken incidentally.
@@ -163,8 +166,8 @@ migrates them. Deep links must not be broken incidentally.
 | 10.R4 | AI Runtime Foundation | R4-A/B/C `CLOSED / PUSHED`. D/E adapters and F1/P1–P5 isolated mechanisms implemented. Operational R4-F/router and activation remain gated |
 | 10.R5 | Design, navigation, and System/Light/Dark | `USER ACCEPTED / CLOSED` for the current baseline |
 | 10.R6 | Goals, Planning, FIRE, and Wealth Home recomposition | Journey A `FUNCTIONALLY ACCEPTED / PUBLISHED`. Bounded Health reference and declared Planning → FIRE accepted at the checkpoints in CURRENT_STATE.md. Remaining R6 scope stays open |
-| 10.R7 | Independent product/architecture validation | `NOT STARTED` |
-| 10.5-B | Portfolio Intelligence contract lock | `PAUSED / PENDING WEALTH OS REALIGNMENT` |
+| 10.R7 | Independent product/architecture validation | `OPEN / BLOCKED` |
+| 10.5-B | Portfolio Intelligence valuation contract | `RESUMED / FINANCIAL APPROVAL PENDING` |
 
 `IMPLEMENTATION_ROADMAP.md` owns the active queue and dependency gates. It must
 not be duplicated here.

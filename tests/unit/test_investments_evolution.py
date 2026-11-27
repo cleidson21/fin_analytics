@@ -86,6 +86,10 @@ def test_investments_evolution_summary(client, mock_session):
         total_dividends = 100.0
         total_compras = 1000.0
         total_vendas = 0.0
+        months = 1
+        months_with_purchases = 1
+        months_with_sales = 1
+        months_with_income = 1
 
     # O escopo explícito é consultado sem inferir uma carteira de vários escopos.
     mock_session.execute.side_effect = [

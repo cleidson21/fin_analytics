@@ -13,6 +13,7 @@ from .goal import GoalModel
 from .smart_context import DeclaredFinancialContextModel, RecurringIncomeDecisionModel
 from .external_context import ExternalObservationVersionModel, ExternalSeriesSyncStateModel
 from ..saved_scenario_tables import creation_receipts, saved_scenarios
+from ..watchlist_tables import watchlist_entries
 
 __all__ = [
     "UserModel",
@@ -33,4 +34,5 @@ __all__ = [
     "ExternalSeriesSyncStateModel",
     "creation_receipts",
     "saved_scenarios",
+    "watchlist_entries",
 ]

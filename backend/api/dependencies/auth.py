@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from jose import JWTError, jwt
 from uuid import UUID
+from sqlalchemy import text
 
 from backend.application.use_cases.authenticate_user import AuthenticateUserUseCase
 from backend.core.container import get_authenticate_user_use_case, get_user_repository
@@ -59,6 +60,10 @@ async def authenticate_access_token(token: str, session: AsyncSession, *, allowe
     user = await user_repo.get_by_id(user_id)
     
     if user is None:
+        raise credentials_exception
+
+    version = await user_repo.security_version(user_id) if hasattr(user_repo, "security_version") else None
+    if version is not None and (type(payload.get("sv")) is not int or payload["sv"] != version):
         raise credentials_exception
         
     if not user.is_active:

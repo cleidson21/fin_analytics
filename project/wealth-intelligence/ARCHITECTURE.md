@@ -367,7 +367,6 @@ R1 architecture/docs
  -> R5 design/navigation/theme
  -> R6 experience recomposition
  -> R7 independent validation
- -> resume 10.5-B
 ```
 
 R2 precedes R3 so internal semantic authority is established before references
@@ -375,7 +374,8 @@ are added. R4 follows both context layers so AI tools receive normalized,
 provenance-aware inputs. R5 can research tokens and visual migration in parallel
 with late R3/R4 work, but its implementation must preserve the locked IA and
 context contracts. R6 follows the foundations to avoid recomposing flows twice.
-R7 closes the transversal gate before Portfolio Intelligence resumes.
+R7 retains the transversal gate. The 26/11 sequencing amendment in the
+roadmap governs parallel progression of independent deterministic scopes.
 
 The map is not proof of phase completion. R5 is closed and R6.1–R6.4 were
 published while operational R4 remained gated. The 2026-10-28 reconciliation
@@ -383,4 +383,4 @@ keeps one sequential delivery queue in `IMPLEMENTATION_ROADMAP.md`: R6.5
 contract/backend/journey first, then governed R4 local/online readiness and
 remaining bounded composition before R7. No financial feature implicitly
 activates AI, no complete future Copilot is a circular prerequisite for
-Portfolio, and 10.5-B still requires R7 closure. Research changes no gate.
+Portfolio. 10.5-B retains its financial, security and source requirements.

@@ -18,7 +18,7 @@ independently approved and documentation-reconciled; R4-A and R4-B are closed;
 R4-C is closed and pushed at checkpoint
 `14cb65db1cddd5466523eefdca54c78affb3eca7`. The 10.5-A
 Portfolio Intelligence audit and its user decisions remain valid. Phase 10.5-B
-is paused until the Wealth OS realignment closes at R7.
+has resumed under the [26/11 sequencing amendment](IMPLEMENTATION_ROADMAP.md#emenda-de-sequenciamento--26112026).
 
 The published R5 checkpoint contains the W2–W4.2 Wealth Intelligence increments
 and the bounded R5 consolidation: an authenticated Wealth Home read model, governed
@@ -60,7 +60,8 @@ passed. On 2026-10-29 the owner accepted R6.5-C and Journey A's functional
 scope; the checkpoint is published at `0ac08c11ba4a05342641c0c9365977c9d2c727e6`
 (functional parent `342c83ced47419269d4ae850345e5cd5a368a4c7`). Manual evidence is
 user-reported, not directly observed by the agent; see `CURRENT_STATE.md`.
-R7 execution, Advisor, and Portfolio Intelligence remain gated.
+R7 execution and Advisor remain gated. Portfolio valuation follows the
+[10.5-B contract work](PORTFOLIO_POSITION_VALUATION_CONTRACT.md).
 The 2026-10-28 realignment, traceability matrix, six product journeys, and next
 five deliveries are owned solely by `IMPLEMENTATION_ROADMAP.md`. R4's remaining
 local/online adapter and safety work is explicit there; R4 is not closed.
@@ -222,7 +223,7 @@ contracts migrate them.
 Profile remains the declared-user-context surface. Settings remains the
 configuration surface. Planning remains the deterministic engine/tool. FIRE
 remains a specialized Planning consumer. Goals remains objective lifecycle.
-Portfolio Intelligence remains paused.
+The Portfolio Intelligence valuation contract is in progress.
 
 ## Macro dependencies and active sequence
 
@@ -240,8 +241,10 @@ R2-B1 through R2-B8 Smart Financial Context implementation
  -> R5 Design / Navigation / System-Light-Dark
  -> R6 Experience Recomposition
  -> R7 Independent Validation
- -> resume 10.5-B
 ```
+
+The 26/11 amendment in the active queue governs independent deterministic
+work, including the 10.5-B contract and 10.6 minimum Watchlist.
 
 Do not begin the next phase merely because its documentation exists. Each phase
 requires an explicit task and its own contract/decomposition gate. R6.1 Goals →
