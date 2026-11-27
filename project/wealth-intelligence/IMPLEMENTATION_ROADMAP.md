@@ -2999,16 +2999,17 @@ R4-F, C2, R7, IA LIVE e os controles sob seus respectivos contratos mantêm
 os gates. R7 continua aberto e bloqueado. A validação de segurança aplicável
 aos read models de carteira continua obrigatória.
 
-- Segurança e Configurações avançam de forma independente. A troca real de
-  senha aguarda a decisão delimitada em [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha).
+- Segurança e Configurações avançam de forma independente. A política
+  [SEC-SESSION](SECURITY_AND_GOVERNANCE.md#sec-session--alteração-de-senha)
+  foi aceita e implementada; ativação aguarda a migration real específica.
 - A Watchlist mínima da 10.6/Jornada E independe de 10.5, IA e mercado externo.
-  O recorte está disponível para ativação após a revisão SQLite `4da15f80c7e2`.
+  O recorte foi ativado localmente após a revisão SQLite `4da15f80c7e2`.
   O restante da Jornada E conserva requisitos próprios.
 - 10.5-B/Jornada D retomada a partir da auditoria 10.5-A. Promoção de valor
   por posição e read models certificados dependem da aprovação e das evidências
   em [10.5-B](PORTFOLIO_POSITION_VALUATION_CONTRACT.md).
-- Próxima entrega a contratar após este bloco é **orçamento mensal
-  determinístico**, com escopo, competência e fontes certificados. Assinaturas
+- O **orçamento mensal determinístico** foi iniciado com escopo, competência
+  e fontes certificados; ativação aguarda as migrations próprias. Assinaturas
   e capacidade sustentável de aporte vêm em seguida, cada qual com seus
   requisitos. Validação de tipos de lançamento, qualidade de dados,
   monitoramento e rebalanceamento determinísticos podem ter recortes próprios.

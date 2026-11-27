@@ -1,5 +1,12 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Atualização delimitada em 27/11/2026.** A Watchlist mínima está ativa
+localmente após a revisão real `4da15f80c7e2`. A troca segura de senha e o
+orçamento mensal estão implementados e validados em schema isolado, aguardando
+as revisões reais de segurança e orçamento. O texto de baseline e as
+recomendações históricas abaixo preservam a fotografia de 26/11; a fila
+vigente e os estados atuais são os registros atualizados na matriz.
+
 **Baseline verificado em 26/11/2026** · `develop`, `e5e6d129786d303636b1503501b5c8cd04af5454`. O [checkpoint de ativação](DEFERRED_ISSUES_AND_UX_REVIEW.md#ativação-cambial-real-e-encerramento-do-fin-05--2026-11-26) comprova a revisão real `8f6fa1b2c49e`. A presente leitura não acessou o banco real nem repetiu migrações, smoke autenticado ou suítes. Este documento fornece rastreabilidade e propostas de priorização. O [Implementation Roadmap](IMPLEMENTATION_ROADMAP.md#single-delivery-queue--2026-10-28-realignment) continua como fila única.
 
 **Conclusão da estabilização.** FIN-01/02/05/06/07/08/09/10/11/12 encerrados. FIN-05 mantém a ressalva de 429 do Yahoo e a validação de preços reais no backlog. FIN-03/04 ativos em BRL e USD no escopo governado e aguardam primeira gravação real e aceite do proprietário. Esses dez encerramentos e dois itens ativos pertencem à estabilização; Portfolio Intelligence, Market, Monitor, Copilot, operações e a revisão final mantêm seus próprios escopos.
@@ -53,7 +60,7 @@ As correspondências históricas aparecem na coluna de ID. “V3.1” distingue 
 | 9 / FIN-05 | BrAPI e outros fornecedores/fallback externos | Mercado | Legacy / Backlog | Adiada | Sem troca de provedor no aceite FIN-05; yfinance mantido | Seleção, licenças, qualidade e autoridade | Decidir se avalia alternativas com consultas autorizadas |
 | 10 / 10.9 | Central de Insights, feed, fixação e regras configuráveis | Copilot/Monitor | Legacy / WI / IA | Não implementada | Painéis descritivos, anomalias Health e demos Planning não persistem feed ou fixações | Regras por domínio, lifecycle, runtime e consentimento se IA | Planejar explicação/briefing sob demanda antes de feed |
 | 11 / SEC | Autenticação, ownership, bootstrap, dependências e segurança operacional | Operações | Legacy / Segurança / ADR-031 | Parcial | JWT corrigido; certidão local, SEC-DEP-C e guard SQLite evidenciados; backlog SEC-BOOT/CORS/SESSION/REPO e R4 permanece | Ações expressas e recortes independentes | Separar proteção local de ativação de produto ao priorizar |
-| 12 / Settings | Alteração real de senha | Settings | Legacy / Arquitetura / Segurança | Bloqueada | Confirmação simulada removida de Configurações | Destino dos JWTs já emitidos após a troca | Resolver a decisão SEC-SESSION |
+| 12 / Settings | Alteração real de senha | Settings | Legacy / Arquitetura / Segurança | Implementada em isolamento; ativação pendente | Bcrypt, versão JWT por titular, revogação, auditoria e formulário condicionado ao schema; SEC-P01–P10 aceitas | Migration 29ba531c8e74 ainda não autorizada no banco real; tokens legados exigirão novo login | Ativar somente após autorização específica da revisão |
 | 12 / Settings | Sessão/2FA, preferências de notificação e idioma | Settings | Legacy / Arquitetura / Segurança | Parcial | Login/logout e tema existem; sessão é etiqueta, 2FA e idioma indisponíveis, toggles em memória | SEC-SESSION, armazenamento/transporte e autorização | Escolher recortes por requisito; alertas objetivos antes de entrega externa |
 | 12 / Settings | Configuração de provedores, integrações, origens externas e privacidade | Settings | Legacy / Arquitetura / Segurança | Não implementada | Configuração operacional privada e preferências de tema; não há UI que persista fontes/credenciais/capacidades | Política de configuração, segredos server-side e gates | Contratar controles e estados quando necessários, preservar .env e segredo |
 | 12 / Profile / R2 | Perfil de apresentação e contexto financeiro declarado/observado | Profile | Legacy / Arquitetura / ADR-028 | Ativa | /profile/context e revisão de renda recorrente, quatro campos de apresentação locais | Identidade, proveniência e decisão humana | Preservar separação entre fatos e aparência |
