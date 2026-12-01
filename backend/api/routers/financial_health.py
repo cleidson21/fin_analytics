@@ -126,6 +126,8 @@ def _authorized_category_query(db, user_id) -> HealthFinancialQuery:
         certificate = resolve_scope(db, user_id, "read")
     except LedgerScopeDenied:
         return HealthFinancialQuery()
+    from backend.domains.pierre.owned_categories import owned_labels
+    db.info["owned_category_labels"] = owned_labels(db, user_id)
     return HealthFinancialQuery(LedgerMoneyResolver(certificate.accounts), include_customizations=True)
 
 

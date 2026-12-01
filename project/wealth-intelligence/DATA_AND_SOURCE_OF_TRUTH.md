@@ -1,5 +1,46 @@
 # Data Lineage & Source of Truth Matrix
 
+## Categorias próprias CAT-01–CAT-16 e estimativas EST-01–EST-12 — 01/12/2026
+
+FIN-02 preserva categoria RAW da fonte. A categoria externa permanece
+`(provider,name)`; a própria usa `provider=finanalytics` e chave opaca
+`own_<uuid>` no catálogo composto existente. `owned_categories` relaciona a
+chave imutável ao titular, nome de exibição, nome normalizado, estado de arquivo
+e revisão. Normalização NFKC/casefold, remoção de diacríticos e espaços
+repetidos impõe unicidade por titular, inclusive arquivadas. Eventos
+append-only registram criar, renomear, arquivar e reativar. A identidade
+histórica de transações e orçamento não muda com o nome; arquivadas seguem
+legíveis e inelegíveis para novos vínculos. Categorias externas semelhantes
+continuam distintas. Nenhuma operação altera RAW ou a plataforma externa.
+
+O detector REC-01–14 continua sendo a autoridade de candidatos e decisões.
+O Read Model EST usa apenas `CONFIRMED` com fingerprint vigente, periodicidade
+aprovada e última cobrança com BRL FIN-01. Valor ausente na cobrança mais
+recente bloqueia a estimativa; zero observado é legítimo. Semanal: mensal
+`valor*52/12`, anual `valor*52`; mensal: `valor`, `valor*12`;
+bimestral: `valor/2`, `valor*6`; trimestral: `valor/3`, `valor*4`.
+Os fatores anualizam, não preveem datas de pagamento. Decimal permanece até
+os resultados; o agregado soma valores não arredondados e arredonda uma vez.
+Exibem-se referência temporal, fonte monetária, histórico, motivo de ausência
+e cobertura parcial. Estimativa não é obrigação futura nem despesa realizada,
+e não altera limites, metas, Planning ou FIRE.
+
+### Proposta de decisão financeira para 10.3.7-A
+
+Read Models candidatos: receitas recorrentes confirmadas R2, Health e
+`GovernedFinancialQuery` para fluxos realizados, orçamento UC-24 para limites
+declarados, recorrências confirmadas e estimativas EST para observações
+anualizadas, qualidade GOV para cobertura. Antes de qualquer fórmula, o
+proprietário precisa escolher janela histórica e mínimo de competências,
+tratamento do mês parcial, receitas/despesas extraordinárias, medida da
+variabilidade e déficits, margem de segurança, reserva exigida e política para
+dados insuficientes. O contrato deverá definir o vínculo de cada componente
+com origem, data, moeda e população, impedir somar estimativas a despesas já
+realizadas e separar resultado passado de compromisso futuro. Nenhuma dessas
+escolhas é inferida nesta entrega; `sustainable_monthly_contribution_capacity`
+continua indisponível.
+
+
 ## Qualidade governada por competência — GOV-01–GOV-16, 01/12/2026
 
 O proprietário aprovou GOV-01–16. O Read Model `GET
@@ -64,14 +105,13 @@ fica indisponível, sem remoção arbitrária de lançamentos. A decisão guarda
 fingerprint e resumo da evidência, não cópia das transações. Nova evidência
 torna a decisão `REVIEW_REQUIRED`; perda do limiar mostra `STALE`.
 
-Não há método financeiro aprovado para estimativa mensal ou equivalente
-anual de despesas variáveis, nem prova de obrigação futura. Ambos permanecem
-`null/METHOD_NOT_APPROVED`. Esta leitura pode ser consumida futuramente por
+O método EST-01–12 acima aprovou equivalentes mensal/anual para recorrências
+confirmadas elegíveis, sem provar obrigação futura. Esta leitura pode ser consumida futuramente por
 orçamento e Planning sem somar estimativas a despesas realizadas nem definir
 capacidade sustentável de aporte. O caso legado `get_subscriptions.py` usa
 outro modelo, `is_recurring=True`, float e mensalidade presumida; não foi
-remontado. A revisão `7c8e2f19a4b6` foi validada em isolamento e **não**
-aplicada ao banco real.
+remontado. A revisão `7c8e2f19a4b6` estava apenas em isolamento em 27/11;
+foi aplicada ao banco real em 01/12, conforme `CURRENT_STATE.md`.
 
 ## Orçamento mensal Fase 13/UC-24 — incremento de 27/11/2026
 

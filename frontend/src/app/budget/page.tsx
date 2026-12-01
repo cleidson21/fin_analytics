@@ -8,9 +8,10 @@ import { requestLedgerFromAPI } from "@/lib/ledgerApi";
 import { APIRequestError } from "@/lib/api";
 import { getCurrentMonth } from "@/lib/period";
 
-type Category = { provider: string; name: string };
+type Category = { provider: string; name: string; display_name?: string };
 type BudgetRow = {
   category_provider: string; category_name: string; limit_brl: string | null;
+  category_display_name?: string;
   revision: number; realized_brl: string | null; remaining_brl: string | null;
   exceeded_brl: string | null; used_percent: string | null;
   uncovered_count: number; provisional: boolean;
@@ -92,14 +93,14 @@ export default function MonthlyBudgetPage() {
         {(budget.partial_month || budget.provisional) && <p className="text-sm text-muted-foreground">{budget.partial_month ? "Competência em andamento. " : ""}{budget.provisional ? "Inclui transações provisórias." : ""}</p>}
         <form onSubmit={save} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="space-y-1 text-sm"><span>Categoria</span><select required className={field} value={selected} onChange={(event) => { setSelected(event.target.value); setLimit(""); }}>
-            <option value="">Selecione</option>{catalog.map((item) => <option key={`${item.provider}:${item.name}`} value={`${item.provider}\u0000${item.name}`}>{item.name} · {item.provider}</option>)}
+            <option value="">Selecione</option>{catalog.map((item) => <option key={`${item.provider}:${item.name}`} value={`${item.provider}\u0000${item.name}`}>{item.display_name ?? item.name} · {item.provider === "finanalytics" ? "própria" : item.provider}</option>)}
           </select></label>
           <label className="space-y-1 text-sm"><span>Limite em BRL</span><input required inputMode="decimal" pattern="(0|[1-9][0-9]{0,9})(\.[0-9]{2})?" value={limit} onChange={(event) => setLimit(event.target.value)} className={field} /></label>
           <Button type="submit" disabled={busy}>Salvar limite</Button>
         </form>
         {budget.categories.length === 0 ? <p className="text-sm text-muted-foreground">Sem despesas classificadas ou limites cadastrados nesta competência.</p> :
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">{budget.categories.map((row) => <li key={`${row.category_provider}:${row.category_name}`} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div><p className="font-medium">{row.category_name}</p><p className="text-xs text-muted-foreground">{row.category_provider}{row.provisional ? " · Provisório" : ""}</p></div>
+            <div><p className="font-medium">{row.category_display_name ?? row.category_name}</p><p className="text-xs text-muted-foreground">{row.category_provider}{row.provisional ? " · Provisório" : ""}</p></div>
             <div className="text-right text-sm"><p>Limite {row.limit_brl ?? "não definido"} · Realizado {row.realized_brl ?? "sem cobertura"}</p>
               {row.uncovered_count > 0 && <p>Despesas sem cobertura {row.uncovered_count}</p>}
               {row.limit_brl !== null && <p>{row.exceeded_brl && row.exceeded_brl !== "0" ? `Excedido ${row.exceeded_brl}` : `Restante ${row.remaining_brl}`}{row.used_percent !== null ? ` · ${row.used_percent}% utilizado` : ""}</p>}

@@ -1,5 +1,15 @@
 # Architecture Decision Records — Lote 10.0
 
+## CAT-01–CAT-16 e EST-01–EST-12 — 01/12/2026
+
+O proprietário aprovou o catálogo híbrido de categorias próprias e a metodologia
+de anualização das recorrências confirmadas. O [dono dos dados](DATA_AND_SOURCE_OF_TRUTH.md#categorias-próprias-cat-01cat-16-e-estimativas-est-01est-12--01122026)
+registra identidade, titularidade, histórico e fatores. A migration de categorias
+foi autorizada apenas para ensaio isolado; não há aprovação de aplicação real.
+O proprietário autorizou obter exclusivamente a Inter oficial e sua licença para
+build offline. 10.3.7-A recebe preparação de contrato, sem fórmula aprovada.
+
+
 ## Despesas recorrentes e GOV-01–GOV-16 — 01/12/2026
 
 O proprietário autorizou aplicar **somente** `7c8e2f19a4b6` ao banco real

@@ -11,6 +11,7 @@ from backend.application.services.local_ledger_scope import (
 )
 from backend.database.session import SessionLocal
 from backend.core.config import settings
+from backend.domains.pierre.owned_categories import owned_labels
 
 
 def requested_capability(request: Request) -> str:
@@ -20,7 +21,8 @@ def requested_capability(request: Request) -> str:
     if operation == "import_pierre_data":
         return "import"
     if operation in {"classify_transaction", "rollback_to_event", "customize_transaction", "set_monthly_budget_limit",
-                     "set_recurring_expense_decision"}:
+                     "set_recurring_expense_decision", "create_owned_category", "rename_owned_category",
+                     "archive_owned_category"}:
         return "governance.write"
     if operation in {"get_history", "get_global_audit_log"}:
         return "history"
@@ -40,6 +42,7 @@ def require_certified_legacy_financial_scope(
             # Explicit SQLite read transaction, shared with the guarded handler.
             db.execute(text("BEGIN"))
             cert = resolve_scope(db, current_user.id, requested_capability(request))
+            db.info["owned_category_labels"] = owned_labels(db, current_user.id)
             yield CertifiedLedgerScope(db, cert)
         except (LedgerScopeDenied, OSError):
             db.rollback()

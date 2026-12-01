@@ -151,7 +151,15 @@ def inventory(db: Session) -> dict:
             or len({i for _, i in tx_keys}) != len(tx_keys)):
         raise LedgerScopeDenied(DENIED)
     categories = db.execute(select(Category.provider, Category.name)).all()
-    if any(p not in PIERRE_NAMESPACES for p, _ in categories):
+    own_keys = {name for provider, name in categories if provider == "finanalytics"}
+    if own_keys:
+        if db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='owned_categories'")).first() is None:
+            raise LedgerScopeDenied(DENIED)
+        registered = set(db.execute(text("SELECT category_name FROM owned_categories "
+                                         "WHERE category_provider='finanalytics'")).scalars())
+        if own_keys != registered:
+            raise LedgerScopeDenied(DENIED)
+    if any(p not in PIERRE_NAMESPACES and p != "finanalytics" for p, _ in categories):
         raise LedgerScopeDenied(DENIED)
     audits = db.execute(select(GovernanceAuditLog.id, GovernanceAuditLog.provider,
                               GovernanceAuditLog.external_id)).all()
@@ -162,7 +170,7 @@ def inventory(db: Session) -> dict:
         "transaction_count": len(transactions), "audit_count": len(audits),
         "legacy_identity_digest": sha256(canonical({
             "transactions": sorted(tuple(r) for r in transactions),
-            "categories": sorted(tuple(r) for r in categories),
+            "categories": sorted(tuple(r) for r in categories if r[0] in PIERRE_NAMESPACES),
             "audits": sorted(tuple(r) for r in audits),
         })).hexdigest(),
     }

@@ -21,7 +21,7 @@ from decimal import Decimal
 from typing import List, Optional, Dict, Any
 import unicodedata
 
-from sqlalchemy import String, cast, func, select, update
+from sqlalchemy import String, cast, func, or_, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.sqlite import insert
 
@@ -75,7 +75,12 @@ def _filter_transaction_labels(db, query, category, effective_category, search):
             func.coalesce(func.nullif(account_name, ''), Transaction.account_external_id),
             func.substr(cast(Transaction.date, String), 1, 10),
         )
-        query = query.filter(func.instr(func.pierre_search_text(combined), term) > 0)
+        matching_owned = [key for key, row in db.info.get("owned_category_labels", {}).items()
+                          if term in _search_text(row["display_name"])]
+        predicate = func.instr(func.pierre_search_text(combined), term) > 0
+        if matching_owned:
+            predicate = or_(predicate, Transaction.custom_category_name.in_(matching_owned))
+        query = query.filter(predicate)
     return query
 
 
@@ -661,17 +666,23 @@ class GovernedFinancialQuery:
         return result
 
     def get_categories_breakdown(self, db: Session, month: str) -> List[Dict[str, Any]]:
-        totals: dict[str | None, BrlTotal] = defaultdict(BrlTotal)
+        from backend.domains.pierre.owned_categories import category_label
+        totals: dict[tuple[str, str | None], BrlTotal] = defaultdict(BrlTotal)
         for tx in self._expenses(db, month):
-            total = totals[tx.effective_category]
+            key = (tx.custom_category_provider or tx.provider, tx.custom_category_name or tx.category)
+            total = totals[key]
             total.add(self._money.resolve(tx))
             if total.value is None:
                 raise IncompatibleCurrency()
-        ordered = sorted(totals.items(), key=lambda item: (-item[1].value, item[0] or ""))
+        ordered = sorted(totals.items(), key=lambda item: (-item[1].value, item[0][0], item[0][1] or ""))
+        labels = db.info.get("owned_category_labels", {})
         return [
-            {"category": category or "Uncategorized", "total": float(total.value),
+            {"category": ((category_label(provider, name, labels) or "Uncategorized")
+                          + (" · própria" if provider == "finanalytics" else "")),
+             "category_provider": provider, "category_name": name,
+             "total": float(total.value),
              "provisional": total.provisional}
-            for category, total in ordered
+            for (provider, name), total in ordered
         ]
 
 # ==========================================================================

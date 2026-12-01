@@ -17,15 +17,22 @@ type Occurrence = {
 type Candidate = {
   candidate_id: string; evidence_fingerprint: string; display_name: string;
   category_provider: string; category_name: string; periodicity: string;
+  category_display_name?: string;
   state: string; decision: string | null; decision_revision: number;
   occurrence_count: number; observed_months: string[]; first_occurrence_on: string | null;
   last_occurrence_on: string; window_start: string | null; window_end: string;
   current_month_partial: boolean | null; money_coverage: string;
   uncovered_count: number;
   observed_total_brl: string | null; last_amount_brl: string | null;
+  estimated_monthly_brl: string | null; annual_equivalent_brl: string | null;
+  estimate_reference_brl: string | null; estimate_reference_on: string | null;
+  estimate_money_source: string | null; estimate_status: string; estimate_reason: string | null;
   duplicate_like: boolean; occurrences: Occurrence[];
 };
-type Collection = { as_of: string; source: string; candidates: Candidate[] };
+type EstimateSummary = { confirmed_count: number; estimated_count: number; unavailable_count: number;
+  coverage: string; available_monthly_brl: string | null; available_annual_brl: string | null;
+  method: string; not_future_obligation: boolean };
+type Collection = { as_of: string; source: string; candidates: Candidate[]; estimate_summary: EstimateSummary };
 type History = { decision: string; revision: number; evidence_fingerprint: string;
   observed_count: number; last_occurrence_on: string; changed_at: string;
   periodicity: string; money_coverage: string; observed_total_brl: string | null;
@@ -77,7 +84,7 @@ export default function RecurringExpensesPage() {
   }, [user, token, load, revision]);
 
   const rows = useMemo(() => (data?.candidates ?? []).filter((item) => {
-    const matches = `${item.display_name} ${item.category_name}`.toLocaleLowerCase("pt-BR")
+    const matches = `${item.display_name} ${item.category_display_name ?? item.category_name}`.toLocaleLowerCase("pt-BR")
       .includes(search.trim().toLocaleLowerCase("pt-BR"));
     return matches && (filter === "ALL" || item.state === filter ||
       (filter === "REVIEW" && ["REVIEW_REQUIRED", "STALE"].includes(item.state)));
@@ -126,8 +133,14 @@ export default function RecurringExpensesPage() {
           </div>)}
       </div>
       <p className="text-xs text-muted-foreground"><Repeat2 className="mr-1 inline size-3" />
-        Valores observados não são compromissos futuros. Estimativas mensais e anuais aguardam método financeiro aprovado.
+        Estimativas usam a última cobrança elegível de recorrências confirmadas e fatores de anualização. Não são obrigações futuras nem despesas realizadas adicionais.
       </p>
+      {data && <div className="rounded-xl border border-border bg-card p-4 text-sm">
+        <p className="font-medium">Estimativas disponíveis</p>
+        <p>Equivalente mensal: {data.estimate_summary.available_monthly_brl ?? "indisponível"} BRL · anual: {data.estimate_summary.available_annual_brl ?? "indisponível"} BRL</p>
+        <p className="text-muted-foreground">{data.estimate_summary.estimated_count} de {data.estimate_summary.confirmed_count} confirmadas avaliáveis.
+          {data.estimate_summary.coverage === "PARTIAL" ? " Cobertura parcial; o total disponível não representa todas as recorrências confirmadas." : ""}</p>
+      </div>}
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">Pesquisar descrição ou categoria
           <input value={search} onChange={(event) => setSearch(event.target.value)} className={field} /></label>
@@ -143,12 +156,18 @@ export default function RecurringExpensesPage() {
       <ul className="space-y-3">{rows.map((item) => <li key={item.candidate_id} className="rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap justify-between gap-3">
           <div><h2 className="font-semibold">{item.display_name}</h2><p className="text-sm text-muted-foreground">
-            {item.category_name} · {labels[item.periodicity] ?? item.periodicity} · {labels[item.state] ?? item.state}
+            {item.category_display_name ?? item.category_name} · {labels[item.periodicity] ?? item.periodicity} · {labels[item.state] ?? item.state}
           </p></div>
           <div className="text-right text-sm"><p>{item.occurrence_count} ocorrências · última {item.last_occurrence_on}</p>
             <p>Último valor BRL: {item.last_amount_brl ?? "indisponível"}</p>
             <p>Total observado na janela: {item.observed_total_brl ?? "indisponível"}</p></div>
         </div>
+        {item.state === "CONFIRMED" && <p className="mt-2 text-sm">
+          Estimativa mensal: {item.estimated_monthly_brl ?? "indisponível"} BRL · anual: {item.annual_equivalent_brl ?? "indisponível"} BRL.
+          {item.estimate_reference_on && ` Referência: ${item.estimate_reference_brl} BRL em ${item.estimate_reference_on} (${item.estimate_money_source ?? "fonte monetária indisponível"}).`}
+          {item.estimate_status === "AVAILABLE_WITH_PARTIAL_HISTORY" && " Histórico monetário parcial."}
+          {item.estimate_reason && ` Motivo: ${item.estimate_reason}.`}
+        </p>}
         {(item.current_month_partial || item.duplicate_like || item.money_coverage !== "COMPLETE") &&
           <p className="mt-2 text-xs text-muted-foreground">{item.current_month_partial ? "Mês atual parcial. " : ""}
             {item.duplicate_like ? "Cobranças semelhantes no mesmo dia: revisar. " : ""}

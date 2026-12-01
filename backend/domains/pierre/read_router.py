@@ -20,6 +20,7 @@ from backend.database.session import SessionLocal
 from backend.domains.pierre.models import Account, Category, Transaction
 from backend.domains.pierre.customization import CustomizationOut
 from backend.domains.pierre.monetary import IncompatibleCurrency, LedgerMoney, LedgerMoneyResolver
+from backend.domains.pierre.owned_categories import OWN_PROVIDER, category_label, owned_labels
 
 router = APIRouter(
     tags=["Read Models"],
@@ -68,6 +69,10 @@ class TransactionOut(BaseModel):
 class CategoryOut(BaseModel):
     provider: str
     name: str
+    display_name: str | None = None
+    origin: Literal["EXTERNAL", "OWNED"] = "EXTERNAL"
+    archived: bool = False
+    revision: int | None = None
     normalized_name: Optional[str] = None
     transaction_count: int = 0
 
@@ -110,9 +115,20 @@ def list_categories(scope: CertifiedLedgerScope = Depends(require_certified_lega
     counts = {name: count for name, count in scope.db.query(
         Transaction.category, func.count()
     ).group_by(Transaction.category).all()}
+    own_counts = {(provider, name): count for provider, name, count in scope.db.query(
+        Transaction.custom_category_provider, Transaction.custom_category_name, func.count()
+    ).filter(Transaction.custom_category_provider == OWN_PROVIDER)
+        .group_by(Transaction.custom_category_provider, Transaction.custom_category_name).all()}
+    labels = owned_labels(scope.db, scope.certificate.user_id)
     return [CategoryOut.model_validate(row).model_copy(update={
-        "transaction_count": counts.get(row.name, 0)
-    }) for row in scope.db.query(Category).all()]
+        "transaction_count": own_counts.get((row.provider, row.name), 0) if row.provider == OWN_PROVIDER
+                             else counts.get(row.name, 0),
+        "display_name": category_label(row.provider, row.name, labels),
+        "origin": "OWNED" if row.provider == OWN_PROVIDER else "EXTERNAL",
+        "archived": bool(labels[row.name]["archived"]) if row.provider == OWN_PROVIDER else False,
+        "revision": labels[row.name]["revision"] if row.provider == OWN_PROVIDER else None,
+    }) for row in scope.db.query(Category).all()
+        if row.provider != OWN_PROVIDER or row.name in labels]
 
 
 @router.get("/dashboard", response_model=DashboardOut)

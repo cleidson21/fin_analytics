@@ -2,7 +2,7 @@ from datetime import datetime
 from sqlalchemy import (Boolean, CheckConstraint, Column, DateTime, ForeignKeyConstraint,
                         Index, Integer, Numeric, String, Text, func)
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import declarative_base, object_session
 
 LegacyBase = declarative_base()
 
@@ -110,6 +110,11 @@ class Transaction(LegacyBase):
 
     @hybrid_property
     def effective_category(self):
+        if self.custom_category_provider == "finanalytics" and self.custom_category_name is not None:
+            session = object_session(self)
+            if session is not None:
+                labels = session.info.get("owned_category_labels", {})
+                return labels.get(self.custom_category_name, {}).get("display_name", self.custom_category_name)
         return self.custom_category_name if self.custom_category_name is not None else self.category
 
     @effective_category.expression

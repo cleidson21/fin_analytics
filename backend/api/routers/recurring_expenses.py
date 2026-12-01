@@ -16,6 +16,7 @@ from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.domains.pierre.monetary import LedgerMoneyResolver
 from backend.domains.pierre.repository import GovernedFinancialQuery
 from backend.domains.recurring_expenses import ExpenseObservation, detect_expenses
+from backend.domains.recurring_estimates import estimate_candidates
 from backend.domains.smart_context.recurring_income import normalize_recurring_description
 
 router = APIRouter(prefix="/recurring-expenses", tags=["Recurring Expenses"])
@@ -76,7 +77,7 @@ def _observations(scope: CertifiedLedgerScope, as_of: date) -> tuple[ExpenseObse
                 merchant=tx.merchant_name or "",
                 description=tx.effective_description,
                 category_provider=tx.custom_category_provider or tx.provider,
-                category_name=tx.effective_category or "Sem categoria",
+                category_name=tx.custom_category_name or tx.category or "Sem categoria",
                 occurred_on=tx.date.date(),
                 original_amount=tx.amount,
                 original_currency=tx.currency,
@@ -89,6 +90,12 @@ def _observations(scope: CertifiedLedgerScope, as_of: date) -> tuple[ExpenseObse
 
 def _candidates(scope: CertifiedLedgerScope, owner_id, as_of: date) -> list[dict]:
     candidates = detect_expenses(_observations(scope, as_of), as_of=as_of)
+    labels = scope.db.info.get("owned_category_labels", {})
+    for item in candidates:
+        if item["category_provider"] == "finanalytics":
+            item["category_display_name"] = labels.get(item["category_name"], {}).get("display_name", item["category_name"])
+        else:
+            item["category_display_name"] = item["category_name"]
     rows = scope.db.execute(text(
         "SELECT candidate_id,decision,evidence_fingerprint,revision,display_name,"
         "category_provider,category_name,observed_count,last_occurrence_on,updated_at "
@@ -108,6 +115,7 @@ def _candidates(scope: CertifiedLedgerScope, owner_id, as_of: date) -> list[dict
             "candidate_id": row["candidate_id"], "evidence_fingerprint": row["evidence_fingerprint"],
             "display_name": row["display_name"], "category_provider": row["category_provider"],
             "category_name": row["category_name"], "periodicity": "UNDETERMINED",
+            "category_display_name": labels.get(row["category_name"], {}).get("display_name", row["category_name"]),
             "first_occurrence_on": None, "last_occurrence_on": row["last_occurrence_on"],
             "observed_months": [], "occurrence_count": 0, "window_start": None,
             "window_end": as_of.isoformat(), "current_month_partial": None,
@@ -133,8 +141,9 @@ def list_recurring_expenses(
     reference = as_of or date.today()
     if reference > date.today() or reference.year < 2000:
         raise HTTPException(422, detail="Data de referência inválida")
+    candidates, estimate_summary = estimate_candidates(_candidates(scope, current_user.id, reference))
     return {"as_of": reference.isoformat(), "source": "GOVERNED_PIERRE_EXPENSES",
-            "candidates": _candidates(scope, current_user.id, reference)}
+            "candidates": candidates, "estimate_summary": estimate_summary}
 
 
 @router.put("/{candidate_id}/decision", name="set_recurring_expense_decision")

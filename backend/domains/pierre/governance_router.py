@@ -32,6 +32,7 @@ from backend.domains.pierre.customization import CustomizationOut, Customization
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied, PIERRE_NAMESPACES
+from backend.domains.pierre.owned_categories import OWN_PROVIDER, owned_labels
 from backend.domains.pierre.monetary import LedgerMoney, LedgerMoneyResolver
 from backend.application.dtos.user_response_dto import UserResponseDTO
 
@@ -314,8 +315,11 @@ def customize_transaction(
             changes["custom_description"] = payload.custom_description
         if "custom_category" in payload.model_fields_set:
             category = payload.custom_category
-            if category is not None and (category.provider not in PIERRE_NAMESPACES
-                                           or db.get(Category, (category.provider, category.name)) is None):
+            if category is not None and (category.provider not in PIERRE_NAMESPACES | {OWN_PROVIDER}
+                                           or db.get(Category, (category.provider, category.name)) is None
+                                           or (category.provider == OWN_PROVIDER and
+                                               (category.name not in owned_labels(db, scope.certificate.user_id)
+                                                or owned_labels(db, scope.certificate.user_id)[category.name]["archived"]))):
                 raise HTTPException(422, detail="Categoria indisponível")
             changes.update(custom_category_provider=category.provider if category else None,
                            custom_category_name=category.name if category else None)

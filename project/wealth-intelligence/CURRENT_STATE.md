@@ -1,5 +1,38 @@
 # Current Repository State
 
+## 2026-12-01 — categorias próprias em isolamento, estimativas e build offline
+
+O proprietário aprovou CAT-01–16 e EST-01–12. A chave própria
+`finanalytics/own_<uuid>` preserva vínculos FIN-02; tabela do titular guarda
+nome, normalização, arquivo, revisão e eventos append-only. A migration
+`21b6d8a0e4c9` percorreu a cadeia Alembic em SQLite descartável com
+`integrity_check=ok` e `foreign_key_check` vazio; **não foi aplicada ao banco
+real**, que permanece em `7c8e2f19a4b6`. Cadastro, renomeação, arquivamento,
+reativação e histórico respondem `503` até autorização/ativação da revisão.
+Transações, categorias, Dashboard, orçamento, recorrências, Health e qualidade
+receberam leitura da identidade/etiqueta própria; nenhuma categoria real foi
+criada pelo agente.
+
+As estimativas mensal/anual por recorrência confirmada usam a última cobrança
+BRL elegível, fatores EST e Decimal, com referência e cobertura. Elas não
+alteram ledger, orçamento ou metas e são compatíveis com o schema real. A
+Inter 4.1 oficial e licença foram incorporadas localmente (hashes em
+`frontend/src/fonts/SOURCE.md`). `next/font/local` substitui a requisição a
+Google Fonts; o build normal, sem mock de fonte, passou e gerou 43 páginas.
+10.3.7-A permanece sem fórmula aprovada; 10.5-B e gates de IA inalterados.
+
+Validação dirigida: 23 testes backend passaram sobre fixtures e cadeia
+Alembic oficial; TypeScript e ESLint de `src` passaram sem erros/avisos;
+build Next normal passou com 43 páginas. Serviços locais reiniciados em
+127.0.0.1:8080/3000. OpenAPI contém `/categories/own` e
+`/recurring-expenses`; ambas respondem 401 sem JWT. No navegador, o acesso
+anônimo a `/categories` redireciona ao login e `/recurring-expenses` oferece
+entrada para consultar; não houve homologação autenticada com dados reais.
+Leitura do banco real confirmou `7c8e2f19a4b6`, `quick_check=ok` e zero
+violações de FK. O certificado local `read` foi reconhecido com expiração
+25/12/2026 00:15 UTC. Nenhuma migration real ou escrita financeira foi feita.
+
+
 ## 2026-12-01 — recorrências ativas e qualidade governada
 
 O proprietário autorizou exclusivamente a revisão real `7c8e2f19a4b6`.

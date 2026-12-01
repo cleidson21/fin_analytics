@@ -9,6 +9,9 @@ import { LEDGER_AUTHORIZATION_PENDING, requestLedgerFromAPI } from "@/lib/ledger
 export interface CategoryIdentity {
   provider: string;
   name: string;
+  display_name?: string;
+  archived?: boolean;
+  origin?: "OWNED" | "EXTERNAL";
 }
 
 export interface TransactionCustomization {
@@ -153,7 +156,11 @@ export function TransactionCustomizationFields({ path, initial, catalog, onSaved
               {current.custom_category && !categories.some((item) => identityKey(item) === categoryKey) && (
                 <option value={categoryKey}>{current.custom_category.name}</option>
               )}
-              {categories.map((item) => <option key={identityKey(item)} value={identityKey(item)}>{item.name}{(names.get(item.name) ?? 0) > 1 && ` (${item.provider})`}</option>)}
+              {categories.filter((item) => !item.archived || identityKey(item) === categoryKey)
+                .map((item) => <option key={identityKey(item)} value={identityKey(item)} disabled={item.archived}>
+                  {item.display_name ?? item.name}{item.origin === "OWNED" ? " · própria" : ""}
+                  {item.archived ? " · arquivada" : ""}{(names.get(item.name) ?? 0) > 1 && ` (${item.provider})`}
+                </option>)}
             </select>
           </label>
           {catalogPending && <p role="status" className="text-xs text-muted-foreground">Carregando categorias…</p>}

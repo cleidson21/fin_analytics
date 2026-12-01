@@ -19,6 +19,7 @@ class HealthFinancialQuery:
         category = Transaction.effective_category if expenses_only and self._include_customizations else Transaction.category
         return db.query(
             Transaction.economic_classification, Transaction.date, category.label("category"),
+            Transaction.custom_category_provider, Transaction.custom_category_name, Transaction.provider,
             Transaction.currency, Transaction.amount, Transaction.status, Transaction.extra_json,
             Transaction.account_provider, Transaction.account_external_id,
         ).filter(
@@ -51,14 +52,18 @@ class HealthFinancialQuery:
         ]
 
     def get_category_expenses(self, db: Session, start_date: datetime, end_date: datetime) -> list[dict]:
+        from backend.domains.pierre.owned_categories import category_label
         by_category = defaultdict(BrlTotal)
         for tx in self._rows(db, start_date, end_date, expenses_only=True):
-            label = tx.category if tx.category is not None else "Uncategorized"
-            by_category[label].add(self._money.resolve(tx))
+            key = (tx.custom_category_provider or tx.provider, tx.custom_category_name or tx.category)
+            by_category[key].add(self._money.resolve(tx))
         ordered = sorted(by_category.items(), key=lambda item: (
-            item[1].value is None, -(item[1].value or 0), item[0],
+            item[1].value is None, -(item[1].value or 0), item[0][0], item[0][1] or "",
         ))
+        labels = db.info.get("owned_category_labels", {})
         return [
-            {"category": label, "expense_total": total.value, "provisional": total.provisional}
-            for label, total in ordered
+            {"category": ((category_label(provider, name, labels) or "Uncategorized")
+                          + (" · própria" if provider == "finanalytics" else "")),
+             "expense_total": total.value, "provisional": total.provisional}
+            for (provider, name), total in ordered
         ]

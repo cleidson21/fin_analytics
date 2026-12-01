@@ -15,6 +15,7 @@ from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.domains.pierre.models import Category, Transaction
 from backend.domains.pierre.monetary import LedgerMoneyResolver
 from backend.domains.pierre.repository import GovernedFinancialQuery
+from backend.domains.pierre.owned_categories import OWN_PROVIDER, category_label, owned_labels
 
 router = APIRouter(prefix="/budget/monthly", tags=["Monthly Budget"])
 MONTH = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -50,7 +51,12 @@ def budget_categories(
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
     ready(scope)
-    return [dict(provider=row.provider, name=row.name) for row in scope.db.query(Category).order_by(Category.provider, Category.name)]
+    labels = owned_labels(scope.db, current_user.id)
+    return [dict(provider=row.provider, name=row.name,
+                 **({"display_name": category_label(row.provider, row.name, labels)}
+                    if row.provider == OWN_PROVIDER else {}))
+            for row in scope.db.query(Category).order_by(Category.provider, Category.name)
+            if row.provider != OWN_PROVIDER or (row.name in labels and not labels[row.name]["archived"])]
 
 
 @router.get("/{month}")
@@ -68,11 +74,13 @@ def monthly_budget(
         "WHERE user_id=:owner AND month=:month"
     ), {"owner": owner, "month": month}).all()
     by_category = {(row.category_provider, row.category_name): row for row in limits}
+    labels = owned_labels(db, current_user.id)
     money_resolver = LedgerMoneyResolver(scope.certificate.accounts)
     expenses = GovernedFinancialQuery(money_resolver)._expenses(db, month)
     spending: dict[tuple[str, str], dict] = {}
     for tx in expenses:
-        key = (tx.custom_category_provider or tx.provider, tx.effective_category or "Sem categoria")
+        key = (tx.custom_category_provider or tx.provider,
+               tx.custom_category_name or tx.category or "Sem categoria")
         item = spending.setdefault(key, {"amount": Decimal("0.00"), "uncovered_count": 0, "provisional": False})
         money = money_resolver.resolve(tx)
         if money.brl_amount is None:
@@ -90,6 +98,7 @@ def monthly_budget(
         difference = limit - realized if limit is not None and realized is not None else None
         categories.append({
             "category_provider": key[0], "category_name": key[1],
+            "category_display_name": category_label(key[0], key[1], labels),
             "limit_brl": str(limit) if limit is not None else None,
             "revision": limit_row.revision if limit_row else 0,
             "realized_brl": str(realized) if realized is not None else None,
@@ -129,6 +138,10 @@ def set_monthly_budget_limit(
     category = db.query(Category).filter_by(provider=body.category_provider, name=body.category_name).one_or_none()
     if category is None:
         raise HTTPException(422, detail="Categoria não encontrada")
+    if body.category_provider == OWN_PROVIDER:
+        own = owned_labels(db, current_user.id).get(body.category_name)
+        if own is None or (own["archived"] and body.expected_revision == 0):
+            raise HTTPException(422, detail="Categoria própria indisponível")
     previous = db.execute(text(
         "SELECT revision FROM monthly_category_budgets WHERE user_id=:owner AND month=:month "
         "AND category_provider=:provider AND category_name=:name"

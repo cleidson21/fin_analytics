@@ -1,5 +1,11 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Incremento delimitado de 01/12/2026.** As 43 entradas Next foram mantidas.
+`/categories` incorpora gestão de categorias próprias, ainda gated pela nova
+migration não autorizada no banco real. `/recurring-expenses` incorpora
+estimativas por Read Model compatível com o schema vigente. `RootLayout` usa
+Inter oficial local e licença; temas e navegação não foram redesenhados.
+
 **Baseline verificado em 26/11/2026** `develop` em `e5e6d129786d303636b1503501b5c8cd04af5454`. A árvore do App Router contém **39 arquivos `page.tsx`**, incluindo duas rotas dinâmicas, dois redirecionamentos e um alias de Metas. As áreas conceituais, funcionalidades e gates constam da [reconciliação funcional](FUNCTIONAL_ROADMAP_RECONCILIATION.md). Este inventário descreve o produto existente para transferência futura ao design.
 
 **Incrementos de 27/11/2026.** O App Router contém agora 42 entradas após
@@ -15,7 +21,7 @@ acima são históricos.
 
 ## Shell, navegação e Design System
 
-- [RootLayout](../../frontend/src/app/layout.tsx) usa Inter Latin por `next/font`, `pt-BR`, `ThemeProvider`, `AuthProvider` e `AppShell`. [AppShell](../../frontend/src/components/layout/AppShell.tsx) reúne marca, sidebar e a área de conteúdo. A sidebar ocupa `w-72` e aparece em `lg`. Abaixo de `lg`, permanecem as abas da seção e os links contextuais. O shell inspecionado carece de menu móvel equivalente para alternar todas as áreas primárias. Login tem layout sem navegação do produto.
+- [RootLayout](../../frontend/src/app/layout.tsx) usa Inter variável oficial por `next/font/local`, estilos normal/itálico e pesos 100–900, com [origem, hashes e licença](../../frontend/src/fonts/SOURCE.md); `pt-BR`, `ThemeProvider`, `AuthProvider` e `AppShell`. [AppShell](../../frontend/src/components/layout/AppShell.tsx) reúne marca, sidebar e a área de conteúdo. A sidebar ocupa `w-72` e aparece em `lg`. Abaixo de `lg`, permanecem as abas da seção e os links contextuais. O shell inspecionado carece de menu móvel equivalente para alternar todas as áreas primárias. Login tem layout sem navegação do produto.
 - [TopNav](../../frontend/src/components/layout/TopNav.tsx), [PageLayout](../../frontend/src/components/layout/PageLayout.tsx) e [configuração de navegação](../../frontend/src/config/navigation.ts) compõem cabeçalho, identificação de seção, indicadores de aba, menu de usuário (avatar, nome, e-mail, papel, Meu perfil e Sair) e controle `ThemeSwitcher`. O trilho de abas quebra linhas, separando os controles de tema/usuário em telas estreitas. Breadcrumbs aparecem nos fluxos de administração e importação; o detalhe de ativo mantém Alocação ativa.
 - **Controle Financeiro** → Visão Geral, Transações, Categorias, Parcelamentos, Orçamento mensal, Despesas recorrentes. **Investimentos** → Resumo, Patrimônio, Alocação, Dividendos, Evolução, Watchlist. **Inteligência Patrimonial** → Visão geral, Posição patrimonial, Metas, Saúde Financeira, Planejamento, Independência Financeira. **Governança** → Visão Geral, Pierre Finance, Qualidade, MyProfit, Importações, Auditoria. **Configurações** → Geral, Perfil, Contas. MyProfit tem subabas Posições, Evolução, Proventos e Categorias por `DataNav`.
 - **Iconografia.** Lucide. Dashboard representa visão geral; Receipt, transação; Tag, categoria; CreditCard, parcelas; LineChart, investimentos/evolução; PieChart, patrimônio/alocação; BarChart3, proventos; Target, meta/FIRE; HeartPulse, saúde; ShieldCheck, governança/capacidade; Database, dados; Upload/Cloud, importação; History, trilha; Settings, configuração; UserCircle, perfil; Building2, conta/posição. Chevron/setas navegam ou expandem, lápis edita, X fecha, lixeira remove mediante confirmação, check confirma, alerta sinaliza erro ou atenção, spinner indica operação em curso.
@@ -40,14 +46,15 @@ acima são históricos.
 [Página Next](../../frontend/src/app/transactions/page.tsx)
 
 - **Hierarquia.** Pesquisa por descrição efetiva/categoria/conta, datas inicial/final, conta composta, categoria efetiva e classificação; KPIs do subconjunto, aviso de pendências e link para Governança. Tabela Descrição/Categoria/Tipo/Conta/Data/Valor e ação com lápis; itens guardam original, efetivo, valor nativo/reais e provisoriedade. Setas de paginação e contagem. Grade de filtros e tabela no desktop, controles empilhados e overflow localizado em telas estreitas; tema misto semântico/legado.
-- **Dados e estados.** `GET /governance/{transactions,summary}`, catálogo `GET /categories`, contas `GET /accounts`; detalhe `GET /governance/transactions/{provider}/{external_id}`. Loading, vazio, erro, certificado inacessível e valor monetário indisponível. Modal compartilhado descrito abaixo. FIN-01/02 aceitos; categorias próprias e seletor de moeda seguem futuros.
+- **Dados e estados.** `GET /governance/{transactions,summary}`, catálogo `GET /categories` com identidade composta, rótulo e arquivo da categoria própria, contas `GET /accounts`; detalhe `GET /governance/transactions/{provider}/{external_id}`. Loading, vazio, erro, certificado inacessível e valor monetário indisponível. Modal compartilhado permite selecionar categorias próprias ativas e mostra nome de arquivadas já vinculadas. FIN-01/02 aceitos; criação própria aguarda migration, seletor de moeda segue futuro.
 
 ### `/categories` — Categorias do mês
 
 [Página Next](../../frontend/src/app/categories/page.tsx)
 
 - **Hierarquia.** Mês anterior/próximo, título com referência, lista/ranking de despesas por categoria com total e participação; indicadores visuais acompanham o agrupamento. `GET /dashboard/categories?month=` devolve agrupamento governado com estados de moeda. Grade responsiva, linhas que acomodam nomes longos, cores temáticas e destaques do módulo.
-- **Estados e próximos.** Carregamento, vazio, erro e indisponibilidade monetária. Difere de `/governance/data/categories`, que é inventário administrativo. Catálogo próprio/merge dependerá de contrato.
+- **Gestão própria.** [OwnCategoriesManager](../../frontend/src/components/categories/OwnCategoriesManager.tsx) ocupa seção na página existente, sem rota ou navegação nova. Ícone Tag, campo Nome, botões Criar categoria, Renomear, Salvar, Arquivar/Reativar e Revisões. `GET/POST /categories/own`, `PUT /categories/own/{key}`, `PUT /categories/own/{key}/archive`, `GET /categories/own/{key}/history`; JWT, certificado pessoal e `governance.write` nas mutações. Estados vazio, schema pendente (503), erro, sucesso, conflito 409 e revisão histórica; lista responsiva com quebra dos controles e tokens dos temas existentes. A migration própria não está ativa no banco real. Merge permanece fora do escopo.
+- **Estados e próximos.** Carregamento, vazio, erro e indisponibilidade monetária. Difere de `/governance/data/categories`, que é inventário administrativo. `GET /dashboard/categories?month=` separa identidade composta em agrupamentos; renomear altera rótulo atual sem reconstruir snapshot histórico.
 
 ### `/budget` — Orçamento financeiro mensal
 
@@ -63,7 +70,9 @@ checkpoint de 39; aba de Controle Financeiro, distinta do orçamento de metas.
   `/categories`; `PUT /api/v1/budget/monthly/limits` com revisão esperada.
   JWT e certificado pessoal do ledger são exigidos; escrita requer
   `governance.write`. O backend reutiliza despesas governadas Pierre,
-  catálogo efetivo e normalização monetária. Valores do contrato são strings.
+  catálogo efetivo e normalização monetária. Categorias próprias ativas podem
+  receber novos limites após ativação da migration; arquivadas preservam
+  limites históricos e nomes atuais. Valores do contrato são strings.
 - **Estados e apresentação.** Carregamento, schema pendente, erro, vazio,
   competência parcial, limite ausente versus zero, despesa sem cobertura,
   conflito de revisão e confirmação de persistência. Grade de duas colunas
@@ -90,8 +99,10 @@ Next, em Controle Financeiro, sem alterar a navegação global além da aba.
   certificado pessoal `read` e `governance.write` para mutação.
 - **Estados e apresentação.** Carregando, vazio, indisponibilidade de schema
   ou certificado, erro, candidato, confirmado, rejeitado, em revisão, evidência
-  desatualizada, cobertura parcial, mês em curso e conflito de revisão. Sem
-  estimativa mensal/anual até método financeiro aprovado. Busca e controles
+  desatualizada, cobertura parcial, mês em curso e conflito de revisão. O resumo
+  e cada recorrência confirmada elegível mostram equivalente mensal/anual,
+  última cobrança BRL/data/fonte, ausência de estimativa quando a evidência
+  atual é insuficiente e aviso de que não é obrigação futura. Busca e controles
   quebram em telas estreitas; cards e detalhe empilham. Usa tokens dos temas
   Claro/Escuro/Sistema. A revisão `7c8e2f19a4b6` foi ensaiada apenas em
   isolamento no checkpoint de 27/11; aplicada ao banco real em 01/12.

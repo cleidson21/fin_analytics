@@ -38,6 +38,8 @@ class UpdateTransactionCategoryDTO(BaseModel):
 
 class CategoryBreakdownDTO(BaseModel):
     category: str
+    category_provider: str | None = None
+    category_name: str | None = None
     total: float
     provisional: bool = False
 

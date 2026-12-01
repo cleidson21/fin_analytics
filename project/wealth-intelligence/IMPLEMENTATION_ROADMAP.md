@@ -1,5 +1,30 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento funcional — 01/12/2026: categorias, estimativas e Inter local
+
+CAT-01–CAT-16 implementam o catálogo híbrido sobre a chave externa composta já
+usada em FIN-02. A categoria própria recebe `finanalytics/own_<uuid>` imutável;
+nome, normalização, arquivamento, revisão e eventos ficam em tabela do titular.
+Renomeação não remapeia transações ou limites. A revisão aditiva
+`21b6d8a0e4c9` foi ensaiada somente em SQLite descartável: **não está
+autorizada no banco real**. A gestão em `/categories` informa schema pendente
+até a ativação; os fluxos anteriores seguem compatíveis com `7c8e2f19a4b6`.
+Merge e reclassificação automática permanecem fora desta entrega.
+
+EST-01–EST-12 acrescentam Read Model sem migration à UC-20: somente decisão
+`CONFIRMED` com evidência vigente e última ocorrência BRL elegível. Fatores
+semanal 52/12 e 52, mensal 1 e 12, bimestral 1/2 e 6, trimestral 1/3 e 4;
+Decimal e arredondamento apenas no resultado. Total disponível distingue
+cobertura parcial. Não altera ledger, orçamento nem metas. A Inter 4.1 oficial
+está vendorizada com licença, hashes e `next/font/local`; build normal passou
+sem a dependência de Google Fonts. O contrato financeiro de 10.3.7-A permanece
+pendente conforme a proposta delimitada no dono dos dados.
+
+Próxima entrega funcional da fila: ativar **somente após autorização específica**
+a revisão de categorias próprias, homologar criação/renomeação e vínculos reais
+pelo titular, e decidir o contrato 10.3.7-A. Portfolio 10.5-B continua aguardando
+as exportações MyProfit já especificadas; R4-F, C2 e R7 mantêm seus gates.
+
 ## Atualização de execução — 01/12/2026
 
 UC-20 foi ativada com a revisão real `7c8e2f19a4b6`, após backup SQLite

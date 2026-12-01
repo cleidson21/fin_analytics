@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
 import { getCategoryColor } from "@/lib/colors";
+import { OwnCategoriesManager } from "@/components/categories/OwnCategoriesManager";
 import { formatCurrency } from "@/lib/utils";
 import { INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE } from "@/lib/ledgerMoney";
 import {
@@ -18,6 +19,8 @@ import {
 
 interface CategoryBreakdown {
   category: string;
+  category_provider?: string;
+  category_name?: string | null;
   total: number;
   provisional?: boolean;
 }
@@ -66,10 +69,10 @@ export default function CategoriesPage() {
   const totalGeral = data.reduce((sum, c) => sum + c.total, 0);
   const maxValue = data.length > 0 ? Math.max(...data.map((c) => c.total)) : 1;
 
-  const handleCategoryClick = (category: string) => {
+  const handleCategoryClick = (category: CategoryBreakdown) => {
     const { startDate, endDate } = getMonthBounds(month);
     router.push(
-      `/transactions?startDate=${startDate}&endDate=${endDate}&category=${encodeURIComponent(category)}`
+      `/transactions?startDate=${startDate}&endDate=${endDate}&category=${encodeURIComponent(category.category_name ?? category.category)}`
     );
   };
 
@@ -79,7 +82,7 @@ export default function CategoriesPage() {
     color: getCategoryColor(c.category, i),
   }));
 
-  if (error) return <PageLayout title="Categorias"><p role="alert" className="p-4 text-sm text-red-400">{error}</p></PageLayout>;
+  if (error) return <PageLayout title="Categorias"><OwnCategoriesManager /><p role="alert" className="p-4 text-sm text-red-400">{error}</p></PageLayout>;
 
   return (
     <PageLayout
@@ -87,6 +90,7 @@ export default function CategoriesPage() {
       subtitle={`Dados de referência: ${month}`}
       hideTitle={true}
     >
+      <OwnCategoriesManager />
       {!loading && data.some((item) => item.provisional) && (
         <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
       )}
@@ -170,8 +174,8 @@ export default function CategoriesPage() {
 
             return (
               <button
-                key={cat.category}
-                onClick={() => handleCategoryClick(cat.category)}
+                key={`${cat.category_provider}:${cat.category_name}`}
+                onClick={() => handleCategoryClick(cat)}
                 className="group w-full rounded-xl border border-neutral-800 bg-[#1a1a1a] p-4 text-left transition-colors hover:bg-neutral-800/40"
               >
                 <div className="flex items-center gap-3 mb-2.5">
@@ -180,7 +184,7 @@ export default function CategoriesPage() {
                     style={{ backgroundColor: color }}
                   />
                   <span className="flex-1 text-sm font-medium capitalize text-white">
-                    {cat.category.toLowerCase().replace(/_/g, " ")}
+                    {cat.category_provider === "finanalytics" ? cat.category : cat.category.toLowerCase().replace(/_/g, " ")}
                   </span>
                   <span className="text-sm font-medium text-white">
                     {formatCurrency(cat.total)}

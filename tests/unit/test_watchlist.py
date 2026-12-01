@@ -454,7 +454,11 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
                                      range(2)))
         assert statuses.count(200) == 1 and all(status in (200, 409, 503) for status in statuses)
         assert client.put(endpoint, headers=auth, json=body).status_code == 409
-        assert client.get(resource, headers=auth).json()["candidates"][0]["state"] == "CONFIRMED"
+        confirmed = client.get(resource, headers=auth).json()
+        assert confirmed["candidates"][0]["state"] == "CONFIRMED"
+        assert confirmed["candidates"][0]["estimated_monthly_brl"] == "12.00"
+        assert confirmed["candidates"][0]["annual_equivalent_brl"] == "144.00"
+        assert confirmed["estimate_summary"]["coverage"] == "COMPLETE"
         body["decision"], body["expected_revision"] = "REJECTED", 1
         assert client.put(endpoint, headers=auth, json=body).json()["revision"] == 2
         body["decision"], body["expected_revision"] = "REVIEW", 2
@@ -543,3 +547,115 @@ def test_data_quality_api_certified_month_and_owner(watchlist_db):
         assert all(rule["quality_percent"] is None for rule in empty["rules"])
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 3
+
+
+def test_owned_categories_migration_identity_revision_and_owner(watchlist_db):
+    from backend.api.dependencies.auth import get_current_user
+    from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+    from backend.domains.pierre.owned_categories import owned_labels
+    from backend.application.services.local_ledger_scope import inventory
+
+    config, engine, ids, _ = watchlist_db
+    command.upgrade(config, "7c8e2f19a4b6")
+    password = "synthetic-category-password"
+    with engine.begin() as connection:
+        connection.execute(sa.update(UserModel.__table__).values(
+            hashed_password=PasswordHasher().hash_password(password)))
+        connection.exec_driver_sql("INSERT INTO categories(provider,name) VALUES('pierre','Servicos')")
+        connection.exec_driver_sql("INSERT INTO accounts(provider,external_id,name,type) VALUES('pierre','a','Synthetic','BANK')")
+
+    def certified_scope(current_user=Depends(get_current_user)):
+        with sa.orm.Session(engine) as db:
+            db.info["owned_category_labels"] = owned_labels(db, current_user.id)
+            def begin_write(_):
+                db.rollback()
+                db.execute(sa.text("BEGIN IMMEDIATE"))
+            yield SimpleNamespace(db=db, certificate=SimpleNamespace(user_id=current_user.id, accounts=()),
+                                  begin_write=begin_write, revalidate=lambda _: None)
+
+    app.dependency_overrides[require_certified_legacy_financial_scope] = certified_scope
+    resource = "/api/v1/categories/own"
+    with TestClient(app) as client:
+        first = client.post("/api/v1/auth/login", json={"email": "watchlist-0@example.test", "password": password})
+        second = client.post("/api/v1/auth/login", json={"email": "watchlist-1@example.test", "password": password})
+        a = {"Authorization": f"Bearer {first.json()['access_token']}"}
+        b = {"Authorization": f"Bearer {second.json()['access_token']}"}
+        assert client.get(resource).status_code == 401
+        assert client.get(resource, headers=a).status_code == 503
+        command.upgrade(config, "21b6d8a0e4c9")
+        assert client.get(resource, headers=a).json() == []
+        one = client.post(resource, headers=a, json={"display_name": "Servicos"})
+        assert one.status_code == 201, one.text
+        key = one.json()["name"]
+        assert key.startswith("own_") and one.json()["revision"] == 1
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
+                "description,category,amount,currency,date,status,type,manual_transaction,"
+                "governance_status,economic_classification,custom_category_provider,custom_category_name) "
+                "VALUES('pierre','own-test','pierre','a','Service','Servicos',10,'BRL',"
+                "'2026-11-05','POSTED','DEBIT',0,'CLASSIFIED','SAIDA','finanalytics',?)", (key,))
+            connection.exec_driver_sql(
+                "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
+                "description,category,amount,currency,date,status,type,manual_transaction,"
+                "governance_status,economic_classification) "
+                "VALUES('pierre','external-test','pierre','a','Service','Servicos',11,'BRL',"
+                "'2026-11-05','POSTED','DEBIT',0,'CLASSIFIED','SAIDA')")
+        limit = client.put("/api/v1/budget/monthly/limits", headers=a, json={
+            "month": "2026-11", "category_provider": "finanalytics", "category_name": key,
+            "limit_brl": "25.00", "expected_revision": 0})
+        assert limit.status_code == 200, limit.text
+        assert client.get(resource, headers=b).json() == []
+        assert client.post(resource, headers=a, json={"display_name": "  SERVICOS  "}).status_code == 409
+        assert client.post(resource, headers=a, json={"display_name": "Serviços"}).status_code == 409
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            create_statuses = list(pool.map(
+                lambda _: client.post(resource, headers=a, json={"display_name": "Concorrente"}).status_code,
+                range(2)))
+        assert sorted(create_statuses) == [201, 409]
+        other = client.post(resource, headers=b, json={"display_name": "Servicos"})
+        assert other.status_code == 201 and other.json()["name"] != key
+        assert all(row["name"] != key for row in client.get("/api/v1/categories", headers=b).json())
+        renamed = client.put(f"{resource}/{key}", headers=a,
+                             json={"display_name": "Assinaturas", "expected_revision": 1})
+        assert renamed.status_code == 200 and renamed.json()["revision"] == 2
+        categories = client.get("/api/v1/categories", headers=a).json()
+        assert any(row["name"] == key and row["display_name"] == "Assinaturas" for row in categories)
+        budget = client.get("/api/v1/budget/monthly/2026-11", headers=a).json()
+        own_limit = next(row for row in budget["categories"] if row["category_name"] == key)
+        assert own_limit["category_display_name"] == "Assinaturas" and own_limit["limit_brl"] == "25.00"
+        assert any(row["category_provider"] == "pierre" and row["category_name"] == "Servicos"
+                   for row in budget["categories"])
+        assert client.put(f"{resource}/{key}", headers=a,
+                          json={"display_name": "Outro", "expected_revision": 1}).status_code == 409
+        assert client.put(f"{resource}/{key}", headers=b,
+                          json={"display_name": "Outro", "expected_revision": 2}).status_code == 404
+        archived = client.put(f"{resource}/{key}/archive", headers=a,
+                              json={"archived": True, "expected_revision": 2})
+        assert archived.status_code == 200 and archived.json()["archived"]
+        assert all(row["name"] != key for row in client.get("/api/v1/budget/monthly/categories", headers=a).json())
+        assert next(row for row in client.get("/api/v1/budget/monthly/2026-11", headers=a).json()["categories"]
+                    if row["category_name"] == key)["limit_brl"] == "25.00"
+        assert client.put(f"{resource}/{key}/archive", headers=a,
+                          json={"archived": False, "expected_revision": 3}).status_code == 200
+        assert [event["action"] for event in client.get(f"{resource}/{key}/history", headers=a).json()] == [
+            "CREATE", "RENAME", "ARCHIVE", "REACTIVATE"]
+        assert client.get(f"{resource}/{key}/history", headers=b).status_code == 404
+
+    with sa.orm.Session(engine) as db:
+        assert owned_labels(db, ids[0])[key]["display_name"] == "Assinaturas"
+        assert owned_labels(db, ids[1]).get(key) is None
+        assert inventory(db)["transaction_count"] == 2
+        from backend.domains.health.repository import HealthFinancialQuery
+        from backend.domains.pierre.monetary import LedgerMoneyResolver
+        db.info["owned_category_labels"] = owned_labels(db, ids[0])
+        health_categories = HealthFinancialQuery(LedgerMoneyResolver(), include_customizations=True).get_category_expenses(
+            db, datetime(2026, 11, 1), datetime(2026, 12, 1))
+        assert {row["category"] for row in health_categories} == {"Assinaturas · própria", "Servicos"}
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == "21b6d8a0e4c9"
+        assert connection.exec_driver_sql("PRAGMA integrity_check").scalar_one() == "ok"
+        assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM owned_category_events").scalar_one() == 6
+        assert connection.exec_driver_sql("SELECT custom_category_name FROM transactions WHERE external_id='own-test'").scalar_one() == key
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM categories WHERE provider='pierre'").scalar_one() == 1

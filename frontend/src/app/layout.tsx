@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: [
+    { path: "../fonts/InterVariable.woff2", style: "normal", weight: "100 900" },
+    { path: "../fonts/InterVariable-Italic.woff2", style: "italic", weight: "100 900" },
+  ],
+  display: "swap",
 });
 
 export const metadata: Metadata = {

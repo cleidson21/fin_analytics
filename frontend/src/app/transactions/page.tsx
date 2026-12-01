@@ -485,7 +485,7 @@ function TransactionsPageBody() {
             >
               <option value="all">Todas as categorias</option>
               {categoryOptions.map((cat) => (
-                <option key={cat} value={cat}>{cat}</option>
+                <option key={cat} value={cat}>{catalog.categories?.find((item) => item.name === cat)?.display_name ?? cat}</option>
               ))}
             </select>
           </label>

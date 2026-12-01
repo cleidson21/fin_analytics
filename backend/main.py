@@ -18,6 +18,7 @@ from backend.api.routers.wealth_home import router as wealth_home_router
 from backend.api.routers.patrimonial import router as patrimonial_router
 from backend.api.routers.watchlist import router as watchlist_router
 from backend.api.routers.monthly_budget import router as monthly_budget_router
+from backend.api.routers.owned_categories import router as owned_categories_router
 from backend.api.routers.recurring_expenses import router as recurring_expenses_router
 from backend.api.routers.data_quality import router as data_quality_router
 
@@ -78,5 +79,6 @@ app.include_router(wealth_home_router, prefix="/api/v1")
 app.include_router(patrimonial_router, prefix="/api/v1")
 app.include_router(watchlist_router, prefix="/api/v1")
 app.include_router(monthly_budget_router, prefix="/api/v1")
+app.include_router(owned_categories_router, prefix="/api/v1")
 app.include_router(recurring_expenses_router, prefix="/api/v1")
 app.include_router(data_quality_router, prefix="/api/v1")

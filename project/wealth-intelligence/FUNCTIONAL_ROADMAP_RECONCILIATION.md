@@ -1,5 +1,15 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Incremento delimitado de 01/12/2026.** EST-01–12 implementam equivalentes
+mensal/anual apenas para recorrências confirmadas elegíveis, com Decimal e
+cobertura explícita; nenhuma migration adicional é necessária. CAT-01–16
+implementam catálogo e interface próprios, mas a revisão `21b6d8a0e4c9`
+permanece somente em isolamento: **não é capacidade ativa no banco real**.
+Inter 4.1 oficial local permite build sem Google Fonts. 10.3.7-A continua
+dependente de decisão financeira. As linhas afetadas abaixo refletem o novo
+estado; os checkpoints anteriores permanecem históricos.
+
+
 **Atualização delimitada em 01/12/2026.** Despesas recorrentes estão ativas
 localmente após a revisão real `7c8e2f19a4b6`, sem decisões do agente sobre
 despesas. Validação determinística por tipo e indicadores mensais por
@@ -132,14 +142,14 @@ As correspondências históricas aparecem na coluna de ID. “V3.1” distingue 
 | FIN-07 | Acesso a dados de parcelamentos e transparência de indisponibilidade | Controle Financeiro | Backlog / Dados | Parcial | Rota protegida e UI distingue recusa/cobertura. Correção aceita; série de saldo em aberto não comprovada | Fonte, escopo, cobertura, contrato de fatura | Não inferir dívida ou ampliar permissão |
 | FIN-09 / FIN-11 / FIN-12 | Cancelamento de Planning, identidade de contas e dimensões de charts | Experiência | Backlog | Ativa | Correções e aceite dirigido; regressões de Lab habilitado cobertas isoladamente | Tema/consumo e fontes preservados | Verificar somente quando o componente mudar |
 | FIN-10 | Disponibilidade operacional do laboratório e gate LAB_DISABLED | Plan/IA | Backlog / IA | Ativa | PlanningLabAvailability exibe estado fechado e diferencia falhas; aceite definitivo | Habilitação real tem gate R4 separado | Preservar bloqueio e feedback |
-| FIN-02 backlog | Categorias próprias e regras de administração | Governança/Settings | Backlog / Dados | Adiada | Seleção de categoria certificada existe, criação e catálogo próprio não | Namespace, titularidade, nome, merge/arquivo e efeito histórico | Delimitar lifecycle se priorizado |
+| FIN-02 backlog | Categorias próprias e regras de administração | Governança/Settings | Backlog / Dados / CAT-01–16 | Implementada em isolamento; não ativa no schema real | Chave opaca no catálogo composto, titularidade, CRUD sem exclusão, arquivo, revisão e eventos; interface em `/categories`; ensaio Alembic `21b6d8a0e4c9` | Autorização específica para migration real; homologação do titular; merge fora do escopo | Ativar após autorização e homologar vínculos reais |
 | FIN-01 backlog | Seletor global BRL/USD de apresentação | Experiência | Backlog / Dados | Adiada | Moeda da transação e valoração patrimonial visíveis, sem seletor global | Data/taxa por classe, sem alterar autoridade de modelos | Decisão financeira de moeda antes do design |
 | D36 | Câmbio patrimonial EUR/GBP/JPY e demais moedas | Patrimônio | Dados / Backlog | Adiada | Registro nativo aceita opções, SGS 1 só cobre USD/BRL | Fonte oficial, série/lado, precisão, cobertura e conversão histórica | Contratar moeda por moeda |
 | ADR-031 backlog | Gestão de certificados, avisos, emissão e renovação self-service | Operações | Segurança / Backlog | Adiada | CLI certify_local_ledger e procedimento assistido validado; sem produto self-service | Titularidade, prazo, posse/assinatura e recuperação | Delimitar ciclo sem ampliar autoridade |
 | Docs V3.1 / ADR-030 | Reclassificação automática e escrita de volta em providers | Dados/IA | Docs V3.1 / ADR-030–031 | Adiada | Escopo V1 congelado e contrato proíbe IA escrever autonomamente; FIN-02 é manual | Decisão financeira e de segurança explícita | Manter fora do escopo atual |
 | Fase 1 · ordem 54 | Acesso JWT, identidade e login ponta a ponta | Operações | Ordem 54 / README / Segurança | Ativa | POST /auth/login e página Login; sessão autenticada e logout no cliente; refresh/revogação completos não montados | Runtime da instalação e SEC-SESSION | Preservar login; tratar ciclo de sessão como recorte distinto |
 | Fase 2 · ordem 54 / FIN-11 | Inventário de contas, instituição, tipo e provedor | Controle Financeiro | Ordem 54 / Docs V3.1 / ADR-031 | Ativa | GET /accounts e página Contas com identidade composta; sem saldo conciliado e sem cadastro manual de conta nesta área | Certificação, identidade e fonte dos saldos | Vínculos declarados usam Registro Patrimonial, saldo automático permanece pendente |
-| Fase 4 · ordem 54 / UC-20 | Despesas recorrentes e assinaturas observadas | Controle Financeiro | Ordem 54 / docs/37_USE_CASES.md / REC-01–14 | Ativa localmente; decisão real pelo titular pendente | Motor determinístico sobre despesas Pierre governadas, decisões humanas, revisões, API e /recurring-expenses; revisão real 7c8e2f19a4b6 aplicada | Estimativas futuras aguardam método financeiro; caso legado get_subscriptions.py não é autoridade | Homologar confirmação/rejeição/revisão pelo titular |
+| Fase 4 · ordem 54 / UC-20 | Despesas recorrentes e assinaturas observadas | Controle Financeiro | Ordem 54 / docs/37_USE_CASES.md / REC-01–14 / EST-01–12 | Ativa localmente; decisão real pelo titular pendente | Motor determinístico, decisões humanas e revisões; equivalentes mensal/anual de confirmadas elegíveis com referência/cobertura, API e `/recurring-expenses`; schema real 7c8e2f19a4b6 compatível | Estimativa não comprova obrigação futura; caso legado get_subscriptions.py não é autoridade | Homologar decisões e estimativas pelo titular |
 | Fases 7–8 · ordem 54 | Sincronização direta MyProfit, importador financeiro genérico (CSV/OFX) e promoção | Dados | Ordem 54 / Docs V3.1 | Substituída | Fluxo vigente usa CSV MyProfit com staging e pipeline Pierre próprio. Cliente MyProfit histórico ou seletor de origem não demonstra sincronismo genérico montado | Fonte, credenciais e contrato do importador específico | Conservar fluxos vigentes; fonte nova depende de contratação |
 | Fase 13 · ordem 54 / UC-24 | Orçamento financeiro durável por categoria ou competência | Plan / Controle Financeiro | Ordem 54 / docs/37_USE_CASES.md / R6 contratos | Ativo localmente; cadastro real pelo proprietário pendente | API e /budget usam limites por titular/competência/categoria, despesas governadas e revisões append-only; distinto de R6.5 | Revisões 29ba531c8e74 e 63e2a147bf90 aplicadas; histórico reflete classificação efetiva atual | Homologar com proprietário, sem inferir saldo ou capacidade de aporte |
 
