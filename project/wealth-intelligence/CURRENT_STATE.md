@@ -1,5 +1,51 @@
 # Current Repository State
 
+## 2026-12-01 — recorrências ativas e qualidade governada
+
+O proprietário autorizou exclusivamente a revisão real `7c8e2f19a4b6`.
+Sem serviços escutando nas portas locais, foi criado backup SQLite consistente
+com WAL em `AppData/Local/FinAnalytics/private-backups/before-recurring-20261201.db`
+(fora da árvore Git), SHA-256
+`1fbe29d25160f43c6d4926d84d3d71033a6d6362e2a0b6248e4cfd6e22cc71b6`.
+Restauração e ensaio em cópia privada passaram; a cadeia Alembic entre
+`63e2a147bf90` e o alvo continha somente a revisão autorizada. Schema real
+final `7c8e2f19a4b6`, `integrity_check=ok`, `foreign_key_check` vazio; as 31
+tabelas anteriores conservaram contagens e fingerprints de linhas, e as duas
+novas tabelas de decisões de recorrência estavam vazias. Nenhuma decisão real
+de recorrência ou lançamento financeiro foi criada pelo agente.
+
+O backup anterior `before.db` conservou SHA-256
+`261cf83afeb313aeae1b823de5440d08f8afae8c844cd9a8849c36fb8b17bf7e`.
+Uma cópia privada com hash idêntico foi criada; o original foi preservado.
+O diretório de backup anterior e seus arquivos, bem como o novo diretório
+privado, agora concedem acesso somente ao proprietário, SYSTEM e
+Administradores. `_temp/` permanece ignorado pelo Git e não integra o build
+Next, cujo contexto é `frontend/`. Nenhum backup foi apagado.
+
+GOV-01–16 foram aceitas. O motor `GOV.*.v1` e `/governance/quality` leem
+transações certificadas por competência e origem, com evidência por regra,
+denominadores e cobertura. A consulta de competências anteriores é recomputação
+da governança atual. Não há score global, IA, dataset de treinamento, gravação
+de correção, tabela nova nem migration adicional. A fonte Inter legítima não
+foi encontrada nas instalações verificadas; o build normal continua bloqueado
+pela requisição a Google Fonts, sem download externo autorizado.
+
+O certificado local `read` foi reconhecido em 01/12/2026, com vencimento
+registrado em 25/12/2026 00:15 UTC. R4-F, C2, R7, FIN-03/04 e 10.5-B
+permanecem em seus estados anteriores. Os registros de 27/11 abaixo são
+checkpoint histórico e não substituem este estado.
+
+Regressão dirigida: 42 testes aprovados sobre fixtures sintéticas e migrations
+oficiais. TypeScript e ESLint de `src` passaram com zero erros/avisos. O build
+normal falhou exclusivamente na requisição externa de Inter; com resposta
+local simulada apenas para essa fonte, Next compilou 43 páginas. Esse mock
+não é solução de produção. No navegador, `/governance/quality` e
+`/recurring-expenses` renderizaram e exigiram login; OpenAPI confirmou as
+rotas, e uma requisição anônima de qualidade recebeu 401. Não houve smoke
+autenticado com a conta real nem decisão real de recorrência. A comparação
+final somente leitura, após reiniciar os serviços, repetiu integridade e
+preservação das 31 tabelas anteriores; decisões reais permanecem zero.
+
 ## 2026-11-27 — ativações de segurança/orçamento e recorrências
 
 O proprietário aceitou tecnicamente a Watchlist e autorizou exclusivamente

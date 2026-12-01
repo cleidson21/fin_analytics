@@ -1,5 +1,16 @@
 # Architecture Decision Records — Lote 10.0
 
+## Despesas recorrentes e GOV-01–GOV-16 — 01/12/2026
+
+O proprietário autorizou aplicar **somente** `7c8e2f19a4b6` ao banco real
+após backup e ensaio. REC-01–14 permanecem vinculantes; decisões reais sobre
+despesas são reservadas ao proprietário. GOV-01–16 autorizam validação
+determinística somente leitura e indicadores mensais por origem com
+denominadores explícitos. Os critérios e a proibição de score global, edição
+automática, bloqueio de importação e treinamento constam no
+[dono dos dados](DATA_AND_SOURCE_OF_TRUTH.md#qualidade-governada-por-competência--gov-01gov-16-01122026).
+O contrato 10.5-B e os gates R4-F, C2 e R7 não foram alterados.
+
 ## Ativação conjunta e REC-01–REC-14 — 27/11/2026
 
 O proprietário aceitou tecnicamente a Watchlist e autorizou aplicar no banco

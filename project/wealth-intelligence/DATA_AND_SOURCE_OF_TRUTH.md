@@ -1,5 +1,35 @@
 # Data Lineage & Source of Truth Matrix
 
+## Qualidade governada por competência — GOV-01–GOV-16, 01/12/2026
+
+O proprietário aprovou GOV-01–16. O Read Model `GET
+/api/v1/governance/data-quality/monthly/{YYYY-MM}` faz uma única leitura mensal
+das transações Pierre sob certificado pessoal `read` e autenticação. As
+avaliações usam identidade composta `(provider,external_id)`, conta composta,
+classificação e categoria efetivas, `LedgerMoneyResolver` FIN-01, status e
+campos RAW disponíveis. Não alteram RAW, importação, classificação ou ledger;
+não usam IA ou dataset de treinamento. O resultado histórico é rotulado
+`RECOMPUTED_CURRENT_STATE`, pois reflete a governança vigente na consulta.
+
+As regras estáveis `GOV.*.v1` cobrem identidade, referência de conta, dinheiro,
+data, status, classificação, categoria, parcelas, possível duplicata e os tipos
+explícitos PIX, cartão, transferência/TED, boleto, estorno e investimento.
+Descrição semelhante isolada nunca define tipo. Sem atributo específico da
+fonte, a regra é `INDETERMINATE`; fora do tipo, `NOT_APPLICABLE`. Duplicata
+econômica exata e estorno classificado como despesa são `ATTENTION` para
+revisão humana. Inconsistência é reservada a conflitos objetivos, inclusive
+identidade faltante, par de parcelas inválido e classificação contraditória.
+
+Por regra e competência/origem, `eligible` exclui `NOT_APPLICABLE`,
+`evaluable = VALID + ATTENTION + INCONSISTENT`, qualidade é
+`VALID/evaluable` e cobertura é `evaluable/eligible`. Denominador vazio produz
+`null`, jamais 0% ou 100%. `issue_occurrences` soma avaliações com atenção ou
+inconsistência; `affected_transactions` conta identidades compostas distintas.
+Não há score global ponderado. A API pagina o detalhe, mas calcula o resumo
+sobre todo o lote mensal filtrado por origem, sem N+1. O detalhe contém códigos
+de evidência sem revelar valores privados desnecessários e liga ao modal de
+correção governada existente. Nenhuma tabela ou migration adicional foi criada.
+
 ## Despesas recorrentes — REC-01–REC-14, 27/11/2026
 
 O proprietário aprovou REC-01 a REC-14. Despesas recorrentes usam somente

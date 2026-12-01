@@ -487,3 +487,59 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT COUNT(*) FROM recurring_expense_events").scalar_one() == 3
         assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 13
+
+
+def test_data_quality_api_certified_month_and_owner(watchlist_db):
+    from backend.api.dependencies.auth import get_current_user
+    from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+
+    config, engine, ids, _ = watchlist_db
+    command.upgrade(config, "7c8e2f19a4b6")
+    password = "synthetic-quality-password"
+    month = date.today().strftime("%Y-%m")
+    with engine.begin() as connection:
+        connection.execute(sa.update(UserModel.__table__).values(
+            hashed_password=PasswordHasher().hash_password(password)))
+        connection.exec_driver_sql("INSERT INTO accounts(provider,external_id,name,type) VALUES('pierre','a','Synthetic','BANK')")
+        for external_id, value, status, governance, classification, tx_type in (
+            ("one", "10.00", "POSTED", "CLASSIFIED", "SAIDA", "DEBIT"),
+            ("two", "10.00", "PENDING", "PENDING", None, "PIX"),
+            ("three", "15.00", "POSTED", "CLASSIFIED", "SAIDA", "REFUND"),
+        ):
+            connection.exec_driver_sql(
+                "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
+                "description,amount,currency,date,status,type,manual_transaction,governance_status,economic_classification) "
+                "VALUES('pierre',?,'pierre','a','Synthetic',?,'BRL',?,?,?,0,?,?)",
+                (external_id, value, month + "-01", status, tx_type, governance, classification))
+
+    def certified_scope(current_user=Depends(get_current_user)):
+        if current_user.id != ids[0]:
+            raise HTTPException(403, detail="synthetic owner mismatch")
+        with sa.orm.Session(engine) as db:
+            yield SimpleNamespace(db=db, certificate=SimpleNamespace(accounts=(SimpleNamespace(
+                provider="pierre", external_id="a", monetary_authority=None),)))
+
+    app.dependency_overrides[require_certified_legacy_financial_scope] = certified_scope
+    with TestClient(app) as client:
+        first = client.post("/api/v1/auth/login", json={"email": "watchlist-0@example.test", "password": password})
+        second = client.post("/api/v1/auth/login", json={"email": "watchlist-1@example.test", "password": password})
+        auth = {"Authorization": f"Bearer {first.json()['access_token']}"}
+        other = {"Authorization": f"Bearer {second.json()['access_token']}"}
+        url = f"/api/v1/governance/data-quality/monthly/{month}"
+        assert client.get(url).status_code == 401
+        assert client.get(url, headers=other).status_code == 403
+        data = client.get(url, headers=auth).json()
+        assert data["transactions_analyzed"] == 3
+        assert data["mode"] == "RECOMPUTED_CURRENT_STATE"
+        assert data["issue_occurrences"] == 2 and data["affected_transactions"] == 2
+        assert len(data["rows"]) == 3
+        assert client.get(url, headers=auth, params={"source": "unknown"}).status_code == 422
+        filtered = client.get(url, headers=auth, params={"transaction_type": "PIX", "result": "INDETERMINATE",
+                                                        "rule_id": "GOV.PIX.v1"}).json()
+        assert filtered["filtered_transactions"] == 1
+        assert filtered["rows"][0]["external_id"] == "two"
+        empty = client.get(f"/api/v1/governance/data-quality/monthly/2001-01", headers=auth).json()
+        assert empty["transactions_analyzed"] == 0
+        assert all(rule["quality_percent"] is None for rule in empty["rules"])
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 3

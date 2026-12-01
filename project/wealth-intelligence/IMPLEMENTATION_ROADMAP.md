@@ -1,5 +1,21 @@
 # Implementation Roadmap — Wealth OS
 
+## Atualização de execução — 01/12/2026
+
+UC-20 foi ativada com a revisão real `7c8e2f19a4b6`, após backup SQLite
+privado, restauração, ensaio e preservação lógica das 31 tabelas anteriores.
+`/recurring-expenses` está disponível localmente; confirmação/rejeição real
+permanece decisão do titular. Estimativas futuras continuam fora do escopo.
+
+A antiga Fase 3 avançou em Governança: motor determinístico `GOV.*.v1` e
+Read Model mensal por competência/origem, somente leitura, com estados,
+denominadores e cobertura explícitos; `/governance/quality` integra o detalhe
+à correção governada existente. Não há score ponderado, treinamento, nova
+migration ou fechamento dos gates de IA. A próxima entrega funcional após
+homologação do proprietário é ampliar as regras específicas somente mediante
+campos de fonte comprovados, mantendo o contrato 10.5-B condicionado aos
+arquivos MyProfit solicitados.
+
 ## Atualização de execução — 27/11/2026
 
 O proprietário autorizou e as revisões reais `29ba531c8e74` (SEC-SESSION)

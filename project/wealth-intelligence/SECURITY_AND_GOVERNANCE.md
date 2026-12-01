@@ -1,5 +1,21 @@
 # Security, Privacy & AI Governance
 
+## GOV-01–GOV-16 — leitura de qualidade, 01/12/2026
+
+`GET /api/v1/governance/data-quality/monthly/{month}` exige JWT válido e
+escopo pessoal certificado `read`. O motor avalia apenas transações do ledger
+governado em lote mensal, sem gravar RAW, decisões, treinamento ou auditoria
+paralela. A evidência da API usa códigos de regra e a identidade composta para
+abrir o detalhe governado; não exporta dataset de correções. Competência
+anterior é recomputação atual, não snapshot histórico preservado. [Critérios e
+denominadores](DATA_AND_SOURCE_OF_TRUTH.md#qualidade-governada-por-competência--gov-01gov-16-01122026).
+
+Os backups da ativação de 01/12 estão fora do repositório em diretório privado
+de AppData local, com ACL para proprietário, SYSTEM e Administradores. O backup
+anterior foi copiado e conferido por SHA-256; original e arquivos associados
+foram preservados e tiveram ACL restrita. `_temp/` é ignorado pelo Git e não
+compõe o build Next de `frontend/`.
+
 ## SEC-SESSION — Alteração de senha
 
 **Política aprovada pelo proprietário em 27/11/2026 (SEC-P01–P10).**

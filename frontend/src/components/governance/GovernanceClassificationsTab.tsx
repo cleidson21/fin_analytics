@@ -94,6 +94,20 @@ export function GovernanceClassificationsTab() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const provider = params.get("provider");
+    const externalId = params.get("external_id");
+    if (!provider || !externalId) return;
+    let active = true;
+    setLoadingModal(true);
+    void fetchFromAPI<TransactionDetail>(transactionGovernancePath(provider, externalId))
+      .then((detail) => { if (active) setModalTx(detail); })
+      .catch(() => { if (active) setError("Não foi possível abrir a transação governada."); })
+      .finally(() => { if (active) setLoadingModal(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const request = new AbortController();
     const params = new URLSearchParams();
     params.set("page", String(page));

@@ -7,13 +7,17 @@ Watchlist, orçamento e despesas recorrentes. A revisão real do orçamento e a 
 segurança foram aplicadas; a revisão de despesas recorrentes permanece apenas
 em isolamento. O baseline de 39 entradas abaixo é histórico.
 
+**Incremento de 01/12/2026.** A revisão de recorrências foi ativada e a nova
+rota `/governance/quality` eleva a árvore a 43 entradas. Os estados de 27/11
+acima são históricos.
+
 **Evidência.** Leitura das páginas, layouts, navegação, componentes, hooks, clientes HTTP e routers montados em [backend/main.py](../../backend/main.py). As descrições responsivas e temáticas são observações do código. A validação visual citada é histórica e delimitada. Os endpoints são relativos a `/api/v1`. “Sem contrato montado” indica que a interface ou hook existe, mas a operação pedida está ausente no registro atual do backend. Nas páginas sem formulário ou modal descrito, a interação identificada é de consulta/filtro/navegação. Leitura e escrita respeitam os gates do backend, mesmo quando um botão está visível.
 
 ## Shell, navegação e Design System
 
 - [RootLayout](../../frontend/src/app/layout.tsx) usa Inter Latin por `next/font`, `pt-BR`, `ThemeProvider`, `AuthProvider` e `AppShell`. [AppShell](../../frontend/src/components/layout/AppShell.tsx) reúne marca, sidebar e a área de conteúdo. A sidebar ocupa `w-72` e aparece em `lg`. Abaixo de `lg`, permanecem as abas da seção e os links contextuais. O shell inspecionado carece de menu móvel equivalente para alternar todas as áreas primárias. Login tem layout sem navegação do produto.
 - [TopNav](../../frontend/src/components/layout/TopNav.tsx), [PageLayout](../../frontend/src/components/layout/PageLayout.tsx) e [configuração de navegação](../../frontend/src/config/navigation.ts) compõem cabeçalho, identificação de seção, indicadores de aba, menu de usuário (avatar, nome, e-mail, papel, Meu perfil e Sair) e controle `ThemeSwitcher`. O trilho de abas quebra linhas, separando os controles de tema/usuário em telas estreitas. Breadcrumbs aparecem nos fluxos de administração e importação; o detalhe de ativo mantém Alocação ativa.
-- **Controle Financeiro** → Visão Geral, Transações, Categorias, Parcelamentos, Orçamento mensal, Despesas recorrentes. **Investimentos** → Resumo, Patrimônio, Alocação, Dividendos, Evolução, Watchlist. **Inteligência Patrimonial** → Visão geral, Posição patrimonial, Metas, Saúde Financeira, Planejamento, Independência Financeira. **Governança** → Visão Geral, Pierre Finance, MyProfit, Importações, Auditoria. **Configurações** → Geral, Perfil, Contas. MyProfit tem subabas Posições, Evolução, Proventos e Categorias por `DataNav`.
+- **Controle Financeiro** → Visão Geral, Transações, Categorias, Parcelamentos, Orçamento mensal, Despesas recorrentes. **Investimentos** → Resumo, Patrimônio, Alocação, Dividendos, Evolução, Watchlist. **Inteligência Patrimonial** → Visão geral, Posição patrimonial, Metas, Saúde Financeira, Planejamento, Independência Financeira. **Governança** → Visão Geral, Pierre Finance, Qualidade, MyProfit, Importações, Auditoria. **Configurações** → Geral, Perfil, Contas. MyProfit tem subabas Posições, Evolução, Proventos e Categorias por `DataNav`.
 - **Iconografia.** Lucide. Dashboard representa visão geral; Receipt, transação; Tag, categoria; CreditCard, parcelas; LineChart, investimentos/evolução; PieChart, patrimônio/alocação; BarChart3, proventos; Target, meta/FIRE; HeartPulse, saúde; ShieldCheck, governança/capacidade; Database, dados; Upload/Cloud, importação; History, trilha; Settings, configuração; UserCircle, perfil; Building2, conta/posição. Chevron/setas navegam ou expandem, lápis edita, X fecha, lixeira remove mediante confirmação, check confirma, alerta sinaliza erro ou atenção, spinner indica operação em curso.
 - **Tokens e superfícies.** [globals.css](../../frontend/src/app/globals.css) usa Tailwind, shadcn e tw-animate-css. Base em OKLCH com `background/foreground`, `surface/surface-raised`, `card`, `popover`, `muted`, `accent`, `border/input/ring`, `destructive`, `success/warning/unavailable`, `financial-positive/negative/neutral`, `chart-1…5`, eixos e grid. A classe `.dark` troca os valores. `System/Light/Dark` persiste apenas a preferência de tema e tem bootstrap anterior à hidratação. Há legado com cores literais e superfícies próprias, em especial Investimentos, alguns formulários e Governança.
 - **Escalas atuais.** Textos auxiliares `text-xs`/`text-sm`, conteúdo `text-sm`, títulos frequentes `text-lg`/`text-xl`, KPIs até `text-3xl`; espaçamento utilitário em múltiplos de 4 px, frequentemente `gap-3/4/6`, `p-4/6`. Raio-base 0,625 rem com escala CSS, grupos `rounded-xl/2xl`, chips e abas `rounded-full`; bordas de 1 px e sombras de elevação do menu/cartão. O foco usa `ring`/outline e há suporte a redução de movimento. A grade varia por componente em `sm/md/lg/xl` e alguns `2xl`; por padrão Tailwind 640/768/1024/1280/1536 px. O inventário usa “estreito” para layouts anteriores à expansão da grade.
@@ -90,7 +94,7 @@ Next, em Controle Financeiro, sem alterar a navegação global além da aba.
   estimativa mensal/anual até método financeiro aprovado. Busca e controles
   quebram em telas estreitas; cards e detalhe empilham. Usa tokens dos temas
   Claro/Escuro/Sistema. A revisão `7c8e2f19a4b6` foi ensaiada apenas em
-  isolamento; a tela real mostra estado pendente até autorização e ativação.
+  isolamento no checkpoint de 27/11; aplicada ao banco real em 01/12.
 
 ### `/installments` — Parcelamentos
 
@@ -250,6 +254,31 @@ Título, Atualizar, Nova Importação, resumo de transações/classificação/en
 
 [Página Next](../../frontend/src/app/governance/classify/page.tsx)
 Filtros status de governança, classe econômica, datas, categoria efetiva e ordenação asc/desc. Grade de data, descrição/categoria, valor e estado/classificação, botão governar, chips e paginação; usa `GET /governance/transactions` e detalhe composto. Modal compartilhado com Transações. Loading, vazio, erro/certificado, retorno atualizado. Lista larga e filtros agrupados em desktop, controles quebram linha e modal rola no estreito. Cores de badges e tabela legadas ainda coexistem com o modal tokenizado. [Evidência FIN-02](DEFERRED_ISSUES_AND_UX_REVIEW.md).
+
+O link de Qualidade com `provider` e `external_id` abre o mesmo modal por
+identidade composta e `GET /governance/transactions/{provider}/{external_id}`;
+falha de autorização ou detalhe ausente permanece erro, sem edição paralela.
+
+### `/governance/quality` — Qualidade dos dados
+
+[Página Next](../../frontend/src/app/governance/quality/page.tsx), 43ª entrada
+Next. Aba de Governança com `PageLayout`, `Button`, ícone `ShieldCheck`, cards,
+tabela rolável e detalhe expansível. Campos: competência mensal, origem,
+tipo explícito, regra e resultado. Botões de paginação, Evidência e Abrir
+transação; este último navega ao modal governado existente. Resumo distingue
+transações analisadas, ocorrências de atenção/inconsistência e transações
+distintas afetadas. Por regra mostra elegíveis, avaliáveis, válidas, atenção,
+inconsistentes, indeterminadas, qualidade e cobertura com numerador/
+denominador. Evidência contém códigos, não valores privados.
+
+`GET /api/v1/governance/data-quality/monthly/{month}` com `source`,
+`transaction_type`, `rule_id`, `result`, `offset` e `limit` usa certificado
+pessoal `read`, JWT, ledger Pierre governado e normalização FIN-01. Estados:
+sem sessão, carregando, erro/certificado, vazio, competência parcial,
+indeterminado/não aplicável e percentual indisponível. Competências anteriores
+são recomputadas com a governança atual. Filtros quebram linha no mobile,
+tabela rola horizontalmente e cards empilham; tokens Claro/Escuro/Sistema.
+Não há score global nem escrita financeira nessa superfície.
 
 #### Modal compartilhado — Governança de Transação
 

@@ -57,6 +57,7 @@ export const SECTION_TABS = {
   governance: [
     { name: "Visão Geral",     href: "/governance",          icon: LayoutDashboard },
     { name: "Pierre Finance",  href: "/governance/classify", icon: ShieldCheck },
+    { name: "Qualidade",       href: "/governance/quality", icon: ShieldCheck },
     { name: "MyProfit",        href: "/governance/data",     icon: Database },
     { name: "Importações",     href: "/governance/imports",  icon: Upload },
     { name: "Auditoria",       href: "/governance/audit",    icon: History },
