@@ -1,6 +1,24 @@
 # Architecture Decision Records — Lote 10.0
 
-## CAT-01–CAT-16 e EST-01–EST-12 — 01/12/2026
+## CAP-01–CAP-35 — 01/12/2026, aprovadas pelo proprietário
+
+CAP-01–06: até 12 meses encerrados, seis consecutivos completos imediatamente
+anteriores, mês corrente excluído, lacuna sem zero artificial, cobertura reduzida
+com 6–11 e indisponível abaixo de seis. CAP-07–16: fluxos governados,
+déficits preservados, P25 nearest rank, média/mediana, margem padrão 20%
+configurável `[0,1]`, mínimo zero, sinais objetivos sem novos limiares,
+extraordinários mantidos e Decimal. CAP-17–22: orçamento e recorrências como
+referências separadas, sem dupla contagem, mutação automática ou substituição
+por renda declarada. CAP-23–28: reserva não presumida, somente patrimônio
+elegível ou declaração, destinação mensal transitória, estoque distinto de
+fluxo, residual e insuficiência explícitos, sem alegar dinheiro disponível.
+CAP-29–35: Read Model compartilhado, método/cobertura/proveniência, seleção
+explícita apenas em consumidor autorizado, sem sobrescrever metas/cenários,
+sem mudar Engines e com gates preservados. O gate Health→Planning/FIRE e a
+prova de completude mensal seguem pendentes; a autorização do cálculo não os
+dispensa. A proposta de 10.3.7-A abaixo é histórico anterior à aprovação CAP.
+
+## Checkpoint anterior: CAT-01–CAT-16 e EST-01–EST-12 — 01/12/2026
 
 O proprietário aprovou o catálogo híbrido de categorias próprias e a metodologia
 de anualização das recorrências confirmadas. O [dono dos dados](DATA_AND_SOURCE_OF_TRUTH.md#categorias-próprias-cat-01cat-16-e-estimativas-est-01est-12--01122026)

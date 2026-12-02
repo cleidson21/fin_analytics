@@ -1,6 +1,40 @@
 # Current Repository State
 
-## 2026-12-01 — categorias próprias em isolamento, estimativas e build offline
+## 2026-12-01 — ativação CAT e núcleo CAP
+
+O banco real avançou exclusivamente de `7c8e2f19a4b6` para
+`21b6d8a0e4c9`. **Desvio operacional:** o processo backend na porta 8080
+permaneceu ativo durante a migration; a checagem inicial por linha de comando
+não o identificou. As verificações antes/depois não detectaram alteração de
+dados, mas não demonstram suspensão de escritas. O processo foi identificado
+pela porta, interrompido e reiniciado com o código atual.
+Backup SQLite com WAL foi criado fora do repositório em
+`AppData/Local/FinAnalytics/private-backups/owned-categories-20261201`, com
+ACL restrita ao proprietário, SYSTEM e Administradores. SHA-256 do backup:
+`450913a95684efebf77ac8b41802ed80bdfc4b6610494fc272f465e38998c22b`.
+Restauração e ensaio passaram; `integrity_check=ok`, `foreign_key_check` vazio,
+33 tabelas anteriores preservaram contagens e fingerprints, e as tabelas CAT
+ficaram vazias. Nenhuma categoria real foi criada pelo agente.
+
+CAP-01–35 têm núcleo Decimal e leitura Health com JWT e certificado pessoal
+`read`. A fixture sintética produziu média R$ 1.341,67, mediana R$ 1.450,00,
+P25 R$ 900,00, capacidade R$ 720,00 e residual R$ 420,00. No banco real,
+completude mensal não é certificada pela autoridade atual; a API retorna
+indisponibilidade explícita, sem valor de capacidade. O leitor Health por
+Planning/FIRE permanece fechado. Não houve alteração de meta, cenário,
+orçamento ou registro financeiro real. Homologação funcional pendente.
+OpenAPI local expõe as rotas CAT/CAP, a página Health respondeu 200 e CAP
+recusou acesso anônimo com 401. O certificado pessoal `read` continuou
+reconhecido após a migration. Testes direcionados CAP/Health: 23 aprovados;
+CAT com vínculo sintético sobre Alembic oficial: 1 aprovado; Vitest Health:
+8 aprovados; TypeScript, ESLint `src` sem avisos e build Next normal (43 páginas)
+aprovados. O smoke autenticado real e a escrita CAT real continuam reservados
+ao proprietário.
+Playwright headless confirmou redirecionamento anônimo de `/categories` e
+`/wealth-intelligence/health` ao login e `401` anônimo na API CAP. Não houve
+teste autenticado em navegador contra dados reais.
+
+## Checkpoint anterior de 2026-12-01 — categorias em isolamento, estimativas e build offline
 
 O proprietário aprovou CAT-01–16 e EST-01–12. A chave própria
 `finanalytics/own_<uuid>` preserva vínculos FIN-02; tabela do titular guarda

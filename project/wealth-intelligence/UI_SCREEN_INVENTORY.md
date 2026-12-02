@@ -1,6 +1,18 @@
 # Inventário de interfaces — FinAnalytics V3
 
-**Incremento delimitado de 01/12/2026.** As 43 entradas Next foram mantidas.
+**Atualização pontual de 01/12/2026.** `/categories` usa agora a revisão real
+`21b6d8a0e4c9`; criar, renomear, arquivar, reativar e revisar categorias
+próprias estão disponíveis com certificado e titularidade, sem escrita feita
+pelo agente. `/wealth-intelligence/health` incorpora
+`SustainableCapacitySection` dentro da página existente, sem nova rota Next:
+campos Margem de segurança e Destinação mensal à reserva, consulta
+`GET /api/v1/financial-health/sustainable-capacity`, histórico observável,
+metodologia expansível, cobertura e estados indisponível/parcial/disponível.
+JWT e certificado pessoal `read` são exigidos; valores são Decimal-string da API.
+Painel responsivo e temas existentes; nenhum ícone ou navegação global novos.
+Planning/FIRE mantêm o gate de leitura Health fechado e não exibem seleção CAP.
+
+**Checkpoint anterior de 01/12/2026.** As 43 entradas Next foram mantidas.
 `/categories` incorpora gestão de categorias próprias, ainda gated pela nova
 migration não autorizada no banco real. `/recurring-expenses` incorpora
 estimativas por Read Model compatível com o schema vigente. `RootLayout` usa
@@ -53,7 +65,7 @@ acima são históricos.
 [Página Next](../../frontend/src/app/categories/page.tsx)
 
 - **Hierarquia.** Mês anterior/próximo, título com referência, lista/ranking de despesas por categoria com total e participação; indicadores visuais acompanham o agrupamento. `GET /dashboard/categories?month=` devolve agrupamento governado com estados de moeda. Grade responsiva, linhas que acomodam nomes longos, cores temáticas e destaques do módulo.
-- **Gestão própria.** [OwnCategoriesManager](../../frontend/src/components/categories/OwnCategoriesManager.tsx) ocupa seção na página existente, sem rota ou navegação nova. Ícone Tag, campo Nome, botões Criar categoria, Renomear, Salvar, Arquivar/Reativar e Revisões. `GET/POST /categories/own`, `PUT /categories/own/{key}`, `PUT /categories/own/{key}/archive`, `GET /categories/own/{key}/history`; JWT, certificado pessoal e `governance.write` nas mutações. Estados vazio, schema pendente (503), erro, sucesso, conflito 409 e revisão histórica; lista responsiva com quebra dos controles e tokens dos temas existentes. A migration própria não está ativa no banco real. Merge permanece fora do escopo.
+- **Gestão própria.** [OwnCategoriesManager](../../frontend/src/components/categories/OwnCategoriesManager.tsx) ocupa seção na página existente, sem rota ou navegação nova. Ícone Tag, campo Nome, botões Criar categoria, Renomear, Salvar, Arquivar/Reativar e Revisões. `GET/POST /categories/own`, `PUT /categories/own/{key}`, `PUT /categories/own/{key}/archive`, `GET /categories/own/{key}/history`; JWT, certificado pessoal e `governance.write` nas mutações. Estados vazio, erro, sucesso, conflito 409 e revisão histórica; lista responsiva com quebra dos controles e tokens dos temas existentes. A migration própria está ativa no banco real; homologação de escrita é reservada ao titular. Merge permanece fora do escopo.
 - **Estados e próximos.** Carregamento, vazio, erro e indisponibilidade monetária. Difere de `/governance/data/categories`, que é inventário administrativo. `GET /dashboard/categories?month=` separa identidade composta em agrupamentos; renomear altera rótulo atual sem reconstruir snapshot histórico.
 
 ### `/budget` — Orçamento financeiro mensal

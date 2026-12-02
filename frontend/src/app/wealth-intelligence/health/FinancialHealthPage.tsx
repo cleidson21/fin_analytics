@@ -13,6 +13,7 @@ import { CategoryExpenseSection } from "./components/CategoryExpenseSection";
 import { CategoryTrendSection } from "./components/CategoryTrendSection";
 import { HealthHistorySection } from "./components/HealthHistorySection";
 import { HealthSummaryCards } from "./components/HealthSummaryCards";
+import { SustainableCapacitySection } from "./components/SustainableCapacitySection";
 import { SpendingAnomalySection } from "./components/SpendingAnomalySection";
 import type {
   CashflowSummary,
@@ -196,6 +197,7 @@ export function FinancialHealthExperience() {
             )}
             <HealthSummaryCards cashflow={data.cashflow} trends={data.trends} />
             <HealthHistorySection key={data.cashflow.reference_month} history={data.history} />
+            <SustainableCapacitySection />
             <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
               <CategoryExpenseSection summary={data.categories} />
               <SpendingAnomalySection summary={data.anomalies} />

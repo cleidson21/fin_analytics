@@ -1,5 +1,39 @@
 # Data Lineage & Source of Truth Matrix
 
+## CAP-01–CAP-35 — capacidade sustentável, decisão de 01/12/2026
+
+O proprietário aprovou a fórmula de 10.3.7-A. A entrada é uma sequência de até
+12 competências mensais encerradas imediatamente anteriores ao mês corrente,
+com receitas e despesas elegíveis, normalizadas em BRL pelo FIN-01. São exigidas
+seis competências consecutivas com **completude da fonte comprovada** e cobertura
+monetária; lacuna interrompe a série, sem preencher zero ou buscar meses antigos.
+Fechamento do calendário e existência de lançamentos não provam completude.
+O ledger local atual certifica titularidade e valores governados, mas não a
+integralidade mensal da fonte. A leitura real permanece `UNAVAILABLE /
+COMPLETENESS_NOT_CERTIFIED`; fatos mensais observados podem ser mostrados sem
+atribuir capacidade. O gate `health.goal_budget.read` para consumidores de
+Planning permanece fechado; não se cria leitura alternativa.
+
+Para sequência elegível, fluxo líquido mensal = receitas − despesas, incluindo
+déficits e extraordinários. P25 é nearest rank, posição `ceil(0.25*n)` na série
+ordenada. `base=max(0,P25)`; capacidade=`base*(1−margem)`, margem padrão `0.20`
+e configurável em `[0,1]`. Média, mediana, extremos, amplitude e número de
+déficits são fatos complementares, sem limiares novos de volatilidade.
+Destinação transitória à reserva, quando declarada, produz residual
+`max(0,capacidade−destinação)` e insuficiência excedente. Ausência de declaração
+difere de zero declarado. Aritmética é Decimal no backend. Orçamento, recorrências
+e renda declarada são referências separadas: nenhuma soma ou substituição
+automática, nem alteração de metas/cenários. A capacidade é estimativa
+histórica, não saldo, obrigação, garantia ou autorização de investimento.
+
+O núcleo reutilizável é `backend/domains/planning/sustainable_capacity.py`;
+`GET /api/v1/financial-health/sustainable-capacity` exige JWT e certificado
+`read` do titular e consulta no máximo 12 meses encerrados. A UI Health apresenta
+método, cobertura, histórico e indisponibilidade. Planning/FIRE não consomem
+esse resultado enquanto o gate de leitura e a certificação de completude
+estiverem fechados. O bloco de proposta abaixo é um checkpoint anterior,
+substituído pelas decisões CAP, salvo as lacunas operacionais aqui descritas.
+
 ## Categorias próprias CAT-01–CAT-16 e estimativas EST-01–EST-12 — 01/12/2026
 
 FIN-02 preserva categoria RAW da fonte. A categoria externa permanece
@@ -25,7 +59,7 @@ Exibem-se referência temporal, fonte monetária, histórico, motivo de ausênci
 e cobertura parcial. Estimativa não é obrigação futura nem despesa realizada,
 e não altera limites, metas, Planning ou FIRE.
 
-### Proposta de decisão financeira para 10.3.7-A
+### Proposta anterior de decisão financeira para 10.3.7-A (substituída por CAP-01–35)
 
 Read Models candidatos: receitas recorrentes confirmadas R2, Health e
 `GovernedFinancialQuery` para fluxos realizados, orçamento UC-24 para limites

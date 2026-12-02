@@ -1,6 +1,24 @@
 # Implementation Roadmap — Wealth OS
 
-## Incremento funcional — 01/12/2026: categorias, estimativas e Inter local
+## 10.3.7-A retomada — 01/12/2026
+
+CAP-01–35 aprovadas. Núcleo Decimal e Read Model determinístico implementados;
+fixture de 12 meses reproduz P25 nearest rank R$ 900,00 e capacidade com margem
+de 20% R$ 720,00. A superfície `/wealth-intelligence/health` exibe método,
+premissas e fatos; a API exige certificado pessoal `read`. O ledger não comprova
+completude integral das competências: resultado real permanece indisponível,
+sem promover lançamentos observados a mês completo. Planning/FIRE aguardam o
+gate específico de leitura Health e cobertura certificada; não há prefill ou
+alteração de Engines, metas e cenários. 10.3.7-A está **PARCIAL / NÚCLEO
+VALIDADO**, sem encerramento operacional. Próxima entrega: contratar e
+implementar evidência de completude mensal da fonte e autorização específica
+do leitor Health para consumidores de planejamento, sem inferir cobertura.
+
+Categorias próprias: revisão real `21b6d8a0e4c9` autorizada e aplicada após
+backup privado, restauração e ensaio; catálogo híbrido está disponível, com
+homologação de escrita reservada ao proprietário.
+
+## Checkpoint anterior — 01/12/2026: categorias, estimativas e Inter local
 
 CAT-01–CAT-16 implementam o catálogo híbrido sobre a chave externa composta já
 usada em FIN-02. A categoria própria recebe `finanalytics/own_<uuid>` imutável;

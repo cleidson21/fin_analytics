@@ -89,6 +89,34 @@ def test_health_api_requires_authentication():
     trends = TestClient(app).get("/api/v1/financial-health/trends?reference_month=2026-09")
     assert trends.status_code == 401
 
+    capacity = TestClient(app).get("/api/v1/financial-health/sustainable-capacity")
+    assert capacity.status_code == 401
+
+
+def test_capacity_does_not_certify_month_from_observed_transactions(api_client, monkeypatch):
+    client, session = api_client
+    _add_transaction(session, "cap-income", "2026-11-05", "1000.00", "ENTRADA", "Salary")
+    _add_transaction(session, "cap-expense", "2026-11-06", "-200.00", "SAIDA", "Services")
+    monkeypatch.setattr(financial_health, "_current_reference_month", lambda: "2026-12")
+    monkeypatch.setattr(financial_health, "resolve_scope", lambda db, user_id, capability: SimpleNamespace(accounts=()))
+    response = client.get("/api/v1/financial-health/sustainable-capacity")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "UNAVAILABLE"
+    assert body["capacity_estimated"] is None
+    assert body["months"][-1]["month"] == "2026-11"
+    assert body["months"][-1]["complete"] is False
+
+
+def test_capacity_fails_closed_without_owner_certificate(api_client, monkeypatch):
+    client, _ = api_client
+    def denied(db, user_id, capability):
+        raise financial_health.LedgerScopeDenied("denied")
+    monkeypatch.setattr(financial_health, "resolve_scope", denied)
+    response = client.get("/api/v1/financial-health/sustainable-capacity")
+    assert response.status_code == 403
+    assert "capacity_estimated" not in response.text
+
 
 def test_cashflow_response_serializes_decimal_without_float_artifacts(api_client):
     client, session = api_client

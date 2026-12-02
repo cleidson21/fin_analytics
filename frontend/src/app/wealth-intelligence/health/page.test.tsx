@@ -40,6 +40,9 @@ vi.mock("./components/HealthSummaryCards", () => ({
 vi.mock("./components/HealthHistorySection", () => ({
   HealthHistorySection: ({ history }: { history: unknown[] }) => <div>Histórico: {history.length}</div>,
 }));
+vi.mock("./components/SustainableCapacitySection", () => ({
+  SustainableCapacitySection: () => <div>Capacidade sustentável</div>,
+}));
 vi.mock("./components/CategoryExpenseSection", () => ({
   CategoryExpenseSection: ({ summary }: { summary: { categories: unknown[] } }) => <div>Categorias: {summary.categories.length}</div>,
 }));

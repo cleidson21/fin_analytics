@@ -1,6 +1,14 @@
 # Reconciliação funcional — FinAnalytics V3
 
-**Incremento delimitado de 01/12/2026.** EST-01–12 implementam equivalentes
+**Atualização pontual de 01/12/2026.** CAT está ativa no schema real
+`21b6d8a0e4c9`, sem cadastro pelo agente e com homologação do titular pendente.
+10.3.7-A tem núcleo, Read Model e UI Health implementados; cálculo sintético
+validado, mas valor operacional indisponível por falta de prova de completude
+mensal. Planning/FIRE não foram integrados porque seu gate Health está fechado.
+Não contabilizar CAP como capacidade operacional completa. Os checkpoints
+anteriores abaixo preservam a cronologia.
+
+**Checkpoint anterior de 01/12/2026.** EST-01–12 implementam equivalentes
 mensal/anual apenas para recorrências confirmadas elegíveis, com Decimal e
 cobertura explícita; nenhuma migration adicional é necessária. CAT-01–16
 implementam catálogo e interface próprios, mas a revisão `21b6d8a0e4c9`
@@ -88,7 +96,7 @@ As correspondências históricas aparecem na coluna de ID. “V3.1” distingue 
 | 10.2 | Health consolidado, tendência determinística, anomalia, categorias e taxa de poupança | Monitor | WI / ADR-015/017/018 / Dados | Ativa | financial_health router, HealthEngine/read models e FinancialHealthPage | Classificação/escopo certificado, origem e mês | Preservar lacuna vs zero e fontes da competência |
 | 10.2 / ADR-018 | Médias móveis e sinais além do escopo de tendência aprovado | Monitor | ADR-018 / WI | Adiada | Tendências mensal/Health existentes, sem regra aceita para rolling averages gerais | Janela, faltantes e regra metodológica | Requerer intenção e contrato |
 | 10.3.0–10.3.12 / UX-B1–B7 | Planning, solvers, APIs nominais/reais, três intenções e comparação | Plan/Tools | WI / Planning / ADR-019–024 | Ativa | planning router, engines e componentes; fechamento oficial e recortes R6 posteriores | Fatos e premissas tipados e autorizados | Manter cálculos independentes do frontend |
-| 10.3.7-A | Sustainable Contribution Capacity / capacidade de aporte | Plan | WI / Planning / Dados | Adiada | Referência Health e saldo mensal existem; capacidade sustentável oficial ausente | Janela, mínimo, períodos parciais, déficits/anomalias, moeda/estatística/zero | Decisão financeira explícita se esta funcionalidade for priorizada |
+| 10.3.7-A | Sustainable Contribution Capacity / capacidade de aporte | Plan | WI / Planning / Dados / CAP-01–35 | Parcial: núcleo e UI Health; valor real indisponível | Fórmula Decimal e P25 nearest rank validados em fixture; rota Health retorna cobertura não certificada | Prova de completude mensal e gate Health→Planning/FIRE permanecem fechados | Certificar cobertura e autorizar consumidor antes de uso operacional |
 | 10.3.8-F | Smoke manual Swagger Authorize | Validação | WI | Adiada | Gate automatizado passou; smoke manual adiado pelo proprietário | Escopo do teste manual | Preservar adiamento sem reabrir a fase |
 | 10.3.8-A → Cenários Salvos V1 | Persistência e retomada de cenários declarados do Planning | Plan | WI / Cenários / Backlog | Ativa | saved_scenarios router e SavedScenarios; checkpoint aceito e expansão de schema 6fd2e1b4a9c7 aplicada na sequência FIN-02 | Titularidade, revisão/idempotência, janela V1 | Evoluções fora da V1 exigem contrato |
 | 10.4 A–D7 | FIRE Resumo, data projetada e aporte requerido | Plan/Tools | WI / FIRE / ADR-025 | Ativa | fire router/engine e FireInputs/FireResults; certificado determinístico | Basis real, premissas e saldo compatíveis | Preservar modos e recorte atual |
@@ -142,7 +150,7 @@ As correspondências históricas aparecem na coluna de ID. “V3.1” distingue 
 | FIN-07 | Acesso a dados de parcelamentos e transparência de indisponibilidade | Controle Financeiro | Backlog / Dados | Parcial | Rota protegida e UI distingue recusa/cobertura. Correção aceita; série de saldo em aberto não comprovada | Fonte, escopo, cobertura, contrato de fatura | Não inferir dívida ou ampliar permissão |
 | FIN-09 / FIN-11 / FIN-12 | Cancelamento de Planning, identidade de contas e dimensões de charts | Experiência | Backlog | Ativa | Correções e aceite dirigido; regressões de Lab habilitado cobertas isoladamente | Tema/consumo e fontes preservados | Verificar somente quando o componente mudar |
 | FIN-10 | Disponibilidade operacional do laboratório e gate LAB_DISABLED | Plan/IA | Backlog / IA | Ativa | PlanningLabAvailability exibe estado fechado e diferencia falhas; aceite definitivo | Habilitação real tem gate R4 separado | Preservar bloqueio e feedback |
-| FIN-02 backlog | Categorias próprias e regras de administração | Governança/Settings | Backlog / Dados / CAT-01–16 | Implementada em isolamento; não ativa no schema real | Chave opaca no catálogo composto, titularidade, CRUD sem exclusão, arquivo, revisão e eventos; interface em `/categories`; ensaio Alembic `21b6d8a0e4c9` | Autorização específica para migration real; homologação do titular; merge fora do escopo | Ativar após autorização e homologar vínculos reais |
+| FIN-02 backlog | Categorias próprias e regras de administração | Governança/Settings | Backlog / Dados / CAT-01–16 | Ativa tecnicamente; homologação funcional pendente | Chave opaca no catálogo composto, titularidade, CRUD sem exclusão, arquivo, revisão e eventos; interface em `/categories`; schema real `21b6d8a0e4c9` | Escrita e vínculos reais reservados ao titular; merge fora do escopo | Homologar criação, renomeação, arquivo e vínculos reais |
 | FIN-01 backlog | Seletor global BRL/USD de apresentação | Experiência | Backlog / Dados | Adiada | Moeda da transação e valoração patrimonial visíveis, sem seletor global | Data/taxa por classe, sem alterar autoridade de modelos | Decisão financeira de moeda antes do design |
 | D36 | Câmbio patrimonial EUR/GBP/JPY e demais moedas | Patrimônio | Dados / Backlog | Adiada | Registro nativo aceita opções, SGS 1 só cobre USD/BRL | Fonte oficial, série/lado, precisão, cobertura e conversão histórica | Contratar moeda por moeda |
 | ADR-031 backlog | Gestão de certificados, avisos, emissão e renovação self-service | Operações | Segurança / Backlog | Adiada | CLI certify_local_ledger e procedimento assistido validado; sem produto self-service | Titularidade, prazo, posse/assinatura e recuperação | Delimitar ciclo sem ampliar autoridade |

@@ -1,7 +1,9 @@
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from fastapi import HTTPException
 
 from backend.api.dependencies.auth import get_current_user
 from backend.application.dtos.cashflow_summary_dto import (
@@ -24,6 +26,7 @@ from backend.application.dtos.financial_health_response_dto import (
     SpendingAnomalySummaryResponseDTO,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
+from backend.application.dtos.sustainable_capacity_response_dto import SustainableCapacityResponseDTO
 from backend.application.services.local_ledger_scope import LedgerScopeDenied, resolve_ledger_money, resolve_scope
 from backend.domains.pierre.monetary import LedgerMoneyResolver
 from backend.database.session import SessionLocal
@@ -35,9 +38,52 @@ from backend.domains.health.service import (
     FinancialTrendService,
     SpendingAnomalyService,
 )
+from backend.domains.planning.sustainable_capacity import CapacityMonth, calculate_capacity, _previous
 
 
 router = APIRouter(prefix="/financial-health", tags=["Financial Health"])
+
+
+@router.get("/sustainable-capacity", response_model=SustainableCapacityResponseDTO)
+def get_sustainable_capacity(
+    margin: str = Query("0.20"),
+    reserve_destination: str | None = Query(None),
+    current_user: UserResponseDTO = Depends(get_current_user),
+):
+    """Expose CAP facts in Health; no Planning reader or completeness gate is bypassed."""
+    try:
+        rate = Decimal(margin)
+        reserve = Decimal(reserve_destination) if reserve_destination is not None else None
+    except InvalidOperation as exc:
+        raise HTTPException(422, "Invalid decimal premise") from exc
+    current_month = _current_reference_month()
+    first_month = current_month
+    for _ in range(12):
+        first_month = _previous(first_month)
+    start, _ = _month_bounds(first_month)
+    end, _ = _month_bounds(current_month)
+    db = SessionLocal()
+    try:
+        try:
+            certificate = resolve_scope(db, current_user.id, "read")
+        except LedgerScopeDenied as exc:
+            raise HTTPException(403, "Financial scope unavailable") from exc
+        money = LedgerMoneyResolver(certificate.accounts)
+        rows = HealthFinancialQuery(money).get_monthly_totals(db, start, end)
+        # The existing ledger certifies amounts, not complete source coverage.
+        # Never promote mere transactions or a closed calendar month to complete.
+        months = [CapacityMonth(
+            month=row["month"], income=row["income"], expense=row["expense"],
+            complete=False,
+            provisional=row["income_provisional"] or row["expense_provisional"],
+        ) for row in rows]
+        try:
+            return calculate_capacity(months, current_month=current_month,
+                                      margin=rate, reserve_destination=reserve)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    finally:
+        db.close()
 ReferenceMonth = Annotated[
     str,
     Query(
