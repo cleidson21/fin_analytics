@@ -1,5 +1,23 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento de 02/12/2026 — OPS, completude, score e Market V1
+
+O procedimento OPS fail-closed, o avaliador mensal `MONTHLY_COMPLETENESS.v1`,
+o score `SCORE.EQUAL_RULE_MEAN.v1` e Market V1 avançaram em frentes
+determinísticas independentes. Score e Market usam schema existente. A
+completude Pierre real não atinge `COMPLETE` sem recibo de universo de
+contas e escopo integral da fonte; novembro foi `PARTIAL` por lançamento
+provisório e falta de recibo integral. CAP permanece parcial e indisponível no
+ledger real. Referência tipada CAP foi preparada em isolamento, mas
+Planning/FIRE conservam o gate `health.goal_budget.read` fechado e não expõem
+seleção operacional. Próxima entrega: obter recibos de cobertura Pierre para
+as contas e competências necessárias, homologar Market/score pelo titular e
+contratar o gate de leitura Health antes de integrar consumidores.
+
+Market V1 é o recorte BCB/SGS admitido de 10.7; notícias, Radar, novos
+fornecedores e IA continuam em suas próprias filas. A exceção de
+sequenciamento determinístico não altera R4-F, C2, R7 nem 10.5-B.
+
 ## 10.3.7-A retomada — 01/12/2026
 
 CAP-01–35 aprovadas. Núcleo Decimal e Read Model determinístico implementados;

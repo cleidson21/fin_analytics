@@ -1,5 +1,37 @@
 # Data Lineage & Source of Truth Matrix
 
+## Completude mensal, score GOV e Market V1 — 02/12/2026
+
+`MONTHLY_COMPLETENESS.v1` avalia escopo `CAP_GOVERNED_MONTHLY_CASHFLOW` por
+titular, mês, origem e contas certificadas. `COMPLETE` exige mês encerrado,
+recibo de intervalo integral, paginação concluída, universo exato de contas e
+completude da fonte atestados, além de cobertura monetária, classificação e
+ausência de sinais materiais de duplicata/provisoriedade. `PARTIAL` marca
+lacuna conhecida; `INDETERMINATE` marca prova insuficiente; `OPEN` marca mês
+corrente. O importador Pierre registra intervalo solicitado e conclusão do
+payload, mas **não atesta universo total da fonte ou das contas**. Por isso os
+recibos atuais não promovem mês real a `COMPLETE`; CAP conserva seis meses
+consecutivos completos como requisito. A API entrega recomputação atual,
+motivos e evidências, não snapshot histórico nem zero para mês ausente.
+
+`SCORE.EQUAL_RULE_MEAN.v1` usa as 15 avaliações GOV por competência e origem.
+Cada regra com `avaliáveis>0` contribui com `válidas/avaliáveis`; score é
+`100 × soma(qualidades) / quantidade de regras incluídas`, Decimal arredondado
+a 0,01 somente no resultado. `elegíveis=0` é não aplicável;
+`elegíveis>0, avaliáveis=0` é lacuna. Cobertura individual permanece
+`avaliáveis/elegíveis` e indeterminadas não são válidas. Não há cobertura global
+agregada, certificado de completude nem classificação qualitativa arbitrária.
+
+Market V1 lê `external_observation_versions` e `external_series_sync_state`
+pelas fronteiras R3, com cabeças bitemporais e revisões. As chaves admitidas
+são `BCB_SGS_SELIC_TARGET` (432, % ao ano), `BCB_SGS_SELIC_EFFECTIVE` (11,
+% ao dia), `BCB_SGS_CDI` (12, % ao dia), `BCB_SGS_IPCA_MONTHLY` (433, variação
+mensal em %), `BCB_SGS_USD_SELL` (1, BRL/USD). Data econômica, publicação
+comprovada, aquisição, `known_from`, cobertura e estado de sincronização são
+separados. Freshness desconhecida permanece desconhecida; não há preenchimento
+de lacunas, anualização ou alegação de cotação atual. Leituras não adquirem
+dados; apenas ação manual explicitamente acionada pode invocar o refresh R3.
+
 ## CAP-01–CAP-35 — capacidade sustentável, decisão de 01/12/2026
 
 O proprietário aprovou a fórmula de 10.3.7-A. A entrada é uma sequência de até

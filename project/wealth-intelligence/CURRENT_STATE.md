@@ -1,5 +1,46 @@
 # Current Repository State
 
+## 2026-12-02 — OPS, completude, score e Market V1
+
+O procedimento OPS reutilizável foi implementado em `scripts/Invoke-GuardedMigration.ps1`
+e `guarded_migration_db.py`, com dry-run padrão, trava de arranque,
+inventário de listener/PID/processo, backup SQLite WAL, restauração de ensaio,
+cadeia Alembic direta, integridade e comparação lógica. Testes descartáveis
+de backup, escritor concorrente e trava de startup passaram; dry-run foi
+executado em SQLite descartável. **Nenhuma migration real foi aplicada.** O
+desvio de suspensão da migration CAT abaixo continua histórico verdadeiro.
+O procedimento não prova exclusão contínua de escritores externos que ignorem
+a trava; presença de processo não identificável exige aborto operacional.
+
+O Read Model `MONTHLY_COMPLETENESS.v1` avalia intervalo, contas, paginação,
+escopo da fonte e lacunas GOV por competência. Importações Pierre existentes
+não atestam completude da fonte e universo exato de contas, portanto não
+promovem mês real a `COMPLETE`; CAP continua indisponível com o gate
+Health→Planning/FIRE fechado. Referência CAP tipada/transitória foi validada
+sinteticamente para seleção e descarte, sem uso operacional em Planning/FIRE.
+
+O score `SCORE.EQUAL_RULE_MEAN.v1` está na resposta mensal de qualidade e em
+`/governance/quality`, com média Decimal de regras avaliáveis, lacunas e
+cobertura separadas; fixture 100/98/94/100/90/90 = 95,33%. No ledger
+certificado de 2026-11, a leitura agregada do score retornou
+`94,69%` entre nove regras avaliáveis (seis não aplicáveis), sobre 46
+transações; esse resultado não certifica a competência como completa.
+
+Market V1 tem `/wealth/market`, APIs autenticadas e Read Model R3 bitemporal, com cinco
+séries admitidas e atualização manual governada. Foi executada **uma**
+consulta pública BCB/SGS, Meta Selic 432, intervalo 2026-09-04 a 2026-12-02:
+`SUCCESS`, 90 observações. A leitura retornou 90 observações, última data
+efetiva 2026-12-02, `LAST_KNOWN`, freshness `UNKNOWN`, sem declarar valor
+atual. Banco real segue em `21b6d8a0e4c9`, `quick_check=ok`, 1597 transações
+e seis contas na conferência de leitura; a única escrita real foi no contexto
+externo R3 autorizado. `foreign_key_check` não encontrou violações. Build Next
+normal passou com 44 páginas; a regressão dirigida reuniu 198 testes backend,
+três Vitest, TypeScript e ESLint de `src` sem erros/avisos. Serviços locais foram
+reiniciados com o código final: OpenAPI 200, Market e Qualidade anônimos 401,
+as páginas `/wealth/market`, `/governance/quality` e Health responderam 200;
+Playwright verificou os gates anônimos de Market/Qualidade. Smoke autenticado
+do proprietário e aceite funcional seguem pendentes.
+
 ## 2026-12-01 — ativação CAT e núcleo CAP
 
 O banco real avançou exclusivamente de `7c8e2f19a4b6` para

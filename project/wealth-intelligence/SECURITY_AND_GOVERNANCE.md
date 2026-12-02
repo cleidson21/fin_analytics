@@ -1,5 +1,19 @@
 # Security, Privacy & AI Governance
 
+## OPS-01–OPS-10 — manutenção de migrations, 02/12/2026
+
+`scripts/Invoke-GuardedMigration.ps1` é diagnóstico por padrão. O modo
+`-Apply` exige banco, revisão exata e PID do listener quando ativo. Faz
+inventário de IPv4/IPv6, comando, descendentes e workers, trava o arranque de
+`start_dev.ps1` e `backend.main`, comprova porta fechada e acesso exclusivo
+SQLite no instante da checagem, cria backup via API SQLite após suspensão,
+restaura para ensaio, valida cadeia Alembic direta, integridade, FKs e linhas
+das tabelas anteriores. Falha incerta retém a trava e o backup para recuperação
+manual; nunca restaura automaticamente por cima da origem. Verificação de
+acesso exclusivo é pontual, não garantia contra processos externos que ignorem
+a trava. Na presença de supervisor, worker ou escritor não identificável, a
+operação deve abortar. Nenhuma migration real foi executada neste bloco.
+
 ## GOV-01–GOV-16 — leitura de qualidade, 01/12/2026
 
 `GET /api/v1/governance/data-quality/monthly/{month}` exige JWT válido e

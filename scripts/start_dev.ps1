@@ -17,6 +17,11 @@ $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $BackendHost = '127.0.0.1'
 $BackendPort = 8080
+$MaintenanceLock = Join-Path $env:LOCALAPPDATA 'FinAnalytics\migration_maintenance.lock'
+if (Test-Path -LiteralPath $MaintenanceLock) {
+    [Console]::Error.WriteLine('Migration maintenance is active. No services started.')
+    exit 1
+}
 
 # --- Interpreter resolution (no silent fallback to .venv) ---
 if ($env:FINANALYTICS_PYTHON) {
@@ -117,6 +122,10 @@ if ($runtime.sqlite_module -ne $ExpectedSQLiteVersion -or $SQLiteVersion -ne $Ex
 }
 Write-Host "Preflight passed. Interpreter: $PythonExe (Python $PythonVersion, SQLite $SQLiteVersion)"
 if ($PreflightOnly) { return }
+if (Test-Path -LiteralPath $MaintenanceLock) {
+    [Console]::Error.WriteLine('Migration maintenance became active. No services started.')
+    exit 1
+}
 
 # --- Duplicate-process protection (read-only check) ---
 $listeners = @(Get-NetTCPConnection -LocalPort $BackendPort -State Listen -ErrorAction SilentlyContinue)
@@ -135,7 +144,7 @@ Write-Host "Starting FIN Analytics Dev Environment..."
 Write-Host "Interpreter: $PythonExe ($PythonVersion, SQLite $SQLiteVersion)"
 
 # --- Backend ---
-$backend = Start-Process -NoNewWindow -PassThru -WorkingDirectory $ProjectRoot -FilePath $PythonExe `
+$backend = Start-Process -WindowStyle Hidden -PassThru -WorkingDirectory $ProjectRoot -FilePath $PythonExe `
     -ArgumentList '-m', 'uvicorn', 'backend.main:app', '--host', $BackendHost, '--port', $BackendPort
 $null = $backend.Handle   # cache handle so HasExited/ExitCode stay reliable (PS 5.1)
 $backendStart = $backend.StartTime

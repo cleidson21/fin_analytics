@@ -1,5 +1,24 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Incremento funcional de 02/12/2026.** `/wealth/market` é a 44ª entrada
+Next e uma aba em Investimentos. A página `MarketPage` usa `PageLayout`,
+`Button`, `MeasuredChart`, gráfico Recharts e tokens existentes; seletores
+Indicador e Período (30/90/365/730 dias), botão Atualizar pelo BCB, valor da
+última observação, data efetiva, unidade, histórico, proveniência, revisões,
+fonte, cobertura, freshness e sincronização. Consome `GET /api/v1/market/indicators`,
+`GET /api/v1/market/indicators/{key}` e `POST .../{key}/refresh`, com JWT e
+titular da instalação; POST exige loopback. Exibe carregamento, ausência,
+erro e desatualização sem valor fictício. Layout responsivo e temas existentes.
+
+`/governance/quality` mantém a mesma rota e adiciona cartão de score global
+(método, regras participantes, cobertura) e cartão de completude mensal por
+conta/origem, motivos e evidência. Consome também
+`GET /api/v1/governance/data-quality/completeness/{month}`. Exige JWT e
+certificado pessoal `read`; não altera RAW ou decisões. Os cartões reutilizam
+filtros de mês/origem, `PageLayout`, `Button` e `ShieldCheck`, com estados
+indisponível/parcial/completo/aberto e temas/responsividade existentes.
+Planning/FIRE continuam sem seleção CAP operacional pelo gate Health fechado.
+
 **Atualização pontual de 01/12/2026.** `/categories` usa agora a revisão real
 `21b6d8a0e4c9`; criar, renomear, arquivar, reativar e revisar categorias
 próprias estão disponíveis com certificado e titularidade, sem escrita feita
@@ -301,7 +320,8 @@ sem sessão, carregando, erro/certificado, vazio, competência parcial,
 indeterminado/não aplicável e percentual indisponível. Competências anteriores
 são recomputadas com a governança atual. Filtros quebram linha no mobile,
 tabela rola horizontalmente e cards empilham; tokens Claro/Escuro/Sistema.
-Não há score global nem escrita financeira nessa superfície.
+O score global diagnóstico e a completude por escopo foram acrescentados em
+02/12/2026; não há escrita financeira nessa superfície.
 
 #### Modal compartilhado — Governança de Transação
 

@@ -1,5 +1,27 @@
 # Architecture Decision Records — Lote 10.0
 
+## OPS-01–10, SCORE-01–14 e MKT-01–15 — 02/12/2026, aprovadas
+
+OPS-01–10: identificar listener IPv4/IPv6, PID, comando, filhos, workers e
+supervisores; suspender escritores controladamente; comprovar porta fechada e
+ausência de escritor conhecido; abortar sem prova, manter trava contra reinício,
+fazer backup SQLite com WAL após suspensão, ensaiar e comparar dados, registrar
+evidência e reiniciar só após integridade. O desvio da migration CAT permanece
+registrado em `CURRENT_STATE.md`, sem reinterpretação retroativa.
+
+SCORE-01–14: média aritmética Decimal de `válidas/avaliáveis` para cada regra
+GOV aplicável, peso igual por regra; excluir não aplicáveis e denominadores
+vazios, expor indeterminadas, cobertura e regras incluídas/excluídas; sem
+score quando não houver regra avaliável, sem usar score como completude ou
+saúde financeira. Recomputação histórica, método `SCORE.EQUAL_RULE_MEAN.v1`.
+
+MKT-01–15: Market V1 consome somente as cinco séries admitidas R3 do BCB/SGS,
+com datas efetivas, unidades, periodicidade, proveniência, histórico, revisões,
+cache e atualização manual governada; última observação conhecida difere de
+valor atual. Consulta pública delimitada está autorizada; sem fornecedor
+alternativo, dado privado enviado, recomendação, IA, scheduler ou nova série.
+O [dono dos dados](DATA_AND_SOURCE_OF_TRUTH.md) especifica os Read Models.
+
 ## CAP-01–CAP-35 — 01/12/2026, aprovadas pelo proprietário
 
 CAP-01–06: até 12 meses encerrados, seis consecutivos completos imediatamente
