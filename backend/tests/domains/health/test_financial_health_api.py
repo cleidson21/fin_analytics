@@ -99,6 +99,8 @@ def test_capacity_does_not_certify_month_from_observed_transactions(api_client, 
     _add_transaction(session, "cap-expense", "2026-11-06", "-200.00", "SAIDA", "Services")
     monkeypatch.setattr(financial_health, "_current_reference_month", lambda: "2026-12")
     monkeypatch.setattr(financial_health, "resolve_scope", lambda db, user_id, capability: SimpleNamespace(accounts=()))
+    monkeypatch.setattr(financial_health, "read_monthly_completeness", lambda db, cert, months, current_month: {
+        month: {"state": "INDETERMINATE"} for month in months})
     response = client.get("/api/v1/financial-health/sustainable-capacity")
     assert response.status_code == 200
     body = response.json()

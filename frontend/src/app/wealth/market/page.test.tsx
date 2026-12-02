@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const request = vi.fn(async (path: string, options?: RequestInit) => {
+  if (options?.method === "POST") return { status: "SUCCESS" };
+  if (path === "/market/indicators") return [{ key: "BCB_SGS_SELIC_TARGET", concept: "Selic target",
+    frequency: "DAILY", unit: "PERCENT_PER_YEAR", source: "BCB" }];
+  return { key: "BCB_SGS_SELIC_TARGET", concept: "Selic target", frequency: "DAILY", unit: "PERCENT_PER_YEAR",
+    series_id: "432", source: "BCB", source_url: "https://api.bcb.gov.br/", license_id: "ODbL",
+    period_days: 90, last_known: { observation_date: "2026-12-02", value: "15.00", unit: "PERCENT_PER_YEAR",
+      published_at: null, retrieved_at: "2026-12-02T10:00:00Z", revision_count: 0 },
+    history: [], value_status: "LAST_KNOWN", freshness: "UNKNOWN", availability: "PARTIAL",
+    coverage_start: null, coverage_end: null, sync_state: "SUCCESS", last_success_at: null,
+    reason: "PARTIAL_COVERAGE", mode: "RECOMPUTED_R3_BITEMPORAL_HEADS", as_of: "2026-12-02T10:00:00Z" };
+});
+vi.mock("@/lib/api", () => ({ requestFromAPI: request }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "synthetic" }, token: "synthetic", isLoading: false }) }));
+vi.mock("@/components/layout/PageLayout", () => ({ PageLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
+vi.mock("@/components/charts/MeasuredChart", () => ({ MeasuredChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock("recharts", () => ({ Line: () => null, LineChart: () => null, Tooltip: () => null,
+  XAxis: () => null, YAxis: () => null }));
+
+const { default: MarketPage } = await import("./page");
+afterEach(() => { cleanup(); request.mockClear(); });
+
+it("shows last-known source data and refreshes only after an explicit click", async () => {
+  render(<MarketPage />);
+  await waitFor(() => expect(screen.getByText("15.00 PERCENT_PER_YEAR")).toBeTruthy());
+  expect(screen.getByText(/Não representa cotação atual/)).toBeTruthy();
+  expect(request.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar pelo BCB" }));
+  await waitFor(() => expect(request.mock.calls.some(([, options]) => options?.method === "POST")).toBe(true));
+});

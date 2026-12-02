@@ -19,6 +19,7 @@ from backend.application.services.external_observation_store import (
     ObservationIngestionMode,
     SQLiteImmediateUnitOfWork,
 )
+from backend.application.services.market_read import read_market_series
 from backend.core.config import settings
 from backend.domains.external_context import (
     DecimalNormalizationError,
@@ -126,6 +127,26 @@ class _Clock:
 
     def __call__(self) -> datetime:
         return next(self._values)
+
+
+def test_market_read_preserves_revisions_and_effective_date(store_db):
+    _, factory = store_db
+    retrieved = datetime(2026, 10, 10, 10, tzinfo=timezone.utc)
+    with factory() as session:
+        service = ExternalObservationStoreService(
+            session, utc_clock=_Clock(retrieved + timedelta(seconds=1),
+                                     retrieved + timedelta(seconds=2)))
+        service.ingest(_observation("10.50", retrieved_at=retrieved))
+        service.ingest(_observation("10.75", retrieved_at=retrieved))
+        result = read_market_series(session, RegistryKey.BCB_SGS_SELIC_TARGET, days=30,
+                                    at=retrieved + timedelta(minutes=1))
+    assert result["last_known"]["value"] == "10.75"
+    assert result["last_known"]["observation_date"] == "2026-10-09"
+    assert result["history"] == [{**result["last_known"],
+                                  "revision_count": 1}]
+    assert result["last_known"]["retrieved_at"].startswith("2026-10-10")
+    assert result["last_known"]["published_at"] is None
+    assert result["value_status"] == "LAST_KNOWN"
 
 
 def test_begin_immediate_head_dedup_a_b_a_sequence_and_sync_are_atomic(store_db):

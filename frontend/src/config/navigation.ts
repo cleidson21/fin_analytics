@@ -53,6 +53,7 @@ export const SECTION_TABS = {
     { name: "Dividendos", href: "/wealth/dividends", icon: BarChart3 },
     { name: "Evolução", href: "/wealth/evolution", icon: LineChart },
     { name: "Watchlist", href: "/wealth/watchlist", icon: Star },
+    { name: "Market", href: "/wealth/market", icon: LineChart },
   ],
   governance: [
     { name: "Visão Geral",     href: "/governance",          icon: LayoutDashboard },

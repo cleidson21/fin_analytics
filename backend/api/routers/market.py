@@ -1,0 +1,91 @@
+"""Authenticated Market V1 surface over the five admitted R3 BCB/SGS series."""
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy.orm import Session
+
+from backend.api.dependencies.auth import get_current_user
+from backend.application.dtos.user_response_dto import UserResponseDTO
+from backend.application.exceptions.smart_context_ownership_error import (
+    SmartContextOwnershipInconsistentError, SmartContextOwnershipUnavailableError,
+)
+from backend.application.services.external_observation_store import ExternalObservationStoreService
+from backend.application.services.governed_external_ingestion import (
+    AcquisitionIntent, GovernedExternalIngestionService, GovernedIngestionError,
+)
+from backend.application.services.manual_external_refresh import ManualExternalRefreshService, ManualRefreshRequest
+from backend.application.services.market_read import market_registry, read_market_series
+from backend.application.services.single_tenant_user_scope import SingleTenantUserScopeGuard
+from backend.database.session import SessionLocal, get_db
+from backend.domains.external_context import RegistryKey, resolve_series_by_key
+from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
+from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
+
+
+router = APIRouter(prefix="/market", tags=["Market V1"])
+
+
+def _owner(db: Session, user: UserResponseDTO) -> None:
+    try:
+        SingleTenantUserScopeGuard().resolve(db, user.id)
+    except (SmartContextOwnershipInconsistentError, SmartContextOwnershipUnavailableError):
+        raise HTTPException(403, detail={"code": "MARKET_OWNER_REQUIRED"}) from None
+
+
+def _definition(key: str):
+    try:
+        return resolve_series_by_key(RegistryKey(key))
+    except ValueError:
+        raise HTTPException(404, detail={"code": "MARKET_SERIES_NOT_ADMITTED"}) from None
+
+
+@router.get("/indicators")
+def indicators(current_user: UserResponseDTO = Depends(get_current_user), db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    return market_registry()
+
+
+@router.get("/indicators/{key}")
+def indicator(key: str, days: int = Query(90),
+              current_user: UserResponseDTO = Depends(get_current_user), db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    definition = _definition(key)
+    try:
+        return read_market_series(db, definition.registry_key, days=days)
+    except ValueError:
+        raise HTTPException(422, detail={"code": "MARKET_PERIOD_INVALID"}) from None
+
+
+@router.post("/indicators/{key}/refresh")
+def refresh_indicator(key: str, request: Request,
+                      current_user: UserResponseDTO = Depends(get_current_user),
+                      db: Session = Depends(get_db)):
+    if request.client is None or request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(403, detail={"code": "MARKET_LOCAL_ONLY"})
+    _owner(db, current_user)
+    definition = _definition(key)
+    db.rollback()  # Release the owner read snapshot before public provider I/O.
+    now = lambda: datetime.now(timezone.utc)
+
+    def sync_state(registry_key):
+        with SessionLocal() as session:
+            return ExternalObservationStoreService(session, utc_clock=now).get_sync_state(registry_key)
+
+    with BCBSGSClient() as client:
+        store = ExternalObservationStoreService(db, utc_clock=now)
+        ingestion = GovernedExternalIngestionService(provider=BCBSGSAdapter(client), store=store, utc_clock=now)
+        service = ManualExternalRefreshService(ingestion=ingestion, sync_state_reader=sync_state, utc_clock=now)
+        try:
+            result = service.refresh(ManualRefreshRequest(
+                acquisition_id=uuid4().hex, registry_key=definition.registry_key,
+                intent=AcquisitionIntent.ORDINARY_REFRESH, reference_date=now().date(),
+            ))
+        except GovernedIngestionError:
+            raise HTTPException(503, detail={"code": "MARKET_REFRESH_UNAVAILABLE"}) from None
+    return {"key": definition.registry_key.value, "status": result.status.value,
+            "reason": result.eligibility.reason.value,
+            "interval_start": result.ingestion.requested_interval.start.isoformat() if result.ingestion else None,
+            "interval_end": result.ingestion.requested_interval.end.isoformat() if result.ingestion else None,
+            "observations": (sum(chunk.observation_count for chunk in result.ingestion.chunk_results)
+                             if result.ingestion else 0)}

@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pathlib import Path
+import os
 
 from backend.domains.pierre.router import router as pierre_router
 from backend.domains.pierre.read_router import router as read_router
@@ -21,6 +23,10 @@ from backend.api.routers.monthly_budget import router as monthly_budget_router
 from backend.api.routers.owned_categories import router as owned_categories_router
 from backend.api.routers.recurring_expenses import router as recurring_expenses_router
 from backend.api.routers.data_quality import router as data_quality_router
+from backend.api.routers.market import router as market_router
+
+if (Path(os.environ.get("LOCALAPPDATA", "")) / "FinAnalytics" / "migration_maintenance.lock").exists():
+    raise RuntimeError("Migration maintenance is active; backend startup denied")
 
 app = FastAPI(title="Fin Analytics")
 
@@ -82,3 +88,4 @@ app.include_router(monthly_budget_router, prefix="/api/v1")
 app.include_router(owned_categories_router, prefix="/api/v1")
 app.include_router(recurring_expenses_router, prefix="/api/v1")
 app.include_router(data_quality_router, prefix="/api/v1")
+app.include_router(market_router, prefix="/api/v1")

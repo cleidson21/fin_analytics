@@ -1,0 +1,113 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { PageLayout } from "@/components/layout/PageLayout";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { requestFromAPI } from "@/lib/api";
+
+type Indicator = { key: string; concept: string; frequency: string; unit: string; source: string };
+type Observation = { observation_date: string; value: string; unit: string; published_at: string | null;
+  retrieved_at: string; revision_count: number };
+type Series = Indicator & { series_id: string; source_url: string; license_id: string; period_days: number;
+  last_known: Observation | null; history: Observation[]; value_status: string; freshness: string;
+  availability: string; coverage_start: string | null; coverage_end: string | null;
+  sync_state: string; last_success_at: string | null; reason: string | null; mode: string; as_of: string };
+
+const labels: Record<string, string> = {
+  BCB_SGS_SELIC_TARGET: "Meta Selic", BCB_SGS_SELIC_EFFECTIVE: "Selic efetiva",
+  BCB_SGS_CDI: "CDI", BCB_SGS_IPCA_MONTHLY: "IPCA mensal", BCB_SGS_USD_SELL: "USD/BRL (venda)",
+};
+const input = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
+
+export default function MarketPage() {
+  const { user, token, isLoading } = useAuth();
+  const [indicators, setIndicators] = useState<Indicator[]>([]);
+  const [key, setKey] = useState("");
+  const [days, setDays] = useState(90);
+  const [series, setSeries] = useState<Series | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!user || !token) return;
+    const controller = new AbortController();
+    requestFromAPI<Indicator[]>("/market/indicators", { signal: controller.signal }).then((items) => {
+      if (controller.signal.aborted) return;
+      setIndicators(items);
+      setKey((old) => old || items[0]?.key || "");
+    }).catch(() => { if (!controller.signal.aborted) setError("Catálogo Market indisponível."); });
+    return () => controller.abort();
+  }, [user, token]);
+
+  const load = useCallback(async (signal: AbortSignal) => {
+    try {
+      const item = await requestFromAPI<Series>(`/market/indicators/${encodeURIComponent(key)}?days=${days}`, { signal });
+      if (!signal.aborted) { setSeries(item); setError(""); }
+    } catch {
+      if (!signal.aborted) { setSeries(null); setError("Série indisponível. Verifique a sessão e tente novamente."); }
+    }
+  }, [key, days]);
+  useEffect(() => {
+    if (!user || !token || !key) return;
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [user, token, key, revision, load]);
+
+  async function refresh() {
+    if (!key || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await requestFromAPI(`/market/indicators/${encodeURIComponent(key)}/refresh`, { method: "POST" });
+      setRevision((value) => value + 1);
+    } catch {
+      setError("Atualização pública indisponível; observações anteriores foram preservadas.");
+    } finally { setBusy(false); }
+  }
+
+  if (!isLoading && (!user || !token)) return <PageLayout title="Market"><Button asChild><Link href="/login">Entrar para consultar Market</Link></Button></PageLayout>;
+  const points = series?.history.map((item) => ({ date: item.observation_date, value: Number(item.value) })) ?? [];
+  return <PageLayout title="Market" subtitle="Indicadores macroeconômicos do BCB/SGS, independentes da carteira e da IA">
+    <div className="space-y-5 pb-8">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">Indicador
+          <select className={input} value={key} onChange={(event) => setKey(event.target.value)}>
+            {indicators.map((item) => <option key={item.key} value={item.key}>{labels[item.key] ?? item.concept}</option>)}
+          </select></label>
+        <label className="flex flex-col gap-1 text-sm">Período
+          <select className={input} value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            {[30, 90, 365, 730].map((value) => <option key={value} value={value}>{value} dias</option>)}
+          </select></label>
+        <Button variant="outline" disabled={!key || busy} onClick={() => void refresh()}>{busy ? "Atualizando…" : "Atualizar pelo BCB"}</Button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {series && <>
+        <section className="rounded-xl border border-border bg-card p-4" aria-label="Última observação conhecida">
+          <h2 className="text-lg font-semibold">{labels[series.key] ?? series.concept}</h2>
+          <p className="mt-2 text-2xl font-semibold">{series.last_known ? `${series.last_known.value} ${series.unit}` : "Sem observação"}</p>
+          <p className="text-sm text-muted-foreground">Última observação conhecida, referente a {series.last_known?.observation_date ?? "data indisponível"}. Não representa cotação atual.</p>
+          <p className="text-sm text-muted-foreground">Periodicidade: {series.frequency} · Estado: {series.availability} · Freshness: {series.freshness} · Sincronização: {series.sync_state}</p>
+          <p className="text-sm text-muted-foreground">Cobertura: {series.coverage_start ?? "—"} a {series.coverage_end ?? "—"} · Última aquisição bem-sucedida: {series.last_success_at ?? "—"}</p>
+          <p className="text-sm text-muted-foreground">Fonte: {series.source} · Série SGS {series.series_id} · Licença {series.license_id}</p>
+        </section>
+        {points.length > 0 ? <section className="rounded-xl border border-border bg-card p-4" aria-label="Histórico do indicador">
+          <h2 className="mb-3 text-lg font-semibold">Histórico observado</h2>
+          <MeasuredChart width="100%" height={260}><LineChart data={points}>
+            <XAxis dataKey="date" minTickGap={28} /><YAxis domain={["auto", "auto"]} />
+            <Tooltip /><Line type="monotone" dataKey="value" stroke="var(--chart-1)" dot={false} connectNulls={false} />
+          </LineChart></MeasuredChart>
+        </section> : <p role="status">Nenhuma observação no período escolhido. Lacunas não são preenchidas.</p>}
+        <details className="rounded-xl border border-border bg-card p-4 text-sm"><summary className="cursor-pointer font-semibold">Proveniência e revisões</summary>
+          <p>Dados consultados em {series.as_of}. Observações históricas são exibidas conforme o estado conhecido agora; datas de aquisição e publicação não são equivalentes à data econômica.</p>
+          <ul className="mt-2 max-h-48 overflow-auto">{series.history.map((item) => <li key={item.observation_date}>{item.observation_date}: {item.value} {item.unit} · adquirido em {item.retrieved_at} · publicado em {item.published_at ?? "data não comprovada"} · revisões: {item.revision_count}</li>)}</ul>
+        </details>
+      </>}
+    </div>
+  </PageLayout>;
+}

@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal
+from decimal import ROUND_HALF_EVEN
 
 VALID = "VALID"
 ATTENTION = "ATTENTION"
@@ -149,4 +150,33 @@ def summarize(rows: list[dict], *, month: str, source: str | None) -> dict:
     return {"month": month, "source": source, "mode": "RECOMPUTED_CURRENT_STATE",
             "transactions_analyzed": len(rows),
             "issue_occurrences": sum(item["issue_occurrences"] for item in metrics),
-            "affected_transactions": len(affected), "rules": metrics}
+            "affected_transactions": len(affected), "rules": metrics,
+            "global_score": global_quality_score(metrics)}
+
+
+def global_quality_score(metrics: list[dict]) -> dict:
+    """SCORE-01–14: equal rule weights, with coverage kept outside the score."""
+    included = []
+    excluded = []
+    values = []
+    applicable = 0
+    for item in metrics:
+        if item["eligible"] == 0:
+            excluded.append({"rule_id": item["rule_id"], "reason": "NOT_APPLICABLE"})
+            continue
+        applicable += 1
+        if item["evaluable"] == 0:
+            excluded.append({"rule_id": item["rule_id"], "reason": "NO_EVALUABLE_ROWS"})
+            continue
+        included.append(item["rule_id"])
+        values.append(Decimal(item["valid"]) / Decimal(item["evaluable"]))
+    partial = any(item["eligible"] > item["evaluable"] for item in metrics)
+    score = (sum(values, Decimal(0)) * Decimal(100) / len(values)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_EVEN) if values else None
+    return {"method_version": "SCORE.EQUAL_RULE_MEAN.v1",
+            "status": "UNAVAILABLE" if score is None else "PARTIAL" if partial else "COMPLETE",
+            "score_percent": str(score) if score is not None else None,
+            "applicable_rules": applicable, "evaluable_rules": len(values),
+            "indeterminate_occurrences": sum(item["indeterminate"] for item in metrics),
+            "included_rules": included, "excluded_rules": excluded,
+            "population": "GOVERNED_PIERRE_TRANSACTIONS_RECOMPUTED_CURRENT_STATE"}

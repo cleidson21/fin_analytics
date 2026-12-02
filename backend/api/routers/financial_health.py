@@ -39,6 +39,7 @@ from backend.domains.health.service import (
     SpendingAnomalyService,
 )
 from backend.domains.planning.sustainable_capacity import CapacityMonth, calculate_capacity, _previous
+from backend.application.services.monthly_completeness import read_monthly_completeness
 
 
 router = APIRouter(prefix="/financial-health", tags=["Financial Health"])
@@ -70,11 +71,15 @@ def get_sustainable_capacity(
             raise HTTPException(403, "Financial scope unavailable") from exc
         money = LedgerMoneyResolver(certificate.accounts)
         rows = HealthFinancialQuery(money).get_monthly_totals(db, start, end)
-        # The existing ledger certifies amounts, not complete source coverage.
-        # Never promote mere transactions or a closed calendar month to complete.
+        month_keys = []
+        cursor = current_month
+        for _ in range(12):
+            cursor = _previous(cursor)
+            month_keys.append(cursor)
+        coverage = read_monthly_completeness(db, certificate, month_keys, current_month=current_month)
         months = [CapacityMonth(
             month=row["month"], income=row["income"], expense=row["expense"],
-            complete=False,
+            complete=coverage[row["month"]]["state"] == "COMPLETE",
             provisional=row["income_provisional"] or row["expense_provisional"],
         ) for row in rows]
         try:

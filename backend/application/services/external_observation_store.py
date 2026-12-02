@@ -613,6 +613,13 @@ class ExternalObservationStoreService:
             consumer_as_of_timestamp=consumer_as_of_timestamp,
         )
 
+    def list_series_history_as_of(self, *, provider: Provider, series_id: str,
+                                  start: date, end: date, consumer_as_of_timestamp: datetime):
+        return ExternalObservationRepository(self._db).list_series_history_as_of(
+            provider=provider, series_id=series_id, start=start, end=end,
+            consumer_as_of_timestamp=consumer_as_of_timestamp,
+        )
+
     @staticmethod
     def _recertify(observation: ExternalObservation) -> ExternalObservation:
         if not isinstance(observation, ExternalObservation):

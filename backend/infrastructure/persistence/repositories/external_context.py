@@ -172,6 +172,24 @@ class ExternalObservationRepository:
         ).mappings().one_or_none()
         return self._to_certified_event(row) if row is not None else None
 
+    def list_series_history_as_of(
+        self, *, provider: Provider, series_id: str, start: date, end: date,
+        consumer_as_of_timestamp,
+    ) -> tuple[PersistedObservationEvent, ...]:
+        """Recertify bounded bitemporal events, including revisions, for Market reads."""
+        if type(start) is not date or type(end) is not date or start > end:
+            raise ValueError("Invalid history interval")
+        known_cut = encode_utc_timestamp(consumer_as_of_timestamp, field="consumer_as_of_timestamp")
+        table = ExternalObservationVersionModel.__table__
+        rows = self._db.execute(select(table).where(
+            table.c.provider == provider.value,
+            table.c.series_id == series_id,
+            table.c.reference_period_end >= start.isoformat(),
+            table.c.reference_period_end <= end.isoformat(),
+            table.c.known_from <= known_cut,
+        ).order_by(table.c.reference_period_end, table.c.knowledge_sequence)).mappings()
+        return tuple(self._to_certified_event(row) for row in rows)
+
     def insert(self, event: PersistedObservationEvent) -> None:
         observation = event.observation
         content = observation.content

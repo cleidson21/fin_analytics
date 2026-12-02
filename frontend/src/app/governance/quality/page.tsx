@@ -19,12 +19,34 @@ type Row = { provider: string; external_id: string; date: string | null; type: s
 type Quality = { month: string; source: string | null; mode: string; transactions_analyzed: number;
   issue_occurrences: number; affected_transactions: number; current_month_partial: boolean;
   available_sources: string[]; available_types: string[]; rules: Metric[]; filtered_transactions: number;
-  rows: Row[]; offset: number; limit: number };
+  rows: Row[]; offset: number; limit: number;
+  global_score: { method_version: string; status: "UNAVAILABLE" | "PARTIAL" | "COMPLETE";
+    score_percent: string | null; applicable_rules: number; evaluable_rules: number;
+    indeterminate_occurrences: number; included_rules: string[];
+    excluded_rules: { rule_id: string; reason: string }[]; population: string } };
+type Completeness = { state: "COMPLETE" | "PARTIAL" | "INDETERMINATE" | "OPEN";
+  contract_version: string; mode: string; purpose: string; accounts: string[]; reasons: string[];
+  evidence: string[]; receipt_count: number; transaction_count: number; evaluated_at: string };
 
 const field = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 const states: State[] = ["VALID", "ATTENTION", "INCONSISTENT", "INDETERMINATE", "NOT_APPLICABLE"];
 const label: Record<State, string> = { VALID: "Válido", ATTENTION: "Atenção",
   INCONSISTENT: "Inconsistente", INDETERMINATE: "Indeterminado", NOT_APPLICABLE: "Não aplicável" };
+const coverageLabel: Record<Completeness["state"], string> = {
+  COMPLETE: "Completa no escopo avaliado", PARTIAL: "Parcial", INDETERMINATE: "Indeterminada", OPEN: "Competência aberta",
+};
+const reasonLabel: Record<string, string> = {
+  CALENDAR_MONTH_NOT_CLOSED: "competência ainda aberta",
+  NO_CERTIFIED_ACCOUNT_SCOPE: "escopo de contas não certificado",
+  NO_FULL_MONTH_SOURCE_RECEIPT: "sem recibo de consulta para o mês integral",
+  SOURCE_OR_PAGINATION_INCOMPLETE: "importação ou paginação incompleta",
+  NO_SINGLE_COMPLETE_SOURCE_ATTESTATION: "fonte e contas não atestadas em um único recibo",
+  MONETARY_COVERAGE_GAP: "cobertura monetária insuficiente",
+  CLASSIFICATION_GAP: "classificação econômica pendente",
+  DUPLICATE_REVIEW_REQUIRED: "duplicidade exige revisão",
+  PROVISIONAL_TRANSACTION: "há transação provisória",
+  STATUS_UNDETERMINED: "status de transação indeterminado",
+};
 
 export default function GovernanceQualityPage() {
   const { user, token, isLoading } = useAuth();
@@ -35,6 +57,7 @@ export default function GovernanceQualityPage() {
   const [rule, setRule] = useState("");
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<Quality | null>(null);
+  const [completeness, setCompleteness] = useState<Completeness | null>(null);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -45,10 +68,13 @@ export default function GovernanceQualityPage() {
     if (result) params.set("result", result);
     if (rule) params.set("rule_id", rule);
     try {
-      const next = await requestLedgerFromAPI<Quality>(`/governance/data-quality/monthly/${month}?${params}`, { signal });
-      if (!signal.aborted) { setData(next); setError(""); }
+      const [next, coverage] = await Promise.all([
+        requestLedgerFromAPI<Quality>(`/governance/data-quality/monthly/${month}?${params}`, { signal }),
+        requestLedgerFromAPI<Completeness>(`/governance/data-quality/completeness/${month}${source ? `?source=${encodeURIComponent(source)}` : ""}`, { signal }),
+      ]);
+      if (!signal.aborted) { setData(next); setCompleteness(coverage); setError(""); }
     } catch {
-      if (!signal.aborted) { setData(null); setError("Qualidade indisponível. Verifique a sessão e o certificado financeiro."); }
+      if (!signal.aborted) { setData(null); setCompleteness(null); setError("Qualidade indisponível. Verifique a sessão e o certificado financeiro."); }
     }
   }, [month, source, kind, result, rule, offset]);
 
@@ -65,7 +91,7 @@ export default function GovernanceQualityPage() {
   return <PageLayout title="Qualidade dos dados" subtitle="Diagnóstico determinístico sobre o estado atual do ledger governado">
     <div className="space-y-5 pb-8">
       <p className="text-sm text-muted-foreground"><ShieldCheck className="mr-1 inline size-4" />
-        Competências anteriores são recalculadas com a classificação atual. Nenhum resultado é uma fotografia histórica imutável ou score global.</p>
+        Competências anteriores são recalculadas com a classificação atual. Nenhum resultado é uma fotografia histórica imutável.</p>
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">Competência
           <input type="month" value={month} onChange={(event) => { setMonth(event.target.value); setOffset(0); }} className={field} /></label>
@@ -85,7 +111,24 @@ export default function GovernanceQualityPage() {
             <option value="">Todos</option>{states.map((state) => <option key={state} value={state}>{label[state]}</option>)}</select></label>
       </div>
       {error && <p role="alert">{error}</p>}
+      {completeness && <section className="rounded-xl border border-border bg-card p-4" aria-label="Completude mensal">
+        <h2 className="text-lg font-semibold">Completude mensal para o fluxo financeiro</h2>
+        <p className="mt-1 font-medium">{coverageLabel[completeness.state]}</p>
+        <p className="text-sm text-muted-foreground">Escopo: {completeness.accounts.join(", ") || "nenhuma conta certificada"} · {completeness.receipt_count} recibo(s) abrangendo o mês · {completeness.transaction_count} transações observadas.</p>
+        <p className="text-sm text-muted-foreground">Motivos: {completeness.reasons.map((reason) => reasonLabel[reason] ?? reason).join(", ") || "nenhuma lacuna identificada"}. Avaliação recalculada em {completeness.evaluated_at}; não é uma certificação histórica preservada.</p>
+        <details className="text-sm"><summary className="cursor-pointer">Evidências</summary>{completeness.evidence.join(", ") || "Nenhum recibo de cobertura integral"} · {completeness.contract_version}</details>
+      </section>}
       {data && <>
+        <section className="rounded-xl border border-border bg-card p-4" aria-label="Score global de qualidade">
+          <h2 className="text-lg font-semibold">Score global de qualidade dos dados</h2>
+          <p className="mt-1 text-2xl font-semibold">{data.global_score.score_percent === null ? "Indisponível" : `${data.global_score.score_percent}%`}</p>
+          <p className="text-sm text-muted-foreground">{data.global_score.status === "PARTIAL" ? "Cobertura parcial" : data.global_score.status === "COMPLETE" ? "Cobertura avaliável completa" : "Nenhuma regra avaliável"} · {data.global_score.evaluable_rules} de {data.global_score.applicable_rules} regras aplicáveis avaliáveis.</p>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer">Metodologia e cobertura</summary>
+            <p>Média aritmética das qualidades válidas/avaliáveis por regra, com pesos iguais. Indeterminadas não contam como válidas. Método {data.global_score.method_version}; {data.global_score.indeterminate_occurrences} avaliações indeterminadas. Diagnóstico dos dados, não saúde financeira nem certificado de completude.</p>
+            <p>Incluídas: {data.global_score.included_rules.join(", ") || "nenhuma"}.</p>
+            <p>Excluídas: {data.global_score.excluded_rules.map((item) => `${item.rule_id} (${item.reason})`).join(", ") || "nenhuma"}.</p>
+          </details>
+        </section>
         <div className="grid gap-3 sm:grid-cols-3">
           {[ ["Transações analisadas", data.transactions_analyzed], ["Ocorrências de atenção/inconsistência", data.issue_occurrences],
             ["Transações distintas afetadas", data.affected_transactions] ].map(([name, value]) =>

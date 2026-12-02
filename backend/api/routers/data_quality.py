@@ -12,8 +12,22 @@ from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.domains.pierre.data_quality import RULES, evaluate_transactions, summarize
 from backend.domains.pierre.models import Transaction
 from backend.domains.pierre.monetary import LedgerMoneyResolver
+from backend.application.services.monthly_completeness import read_monthly_completeness
 
 router = APIRouter(prefix="/governance/data-quality", tags=["Governance Data Quality"])
+
+
+@router.get("/completeness/{month}")
+def monthly_completeness(month: str, source: str | None = None,
+                         current_user: UserResponseDTO = Depends(get_current_user),
+                         scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+    if (len(month) != 7 or month[4] != "-" or not month[:4].isdigit() or not month[5:].isdigit()
+            or not 1 <= int(month[5:]) <= 12 or not 2000 <= int(month[:4]) <= date.today().year):
+        raise HTTPException(422, detail="Competência inválida")
+    if source is not None and source not in PIERRE_NAMESPACES:
+        raise HTTPException(422, detail="Origem inválida")
+    return read_monthly_completeness(scope.db, scope.certificate, [month],
+                                     current_month=date.today().strftime("%Y-%m"), source=source)[month]
 
 
 @router.get("/monthly/{month}")
