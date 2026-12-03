@@ -28,9 +28,37 @@ from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
 from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
 from backend.infrastructure.persistence.watchlist_tables import watchlist_entries
 from backend.integrations.brapi.provider import DEMO_SYMBOLS
+from backend.infrastructure.external.cvm_public_adapter import SOURCES
 
 
 router = APIRouter(prefix="/market", tags=["Market V1"])
+
+
+@router.get("/brapi/credential")
+def brapi_credential(current_user: UserResponseDTO = Depends(get_current_user),
+                     db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    return {"state": market_data_service.brapi_provider.credential_state,
+            "plan": "FREE_ONLY", "quota": "NOT_VERIFIED_BY_LOCAL_COUNTER"}
+
+
+@router.post("/brapi/credential/probe")
+def probe_brapi_credential(current_user: UserResponseDTO = Depends(get_current_user),
+                           db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    db.rollback()
+    return {"state": market_data_service.probe_brapi_credential(),
+            "plan": "FREE_ONLY", "quota": "PROVIDER_HEADERS_REQUIRED_FOR_BALANCE"}
+
+
+@router.get("/fundamentals/cvm/{dataset}")
+def cvm_fundamentals(dataset: str, current_user: UserResponseDTO = Depends(get_current_user),
+                     db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    if dataset not in SOURCES:
+        raise HTTPException(404, detail={"code": "CVM_DATASET_NOT_ADMITTED"})
+    db.rollback()
+    return market_data_service.get_cvm_public_facts(dataset)
 
 
 class ExploreAsset(BaseModel):

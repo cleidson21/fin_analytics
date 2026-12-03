@@ -1,156 +1,90 @@
 "use client";
 
-import { useDividendsData, DividendBreakdown } from "@/hooks/useDividendsData";
-import Link from 'next/link';
-import { WealthKpiCard } from "@/components/wealth/ui/WealthKpiCard";
-import { WealthChartCard } from "@/components/wealth/ui/WealthChartCard";
-import { WealthTable } from "@/components/wealth/ui/WealthTable";
-import { Coins, Percent, TrendingUp, CalendarDays } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
-import { DividendFlowChart } from "@/components/wealth/charts/DividendFlowChart";
-import { DividendYoYChart } from "@/components/wealth/charts/DividendYoYChart";
-import { DividendMonthTable } from "@/components/wealth/charts/DividendMonthTable";
+import { useEffect, useMemo, useState } from "react";
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
+import { Coins } from "lucide-react";
+import { PageLayout } from "@/components/layout/PageLayout";
+import { MeasuredChart } from "@/components/charts/MeasuredChart";
+import { useAuth } from "@/contexts/AuthContext";
+import { requestFromAPI } from "@/lib/api";
+
+type Payment = { id: string; payment_date: string; asset_id: string; ticker: string;
+  asset_class: string; event_type: string; recorded_amount: string; currency: string | null;
+  amount_basis: string; source: string; run_id: string };
+type Month = { month: string; event_count: number; amount: string | null; currency: string | null;
+  coverage: string; reason: string | null };
+type Income = { state: string; methodology: string; as_of: string; monthly: Month[];
+  observed_event_count: number; excluded_future_dated_count: number;
+  coverage: string; limitations: string[]; events: Payment[] };
+
+const field = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 
 export default function DividendsPage() {
-  const {
-    history, breakdown, monthlyAssets, monthlyAssetDetails, yoyArray, availableYears,
-    totalDividends, average12m, yieldOnCost, ytdReceived,
-    isLoading, isError
-  } = useDividendsData();
+  const { user, token } = useAuth();
+  const [income, setIncome] = useState<Income | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [month, setMonth] = useState("");
+  const [ticker, setTicker] = useState("");
+  const [kind, setKind] = useState("");
+  const [assetClass, setAssetClass] = useState("");
+  const [currency, setCurrency] = useState("");
 
-  // Create table data: reversed history (most recent first)
-  const tableData = [...history].reverse();
+  useEffect(() => {
+    if (!user || !token) { setIncome(null); return; }
+    const controller = new AbortController();
+    setLoading(true);
+    requestFromAPI<Income>("/income/payments", { signal: controller.signal })
+      .then((value) => { if (!controller.signal.aborted) { setIncome(value); setError(""); } })
+      .catch(() => { if (!controller.signal.aborted) { setIncome(null); setError("Histórico indisponível: escopo ou semântica da fonte não certificados."); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [user, token]);
 
-  return (
-    <div className="space-y-6">
+  const events = useMemo(() => income?.events.filter((item) =>
+    (!month || item.payment_date.startsWith(month)) &&
+    (!ticker || item.ticker.toUpperCase().includes(ticker.trim().toUpperCase())) &&
+    (!kind || item.event_type === kind) && (!assetClass || item.asset_class === assetClass) &&
+    (!currency || (item.currency ?? "UNVERIFIED") === currency)) ?? [],
+  [income, month, ticker, kind, assetClass, currency]);
+  const kinds = [...new Set(income?.events.map((item) => item.event_type) ?? [])].sort();
+  const classes = [...new Set(income?.events.map((item) => item.asset_class) ?? [])].sort();
+  const currencies = [...new Set(income?.events.map((item) => item.currency ?? "UNVERIFIED") ?? [])].sort();
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <WealthKpiCard
-          title="Média Mensal (12m)"
-          value={isLoading ? "..." : formatCurrency(average12m)}
-          icon={CalendarDays}
-          iconBgColor="bg-[#f5a623]/10"
-          iconColor="text-[#f5a623]"
-        />
-        <WealthKpiCard
-          title="Yield on Cost"
-          value={isLoading ? "..." : yieldOnCost === null ? "Indisponível" : `${yieldOnCost.toFixed(2)}%`}
-          icon={Percent}
-          iconBgColor="bg-[#4ecf98]/10"
-          iconColor="text-[#4ecf98]"
-        />
-        <WealthKpiCard
-          title="Total Acumulado"
-          value={isLoading ? "..." : formatCurrency(totalDividends)}
-          icon={Coins}
-          iconBgColor="bg-[#7EB8F7]/10"
-          iconColor="text-[#7EB8F7]"
-        />
-        <WealthKpiCard
-          title="Projeção Anual"
-          value={isLoading ? "..." : formatCurrency(average12m * 12)}
-          icon={TrendingUp}
-          iconBgColor="bg-[#7F77DD]/10"
-          iconColor="text-[#7F77DD]"
-          sub={
-            isLoading ? "" : (
-              <div className="w-full mt-1">
-                <div className="w-full rounded-full overflow-hidden" style={{ height: "4px", background: "rgba(255,255,255,0.06)" }}>
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: average12m > 0 ? `${Math.min((ytdReceived / (average12m * 12)) * 100, 100)}%` : "0%",
-                      background: "#f5a623",
-                    }}
-                  />
-                </div>
-                <p className="text-[10px] text-neutral-500 mt-1.5">
-                  {formatCurrency(ytdReceived)} recebido de {formatCurrency(average12m * 12)} projetados
-                </p>
-              </div>
-            )
-          }
-          subType="text"
-        />
-      </div>
-
-      {/* Fluxo Mensal — full row, overflow visible so popup is not clipped */}
-      <WealthChartCard
-        title="Fluxo Mensal de Proventos"
-        isLoading={isLoading}
-        isError={isError}
-        flexMode
-        className="min-h-[360px] overflow-visible"
-      >
-        <DividendFlowChart data={history} monthlyAssets={monthlyAssets} />
-      </WealthChartCard>
-
-      {/* YoY — full row, extra tall for year toggles + chart */}
-      <WealthChartCard
-        title="Crescimento Ano a Ano (YoY)"
-        isLoading={isLoading}
-        isError={isError}
-        className="h-[400px]"
-      >
-        <DividendYoYChart data={yoyArray} years={availableYears} />
-      </WealthChartCard>
-
-      {/* Tabela de composição por mês */}
-      <WealthChartCard title="Composição Mensal Detalhada" isLoading={isLoading} isError={isError} tableMode>
-        <DividendMonthTable
-          monthlyAssetDetails={monthlyAssetDetails}
-          availableMonths={[...history].reverse().map(h => h.month)}
-        />
-      </WealthChartCard>
-
-      {/* Tables row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <WealthChartCard title="Histórico de Recebimentos" isLoading={isLoading} isError={isError} tableMode>
-          <WealthTable
-            data={tableData}
-            pageSize={10}
-            columns={[
-              { header: "Mês", accessorKey: "month", className: "text-white font-medium" },
-              { header: "Total Recebido", cell: (item) => formatCurrency(item.amount_received_value), align: "right", className: "text-[#f5a623] font-medium" },
-              {
-                header: "Variação M/M", cell: (item) => {
-                  const index = tableData.indexOf(item);
-                  const prev = tableData[index + 1];
-                  if (!prev || prev.amount_received_value === 0) return "-";
-                  const variation = ((item.amount_received_value - prev.amount_received_value) / prev.amount_received_value) * 100;
-                  return (
-                    <span className={variation >= 0 ? "text-[#4ecf98]" : "text-[#e97070]"}>
-                      {variation >= 0 ? "+" : ""}{variation.toFixed(1)}%
-                    </span>
-                  );
-                }, align: "right"
-              }
-            ]}
-          />
-        </WealthChartCard>
-
-        <WealthChartCard title="Maiores Pagadores Históricos" isLoading={isLoading} isError={isError} tableMode>
-          <WealthTable
-            data={breakdown}
-            pageSize={10}
-            columns={[
-              {
-                header: "Ativo",
-                cell: (item: DividendBreakdown) => (
-                  <Link href={`/wealth/asset/${item.ticker}`} className="text-[#4ecf98] hover:underline font-medium">
-                    {item.ticker}
-                  </Link>
-                )
-              },
-              { header: "Pagamentos", accessorKey: "quantidade_eventos", align: "right" },
-              { header: "Total Recebido", cell: (item) => formatCurrency(item.total_recebido_value), align: "right", className: "text-[#4ecf98] font-medium" },
-              { header: "Participação", cell: (item) => totalDividends > 0 ? `${((item.total_recebido_value / totalDividends) * 100).toFixed(1)}%` : "0%", align: "right" },
-            ]}
-          />
-        </WealthChartCard>
-      </div>
-
+  return <PageLayout title="Income · Proventos" subtitle="Pagamentos observados no MyProfit, sem projeção de renda futura.">
+    <div className="space-y-5">
+      {!user && <p role="status">Entre na sua conta para consultar o histórico.</p>}
+      {loading && <p role="status">Carregando pagamentos…</p>}
+      {error && <p role="alert">{error}</p>}
+      {income && <>
+        <section className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2"><Coins className="h-5 w-5" /><h2 className="text-lg font-semibold">Histórico de pagamentos</h2></div>
+          <p className="mt-2 text-sm">{income.observed_event_count} eventos registrados até {income.as_of}. {income.excluded_future_dated_count} registros com data futura não entram no histórico.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Totais, média, concentração e comparações monetárias indisponíveis: o arquivo não comprova a moeda nem se “recebido” é bruto ou líquido. Meses sem evento não foram convertidos em zero.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Fonte: MyProfit Proventos · {income.methodology} · {income.coverage}. O mercado e a classe de cada instrumento não são certificados pelo código isolado.</p>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">Ocorrências por competência</h2>
+          <p className="text-sm text-muted-foreground">Contagem de registros, sem certificação de cobertura integral da competência.</p>
+          {income.monthly.length ? <MeasuredChart width="100%" height={220}><BarChart data={income.monthly}>
+            <XAxis dataKey="month" minTickGap={20} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="event_count" fill="var(--chart-1)" name="Eventos" />
+          </BarChart></MeasuredChart> : <p>Não há pagamentos registrados.</p>}
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">Filtrar histórico</h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <label className="flex flex-col text-sm">Competência<input className={field} type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label>
+            <label className="flex flex-col text-sm">Ativo<input className={field} value={ticker} onChange={(event) => setTicker(event.target.value)} /></label>
+            <label className="flex flex-col text-sm">Tipo<select className={field} value={kind} onChange={(event) => setKind(event.target.value)}><option value="">Todos</option>{kinds.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label className="flex flex-col text-sm">Classe<select className={field} value={assetClass} onChange={(event) => setAssetClass(event.target.value)}><option value="">Todas</option>{classes.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label className="flex flex-col text-sm">Moeda<select className={field} value={currency} onChange={(event) => setCurrency(event.target.value)}><option value="">Todas</option>{currencies.map((item) => <option key={item} value={item}>{item === "UNVERIFIED" ? "Não comprovada" : item}</option>)}</select></label>
+          </div>
+          <p className="mt-3 text-sm">{events.length} eventos no filtro.</p>
+          <div className="mt-2 max-h-[520px] overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Pagamento</th><th>Ativo</th><th>Classe</th><th>Tipo</th><th>Valor registrado</th><th>Fonte</th></tr></thead><tbody>
+            {events.map((item) => <tr key={item.id} className="border-t border-border"><td>{item.payment_date}</td><td>{item.ticker}</td><td>{item.asset_class}</td><td>{item.event_type}</td><td>{item.recorded_amount} · moeda não comprovada</td><td><details><summary>MyProfit</summary>Run {item.run_id} · {item.amount_basis}</details></td></tr>)}
+          </tbody></table></div>
+        </section>
+      </>}
     </div>
-  );
+  </PageLayout>;
 }

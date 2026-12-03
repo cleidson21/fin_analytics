@@ -66,11 +66,36 @@ def test_backend_startup_aborts_while_maintenance_marker_exists(tmp_path):
     marker.write_text("synthetic test")
     environment = os.environ.copy()
     environment["LOCALAPPDATA"] = str(tmp_path)
+    environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
+    environment["JWT_SECRET"] = "synthetic-maintenance-test-only"
     result = subprocess.run([sys.executable, "-c", "import backend.main"],
-                            cwd=Path(__file__).resolve().parents[2], env=environment,
+                            cwd=tmp_path, env=environment,
                             capture_output=True, text=True, timeout=15)
     assert result.returncode != 0
     assert "Migration maintenance is active" in result.stderr
+
+
+def test_launcher_rejects_repeated_restart_attempts_during_maintenance(tmp_path):
+    """An automatic supervisor cannot reopen a writer while the lock exists."""
+    marker = tmp_path / "FinAnalytics" / "migration_maintenance.lock"
+    marker.parent.mkdir()
+    marker.write_text("isolated maintenance window")
+    environment = os.environ.copy()
+    environment["LOCALAPPDATA"] = str(tmp_path)
+    environment["FINANALYTICS_PYTHON"] = sys.executable
+    launcher = Path(__file__).resolve().parents[2] / "scripts" / "start_dev.ps1"
+    for _ in range(3):
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(launcher)],
+            cwd=launcher.parent.parent,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        assert result.returncode != 0
+        assert "maintenance" in (result.stdout + result.stderr).lower()
+        assert marker.exists()
 
 
 def test_chain_only_accepts_direct_successor(tmp_path):

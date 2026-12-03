@@ -29,8 +29,49 @@ class BrapiHistory:
 class BrapiProvider:
     """Public demo endpoints only; caller selects a single public symbol."""
 
-    def __init__(self, client: httpx.Client | None = None):
+    def __init__(self, client: httpx.Client | None = None, *, token: str | None = None):
         self._client = client
+        self._token = token
+
+    def configure_token(self, token: str | None) -> None:
+        """Only the backend config may call this; never serialize the credential."""
+        self._token = token.strip() if token and token.strip() else None
+
+    @property
+    def credential_state(self) -> str:
+        return "CONFIGURED_UNVERIFIED" if self._token else "ABSENT"
+
+    def probe_credential(self) -> str:
+        """Explicit one-request test against a public demo symbol."""
+        if not self._token:
+            return "ABSENT"
+        owned_client = self._client is None
+        client = self._client or httpx.Client(timeout=5.0, follow_redirects=False)
+        try:
+            response = client.get(
+                "https://brapi.dev/api/v2/stocks/quote",
+                params={"symbols": "PETR4"},
+                headers=self._headers(),
+            )
+            if response.status_code == 401:
+                return "INVALID"
+            if response.status_code == 403:
+                return "PLAN_RESTRICTED"
+            if response.status_code == 429:
+                return "QUOTA_OR_CONCURRENCY_LIMITED"
+            if response.status_code != 200:
+                return "UNAVAILABLE"
+            payload = json.loads(response.text)
+            rows = payload.get("results") if isinstance(payload, dict) else None
+            return "VALID" if isinstance(rows, list) and len(rows) == 1 and rows[0].get("symbol") == "PETR4" else "UNAVAILABLE"
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+            return "UNAVAILABLE"
+        finally:
+            if owned_client:
+                client.close()
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._token}"} if self._token else {}
 
     def get_adjusted_history(self, market: str, symbol: str, period: str = "3mo") -> BrapiHistory:
         if market != "B3" or symbol not in DEMO_SYMBOLS or period not in ALLOWED_RANGES:
@@ -38,7 +79,8 @@ class BrapiProvider:
         owned_client = self._client is None
         client = self._client or httpx.Client(timeout=5.0, follow_redirects=False)
         try:
-            quote_response = client.get("https://brapi.dev/api/v2/stocks/quote", params={"symbols": symbol})
+            quote_response = client.get("https://brapi.dev/api/v2/stocks/quote", params={"symbols": symbol},
+                                        headers=self._headers())
             if quote_response.status_code in (401, 403):
                 return BrapiHistory("AUTH_REQUIRED", reason="HTTP_AUTH", requested_range=period)
             if quote_response.status_code == 429:
@@ -48,6 +90,7 @@ class BrapiProvider:
             response = client.get(
                 "https://brapi.dev/api/v2/stocks/historical",
                 params={"symbols": symbol, "range": period, "interval": "1d", "sortOrder": "asc"},
+                headers=self._headers(),
             )
             if response.status_code in (401, 403):
                 return BrapiHistory("AUTH_REQUIRED", reason="HTTP_AUTH", requested_range=period)

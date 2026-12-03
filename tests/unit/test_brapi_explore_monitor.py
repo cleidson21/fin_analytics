@@ -61,6 +61,29 @@ def test_brapi_rejects_unknown_symbol_without_network():
     assert requests == []
 
 
+def test_brapi_personal_token_stays_in_header_and_never_expands_admission():
+    client, requests = _client()
+    token = "synthetic-private-token"
+    provider = BrapiProvider(client, token=token)
+    assert provider.credential_state == "CONFIGURED_UNVERIFIED"
+    assert provider.probe_credential() == "VALID"
+    assert provider.get_adjusted_history("B3", "PETR4").state == "AVAILABLE"
+    assert provider.get_adjusted_history("B3", "OWNER_POSITION").state == "NOT_ADMITTED"
+    assert len(requests) == 3
+    assert all(request.headers["Authorization"] == f"Bearer {token}" for request in requests)
+    assert all(token not in str(request.url) for request in requests)
+    provider.configure_token(None)
+    assert provider.credential_state == "ABSENT"
+
+
+@pytest.mark.parametrize("status,expected", [(401, "INVALID"), (403, "PLAN_RESTRICTED"),
+                                             (429, "QUOTA_OR_CONCURRENCY_LIMITED")])
+def test_brapi_credential_probe_statuses_are_secret_free(status, expected):
+    client, requests = _client(status=status)
+    assert BrapiProvider(client, token="synthetic-private-token").probe_credential() == expected
+    assert len(requests) == 1
+
+
 def test_brapi_uses_existing_cache_coordinator_and_process_ceiling():
     calls = []
     class FakeBrapi:

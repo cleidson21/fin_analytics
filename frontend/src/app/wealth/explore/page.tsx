@@ -17,6 +17,15 @@ type Compared = { market: string; symbol: string; currency: string; price_basis:
 type Comparison = { state: string; reason: string | null; period: string; base_date?: string;
   effective_end?: string; common_observations?: number; mixed_currencies?: boolean;
   currency_note?: string; assets: Compared[] };
+type CvmFact = { statement?: string; account_code?: string; description?: string;
+  normalized_value?: string; currency?: string; period_kind?: string; field?: string;
+  value?: string; unit?: string; kind?: string };
+type CvmResult = { state: string; entity_kind?: string; entity_name?: string;
+  cnpj?: string; cvm_code?: string; isin?: string; instrument_mapping?: string;
+  reference_date?: string; publication_date?: string; version?: string;
+  facts?: CvmFact[]; derived_net_margin_percent?: string | null;
+  source_url?: string; archive_sha256?: string; acquired_at?: string;
+  coverage?: string; license?: string };
 
 const inputClass = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 
@@ -29,6 +38,8 @@ export default function ExplorePage() {
   const [result, setResult] = useState<Comparison | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cvm, setCvm] = useState<CvmResult | null>(null);
+  const [cvmBusy, setCvmBusy] = useState(false);
 
   useEffect(() => {
     if (!user || !token) { setCatalog([]); setSelected([]); setResult(null); return; }
@@ -55,6 +66,14 @@ export default function ExplorePage() {
       }));
     } catch { setError("Comparação indisponível. Confira a sessão e tente novamente."); }
     finally { setBusy(false); }
+  }
+
+  async function loadCvm(dataset: string) {
+    if (cvmBusy) return;
+    setCvmBusy(true); setCvm(null);
+    try { setCvm(await requestFromAPI<CvmResult>(`/market/fundamentals/cvm/${dataset}`)); }
+    catch { setCvm({ state: "UNAVAILABLE" }); }
+    finally { setCvmBusy(false); }
   }
 
   const dates = result?.assets[0]?.points.map((point, index) => ({
@@ -104,6 +123,29 @@ export default function ExplorePage() {
               {indicator.indicator} {indicator.parameter}: {indicator.value ?? indicator.state}</li>)}</ul></details>)}
         </>}
       </section>}
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Fundamentos públicos CVM">
+        <h2 className="text-lg font-semibold">Fundamentos oficiais CVM</h2>
+        <p className="text-sm text-muted-foreground">Entidades públicas demonstrativas identificadas por código CVM, CNPJ ou ISIN. A ligação com os tickers selecionados acima ainda não foi comprovada; os fatos não entram na comparação de preços.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_DFP_2025")}>Petrobras DFP 2025</Button>
+          <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_ITR_2026")}>Petrobras ITR 2026</Button>
+          <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("VIA_PARQUE_FII_2026")}>Via Parque FII 2026</Button>
+        </div>
+        {cvmBusy && <p role="status" className="mt-2">Consultando arquivo público delimitado…</p>}
+        {cvm?.state === "UNAVAILABLE" && <p role="status" className="mt-2">Fonte CVM indisponível. Nenhum valor foi presumido.</p>}
+        {cvm?.state === "AVAILABLE" && <div className="mt-4 space-y-2 text-sm">
+          <p className="font-medium">{cvm.entity_name} · {cvm.entity_kind} · CNPJ {cvm.cnpj}{cvm.cvm_code ? ` · CVM ${cvm.cvm_code}` : ""}{cvm.isin ? ` · ISIN ${cvm.isin}` : ""}</p>
+          <p>Referência {cvm.reference_date} · entrega {cvm.publication_date} · versão {cvm.version} · vínculo com ticker: {cvm.instrument_mapping}</p>
+          <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Fato</th><th>Valor original ou normalizado</th><th>Base</th></tr></thead><tbody>
+            {cvm.facts?.map((fact, index) => <tr key={`${fact.statement ?? fact.field}-${fact.account_code ?? index}`} className="border-t border-border">
+              <td>{fact.statement ? `${fact.statement} ${fact.account_code} · ${fact.description}` : fact.field}</td>
+              <td>{fact.normalized_value ?? fact.value ?? "Indisponível"} {fact.currency ?? fact.unit ?? "moeda não comprovada"}</td>
+              <td>{fact.period_kind ?? fact.kind}</td>
+            </tr>)}</tbody></table></div>
+          {cvm.derived_net_margin_percent && <p>Margem líquida derivada no mesmo período: {cvm.derived_net_margin_percent}%.</p>}
+          <p className="text-xs text-muted-foreground">Fonte: <a className="underline" href={cvm.source_url} target="_blank" rel="noreferrer">Dados Abertos CVM</a> · {cvm.license} · adquirido em {cvm.acquired_at} · SHA-256 {cvm.archive_sha256} · {cvm.coverage}</p>
+        </div>}
+      </section>
     </div>
   </PageLayout>;
 }

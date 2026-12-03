@@ -135,3 +135,28 @@ def test_radar_uses_explicit_brapi_observations_without_portfolio_authority(monk
     assert response.json()["portfolio_valuation_authority"] is False
     assert response.json()["coverage"] == "OBSERVED_SESSIONS_ONLY"
     assert calls == [("B3", "PETR4", True)]
+
+
+def test_cvm_public_fact_route_is_bounded_authenticated_and_not_ticker_joined(monkeypatch):
+    app = _client()
+    monkeypatch.setattr(market, "_owner", lambda db, user: None)
+    class Database:
+        def rollback(self):
+            pass
+    app.dependency_overrides[get_db] = Database
+    calls = []
+    class Service:
+        def get_cvm_public_facts(self, dataset):
+            calls.append(dataset)
+            return {"state": "AVAILABLE", "entity_kind": "COMPANY",
+                    "instrument_mapping": "UNVERIFIED", "facts": []}
+    monkeypatch.setattr(market, "market_data_service", Service())
+    client = TestClient(app)
+    result = client.get("/api/v1/market/fundamentals/cvm/PETROBRAS_DFP_2025")
+    assert result.status_code == 200
+    assert result.json()["instrument_mapping"] == "UNVERIFIED"
+    assert calls == ["PETROBRAS_DFP_2025"]
+    assert client.get("/api/v1/market/fundamentals/cvm/ANY_TICKER").status_code == 404
+    assert calls == ["PETROBRAS_DFP_2025"]
+    app.dependency_overrides.pop(get_current_user)
+    assert client.get("/api/v1/market/fundamentals/cvm/PETROBRAS_DFP_2025").status_code == 401

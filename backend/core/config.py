@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
     
     # Integrations
     PIERRE_API_KEY: Optional[str] = None
+    BRAPI_API_KEY: Optional[SecretStr] = None
     # Explicit personal-local opt-in; certificates live outside the financial DB.
     LOCAL_LEDGER_ENABLED: bool = False
     LOCAL_LEDGER_CERTIFICATE_FILE: Optional[str] = None

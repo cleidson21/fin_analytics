@@ -3,13 +3,14 @@ import asyncio
 import logging
 from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError
 from datetime import datetime, timedelta, timezone
-from threading import RLock
+from threading import Lock, RLock
 from typing import Callable, Iterable, TypeVar
 
 from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
 from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
-from backend.integrations.brapi.provider import BrapiHistory, BrapiProvider
+from backend.integrations.brapi.provider import ALLOWED_RANGES, DEMO_SYMBOLS, BrapiHistory, BrapiProvider
+from backend.infrastructure.external.cvm_public_adapter import SOURCES, read_cvm_demo
 
 logger = logging.getLogger(__name__)
 Value = TypeVar("Value")
@@ -34,6 +35,8 @@ class MarketDataService:
         self._cache = {}
         self._pending = {}
         self._brapi_acquisitions: list[datetime] = []
+        self._brapi_probe_attempts: list[datetime] = []
+        self._brapi_io_lock = Lock()  # Free account permits one in-flight request.
         self._lock = RLock()
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="market")
 
@@ -117,26 +120,63 @@ class MarketDataService:
 
     def get_brapi_adjusted_history(self, market: str, symbol: str, period: str = "3mo", *,
                                    force: bool = False) -> BrapiHistory:
+        if market != "B3" or symbol not in DEMO_SYMBOLS or period not in ALLOWED_RANGES:
+            return BrapiHistory("NOT_ADMITTED", reason="DEMO_B3_ONLY", requested_range=period)
         unavailable = BrapiHistory("PROVIDER_UNAVAILABLE", reason="WAIT_TIMEOUT", requested_range=period)
         key = ("brapi", "adjusted_close", market, symbol, period)
         with self._lock:
             now = self._clock()
-            self._brapi_acquisitions = [at for at in self._brapi_acquisitions if now - at < timedelta(days=1)]
+            self._brapi_acquisitions = [at for at in self._brapi_acquisitions if now - at < timedelta(days=30)]
             if force and key not in self._pending:
                 self._cache.pop(key, None)
             cached = self._cache.get(key)
             if not (cached and now < cached["expires_at"]) and key not in self._pending:
                 # Two public requests per acquisition (quote currency + history).
                 # Conservative process ceiling; not a persistent billing counter.
-                if len(self._brapi_acquisitions) >= 12:
+                recent = sum(now - at < timedelta(days=1) for at in self._brapi_acquisitions)
+                if recent >= 12 or len(self._brapi_acquisitions) >= 100:
                     return BrapiHistory("QUOTA_LIMITED", reason="LOCAL_PROCESS_CEILING", requested_range=period)
                 self._brapi_acquisitions.append(now)
         future = self._submit(
             key,
-            lambda: self.brapi_provider.get_adjusted_history(market, symbol, period),
+            lambda: self._bounded_brapi_history(market, symbol, period),
             unavailable, timedelta(minutes=60), timedelta(minutes=5),
         )
         return self._result(future, unavailable)
+
+    def _bounded_brapi_history(self, market: str, symbol: str, period: str) -> BrapiHistory:
+        with self._brapi_io_lock:
+            return self.brapi_provider.get_adjusted_history(market, symbol, period)
+
+    def probe_brapi_credential(self) -> str:
+        """Manual demo probe; bounded in this process, never an official quota balance."""
+        now = self._clock()
+        with self._lock:
+            self._brapi_probe_attempts = [at for at in self._brapi_probe_attempts
+                                          if now - at < timedelta(days=30)]
+            if (sum(now - at < timedelta(days=1) for at in self._brapi_probe_attempts) >= 3
+                    or len(self._brapi_probe_attempts) >= 10):
+                return "LOCAL_PROBE_LIMITED"
+            self._brapi_probe_attempts.append(now)
+        with self._brapi_io_lock:
+            return self.brapi_provider.probe_credential()
+
+    def get_cvm_public_facts(self, dataset: str, *, force: bool = False) -> dict:
+        """Explicit public dataset, existing bounded cache and request coordinator."""
+        if dataset not in SOURCES:
+            return {"state": "NOT_ADMITTED"}
+        key = ("cvm", dataset)
+        if force:
+            with self._lock:
+                if key not in self._pending:
+                    self._cache.pop(key, None)
+        future = self._submit(key, lambda: read_cvm_demo(dataset), None,
+                              timedelta(hours=6), timedelta(minutes=5))
+        try:
+            result = future.result(timeout=45)
+        except TimeoutError:
+            result = None
+        return {"state": "AVAILABLE", **result} if result else {"state": "UNAVAILABLE"}
 
     def get_indicators(self, ticker: str, asset_class: str):
         return self._result(self._indicators(ticker, asset_class), {})

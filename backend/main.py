@@ -25,9 +25,15 @@ from backend.api.routers.recurring_expenses import router as recurring_expenses_
 from backend.api.routers.data_quality import router as data_quality_router
 from backend.api.routers.market import router as market_router
 from backend.api.routers.monitor import router as monitor_router
+from backend.api.routers.income import router as income_router
+from backend.application.services.market_data_service import market_data_service
+from backend.core.config import settings
 
 if (Path(os.environ.get("LOCALAPPDATA", "")) / "FinAnalytics" / "migration_maintenance.lock").exists():
     raise RuntimeError("Migration maintenance is active; backend startup denied")
+
+market_data_service.brapi_provider.configure_token(
+    settings.BRAPI_API_KEY.get_secret_value() if settings.BRAPI_API_KEY else None)
 
 app = FastAPI(title="Fin Analytics")
 
@@ -40,6 +46,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(income_router, prefix="/api/v1")
 
 # Sprint 1 — Importação Pierre
 app.include_router(pierre_router, prefix="/api/v1")
