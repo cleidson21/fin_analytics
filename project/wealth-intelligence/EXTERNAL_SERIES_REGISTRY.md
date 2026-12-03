@@ -1,5 +1,11 @@
 # External Series Registry
 
+**Nota operacional de 03/12/2026:** o catálogo executável continua limitado
+às cinco séries BCB/SGS abaixo. R3-G e Radar não acrescentaram ticker,
+fornecedor, campo de preço ou volume a este registry. As atualizações públicas
+de SGS 11, 12, 433 e 1 utilizaram apenas chaves já admitidas; 432 permaneceu
+sem nova consulta. Não há mudança normativa nesta revisão documental.
+
 **Phase:** `10.R3-B`
 
 **Status:** `CONTRACT APPROVED / LOCKED`

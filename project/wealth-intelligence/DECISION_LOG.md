@@ -1,5 +1,23 @@
 # Architecture Decision Records — Lote 10.0
 
+## RAD-01–16 e TEC-01–12 — 03/12/2026, aprovadas
+
+RAD-01–16 retomam R3-G usando `MarketDataService` e identidade composta de
+mercado/moeda/código; campo externo só entra após prova de semântica,
+proveniência, direitos, data efetiva/aquisição, ajuste, cobertura e finalidade.
+Cache, timeout e indisponibilidade 429 persistem; ausência não vira zero,
+moedas e bases diferentes não se combinam. Radar usa seleção explícita da
+Watchlist sem criar posições, recomendações, ranking ou IA. A permissão de
+consulta pública de ativos é **condicional à admissão**, ainda não satisfeita.
+
+TEC-01–12: SMA 20/50/200 por sessões observadas; EMA 12/26 com semente SMA;
+RSI 14 Wilder com pelo menos 15 preços; base de preço homogênea, sem preencher
+lacunas, duplicar sessões ou interpretar indicadores como sinais de negociação.
+`TECHNICAL_DAILY.v1` usa Decimal e expõe janela, inicialização e cobertura.
+Núcleo sintético aprovado não equivale a indicador real operacional. R3-G
+continua parcial por direitos e estratégia de compatibilidade dos consumidores
+legados previstos no plano R3; nenhum fallback/Engine legado foi modificado.
+
 ## OPS-01–10, SCORE-01–14 e MKT-01–15 — 02/12/2026, aprovadas
 
 OPS-01–10: identificar listener IPv4/IPv6, PID, comando, filhos, workers e

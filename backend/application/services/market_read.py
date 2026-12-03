@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from backend.application.services.external_observation_store import ExternalObservationStoreService
+from backend.application.services.external_reference_context import ExternalReferenceContextService
 from backend.domains.external_context import (
     EXTERNAL_SERIES_REGISTRY_VERSION, FreshnessEvidence, all_series,
     evaluate_external_series_state, resolve_series_by_key,
@@ -45,10 +46,15 @@ def read_market_series(db, key, *, days: int, at: datetime | None = None) -> dic
                        "retrieved_at": provenance.retrieved_at.isoformat(), "known_from": latest.known_from.isoformat(),
                        "revision_count": latest.knowledge_sequence - 1}
     state = store.get_sync_state(definition.registry_key)
+    freshness_evidence = FreshnessEvidence.INSUFFICIENT
+    if state is not None and ExternalReferenceContextService._has_current_freshness_evidence(
+        event=latest, state=state, consumer_as_of_date=end,
+    ):
+        freshness_evidence = FreshnessEvidence.CURRENT
     evaluated = evaluate_external_series_state(
         state=state, has_eligible_observation=latest is not None,
         requested_start=start, requested_end=end,
-        freshness_evidence=FreshnessEvidence.INSUFFICIENT,
+        freshness_evidence=freshness_evidence,
         current_registry_version=EXTERNAL_SERIES_REGISTRY_VERSION,
     )
     return {"key": definition.registry_key.value, "series_id": definition.series_id,

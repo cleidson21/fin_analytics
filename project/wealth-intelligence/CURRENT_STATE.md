@@ -1,5 +1,53 @@
 # Current Repository State
 
+## 2026-12-03 — Ensaio OPS, evidências Pierre e Market Radar delimitado
+
+`Invoke-GuardedMigration.ps1` concluiu um ciclo integral **somente em SQLite
+sintético** preparado pelas migrations oficiais com a ponte legada já usada
+pelos testes: suspensão do backend isolado, exclusão de escritor conhecido,
+backup WAL privado, restauração, ensaio, revisão exata `21b6d8a0e4c9` na
+cópia, integridade e comparação lógica, aplicação na origem descartável e
+reinício com OpenAPI 200. O primeiro ciclo encontrou o filho Python da `.venv`
+fora da pasta do runtime e o `conhost` do Windows; a identidade foi restringida
+ao pai e à linha de comando correspondentes. O primeiro reinício gerou falso
+negativo por janela de prontidão curta; após polling limitado, o segundo ciclo
+terminou `VERIFIED`. Nenhuma migration ou dado financeiro real foi alterado.
+Backups sintéticos ficam em `%LOCALAPPDATA%/FinAnalytics/migration_backups`;
+hash SHA-256 do segundo backup: `b4854cae5316465566951e9a1ed4278833627502407bf832ea985623ab8969c1`.
+
+Pierre: recibos locais ainda não atestam universo da fonte nem das seis contas.
+Consultas somente leitura de **30/11** (zero linhas) e **06/11** (sete linhas)
+usaram `get-transactions` com data inicial/final iguais; o envelope devolveu
+`success`, `count`, `filters` e `data`, sem atestação de universo de contas,
+intervalo efetivamente varrido ou cursor/paginação. Nenhum resultado foi
+promovido ao ledger. Junho–agosto/2026 seguem `INDETERMINATE` por ausência de
+recibo de mês inteiro; setembro–outubro seguem `INDETERMINATE` por falta de
+atestado único de escopo; novembro segue `PARTIAL` por provisoriedade e falta
+de recibo integral. O detalhamento minimizado está no dono dos dados. CAP real
+continua indisponível e Health→Planning/FIRE fechado.
+
+R3/BCB: quatro atualizações públicas delimitadas foram executadas pelo serviço
+manual governado: SGS 11 (59 observações), 12 (58), 433 (22) e 1 (59). SGS 432
+não foi consultada novamente. O leitor Market agora reutiliza a evidência de
+freshness do leitor R3: 432 continua `UNKNOWN/PARTIAL` porque sua cobertura
+termina em 02/12; as outras quatro retornam `CURRENT/AVAILABLE` **para o
+estado de aquisição**, com data efetiva da última observação sempre distinta
+da data de aquisição. O IPCA conhecido mais recente é outubro/2026; não é
+apresentado como índice de dezembro.
+
+R3-G foi retomada com revisão pontual dos consumidores legados. A integração
+yfinance existente não fornece moeda nativa, base de ajuste, direitos e
+proveniência suficientes para promover seus preços ao novo contexto governado;
+o histórico legado usa `float` e a cotação é convertida a BRL. A admissão
+operacional de campos de ativos permanece fechada, sem consultas novas ao
+Yahoo nesta entrega. `/wealth/market` ganhou Radar selecionável da Watchlist:
+identidade por mercado/código e indisponibilidade explícita dos preços. O
+núcleo `TECHNICAL_DAILY.v1` calcula SMA 20/50/200, EMA 12/26 e RSI 14 com
+Decimal, sem aquisição; testes sintéticos passaram. O Read Model factual é
+reutilizável pelo Explore, mas não há indicador real publicado sobre fonte não
+admitida. Nenhuma nova migration foi criada; schema real permanece
+`21b6d8a0e4c9`.
+
 ## 2026-12-02 — OPS, completude, score e Market V1
 
 O procedimento OPS reutilizável foi implementado em `scripts/Invoke-GuardedMigration.ps1`

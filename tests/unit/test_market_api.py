@@ -45,3 +45,30 @@ def test_market_owner_isolation_and_local_refresh_boundary(monkeypatch):
     client = TestClient(app)
     assert client.get("/api/v1/market/indicators").status_code == 403
     assert client.post("/api/v1/market/indicators/BCB_SGS_CDI/refresh").status_code == 403
+
+
+def test_radar_is_owner_scoped_and_never_requests_unadmitted_provider(monkeypatch):
+    app = _client()
+    monkeypatch.setattr(market, "_owner", lambda db, user: None)
+    class Result:
+        def first(self):
+            return ("ABCD3",)
+    class Database:
+        def execute(self, query):
+            assert "watchlist_entries" in str(query)
+            return Result()
+    app.dependency_overrides[get_db] = Database
+    monkeypatch.setattr(market, "market_data_service", None, raising=False)
+    client = TestClient(app)
+    response = client.get("/api/v1/market/radar/B3/ABCD3")
+    assert response.status_code == 200
+    assert response.json()["state"] == "SOURCE_NOT_ADMITTED"
+    assert response.json()["last_observed"] is None
+    class Missing:
+        def execute(self, query):
+            return SimpleNamespace(first=lambda: None)
+    app.dependency_overrides[get_db] = Missing
+    assert client.get("/api/v1/market/radar/B3/ABCD3").status_code == 404
+    assert client.get("/api/v1/market/radar/UNKNOWN/ABCD3").status_code == 422
+    app.dependency_overrides.pop(get_current_user)
+    assert client.get("/api/v1/market/radar/B3/ABCD3").status_code == 401

@@ -5,6 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 const request = vi.fn(async (path: string, options?: RequestInit) => {
   if (options?.method === "POST") return { status: "SUCCESS" };
+  if (path === "/watchlist") return [{ market: "B3", symbol: "ABCD3" }];
+  if (path === "/market/radar/B3/ABCD3") return {
+    identity: { market: "B3", symbol: "ABCD3" }, state: "SOURCE_NOT_ADMITTED",
+    reason: "R3_G_SOURCE_RIGHTS_AND_FIELD_CONTRACT_PENDING", last_observed: null,
+    history: [], price_change: null, technical: { indicators: [] } };
   if (path === "/market/indicators") return [{ key: "BCB_SGS_SELIC_TARGET", concept: "Selic target",
     frequency: "DAILY", unit: "PERCENT_PER_YEAR", source: "BCB" }];
   return { key: "BCB_SGS_SELIC_TARGET", concept: "Selic target", frequency: "DAILY", unit: "PERCENT_PER_YEAR",
@@ -32,4 +37,13 @@ it("shows last-known source data and refreshes only after an explicit click", as
   expect(request.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Atualizar pelo BCB" }));
   await waitFor(() => expect(request.mock.calls.some(([, options]) => options?.method === "POST")).toBe(true));
+});
+
+it("selects a Watchlist asset without claiming an unadmitted price", async () => {
+  render(<MarketPage />);
+  await waitFor(() => expect(screen.getByRole("option", { name: "B3 · ABCD3" })).toBeTruthy());
+  fireEvent.change(screen.getByLabelText("Ativo"), { target: { value: "B3:ABCD3" } });
+  await waitFor(() => expect(screen.getByText(/fonte de ativos ainda não admitida/)).toBeTruthy());
+  expect(request.mock.calls.some(([path]) => path === "/market/radar/B3/ABCD3")).toBe(true);
+  expect(screen.queryByText(/Último preço observado:/)).toBeNull();
 });

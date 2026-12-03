@@ -2,7 +2,8 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.api.dependencies.auth import get_current_user
@@ -16,14 +17,35 @@ from backend.application.services.governed_external_ingestion import (
 )
 from backend.application.services.manual_external_refresh import ManualExternalRefreshService, ManualRefreshRequest
 from backend.application.services.market_read import market_registry, read_market_series
+from backend.application.services.market_radar_read import read_market_radar
 from backend.application.services.single_tenant_user_scope import SingleTenantUserScopeGuard
 from backend.database.session import SessionLocal, get_db
 from backend.domains.external_context import RegistryKey, resolve_series_by_key
 from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
 from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
+from backend.infrastructure.persistence.watchlist_tables import watchlist_entries
 
 
 router = APIRouter(prefix="/market", tags=["Market V1"])
+
+
+@router.get("/radar/{market}/{symbol}")
+def radar_asset(
+    market: str = Path(pattern=r"^(B3|NASDAQ|NYSE|NYSE_ARCA)$"),
+    symbol: str = Path(pattern=r"^[A-Z0-9][A-Z0-9.\-]{0,23}$"),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _owner(db, current_user)
+    entry = db.execute(select(watchlist_entries.c.symbol).where(
+        watchlist_entries.c.user_id == current_user.id,
+        watchlist_entries.c.market == market,
+        watchlist_entries.c.symbol == symbol,
+    )).first()
+    if entry is None:
+        raise HTTPException(404, detail={"code": "RADAR_ASSET_NOT_IN_OWNER_WATCHLIST"})
+    # R3-G admission is intentionally closed. No provider request is made here.
+    return read_market_radar(market=market, symbol=symbol)
 
 
 def _owner(db: Session, user: UserResponseDTO) -> None:

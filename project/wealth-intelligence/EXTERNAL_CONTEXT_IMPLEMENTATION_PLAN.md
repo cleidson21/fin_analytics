@@ -1,5 +1,28 @@
 # External Context Implementation Plan
 
+**Checkpoint de implementação R3-G — 03/12/2026.** Proprietário aprovou a
+retomada e RAD-01–16/TEC-01–12. O impacto legado foi examinado: Investments
+consome cotação BRL convertida e histórico `float` pelo serviço existente;
+trocar indisponibilidade, precisão ou metadados sem estratégia de transição
+pode alterar telas e cálculos. Nenhum desses comportamentos foi modificado.
+O Read Model Radar e núcleo técnico foram validados com preços sintéticos;
+yfinance não foi consultado nem admitido para R3. O [README oficial da biblioteca](https://github.com/ranaroussi/yfinance/blob/main/README.md)
+distingue a licença do código dos direitos sobre dados Yahoo e limita o uso
+da API a finalidade pessoal; os [termos oficiais Yahoo](https://legal.yahoo.com/us/en/yahoo/terms/product-atos/apiforydn/index.html)
+não demonstram, por si só, permissão para persistência governada e redistribuição
+de cada campo pretendido. Permanecem pendentes a
+evidência de direitos de uso local para os campos pretendidos e a decisão
+explícita sobre compatibilidade dos consumidores legados exigida na seção 8.
+Esta nota não altera as regras `LOCKED` nem encerra R3-G.
+
+| Campo/finalidade R3-G | Origem atual | Estado de admissão | Lacuna concreta |
+|---|---|---|---|
+| Mercado e código para seleção Radar | Watchlist do titular | Admitido como identidade local, sem consulta externa | Catálogo local limitado às entradas conhecidas |
+| Último preço de negociação e moeda nativa | `YFinanceProvider.get_quote` legado | Não admitido | Retorna BRL convertido, sem moeda nativa/tipo de ajuste e sem direitos por campo comprovados |
+| Histórico OHLC e volume | `YFinanceProvider.get_history` legado | Não admitido | Preços em `float` após câmbio, base de ajuste implícita, calendário/cobertura e direitos não comprovados |
+| SMA, EMA, RSI | `TECHNICAL_DAILY.v1` sobre entrada sintética | Núcleo admitido em isolamento; resultado real bloqueado | Requer série diária R3-G admitida com base homogênea e sessões verificadas |
+| Valor patrimonial certificado | Portfolio 10.5-B | Fora da admissão R3-G | Preço de mercado não substitui valoração de posição |
+
 **Phase:** `10.R3`
 
 **Status:** `CONTRACT APPROVED / LOCKED / VERSIONED`

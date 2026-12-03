@@ -1,5 +1,28 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento de 03/12/2026 — R3-G e evidência de cobertura
+
+R3-G foi retomada sem admissão operacional de campos yfinance: direitos de uso
+para o armazenamento/consumo governado e a estratégia de compatibilidade dos
+consumidores legados ainda não foram comprovados. O Radar factual na aba
+Market seleciona identidades da Watchlist e informa fonte indisponível; o
+núcleo técnico Decimal SMA/EMA/RSI e o Read Model reutilizável pelo Explore
+foram implementados e validados em isolamento. Próximo passo localizado:
+admitir, por campo, dados com moeda nativa, base de ajuste, datas, direitos e
+proveniência, e aprovar a estratégia R3-G de migração dos consumidores antes
+de consultas públicas de ativos. Não alterar FIN-05 ou valoração patrimonial
+por essa preparação.
+
+O procedimento OPS passou por ciclo sintético integral com suspensão, backup,
+ensaio, revisão exata e reinício. Pierre foi consultada apenas em dois dias
+de novembro para examinar metadados; a fonte não forneceu atestado do universo
+de contas e da cobertura mensal, portanto CAP permanece indisponível. O gate
+Health→Planning/FIRE continua fechado. Market V1 ganhou cobertura pública
+governada para SGS 11, 12, 433 e 1; a série 432 mantém freshness `UNKNOWN`.
+Nenhuma migration real foi aplicada. A fila continua com R3-G parcial, prova
+de cobertura Pierre, homologação Market e 10.5-B condicionado às evidências
+MyProfit, sem liberar IA.
+
 ## Incremento de 02/12/2026 — OPS, completude, score e Market V1
 
 O procedimento OPS fail-closed, o avaliador mensal `MONTHLY_COMPLETENESS.v1`,
@@ -3829,7 +3852,7 @@ minimal Registry/Store regression selection. Its published checkpoint is
 | R3-E4 | Manual Refresh | `IMPLEMENTED / TESTED / INDEPENDENTLY APPROVED / IMPLEMENTATION CHECKPOINT` | Gemini 3.8 Flash High: 0 blocking/material/minor; `INF-R3E4-01` open and seven prior informational findings preserved |
 | R3-F.0 | Purpose Contract Definition | `CONTRACT APPROVED / DOCUMENTED` | user approval of D1-D6 and three mandatory refinements on 2026-10-14 |
 | R3-F1 | Point-in-time External Reference Read Boundary | `CLOSED / PUSHED` | checkpoint `30c4df058fd80923c37243252f4ee8fc6fa76dce`; independent review 0 blocking/material/minor; no runtime consumer |
-| R3-G | Existing market/yfinance boundary remediation under ADR-006 | `SEPARATELY GATED / NOT STARTED` | focused impact approval + R3 foundations; required before yfinance admission |
+| R3-G | Existing market/yfinance boundary remediation under ADR-006 | `PARTIAL / SOURCE ADMISSION CLOSED` | focused impact reviewed; field rights and explicit legacy-compatibility strategy pending before yfinance admission |
 | R3-H | Focus expectations | `FOCUS DEFERRED / NOT IMPLEMENTED` | separate activation decision |
 | R3-I | Independent stabilization | `INDEPENDENTLY APPROVED / DOCUMENTATION RECONCILED` | 234 transversal tests passed; no new code finding; eight historical informational findings preserved |
 

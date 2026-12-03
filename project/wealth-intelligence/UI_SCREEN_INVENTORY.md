@@ -1,5 +1,19 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Incremento funcional de 03/12/2026.** A mesma rota `/wealth/market`
+(`MarketPage`, aba Investimentos, ícone `LineChart`) agora inclui seção
+Market Radar, sem nova entrada Next. Campos: pesquisa local na Watchlist e
+seletor explícito de mercado/código; botão de navegação `Gerenciar Watchlist`.
+Consome `GET /api/v1/watchlist` e
+`GET /api/v1/market/radar/{market}/{symbol}`. O backend exige JWT, escopo do
+titular e presença do ativo na própria Watchlist. Estados: carregamento,
+Watchlist vazia/indisponível, fonte não admitida e erro; quando futuramente
+admitidos, o contrato de apresentação prevê último preço, moeda, data efetiva,
+base de preço, histórico, variação comparável e indicadores técnicos. Hoje
+esses valores reais não são exibidos nem consultados no fornecedor. Nenhum
+ícone, componente global, tema, layout responsivo ou Design System foi
+alterado. A seção macro existente mantém seletores, gráfico e atualização BCB.
+
 **Incremento funcional de 02/12/2026.** `/wealth/market` é a 44ª entrada
 Next e uma aba em Investimentos. A página `MarketPage` usa `PageLayout`,
 `Button`, `MeasuredChart`, gráfico Recharts e tokens existentes; seletores

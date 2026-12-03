@@ -16,6 +16,11 @@ type Series = Indicator & { series_id: string; source_url: string; license_id: s
   last_known: Observation | null; history: Observation[]; value_status: string; freshness: string;
   availability: string; coverage_start: string | null; coverage_end: string | null;
   sync_state: string; last_success_at: string | null; reason: string | null; mode: string; as_of: string };
+type RadarEntry = { market: string; symbol: string };
+type Radar = { identity: RadarEntry; state: string; reason: string | null;
+  last_observed: { date: string; value: string; currency: string; price_basis: string; source: string } | null;
+  history: { date: string; value: string }[]; price_change: string | null;
+  technical: { indicators: { indicator: string; parameter: number; value: string | null; state: string }[] } };
 
 const labels: Record<string, string> = {
   BCB_SGS_SELIC_TARGET: "Meta Selic", BCB_SGS_SELIC_EFFECTIVE: "Selic efetiva",
@@ -32,6 +37,35 @@ export default function MarketPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [radarEntries, setRadarEntries] = useState<RadarEntry[]>([]);
+  const [radarSearch, setRadarSearch] = useState("");
+  const [radarSelected, setRadarSelected] = useState("");
+  const [radar, setRadar] = useState<Radar | null>(null);
+  const [radarError, setRadarError] = useState("");
+
+  useEffect(() => {
+    if (!user || !token) return;
+    const controller = new AbortController();
+    requestFromAPI<RadarEntry[]>("/watchlist", { signal: controller.signal }).then((items) => {
+      if (controller.signal.aborted) return;
+      setRadarEntries(items);
+    }).catch(() => { if (!controller.signal.aborted) setRadarError("Watchlist indisponível."); });
+    return () => controller.abort();
+  }, [user, token]);
+
+  useEffect(() => {
+    if (!user || !token || !radarSelected) { setRadar(null); return; }
+    const entry = radarEntries.find((item) => `${item.market}:${item.symbol}` === radarSelected);
+    if (!entry) { setRadar(null); return; }
+    const controller = new AbortController();
+    requestFromAPI<Radar>(`/market/radar/${entry.market}/${encodeURIComponent(entry.symbol)}`,
+      { signal: controller.signal }).then((item) => {
+        if (!controller.signal.aborted) { setRadar(item); setRadarError(""); }
+      }).catch(() => {
+        if (!controller.signal.aborted) { setRadar(null); setRadarError("Radar indisponível para este ativo."); }
+      });
+    return () => controller.abort();
+  }, [user, token, radarSelected, radarEntries]);
 
   useEffect(() => {
     if (!user || !token) return;
@@ -108,6 +142,33 @@ export default function MarketPage() {
           <ul className="mt-2 max-h-48 overflow-auto">{series.history.map((item) => <li key={item.observation_date}>{item.observation_date}: {item.value} {item.unit} · adquirido em {item.retrieved_at} · publicado em {item.published_at ?? "data não comprovada"} · revisões: {item.revision_count}</li>)}</ul>
         </details>
       </>}
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Market Radar">
+        <h2 className="text-lg font-semibold">Market Radar</h2>
+        <p className="text-sm text-muted-foreground">Selecione um ativo da sua Watchlist. A pesquisa é local à lista e não consulta fornecedores.</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-sm">Pesquisar na Watchlist
+            <input className={input} value={radarSearch} onChange={(event) => setRadarSearch(event.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">Ativo
+            <select className={input} value={radarSelected} onChange={(event) => setRadarSelected(event.target.value)}>
+              <option value="">Selecione</option>
+              {radarEntries.filter((item) => `${item.market}:${item.symbol}`.includes(radarSearch.trim().toUpperCase()))
+                .map((item) => <option key={`${item.market}:${item.symbol}`} value={`${item.market}:${item.symbol}`}>{item.market} · {item.symbol}</option>)}
+            </select>
+          </label>
+          <Button asChild variant="outline"><Link href="/wealth/watchlist">Gerenciar Watchlist</Link></Button>
+        </div>
+        {radarError && <p role="alert" className="mt-3">{radarError}</p>}
+        {radarSelected && !radar && !radarError && <p role="status" className="mt-3">Carregando Radar…</p>}
+        {radar && <div className="mt-3 space-y-2 text-sm">
+          <p>{radar.identity.market} · {radar.identity.symbol} · Estado: {radar.state}</p>
+          {radar.last_observed ? <p>Último preço observado: {radar.last_observed.value} {radar.last_observed.currency} em {radar.last_observed.date} · {radar.last_observed.price_basis} · {radar.last_observed.source}</p>
+            : <p role="status">Preços, histórico e indicadores indisponíveis: fonte de ativos ainda não admitida em R3-G.</p>}
+          {radar.price_change !== null && <p>Variação entre as duas últimas observações comparáveis: {radar.price_change}%</p>}
+          {radar.technical.indicators.length > 0 && <ul>{radar.technical.indicators.map((item) =>
+            <li key={`${item.indicator}${item.parameter}`}>{item.indicator} {item.parameter}: {item.value ?? item.state}</li>)}</ul>}
+        </div>}
+      </section>
     </div>
   </PageLayout>;
 }

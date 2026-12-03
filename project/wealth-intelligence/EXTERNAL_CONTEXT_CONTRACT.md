@@ -1,5 +1,11 @@
 # External Context Contract
 
+**Nota de implementação, 03/12/2026:** RAD/TEC foram aprovadas para a retomada
+de R3-G. O Radar usa somente identidade da Watchlist e estado explícito de
+fonte não admitida; cálculos técnicos estão em isolamento sintético. Nenhum
+campo yfinance foi promovido ao armazenamento ou aos consumidores R3. As
+normas `LOCKED` abaixo e os limites BCB/SGS permanecem inalterados.
+
 **Phase:** `10.R3-B`
 
 **Status:** `CONTRACT APPROVED / LOCKED / VERSIONED`

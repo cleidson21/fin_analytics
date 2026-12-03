@@ -1,5 +1,39 @@
 # Data Lineage & Source of Truth Matrix
 
+## Evidência Pierre e Radar — 03/12/2026
+
+Matriz minimizada para a finalidade `CAP_GOVERNED_MONTHLY_CASHFLOW`, com seis
+contas certificadas (`C1`–`C6`) em namespaces Pierre distintos. Somente `C5`
+e `C6` têm movimentos observados na janela; ausência de movimento em
+`C1`–`C4` **não comprova** mês de valor zero. Cada célula abaixo é avaliação
+recalculada sobre evidências atuais, não certificação histórica.
+
+| Competência | Escopo de origem/conta | Evidência local observada | Lacuna | Estado |
+|---|---|---|---|---|
+| 2026-06 | Pierre C1–C6; C5=84, C6=18 | 102 lançamentos | Sem recibo de mês inteiro e universo de contas | INDETERMINATE |
+| 2026-07 | Pierre C1–C6; C5=68, C6=20 | 88 lançamentos | Sem recibo de mês inteiro e universo de contas | INDETERMINATE |
+| 2026-08 | Pierre C1–C6; C5=67, C6=29 | 96 lançamentos | Sem recibo de mês inteiro e universo de contas | INDETERMINATE |
+| 2026-09 | Pierre C1–C6; C5=57, C6=31 | 88 lançamentos; nove recibos sobrepostos | Sem atestado único de escopo integral | INDETERMINATE |
+| 2026-10 | Pierre C1–C6; C5=56, C6=36 | 92 lançamentos; nove recibos sobrepostos | Sem atestado único de escopo integral | INDETERMINATE |
+| 2026-11 | Pierre C1–C6; C5=23, C6=23 | 46 lançamentos; dois dias consultados somente leitura | Sem recibo integral; lançamento provisório | PARTIAL |
+
+Consultas delimitadas `get-transactions` em 30/11 (0 linhas) e 06/11 (7)
+retornaram `success/count/filters/data`, sem prova de universo de contas,
+paginação ou intervalo realmente exaurido. A evidência necessária é um recibo
+da fonte, por competência e conta, com período integral, universo de contas,
+paginação concluída, limitações e declaração de completude da origem. HTTP 200,
+contagens e intervalos **solicitados** não substituem esse recibo; nenhuma
+transação foi importada. CAP permanece sem seis meses consecutivos elegíveis.
+
+O Radar usa `(titular, mercado, código)` da Watchlist para seleção, sem criar
+posição. `read_market_radar` e `TECHNICAL_DAILY.v1` são fronteiras de leitura:
+preço/histórico/variação/volume/indicadores reais requerem admissão R3-G por
+direitos, moeda nativa, base ajustada ou não ajustada, tempo efetivo/aquisição,
+calendário e proveniência. Sem essa prova, a API responde
+`SOURCE_NOT_ADMITTED`; não usa preço legado convertido como valor patrimonial.
+O núcleo técnico não certifica cobertura do calendário de pregão por contar
+somente sessões observadas; lacuna conhecida retorna cobertura parcial.
+
 ## Completude mensal, score GOV e Market V1 — 02/12/2026
 
 `MONTHLY_COMPLETENESS.v1` avalia escopo `CAP_GOVERNED_MONTHLY_CASHFLOW` por
