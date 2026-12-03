@@ -1,5 +1,39 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Incremento de 03/12/2026 — 46 entradas Next.js.** `/wealth/explore`
+(`ExplorePage`, aba Investimentos, ícone `TrendingUp`) usa `PageLayout`,
+`Button`, `MeasuredChart`, Recharts e tokens existentes. Campos: busca local,
+seleção de 2–5 ativos do catálogo demonstrativo/Watchlist e período 1/3 meses.
+Botão Comparar ativos aciona `POST /api/v1/market/explore/compare`; `GET
+/api/v1/market/catalog` alimenta seleção. Tabela e gráfico base 100 mostram
+data-base comum, preços nativos, variação de preço, moeda, fonte, base ajustada,
+cobertura e indicadores SMA/EMA/RSI individuais. Estados: seleção insuficiente,
+carregando, histórico indisponível/incompatível, cobertura parcial e erro.
+JWT e escopo do titular são obrigatórios; ativos não precisam ser posições.
+
+`/wealth/monitor` (`MonitorPage`, aba Investimentos, ícone `ShieldCheck`) usa
+`PageLayout`, `Button` e controles existentes. Campos: tipo de regra (preço,
+macro, RSI14, orçamento), entidade, competência/categoria quando orçamento,
+operador, limite declarado, unidade/moeda e estado. Botões Criar, Salvar
+revisão, Avaliar agora, Habilitar/Desabilitar, Arquivar e Reconhecer ocorrência.
+Consome `GET /market/indicators`, `GET /market/catalog`, `GET
+/budget/monthly/categories`, `GET/POST /monitor/rules`, `PUT
+/monitor/rules/{id}`, `POST /monitor/rules/{id}/evaluate`, `GET
+/monitor/occurrences` e `POST /monitor/occurrences/{id}/ack` sob `/api/v1`.
+Lista exibe revisão, estado e resultado da avaliação; ocorrências expõem fato,
+data, origem e reconhecimento. Sem modal novo, scheduler ou notificação.
+JWT, certificado pessoal e `governance.write` para mutações. Antes da
+migration real `5a42c9d1e730`, a página informa pendência estrutural e não
+exibe confirmação de persistência. Layout responsivo e temas são os atuais.
+
+`/wealth/market` (mesma rota e `LineChart`) acrescenta botão Atualizar ativo
+selecionado, link Explore e leitura pública de fechamentos ajustados brapi
+somente para símbolos demonstrativos da própria Watchlist. Estados de
+quota, autenticação do fornecedor, indisponibilidade e cobertura são exibidos
+sem preço fictício; `GET /api/v1/market/radar/{market}/{symbol}` aceita
+`refresh=true` somente por ação explícita. Macro BCB mantém interface e
+endpoints anteriores. Não houve redesign ou alteração global do Design System.
+
 **Incremento funcional de 03/12/2026.** A mesma rota `/wealth/market`
 (`MarketPage`, aba Investimentos, ícone `LineChart`) agora inclui seção
 Market Radar, sem nova entrada Next. Campos: pesquisa local na Watchlist e

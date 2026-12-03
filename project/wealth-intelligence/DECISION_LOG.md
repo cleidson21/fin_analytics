@@ -1,5 +1,34 @@
 # Architecture Decision Records — Lote 10.0
 
+## PROV-01–12 e MON-01–14 — 03/12/2026, aprovadas
+
+PROV-01–12 preservam yfinance e consumidores legados, admitem a avaliação de
+brapi como adapter explícito no mesmo `MarketDataService`, priorizam o plano
+gratuito e exigem admissão por campo/finalidade. Moeda nativa e Decimal,
+separação de bases ajustada/não ajustada, ausência de mistura e fallback,
+cache/concorrência/quota, credenciais apenas no backend, direitos/atribuição e
+vedação de contratação paga são condições obrigatórias. A implementação de
+03/12 limita a aquisição pública sem token aos quatro símbolos demonstrativos
+B3 do fornecedor; o contrato por campo está no plano R3. Nenhum consumidor
+yfinance foi migrado ou alterado.
+
+MON-01–14 autorizam regras declaradas pelo titular, condições determinísticas,
+habilitação/desabilitação/arquivamento, avaliação apenas sobre fatos elegíveis,
+ocorrências idempotentes por revisão e evidência, reconhecimento separado,
+avaliação manual, titularidade e auditoria. Não há scheduler, notificação
+externa, operação financeira ou interpretação de sinal técnico. A migration
+`5a42c9d1e730` foi ensaiada somente em isolamento; sem autorização de
+aplicação real, criação/edição/avaliação persistente permanecem indisponíveis
+no banco do proprietário. O ciclo de ocorrência nesta versão é uma nova
+combinação `regra + revisão + evidência observada`; política de reabertura
+após reconhecimento e repetição da mesma evidência exige decisão posterior.
+
+Explore V1 usa preços ajustados homogêneos e interseção de datas observadas
+para `índice_t = preço_t / preço_base_comum × 100`. A comparação é de variação
+de preço em moeda nativa, sem câmbio, retorno total ou ranking. Os resultados
+reais mantêm estado de cobertura parcial enquanto não houver calendário de
+negociação certificado.
+
 ## RAD-01–16 e TEC-01–12 — 03/12/2026, aprovadas
 
 RAD-01–16 retomam R3-G usando `MarketDataService` e identidade composta de

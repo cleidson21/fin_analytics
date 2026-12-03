@@ -1,5 +1,58 @@
 # External Context Implementation Plan
 
+## Incremento PROV/R3-G — 03/12/2026
+
+Foi acrescentado `BrapiProvider` ao `MarketDataService`, com escolha explícita
+de fornecedor para o histórico ajustado B3. O singleton mantém um cache e
+coordenador de concorrência; as chamadas yfinance legadas não foram alteradas.
+Cada aquisição brapi usa somente um símbolo demonstrativo público, consulta
+cotação para confirmar `currency=BRL` e histórico diário de até três meses,
+sem token ou dados pessoais. Há timeout de 5 s, cache de 60 min, cache curto
+para falhas e teto conservador de 12 aquisições por 24 h **por processo** (duas
+requisições por aquisição). Esse teto não é contador persistente de cobrança;
+reinícios não comprovam consumo mensal. Erros 401/403/429, resposta vazia,
+identidade ou moeda incompatível deixam o campo indisponível, sem fallback.
+
+Fontes oficiais verificadas em 03/12: [termos](https://brapi.dev/legal/terms-of-use),
+[planos](https://brapi.dev/pricing), [cotação](https://brapi.dev/docs/acoes/cotacao)
+e [histórico](https://brapi.dev/docs/acoes/historico). O plano gratuito informado
+nos planos permite 1.000 requisições/mês, um ativo por requisição, histórico
+diário de até três meses; a documentação do histórico reserva `includeRaw` ao
+Pro. Os termos concedem licença limitada e revogável conforme o plano, com
+restrições de redistribuição/proxy e atribuição. Uso pessoal local e cache
+efêmero de processo são inferências delimitadas para esta integração; não foi
+comprovado direito a armazenamento histórico durável ou redistribuição.
+
+Consultas públicas executadas: PETR4 `GET /api/v2/stocks/quote?symbols=PETR4`
+e `GET /api/v2/stocks/historical?symbols=PETR4&range=3mo&interval=1d&sortOrder=asc`,
+HTTP 200 em ambas, identidade compatível, moeda BRL na cotação e 61 pontos de
+histórico ajustado entre 04/09 e 03/12/2026. Houve repetição técnica
+delimitada dessas duas consultas para confirmar o envelope `results[].data` e
+validar o parser. O teste final repetiu PETR4 e consultou VALE3 nos mesmos
+dois endpoints públicos: ambas as séries retornaram 61 pontos, e Explore
+encontrou base comum em 04/09, 61 datas em comum e fim em 03/12, com estado
+`PARTIAL_COVERAGE` pela falta de calendário certificado. Nenhuma posição,
+Watchlist ou dado pessoal foi transmitido.
+
+| Campo | Fornecedor | Semântica/direitos/cobertura | Consumidor | Estado |
+|---|---|---|---|---|
+| Mercado/código | Catálogo local e brapi demo | Identidade B3 explícita, `requestedSymbol`/`symbol`/`changed` conferidos | Radar, Explore | Admitido para PETR4/VALE3/ITUB4/MGLU3, validado por resposta em cada requisição |
+| Moeda | brapi quote `data.currency` | BRL nativo obrigatório para a série B3; sem conversão | Radar, Explore | Admitida quando cotação e histórico têm mesma identidade |
+| Fechamento ajustado diário | brapi historical `data.historicalDataPrice[].adjustedClose` | Decimal lexical, data efetiva UNIX, base `ADJUSTED`, até 3 meses; sem calendário certificado | Radar, Explore, TEC | Admitido como observação factual de cobertura parcial |
+| Variação de preço | Read Model sobre fechamentos ajustados | Apenas observações comparáveis da mesma série/base/moeda | Radar, Explore | Admitida; não é retorno total |
+| Preço de cotação `regularMarketPrice` | brapi quote | Base de ajuste e atraso não comprovados para composição com série histórica | Radar, Monitor | Bloqueado como referência de histórico/alerta |
+| Fechamento bruto `close`, `raw*` | brapi historical | `close` não comprova base não ajustada; `raw*` exige Pro | Todos | Bloqueado |
+| Volume e eventos corporativos | brapi | Sem contrato de uso específico concluído nesta entrega | Todos | Bloqueado |
+| Alerta por preço/RSI | brapi + TEC | Freshness de sessão esperada não certificada | Monitor | Regra configurável em isolamento; ocorrência real inelegível |
+| Valoração patrimonial | Portfolio 10.5-B | Requer evidência MyProfit e contrato próprio | Portfolio | Fora de R3-G |
+
+`TECHNICAL_DAILY.v1` usa a série ajustada observada sem preencher lacunas;
+SMA 200 permanece indisponível com menos de 200 sessões. O estado de cobertura
+expõe ausência de calendário certificado. Explore usa base comum na interseção
+de datas, sem misturar fornecedores ou bases. R3-G continua **parcial**:
+admissão de outros ativos, direitos de retenção durável, cobertura de calendário
+e compatibilidade financeira dos consumidores legados permanecem pendentes.
+
 **Checkpoint de implementação R3-G — 03/12/2026.** Proprietário aprovou a
 retomada e RAD-01–16/TEC-01–12. O impacto legado foi examinado: Investments
 consome cotação BRL convertida e histórico `float` pelo serviço existente;

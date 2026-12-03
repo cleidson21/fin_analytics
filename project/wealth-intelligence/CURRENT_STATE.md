@@ -1,5 +1,52 @@
 # Current Repository State
 
+## 2026-12-03 — brapi, Explore V1 e Monitor V1 em isolamento
+
+O adapter brapi foi conectado ao `MarketDataService` sem trocar o yfinance
+legado. Consultas públicas demonstrativas PETR4 confirmaram a moeda BRL da
+cotação e 61 fechamentos ajustados diários no histórico de três meses. Radar
+agora pode ler essa série para símbolos demonstrativos B3 presentes na
+Watchlist; SMA/EMA/RSI usam o núcleo Decimal existente, com calendário de
+negociação ainda não certificado e SMA 200 indisponível sem 200 observações.
+Uma consulta pública final de VALE3, junto com PETR4, demonstrou 61 datas
+comuns em três meses para Explore, ainda com cobertura parcial.
+Outros ativos e campos não admitidos continuam indisponíveis. Nenhum dado de
+mercado foi promovido a valoração patrimonial.
+
+Explore V1 acrescenta `/wealth/explore` e comparação explícita de 2–5 ativos
+do catálogo local, limitada na aquisição real aos símbolos demonstrativos
+admitidos. Usa data-base comum e preços ajustados sobre sessões observadas;
+não representa retorno total ou conversão cambial. Monitor V1 acrescenta
+`/wealth/monitor`, núcleo de avaliação manual, regras/revisões/ocorrências
+com auditoria e migration `5a42c9d1e730` validada em SQLite sintético pela
+cadeia Alembic. **A migration não foi aplicada ao banco real**; formulário e
+escritas mostram pendência de schema e não constituem funcionalidade
+persistente ativa. Alertas macro e orçamento reutilizam as leituras R3 e
+FIN-01/02; preço e RSI aguardam prova de freshness para ocorrência elegível.
+
+Schema real confirmado por abertura SQLite somente leitura:
+`21b6d8a0e4c9`, `integrity_check=ok`, `foreign_key_check=0`, seis contas e
+1.607 transações. A diferença de dez frente ao baseline informado de 1.597
+corresponde ao recibo `sync_logs` de 03/12/2026 às 03:43, com `inserted=10`,
+anterior a esta execução; nenhum lançamento foi criado pelo agente. O
+certificado local está presente e `resolve_scope(..., 'read')` o reconheceu
+somente em leitura, sem imprimir identidades; o gate
+`PLANNING_HEALTH_READ_ONLY_ENABLED` permanece falso. Nenhuma migration ou
+escrita financeira real foi autorizada.
+CAP continua indisponível por falta
+de recibo Pierre de cobertura mensal e o gate Health→Planning/FIRE segue
+fechado. Portfolio 10.5-B continua aguardando exportações MyProfit. A
+homologação autenticada de Explore/Monitor é distinta dos testes sintéticos.
+
+Validação direcionada desta entrega: 39 testes backend, dois testes Vitest de
+interface, TypeScript, ESLint de `src` sem erros/avisos, build normal com 46
+páginas e `git diff --check`. Playwright não está instalado neste checkout;
+nenhuma dependência foi baixada. Após reinício pelo launcher oficial, as rotas
+`/wealth/market`, `/wealth/explore` e `/wealth/monitor` responderam HTTP 200;
+OpenAPI respondeu 200, e `/api/v1/market/catalog` e `/api/v1/monitor/rules`
+retornaram 401 em smoke anônimo. Esse smoke não substitui homologação
+autenticada do proprietário.
+
 ## 2026-12-03 — Ensaio OPS, evidências Pierre e Market Radar delimitado
 
 `Invoke-GuardedMigration.ps1` concluiu um ciclo integral **somente em SQLite

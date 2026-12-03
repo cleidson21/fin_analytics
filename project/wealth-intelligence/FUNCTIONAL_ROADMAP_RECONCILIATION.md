@@ -1,5 +1,17 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Incremento pontual de 03/12/2026 — brapi/Explore/Monitor.** A brapi entrou
+como adapter selecionado explicitamente no `MarketDataService`, sem mexer no
+yfinance legado. PETR4 demonstrativo validou 61 fechamentos ajustados diários;
+Radar pode mostrar preço observado e TEC no limite da admissão, sem SMA 200
+com histórico insuficiente. `/wealth/explore` compara 2–5 ativos do catálogo
+local com base comum e cobertura declarada, sem exigir posição. `/wealth/monitor`
+tem motor, UI e migration `5a42c9d1e730` ensaiada em isolamento: regras e
+ocorrências não estão ativas no schema real até aplicação autorizada. R3-G,
+Monitor e 10.3.7-A não são promovidos a concluídos por esses incrementos;
+Portfolio 10.5-B e gates anteriores permanecem em seus escopos. Os 103 itens
+não foram recontados.
+
 **Incremento pontual de 03/12/2026.** OPS teve ciclo operacional completo em
 banco sintético, sem migration real. Duas consultas Pierre somente leitura
 confirmaram o formato do envelope, mas não a cobertura integral por conta e

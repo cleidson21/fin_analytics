@@ -1,5 +1,23 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento de 03/12/2026 — brapi, Explore e Monitor
+
+PROV-01–12 permitem um segundo adapter explícito sem alteração do yfinance
+legado. R3-G admite somente identidade, moeda e fechamento ajustado diário
+da brapi gratuita para símbolos demonstrativos B3, com consulta pública
+delimitada, cache de processo e cobertura parcial; preço bruto, volume,
+alertas de preço/RSI operacionais e valoração patrimonial permanecem fora da
+admissão. Radar pode exibir esses fatos no limite da Watchlist e da fonte.
+
+Explore V1 implementa comparação determinística de 2–5 ativos do catálogo
+local com data-base comum e índice base 100, sem nova migration. Monitor V1
+implementa núcleo, API, interface e migration aditiva `5a42c9d1e730` apenas
+em isolamento; a ativação persistente aguarda autorização específica da
+migration. Próxima entrega funcional: ativar essa revisão mediante procedimento
+OPS e homologar regras macro/orçamento; ampliar R3-G por campo somente com
+direitos, freshness e cobertura comprovados. CAP/Health, 10.5-B e gates de IA
+mantêm seus impedimentos próprios, sem bloquear Explore.
+
 ## Incremento de 03/12/2026 — R3-G e evidência de cobertura
 
 R3-G foi retomada sem admissão operacional de campos yfinance: direitos de uso

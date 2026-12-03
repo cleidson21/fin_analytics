@@ -1,5 +1,23 @@
 # Data Lineage & Source of Truth Matrix
 
+## Ativos brapi, Explore e Monitor — 03/12/2026
+
+O `BrapiProvider` recebe somente o símbolo público demonstrativo B3 escolhido
+explicitamente. A cotação fornece a moeda nativa e o histórico fornece
+`adjustedClose` diário; o parser usa `Decimal` diretamente do JSON lexical,
+separa data efetiva da aquisição e não converte moeda. Esses valores são
+`EXTERNAL_OBSERVATION`, com atribuição brapi e cobertura de sessões observadas,
+sem prova de calendário completo. Preço bruto/ajuste implícito, volume e
+valor patrimonial certificado não são inferidos. Explore usa interseção de
+datas e base comum, nunca mistura moedas como valores nominais equivalentes.
+
+Monitor armazena apenas definição declarada pelo titular, revisão e evidência
+mínima da ocorrência; não duplica transações. Regras de orçamento leem o
+Read Model FIN-01/02 e rejeitam percentual sem denominador ou cobertura
+monetária. Macro usa observação e freshness R3. Preço/RSI não geram ocorrência
+sem elegibilidade temporal comprovada. A migration necessária ainda não foi
+aplicada ao banco real. Reconhecimento não modifica a observação nem a regra.
+
 ## Evidência Pierre e Radar — 03/12/2026
 
 Matriz minimizada para a finalidade `CAP_GOVERNED_MONTHLY_CASHFLOW`, com seis

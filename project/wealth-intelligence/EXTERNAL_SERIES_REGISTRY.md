@@ -1,5 +1,12 @@
 # External Series Registry
 
+**Nota R3-G de 03/12/2026:** as cinco chaves BCB/SGS deste registry `LOCKED`
+permanecem intactas. O adapter brapi usa contrato de admissão por campo e
+finalidade registrado em `EXTERNAL_CONTEXT_IMPLEMENTATION_PLAN.md`; quatro
+símbolos B3 demonstrativos são a allowlist de consulta pública. Nenhuma série
+de ativo, preço ou fornecedor novo foi inserido no registry BCB. R3-G não
+constitui autorização de valoração patrimonial.
+
 **Nota operacional de 03/12/2026:** o catálogo executável continua limitado
 às cinco séries BCB/SGS abaixo. R3-G e Radar não acrescentaram ticker,
 fornecedor, campo de preço ou volume a este registry. As atualizações públicas

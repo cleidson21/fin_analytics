@@ -1,5 +1,11 @@
 # External Context Contract
 
+**Nota de implementação PROV/R3-G, 03/12/2026:** o plano de implementação R3
+documenta admissão delimitada de fechamento ajustado diário brapi para
+Radar/Explore e bloqueios por campo. O registry BCB `LOCKED` e as normas
+abaixo não foram reescritos. O legado yfinance permanece no contrato anterior;
+não há fallback nem autoridade patrimonial nova.
+
 **Nota de implementação, 03/12/2026:** RAD/TEC foram aprovadas para a retomada
 de R3-G. O Radar usa somente identidade da Watchlist e estado explícito de
 fonte não admitida; cálculos técnicos estão em isolamento sintético. Nenhum
