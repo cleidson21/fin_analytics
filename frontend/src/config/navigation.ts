@@ -54,6 +54,8 @@ export const SECTION_TABS = {
     { name: "Evolução", href: "/wealth/evolution", icon: LineChart },
     { name: "Watchlist", href: "/wealth/watchlist", icon: Star },
     { name: "Market", href: "/wealth/market", icon: LineChart },
+    { name: "Explore", href: "/wealth/explore", icon: TrendingUp },
+    { name: "Monitor", href: "/wealth/monitor", icon: ShieldCheck },
   ],
   governance: [
     { name: "Visão Geral",     href: "/governance",          icon: LayoutDashboard },

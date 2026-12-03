@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 from uuid import UUID
+from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -7,6 +9,8 @@ from fastapi.testclient import TestClient
 from backend.api.dependencies.auth import get_current_user
 from backend.api.routers import market
 from backend.database.session import get_db
+from backend.domains.market.technical import DailyPrice
+from backend.integrations.brapi.provider import BrapiHistory
 
 
 def _client(owner_allowed=True):
@@ -72,3 +76,62 @@ def test_radar_is_owner_scoped_and_never_requests_unadmitted_provider(monkeypatc
     assert client.get("/api/v1/market/radar/UNKNOWN/ABCD3").status_code == 422
     app.dependency_overrides.pop(get_current_user)
     assert client.get("/api/v1/market/radar/B3/ABCD3").status_code == 401
+
+
+def test_explore_requires_explicit_distinct_admitted_assets_and_auth(monkeypatch):
+    app = _client()
+    monkeypatch.setattr(market, "_owner", lambda db, user: None)
+    class Database:
+        def rollback(self):
+            pass
+    app.dependency_overrides[get_db] = Database
+    calls = []
+    class Service:
+        def get_brapi_adjusted_history(self, market_key, symbol, period):
+            calls.append((market_key, symbol, period))
+            prices = [DailyPrice("B3", symbol, "BRL", "ADJUSTED", date(2026, 12, day),
+                                 Decimal(str(value)), datetime(2026, 12, 3, tzinfo=timezone.utc), "BRAPI_FREE")
+                      for day, value in ((1, 100), (2, 110))]
+            return BrapiHistory("AVAILABLE", tuple(prices))
+    monkeypatch.setattr(market, "market_data_service", Service())
+    client = TestClient(app)
+    body = {"assets": [{"market": "B3", "symbol": symbol} for symbol in ("PETR4", "VALE3")],
+            "period": "3mo"}
+    response = client.post("/api/v1/market/explore/compare", json=body)
+    assert response.status_code == 200
+    assert response.json()["base_date"] == "2026-12-01"
+    assert len(calls) == 2
+    assert client.post("/api/v1/market/explore/compare", json={**body, "assets": [body["assets"][0]] * 2}).status_code == 422
+    assert client.post("/api/v1/market/explore/compare", json={**body, "assets": [body["assets"][0]]}).status_code == 422
+    assert client.post("/api/v1/market/explore/compare", json={**body, "assets": [
+        body["assets"][0], {"market": "B3", "symbol": "UNKNOWN"}]}).status_code == 422
+    assert len(calls) == 2
+    app.dependency_overrides.pop(get_current_user)
+    assert client.post("/api/v1/market/explore/compare", json=body).status_code == 401
+
+
+def test_radar_uses_explicit_brapi_observations_without_portfolio_authority(monkeypatch):
+    app = _client()
+    monkeypatch.setattr(market, "_owner", lambda db, user: None)
+    class Database:
+        def execute(self, query):
+            return SimpleNamespace(first=lambda: ("PETR4",))
+        def rollback(self):
+            pass
+    app.dependency_overrides[get_db] = Database
+    calls = []
+    class Service:
+        def get_brapi_adjusted_history(self, market_key, symbol, period="3mo", *, force=False):
+            calls.append((market_key, symbol, force))
+            prices = tuple(DailyPrice("B3", "PETR4", "BRL", "ADJUSTED", date(2026, 12, day),
+                                      Decimal(str(value)), datetime(2026, 12, 3, tzinfo=timezone.utc),
+                                      "BRAPI_FREE") for day, value in ((1, 100), (2, 110)))
+            return BrapiHistory("AVAILABLE", prices)
+    monkeypatch.setattr(market, "market_data_service", Service())
+    client = TestClient(app)
+    response = client.get("/api/v1/market/radar/B3/PETR4?refresh=true")
+    assert response.status_code == 200
+    assert response.json()["last_observed"]["value"] == "110"
+    assert response.json()["portfolio_valuation_authority"] is False
+    assert response.json()["coverage"] == "OBSERVED_SESSIONS_ONLY"
+    assert calls == [("B3", "PETR4", True)]

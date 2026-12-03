@@ -9,6 +9,7 @@ from typing import Callable, Iterable, TypeVar
 from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
 from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
+from backend.integrations.brapi.provider import BrapiHistory, BrapiProvider
 
 logger = logging.getLogger(__name__)
 Value = TypeVar("Value")
@@ -23,13 +24,16 @@ class MarketDataService:
         *,
         wait_seconds: float = 5.0,
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        brapi_provider: BrapiProvider | None = None,
     ):
         self.provider = provider
+        self.brapi_provider = brapi_provider or BrapiProvider()
         self.ttl = timedelta(minutes=ttl_minutes)
         self.wait_seconds = wait_seconds
         self._clock = clock
         self._cache = {}
         self._pending = {}
+        self._brapi_acquisitions: list[datetime] = []
         self._lock = RLock()
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="market")
 
@@ -110,6 +114,29 @@ class MarketDataService:
 
     def get_history(self, ticker: str, asset_class: str, period: str = "1mo"):
         return self._result(self._history(ticker, asset_class, period), [])
+
+    def get_brapi_adjusted_history(self, market: str, symbol: str, period: str = "3mo", *,
+                                   force: bool = False) -> BrapiHistory:
+        unavailable = BrapiHistory("PROVIDER_UNAVAILABLE", reason="WAIT_TIMEOUT", requested_range=period)
+        key = ("brapi", "adjusted_close", market, symbol, period)
+        with self._lock:
+            now = self._clock()
+            self._brapi_acquisitions = [at for at in self._brapi_acquisitions if now - at < timedelta(days=1)]
+            if force and key not in self._pending:
+                self._cache.pop(key, None)
+            cached = self._cache.get(key)
+            if not (cached and now < cached["expires_at"]) and key not in self._pending:
+                # Two public requests per acquisition (quote currency + history).
+                # Conservative process ceiling; not a persistent billing counter.
+                if len(self._brapi_acquisitions) >= 12:
+                    return BrapiHistory("QUOTA_LIMITED", reason="LOCAL_PROCESS_CEILING", requested_range=period)
+                self._brapi_acquisitions.append(now)
+        future = self._submit(
+            key,
+            lambda: self.brapi_provider.get_adjusted_history(market, symbol, period),
+            unavailable, timedelta(minutes=60), timedelta(minutes=5),
+        )
+        return self._result(future, unavailable)
 
     def get_indicators(self, ticker: str, asset_class: str):
         return self._result(self._indicators(ticker, asset_class), {})

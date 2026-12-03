@@ -42,6 +42,7 @@ export default function MarketPage() {
   const [radarSelected, setRadarSelected] = useState("");
   const [radar, setRadar] = useState<Radar | null>(null);
   const [radarError, setRadarError] = useState("");
+  const [radarRevision, setRadarRevision] = useState(0);
 
   useEffect(() => {
     if (!user || !token) return;
@@ -58,14 +59,14 @@ export default function MarketPage() {
     const entry = radarEntries.find((item) => `${item.market}:${item.symbol}` === radarSelected);
     if (!entry) { setRadar(null); return; }
     const controller = new AbortController();
-    requestFromAPI<Radar>(`/market/radar/${entry.market}/${encodeURIComponent(entry.symbol)}`,
+    requestFromAPI<Radar>(`/market/radar/${entry.market}/${encodeURIComponent(entry.symbol)}${radarRevision ? "?refresh=true" : ""}`,
       { signal: controller.signal }).then((item) => {
         if (!controller.signal.aborted) { setRadar(item); setRadarError(""); }
       }).catch(() => {
         if (!controller.signal.aborted) { setRadar(null); setRadarError("Radar indisponível para este ativo."); }
       });
     return () => controller.abort();
-  }, [user, token, radarSelected, radarEntries]);
+  }, [user, token, radarSelected, radarEntries, radarRevision]);
 
   useEffect(() => {
     if (!user || !token) return;
@@ -150,20 +151,22 @@ export default function MarketPage() {
             <input className={input} value={radarSearch} onChange={(event) => setRadarSearch(event.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-sm">Ativo
-            <select className={input} value={radarSelected} onChange={(event) => setRadarSelected(event.target.value)}>
+            <select className={input} value={radarSelected} onChange={(event) => { setRadarSelected(event.target.value); setRadarRevision(0); }}>
               <option value="">Selecione</option>
               {radarEntries.filter((item) => `${item.market}:${item.symbol}`.includes(radarSearch.trim().toUpperCase()))
                 .map((item) => <option key={`${item.market}:${item.symbol}`} value={`${item.market}:${item.symbol}`}>{item.market} · {item.symbol}</option>)}
             </select>
           </label>
           <Button asChild variant="outline"><Link href="/wealth/watchlist">Gerenciar Watchlist</Link></Button>
+          <Button asChild variant="outline"><Link href="/wealth/explore">Comparar no Explore</Link></Button>
+          <Button variant="outline" disabled={!radarSelected} onClick={() => setRadarRevision((value) => value + 1)}>Atualizar ativo selecionado</Button>
         </div>
         {radarError && <p role="alert" className="mt-3">{radarError}</p>}
         {radarSelected && !radar && !radarError && <p role="status" className="mt-3">Carregando Radar…</p>}
         {radar && <div className="mt-3 space-y-2 text-sm">
           <p>{radar.identity.market} · {radar.identity.symbol} · Estado: {radar.state}</p>
-          {radar.last_observed ? <p>Último preço observado: {radar.last_observed.value} {radar.last_observed.currency} em {radar.last_observed.date} · {radar.last_observed.price_basis} · {radar.last_observed.source}</p>
-            : <p role="status">Preços, histórico e indicadores indisponíveis: fonte de ativos ainda não admitida em R3-G.</p>}
+          {radar.last_observed ? <p>Último fechamento ajustado observado: {radar.last_observed.value} {radar.last_observed.currency} em {radar.last_observed.date} · {radar.last_observed.price_basis} · Fonte: brapi.dev</p>
+            : <p role="status">Preços, histórico e indicadores indisponíveis: {radar.reason ?? radar.state}.</p>}
           {radar.price_change !== null && <p>Variação entre as duas últimas observações comparáveis: {radar.price_change}%</p>}
           {radar.technical.indicators.length > 0 && <ul>{radar.technical.indicators.map((item) =>
             <li key={`${item.indicator}${item.parameter}`}>{item.indicator} {item.parameter}: {item.value ?? item.state}</li>)}</ul>}

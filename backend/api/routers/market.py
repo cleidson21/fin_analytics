@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,21 +19,68 @@ from backend.application.services.governed_external_ingestion import (
 from backend.application.services.manual_external_refresh import ManualExternalRefreshService, ManualRefreshRequest
 from backend.application.services.market_read import market_registry, read_market_series
 from backend.application.services.market_radar_read import read_market_radar
+from backend.application.services.market_explore_read import compare_assets
+from backend.application.services.market_data_service import market_data_service
 from backend.application.services.single_tenant_user_scope import SingleTenantUserScopeGuard
 from backend.database.session import SessionLocal, get_db
 from backend.domains.external_context import RegistryKey, resolve_series_by_key
 from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
 from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
 from backend.infrastructure.persistence.watchlist_tables import watchlist_entries
+from backend.integrations.brapi.provider import DEMO_SYMBOLS
 
 
 router = APIRouter(prefix="/market", tags=["Market V1"])
+
+
+class ExploreAsset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    market: str = Field(pattern=r"^B3$")
+    symbol: str = Field(pattern=r"^[A-Z0-9]{4,8}$")
+
+
+class ExploreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assets: list[ExploreAsset] = Field(min_length=2, max_length=5)
+    period: str = Field(pattern=r"^(1mo|3mo)$")
+
+
+@router.get("/catalog")
+def asset_catalog(current_user: UserResponseDTO = Depends(get_current_user), db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    owned = db.execute(select(watchlist_entries.c.market, watchlist_entries.c.symbol).where(
+        watchlist_entries.c.user_id == current_user.id)).all()
+    by_identity = {("B3", symbol): {"market": "B3", "symbol": symbol, "source": "BRAPI_DEMO"}
+                   for symbol in sorted(DEMO_SYMBOLS)}
+    for market, symbol in owned:
+        by_identity.setdefault((market, symbol), {"market": market, "symbol": symbol, "source": "WATCHLIST"})
+    return list(by_identity.values())
+
+
+@router.post("/explore/compare")
+def explore_compare(body: ExploreRequest, current_user: UserResponseDTO = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    identities = [(item.market, item.symbol) for item in body.assets]
+    if len(set(identities)) != len(identities):
+        raise HTTPException(422, detail={"code": "EXPLORE_DUPLICATE_ASSET"})
+    if any(symbol not in DEMO_SYMBOLS for _, symbol in identities):
+        raise HTTPException(422, detail={"code": "EXPLORE_SOURCE_NOT_ADMITTED"})
+    db.rollback()  # Release owner snapshot before bounded public provider I/O.
+    results = {key: market_data_service.get_brapi_adjusted_history(*key, body.period) for key in identities}
+    failures = {f"{market}:{symbol}": result.state for (market, symbol), result in results.items()
+                if not result.observations}
+    if failures:
+        return {"state": "UNAVAILABLE", "reason": "SOURCE_OR_COVERAGE_UNAVAILABLE", "sources": failures,
+                "period": body.period, "assets": []}
+    return compare_assets({key: result.observations for key, result in results.items()}, period=body.period)
 
 
 @router.get("/radar/{market}/{symbol}")
 def radar_asset(
     market: str = Path(pattern=r"^(B3|NASDAQ|NYSE|NYSE_ARCA)$"),
     symbol: str = Path(pattern=r"^[A-Z0-9][A-Z0-9.\-]{0,23}$"),
+    refresh: bool = Query(False),
     current_user: UserResponseDTO = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -44,8 +92,18 @@ def radar_asset(
     )).first()
     if entry is None:
         raise HTTPException(404, detail={"code": "RADAR_ASSET_NOT_IN_OWNER_WATCHLIST"})
-    # R3-G admission is intentionally closed. No provider request is made here.
-    return read_market_radar(market=market, symbol=symbol)
+    if market != "B3" or symbol not in DEMO_SYMBOLS:
+        return read_market_radar(market=market, symbol=symbol)
+    db.rollback()  # Do not hold an owner read snapshot during provider I/O.
+    result = market_data_service.get_brapi_adjusted_history(market, symbol, force=refresh)
+    if not result.observations:
+        return {**read_market_radar(market=market, symbol=symbol),
+                "state": result.state, "reason": result.reason, "provider": "BRAPI_FREE"}
+    return {**read_market_radar(market=market, symbol=symbol, observations=result.observations,
+                                source_admitted=True),
+            "provider": "BRAPI_FREE", "coverage": "OBSERVED_SESSIONS_ONLY",
+            "requested_period": result.requested_range,
+            "attribution": "brapi.dev"}
 
 
 def _owner(db: Session, user: UserResponseDTO) -> None:
