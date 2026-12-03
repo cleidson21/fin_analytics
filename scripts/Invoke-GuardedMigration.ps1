@@ -94,14 +94,14 @@ $serviceRootPid = $ServicePid
 if ($ServicePid) {
     $service = @($initial.Processes | Where-Object ProcessId -eq $ServicePid)[0]
     if (-not $service -or $service.CommandLine -notmatch 'backend\.main:app') { throw 'Listener is not the expected backend.' }
-    if (-not $service.ExecutablePath -or
-        -not $service.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Listener does not use this installation runtime.'
-    }
     $ancestor = @($initial.Processes | Where-Object ProcessId -eq $service.ParentProcessId)[0]
-    if ($ancestor -and $ancestor.CommandLine -eq $service.CommandLine -and
-        $ancestor.ExecutablePath -and $ancestor.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)) {
+    $venvChild = $ancestor -and $ancestor.CommandLine -eq $service.CommandLine -and
+        $ancestor.ExecutablePath -and $ancestor.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)
+    if ($venvChild) {
         $serviceRootPid = $ancestor.ProcessId
+    } elseif (-not $service.ExecutablePath -or
+        -not $service.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Listener does not use this installation runtime or its verified venv child.'
     }
     $frontier = @($serviceRootPid)
     while ($frontier.Count -gt 0) {
@@ -110,8 +110,14 @@ if ($ServicePid) {
         $frontier = @($children | Select-Object -ExpandProperty ProcessId)
     }
     foreach ($child in $descendants) {
-        if (-not $child.ExecutablePath -or
-            -not $child.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        $consoleHelper = $child.ParentProcessId -eq $serviceRootPid -and
+            $child.ExecutablePath -eq (Join-Path $env:WINDIR 'System32\conhost.exe')
+        if ($consoleHelper) { continue }
+        $runtimeChild = $child.ExecutablePath -and
+            $child.ExecutablePath.StartsWith($RuntimeRoot, [StringComparison]::OrdinalIgnoreCase)
+        $venvLauncherChild = $child.ParentProcessId -eq $serviceRootPid -and
+            $child.ProcessId -eq $ServicePid -and $child.CommandLine -eq $service.CommandLine
+        if (-not ($runtimeChild -or $venvLauncherChild)) {
             throw "Unrecognized child process PID=$($child.ProcessId); aborting."
         }
     }
@@ -130,6 +136,7 @@ try {
     if ($ServicePid) {
         [array]::Reverse($descendants)
         foreach ($child in $descendants) {
+            if ($child.ExecutablePath -eq (Join-Path $env:WINDIR 'System32\conhost.exe')) { continue }
             Stop-Process -Id $child.ProcessId -ErrorAction Stop
         }
         Stop-Process -Id $serviceRootPid -ErrorAction Stop
@@ -168,10 +175,17 @@ try {
 if ($safeRelease -and $RestartBackend) {
     $backend = Start-Process -WindowStyle Hidden -PassThru -WorkingDirectory $ProjectRoot `
         -FilePath $PythonExe -ArgumentList @('-m','uvicorn','backend.main:app','--host','127.0.0.1','--port',$BackendPort)
-    Start-Sleep -Seconds 2
     try {
-        $response = Invoke-WebRequest -Uri "http://127.0.0.1:$BackendPort/openapi.json" -TimeoutSec 5
-        if ($response.StatusCode -ne 200) { throw 'Backend smoke failed.' }
+        $ready = $false
+        for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            Start-Sleep -Milliseconds 500
+            if ($backend.HasExited) { throw 'Backend exited before readiness.' }
+            try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:$BackendPort/openapi.json" -TimeoutSec 2
+                if ($response.StatusCode -eq 200) { $ready = $true; break }
+            } catch { }
+        }
+        if (-not $ready) { throw 'Backend readiness timed out.' }
     } catch { throw "Migration verified, but backend restart failed; check PID $($backend.Id) and retained backup $backupPath" }
     "backend_restarted_pid=$($backend.Id)"
 }
