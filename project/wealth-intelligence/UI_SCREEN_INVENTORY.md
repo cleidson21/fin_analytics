@@ -1,5 +1,32 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Mudanças funcionais de 03/12/2026 — 46 entradas.** `/wealth/dividends`
+(`DividendsPage`, aba Investimentos, ícone `Coins`) apresenta Income V1 na
+superfície já existente. `PageLayout`, `MeasuredChart`, Recharts, tabela e
+tokens atuais; campos competência, ativo, tipo, classe, moeda; gráfico de
+**contagens** por competência, lista de pagamentos observados e detalhe de
+run/base. `GET /api/v1/income/payments` exige JWT e escopo financeiro
+certificado, além da invariante MyProfit ADR-023. Estados: login, carregamento,
+recusa de escopo, vazio, moeda/base não comprovadas e cobertura parcial.
+Sem projeção, total monetário ou ranking. Tabela com scroll em telas estreitas,
+grades flexíveis e temas existentes.
+
+`/wealth/explore` mantém seleção e gráfico anteriores e acrescenta painel
+`Fundamentos oficiais CVM` com três botões de aquisição explícita: DFP 2025,
+ITR 2026 e informe FII 2026. `GET /api/v1/market/fundamentals/cvm/{dataset}`
+exige JWT e escopo do titular; tabela mostra fatos, unidade, base, versão,
+entidade, data de referência/entrega/aquisição, URL e hash. Estados de loading,
+fonte indisponível e vínculo ticker não comprovado. Fatos públicos não entram
+no gráfico base 100. Painel rolável, mesmos temas/tokens. Não há nova rota Next.
+
+`/wealth/market` e `/wealth/explore` usam os mesmos dados demonstrativos brapi;
+`GET /api/v1/market/brapi/credential` informa configuração sem segredo e
+`POST /api/v1/market/brapi/credential/probe` testa manualmente PETR4. Não foi
+adicionado campo de token ao frontend. `/wealth/monitor` usa o mesmo formulário,
+botões, modal/detalhe e estados já inventariados; a diferença é que a migration
+real permite agora operações autenticadas. Alertas preço/RSI continuam
+inelegíveis para ocorrência persistida.
+
 **Incremento de 03/12/2026 — 46 entradas Next.js.** `/wealth/explore`
 (`ExplorePage`, aba Investimentos, ícone `TrendingUp`) usa `PageLayout`,
 `Button`, `MeasuredChart`, Recharts e tokens existentes. Campos: busca local,
@@ -252,7 +279,7 @@ Entrada de Alocação/Dividendos, breadcrumb e retorno. Cabeçalho ticker/nome; 
 ### `/wealth/dividends` — Dividendos
 
 [Página Next](../../frontend/src/app/wealth/dividends/page.tsx)
-KPIs Média Mensal (12m), Yield on Cost, Total Acumulado, Projeção Anual; cards Fluxo Mensal, crescimento YoY, composição mensal detalhada, histórico de recebimentos e maiores pagadores. Janela/controle de agrupamento conforme gráfico; link ticker abre ativo. `GET /investments/evolution/summary` e `/investments/dividends/{history,breakdown}`. Loading/erro, vazio e valor indisponível. Grade e tabelas adaptam via compactação/scroll. Income futuro pode compor esses fatos com proveniência.
+Income V1: pagamentos MyProfit observados, contagem por competência, filtros de ativo/classe/tipo/moeda, histórico e proveniência por run. `GET /api/v1/income/payments`. Totais monetários, Yield on Cost e projeções estão indisponíveis por falta de autoridade de moeda, base e cobertura; competências ausentes não são zero. JWT/escopo certificado exigidos. Estados de loading, recusa, vazio e parcial. Gráfico e tabela adaptam por largura e scroll.
 
 ### `/wealth/evolution` — Evolução
 

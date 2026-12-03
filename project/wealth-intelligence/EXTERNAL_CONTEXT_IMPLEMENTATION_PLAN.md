@@ -1,5 +1,46 @@
 # External Context Implementation Plan
 
+## Incremento FUND/BRAPI — 03/12/2026
+
+`BRAPI_API_KEY` é variável opcional do backend (`backend/core/config.py`),
+carregada pela configuração privada existente; nunca é colocada em frontend,
+URL, resposta, log ou Git. O proprietário pode criar chave gratuita em
+<https://brapi.dev/dashboard>, configurá-la no ambiente privado do backend,
+reiniciar o serviço e executar `POST /api/v1/market/brapi/credential/probe`
+autenticado. `GET /api/v1/market/brapi/credential` mostra ABSENT ou
+CONFIGURED_UNVERIFIED sem consultar o fornecedor. O probe usa só PETR4,
+retornando VALID, INVALID, PLAN_RESTRICTED, QUOTA_OR_CONCURRENCY_LIMITED ou
+UNAVAILABLE. Revogação/substituição ocorre no dashboard do fornecedor e no
+ambiente privado, seguida de reinício. Nenhuma chave foi cadastrada aqui.
+Conforme [autenticação oficial](https://brapi.dev/docs/authentication), o
+header é `Authorization: Bearer`; o plano gratuito atual declara
+[1.000 chamadas/mês, um ativo por chamada e até três meses](https://brapi.dev/pricing),
+com uma chamada simultânea por conta. O cache é transitório; teto local de
+12 aquisições/dia e 100/30 dias por processo, três probes/dia. Reinícios e
+outros clientes da mesma conta não entram nesse contador: a autoridade de
+quota é o fornecedor. Tokens não ampliam automaticamente campos/ativos admitidos.
+
+Arquivos públicos consultados em 03/12/2026, somente para implementação e
+validação de uma companhia e um FII; nenhum dado privado transmitido:
+
+| Conjunto | URL oficial | Bytes | SHA-256 | Recorte |
+|---|---|---:|---|---|
+| DFP 2025 | <https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_2025.zip> | 12906854 | `75ea1b83d4680007636b1a5989478a7c52d623f6d049933b7a4fe31d42ee1bb5` | Petrobras, CVM 009512, consolidado |
+| ITR 2026 | <https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_2026.zip> | 29583774 | `f234fe5251495c2f7fcc2cdb92917b84722470006c2cc1ca4e9ce4d9808c07a5` | Petrobras, CVM 009512, consolidado |
+| Informe mensal FII 2026 | <https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2026.zip> | 1405412 | `ad8b3eeaf642b0f8bc0886050a4367dd2893f25865ef4b8d04393b38e1729e4f` | Via Parque, CNPJ/ISIN explícitos |
+
+As páginas [DFP](https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp),
+[ITR](https://dados.cvm.gov.br/dataset/cia_aberta-doc-itr) e
+[FII mensal](https://dados.cvm.gov.br/dataset/fii-doc-inf_mensal) declaram
+ODbL individualmente e atualização semanal com possíveis reapresentações.
+ZIPs de investigação permanecem privados fora do repositório. O adapter de
+produção limita URL, tamanho, timeout, membro ZIP e entidade; o mesmo cache de
+processo do Market coordena leituras por seis horas. A DRE usa somente período
+acumulado desde janeiro e não soma trimestres acumulados; margem líquida
+`3.11/3.01×100` exige base/período iguais e receita positiva. FII exibe PL,
+cotas e VP/cota **declarados**; moeda não consta no arquivo. Não há persistência
+adicional nem vínculo automático com o ticker de Explore.
+
 ## Incremento PROV/R3-G — 03/12/2026
 
 Foi acrescentado `BrapiProvider` ao `MarketDataService`, com escolha explícita

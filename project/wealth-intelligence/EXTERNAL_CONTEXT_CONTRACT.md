@@ -1,5 +1,12 @@
 # External Context Contract
 
+**Nota FUND, 03/12/2026:** `CvmPublicAdapter` é fonte pública delimitada sob
+o coordenador/cache `MarketDataService`. DFP 2025, ITR 2026 e informe FII 2026
+usam ZIP oficial com tamanho máximo, timeout, leitura de membros permitidos,
+SHA-256, versão, referência e entrega. Nenhum dado pessoal é transmitido. O
+registry BCB `LOCKED` permanece sem alteração; identidade CVM de entidade não
+autoriza junção por ticker, preço, valoração patrimonial ou qualquer fallback.
+
 **Nota de implementação PROV/R3-G, 03/12/2026:** o plano de implementação R3
 documenta admissão delimitada de fechamento ajustado diário brapi para
 Radar/Explore e bloqueios por campo. O registry BCB `LOCKED` e as normas

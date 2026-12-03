@@ -1,5 +1,24 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento de 03/12/2026 — Monitor, Income e fundamentos CVM
+
+Monitor V1 foi ativado no schema `5a42c9d1e730` pelo procedimento OPS, com
+backup privado, ensaio, comparação lógica e reinício. Próxima homologação:
+regras reais criadas pelo titular para macro/orçamento, sem decisão do agente.
+Preço/RSI continuam bloqueados em seu escopo. A brapi aceita token pessoal
+somente no backend, mas o token não foi cadastrado e a allowlist pública não
+foi ampliada. R3-G permanece parcial.
+
+Income V1 lê eventos MyProfit no escopo único guardado de ADR-023 e disponibiliza
+histórico/contagem na página de Dividendos. Agregados monetários, concentração e
+agenda anunciada aguardam moeda, bruto/líquido, cobertura e fonte elegível. O
+adapter CVM lê DFP/ITR e informe FII oficiais em recorte público demonstrativo;
+Explore mostra fatos de entidade sem vinculação automática a ticker. Próximo
+incremento funcional: resolver identidade instrumento↔entidade com fonte
+temporalmente válida e a semântica monetária dos proventos; só então admitir
+comparações e totais. Playwright requer declaração explícita como dependência
+do projeto. CAP e 10.5-B mantêm pendências próprias.
+
 ## Incremento de 03/12/2026 — brapi, Explore e Monitor
 
 PROV-01–12 permitem um segundo adapter explícito sem alteração do yfinance

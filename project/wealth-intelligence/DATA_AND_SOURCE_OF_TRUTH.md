@@ -1,5 +1,24 @@
 # Data Lineage & Source of Truth Matrix
 
+## Income V1 e fatos contábeis CVM — 03/12/2026
+
+`income_events` é a fonte de pagamentos históricos MyProfit. O vínculo de
+escopo usa a carteira única guardada por ADR-023 mais run/provider/status para
+cada linha; `sync_logs.user_id` isolado não prova titularidade financeira.
+`payment_date` limita pagamentos observados até hoje, sem transformar registros
+futuros em realizados. `gross_amount` armazena `recebido`, porém o arquivo não
+certifica bruto/líquido nem moeda. Nenhuma soma, média ou concentração monetária
+é certificada nesse conjunto; contagens são apenas fatos de registros.
+
+DFP/ITR e informes FII CVM são `EXTERNAL_OBSERVATION` de entidade contábil.
+Identidade da companhia: CNPJ + código CVM; do fundo: CNPJ + ISIN quando
+declarado. Ticker é instrumento distinto e não é chave suficiente para join.
+DFP/ITR preservam demonstração, conta, base consolidada, referência, início/fim
+de período, versão, escala, moeda, entrega e aquisição. FII preserva campos
+oficiais, mas o arquivo mensal usado não declara moeda: seu valor não recebe
+rótulo BRL por presunção. O cache CVM é de processo; não há promoção ao ledger
+nem ao registry BCB `LOCKED`.
+
 ## Ativos brapi, Explore e Monitor — 03/12/2026
 
 O `BrapiProvider` recebe somente o símbolo público demonstrativo B3 escolhido

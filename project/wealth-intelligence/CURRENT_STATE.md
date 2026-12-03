@@ -1,5 +1,42 @@
 # Current Repository State
 
+## 2026-12-03 — Monitor ativado; Income e CVM em recortes governados
+
+`5a42c9d1e730` é o schema real. O procedimento OPS testou três tentativas de
+reinício durante manutenção em instalação descartável e aplicou **somente** essa
+revisão ao banco real: backup WAL consistente fora do repositório, SHA-256
+`3489acf26bdd0c5c9f7b7205c5ac4206225999a245038f0fe90f9ab37ac1bc24`,
+restauração, ensaio, comparação lógica, `integrity_check=ok`, zero violações de
+FK. Backend reiniciado; `/api/v1/monitor/rules` recusou acesso anônimo (401).
+Nenhuma regra ou ocorrência real foi criada pelo agente. Macro e orçamento
+podem ser avaliados manualmente quando o fato for elegível. Preço e RSI seguem
+bloqueados por freshness, cobertura e direitos de retenção da evidência.
+
+`BRAPI_API_KEY` foi acrescentada à configuração backend; o adapter usa somente
+`Authorization: Bearer` e mantém a allowlist demonstrativa. A verificação de
+credencial é manual e retorna apenas estados, não o segredo. O teto local de
+12 aquisições/dia e 100/30 dias por processo, mais até três probes/dia,
+não representa saldo oficial e é reiniciado com o processo. Consulta de conta
+gratuita e concorrência de fornecedor continuam sujeitas aos limites reais.
+Nenhum token pessoal foi configurado nesta execução.
+
+Income V1 reutiliza `income_events` sob o escopo MyProfit único de ADR-023 e
+verifica todos os runs. Leitura real encontrou 632 eventos até a data corrente,
+seis registros futuros excluídos e 49 competências com eventos; moeda,
+semântica bruto/líquido, completude e identidade de mercado continuam não
+comprovadas. A tela `/wealth/dividends` agora mostra histórico e contagem,
+sem projeção ou totais monetários inseguros. Fatos CVM oficiais DFP 2025,
+ITR 2026 e FII mensal 2026 foram normalizados em Decimal para uma companhia
+e um FII públicos; Explore os apresenta como entidades separadas porque
+CNPJ/código CVM/ISIN ainda não estão ligados com segurança ao ticker local.
+Arquivos ZIP públicos ficaram em cache privado de investigação fora do repo;
+o app usa cache de processo, sem nova migration.
+
+Playwright não está em `frontend/package.json` nem como dependência direta do
+lockfile; a referência encontrada é peer opcional do Next. Não houve instalação
+ou alegação de E2E. CAP, Health→Planning/FIRE, Portfolio 10.5-B e gates de IA
+permanecem nos estados anteriores. Aceite funcional do proprietário pendente.
+
 ## 2026-12-03 — brapi, Explore V1 e Monitor V1 em isolamento
 
 O adapter brapi foi conectado ao `MarketDataService` sem trocar o yfinance

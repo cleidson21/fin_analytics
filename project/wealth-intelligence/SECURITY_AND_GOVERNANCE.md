@@ -1,5 +1,24 @@
 # Security, Privacy & AI Governance
 
+## Ativação OPS e fontes públicas — 03/12/2026
+
+Teste descartável do marcador bloqueou três tentativas consecutivas de
+reinício por `start_dev.ps1`; o teste de importação `backend.main` também
+recusou arranque. A revisão real `5a42c9d1e730` foi aplicada apenas pelo
+`Invoke-GuardedMigration.ps1`, após diagnóstico sem listeners/workers,
+backup WAL privado, restauração, ensaio e comparação de todas as tabelas
+anteriores. A ausência de listener é evidência pontual, não prova universal de
+ausência de escritores futuros; a trava de manutenção e as verificações do
+script compõem a proteção durante a janela.
+
+`BRAPI_API_KEY` permanece segredo de configuração backend. O header Bearer é
+enviado apenas a `brapi.dev`; URLs, respostas e logs não carregam a chave.
+O probe manual autenticado usa um símbolo demonstrativo público e retorna
+somente estado. A CVM recebe apenas URL de arquivo público allowlisted, sem
+carteira, ticker pessoal, posição, transação, identificador do titular ou
+credenciais. Income V1 exige autenticação, certificado de leitura financeira,
+invariante MyProfit única ADR-023 e coerência de runs antes de expor eventos.
+
 ## OPS-01–OPS-10 — manutenção de migrations, 02/12/2026
 
 `scripts/Invoke-GuardedMigration.ps1` é diagnóstico por padrão. O modo

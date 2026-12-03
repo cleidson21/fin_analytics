@@ -1,5 +1,15 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Incremento pontual de 03/12/2026 — Monitor/Income/CVM.** Monitor V1 está
+ativo após migration real `5a42c9d1e730`, sem regras reais criadas pelo agente;
+alertas de preço/RSI seguem inelegíveis. Income V1 substituiu a projeção
+legada na página de Dividendos por eventos observados e contagens, com totais
+monetários bloqueados por moeda e bruto/líquido não comprovados. Explore exibe
+fundamentos CVM de entidades públicas explicitamente identificadas, ainda sem
+vínculo certificado a ticker. A configuração de token brapi existe somente no
+backend, sem credencial pessoal cadastrada. Aceites funcionais permanecem
+pendentes. Nenhum item da matriz foi marcado completo só por este contrato.
+
 **Incremento pontual de 03/12/2026 — brapi/Explore/Monitor.** A brapi entrou
 como adapter selecionado explicitamente no `MarketDataService`, sem mexer no
 yfinance legado. PETR4 demonstrativo validou 61 fechamentos ajustados diários;

@@ -1,5 +1,36 @@
 # Architecture Decision Records — Lote 10.0
 
+## INC-01–18, FUND-01–18 e ativação Monitor — 03/12/2026, aprovadas
+
+O proprietário autorizou `5a42c9d1e730`; OPS aplicou exclusivamente essa
+revisão com backup, ensaio e comparação lógica. O registro anterior de
+migration pendente descreve o checkpoint anterior, não o estado atual.
+
+INC-01–06: reutilizar eventos governados, identidade composta, separar
+realizados/anunciados/estimados, usar data efetiva do pagamento e preservar
+datas e bruto/líquido apenas quando comprovados. INC-07–12: moeda nativa sem
+câmbio arbitrário, tipologia incluindo amortização separada, evitar dupla
+contagem e não inventar zeros para meses sem cobertura. INC-13–18: expor
+cobertura/proveniência, concentração apenas com valores comparáveis, sem
+projeção, sem alteração patrimonial, Decimal/read models e titularidade.
+Nesta implementação `recebido` MyProfit fica `RECEIVED_UNSPECIFIED_GROSS_OR_NET`
+e moeda nula; a coluna legada `gross_amount` não certifica base bruta. A
+resolução de escopo reutiliza a invariante de carteira única ADR-023 e exige
+runs concluídos e coerentes para **todos** os eventos, não somente autoria de
+importação. Se a invariante falhar, a leitura retorna indisponível.
+
+FUND-01–06: CVM oficial, External Context, CNPJ/código CVM/instrumento distintos,
+sem identidade por ticker, bases individual/consolidada e datas contábeis/de
+publicação. FUND-07–12: versões/reapresentações, moeda/escala, Decimal,
+acumulado versus trimestre, sem misturar exercícios ou substituir lacuna por
+zero. FUND-13–18: licença/atribuição, aquisição delimitada, sem sincronização
+histórica ampla, ranking/recomendação, ligação ao Explore apenas com identidade
+elegível e independência de Portfolio Intelligence. O primeiro recorte usa
+DFP/ITR consolidados da Petrobras (`009512`, CNPJ comprovado) e informe mensal
+Via Parque FII (CNPJ/ISIN comprovados). O vínculo com PETR4 ou qualquer ticker
+não foi inferido. Fatos CVM são observações de entidade, não preço de mercado
+nem valoração de posição.
+
 ## PROV-01–12 e MON-01–14 — 03/12/2026, aprovadas
 
 PROV-01–12 preservam yfinance e consumidores legados, admitem a avaliação de
