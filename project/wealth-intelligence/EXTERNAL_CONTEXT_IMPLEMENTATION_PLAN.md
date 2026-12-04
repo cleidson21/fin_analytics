@@ -1,5 +1,40 @@
 # External Context Implementation Plan
 
+## Aquisição delimitada de 04/12/2026
+
+`BRAPI_API_KEY` privada foi reconhecida pelo backend (`SecretStr`), sem
+exposição de valor. Um probe PETR4 retornou `VALID`; uma cotação e um histórico
+WEGE3 retornaram HTTP 200. Cotação: símbolo requisitado/devolvido WEGE3,
+`changed=false`, moeda BRL; histórico: 60 pontos diários `adjustedClose`,
+`usedRange=3mo`, `usedInterval=1d`. Após cotação/histórico, os headers do
+fornecedor informaram `RateLimit-Limit=1000` e `RateLimit-Remaining=999/998`.
+Foram três chamadas autenticadas; teto local de processo continua distinto
+da cota oficial. Não houve envio de carteira, Watchlist ou dados pessoais.
+
+| Campo/finalidade | Fornecedor | Estado | Limite |
+|---|---|---|---|
+| Identidade B3:WEGE3 e moeda BRL para validação de série | brapi gratuita | Admitido | Sem identidade de emissor ou custódia |
+| `adjustedClose` diário para Radar/Explore/TEC | brapi gratuita | Admitido | 1/3 meses, sessões observadas, cache de processo, sem calendário completo |
+| Preço nominal, volume, eventos corporativos | brapi gratuita | Bloqueado | Sem contrato de semântica/cobertura individual |
+| Evidência durável para alertas preço/RSI | brapi gratuita | Bloqueado | Retenção/freshness e ciclo de ocorrência não certificados |
+| Valor patrimonial de posição | brapi gratuita | Bloqueado | Fonte de cotação não é valoração certificada |
+
+DFP 2024 e 2025 oficiais alimentam comparação FUND-V2 anual por CNPJ+código
+CVM; IPE 2026, com licença ODbL na
+[página oficial](https://dados.cvm.gov.br/dataset/cia_aberta-doc-ipe),
+alimenta índice manual de documentos da mesma entidade. O IPE não baixa o
+corpo dos documentos, aceita apenas links HTTPS de `www.rad.cvm.gov.br` e
+mantém até 50 registros recentes entre 122 elegíveis observados. Google News
+RSS e mapeamento automático de ticker permanecem fora da admissão. Os ZIPs
+são consultados sob allowlist de URL/tamanho com cache transitório; nenhuma
+observação foi inserida no ledger ou nas tabelas R3 `LOCKED`.
+
+`@playwright/test` 1.65.2 é dependência de desenvolvimento, com Chromium
+oficial. `cd frontend; npm run test:e2e` inicia Next em 3100 e uma API HTTP
+com SQLite em memória em 38080; credenciais e dados são sintéticos. Esse E2E
+exercita estados de Monitor, Market, Explore, Income e Fundamentos na UI;
+integração com backend real requer validação separada e não usa o titular real.
+
 ## Incremento FUND/BRAPI — 03/12/2026
 
 `BRAPI_API_KEY` é variável opcional do backend (`backend/core/config.py`),

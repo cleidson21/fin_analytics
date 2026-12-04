@@ -1,5 +1,10 @@
 # External Series Registry
 
+**Nota de 04/12/2026:** WEGE3 foi admitido no adapter brapi somente para
+fechamento ajustado diário consultado explicitamente; DFP 2024/2025 e IPE 2026
+permanecem fontes CVM de entidade separadas. Nenhuma das cinco séries BCB/SGS
+ou regras `LOCKED` deste registry foi modificada.
+
 **Nota FUND, 03/12/2026:** os três arquivos CVM delimitados são datasets de
 entidade no adapter público, não novas séries deste registry BCB `LOCKED`.
 Nenhuma das cinco séries macroeconômicas foi alterada. Não há admissão de

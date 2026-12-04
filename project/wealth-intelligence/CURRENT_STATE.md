@@ -1,5 +1,69 @@
 # Current Repository State
 
+## 2026-12-04 — brapi autenticada, fundamentos anuais e IPE
+
+**Estado de entrega:** o primeiro build deste incremento foi reiniciado
+localmente e as novas rotas responderam; uma correção posterior separou
+`Data_Entrega` da data de publicação no IPE. Essa correção passou por
+12 testes backend, TypeScript e novo build de 46 páginas, mas ainda requer
+reinício do backend/frontend para ficar operacional. A revisão automática de
+permissões atingiu o limite de uso durante a leitura privada seguinte; o
+proprietário optou por executar localmente o reinício final e os commits.
+Working tree permanece com as alterações deste incremento e `.pytest_tmp/`
+preexistente; nenhuma migration real foi executada.
+
+O proprietário configurou `BRAPI_API_KEY` no `.env` privado. O backend a
+carregou como `SecretStr`; `.env` está ignorado e não rastreado, e não existe
+referência `NEXT_PUBLIC_BRAPI` no frontend. Probe autenticado PETR4 retornou
+`VALID`. Uma consulta pública WEGE3 de cotação e outra de histórico foram
+bem-sucedidas: identidade inalterada, BRL, 60 fechamentos ajustados diários em
+três meses. Os cabeçalhos mostraram cota 1.000 e saldo 999/998 após as duas
+consultas; isso é fotografia da conta, não contador persistente do aplicativo.
+WEGE3 entra na allowlist delimitada de histórico ajustado para Radar/Explore;
+sem token permanece indisponível. yfinance legado não foi alterado. Preço
+nominal, volume, retenção durável, valuation e alertas de preço/RSI seguem
+fora desta admissão. Três chamadas brapi foram feitas nesta execução.
+
+`Pictures/Ativos.csv`, `Evolução.csv` e `Proventos.csv` foram lidos sem cópia,
+reimportação ou exposição de posições. A pasta privada sugerida ainda não
+existe. O parser encontra 30 posições válidas em 31 linhas, 52 competências
+de Evolução e 639 linhas de Proventos. `Ativos` contém `Corretora`, `Preço
+atual`, `Total atual` e `Câmbio compra`, hoje ignorados em parte pelo parser;
+`Proventos` marca `Recebido` como `R$` nas 639 linhas, mas não informa bruto
+ou líquido nem identifica a versão exata do arquivo que originou cada run
+persistido. Por isso os eventos históricos continuam sem agregado monetário
+certificado. Ativos segue sem data efetiva, moeda por posição, identidade de
+custódia estável ou conciliação suficiente para 10.5-B.
+
+O núcleo IDT resolve somente evidência documental exata com vigência; não há
+arquivo B3 admissível disponível nesta entrega nem vínculo CVM–ticker
+confirmado. DFP oficial 2024/2025 da mesma companhia alimenta crescimento,
+ROE e ROA anuais em Decimal por entidade, com denominadores e bases validados;
+quatro métricas estavam elegíveis na consulta pública delimitada. IPE 2026
+retornou 122 metadados elegíveis da mesma entidade e até 50 por consulta na
+nova seção Market, sem artigos nem ligação automática a ticker. CVM usa cache
+de processo e licença ODbL atribuída. Nenhuma migration real foi aplicada;
+schema esperado permanece `5a42c9d1e730`.
+
+`@playwright/test` 1.65.2 e Chromium oficial foram instalados. O teste de
+navegador usa backend HTTP e SQLite **sintéticos**, sem conta ou banco real;
+isso não é homologação autenticada do proprietário nem prova da integração
+com o backend de produção. A execução controlada terminou com código zero:
+um cenário Playwright cobrindo login sintético e Monitor, Market, Explore,
+Income, fundamentos e indisponibilidade. Os testes direcionados passaram:
+34 backend e quatro Vitest; TypeScript, ESLint `src` sem erros/avisos,
+build normal com 46 páginas e `git diff --check` passaram.
+
+Backend e frontend foram reiniciados após o build. OpenAPI anunciou as duas
+novas rotas; ambas recusaram acesso anônimo com 401. Market, Explore, Income
+e Monitor responderam 200 em smoke anônimo de página, sem alegar homologação
+autenticada. Leitura SQLite somente leitura confirmou schema
+`5a42c9d1e730`, `integrity_check=ok`, zero violações de FK, 1.608 transações
+e 646 eventos Income antes e depois do reinício. Essas contagens atuais
+substituem o baseline numérico anterior; o agente não fez escrita financeira.
+O certificado `read` foi reconhecido; o gate Health→Planning permanece falso.
+CAP, 10.5-B e gates de IA continuam nos estados anteriores.
+
 ## 2026-12-03 — Monitor ativado; Income e CVM em recortes governados
 
 `5a42c9d1e730` é o schema real. O procedimento OPS testou três tentativas de

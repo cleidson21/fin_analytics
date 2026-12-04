@@ -1,5 +1,13 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Incremento pontual de 04/12/2026.** Probe brapi autenticado validado, WEGE3
+admitido somente para fechamento ajustado diário em Radar/Explore. Fundamentos
+V2 anuais calculados por entidade CVM; Market mostra metadados oficiais IPE.
+Núcleo temporal IDT existe, mas nenhuma ligação CVM–ticker real foi confirmada.
+Income e Portfolio 10.5-B continuam parciais pelas lacunas de fonte; E2E usa
+titular/SQLite sintéticos. Não houve recontagem dos 103 itens, aceite funcional
+presumido, migration real ou liberação de gates.
+
 **Incremento pontual de 03/12/2026 — Monitor/Income/CVM.** Monitor V1 está
 ativo após migration real `5a42c9d1e730`, sem regras reais criadas pelo agente;
 alertas de preço/RSI seguem inelegíveis. Income V1 substituiu a projeção

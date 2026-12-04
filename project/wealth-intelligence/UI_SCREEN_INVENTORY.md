@@ -1,5 +1,31 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Mudanças funcionais de 04/12/2026 — mesmas 46 entradas Next.js.**
+`/wealth/explore` (`ExplorePage`, Investimentos, ícone `TrendingUp`) amplia
+o catálogo local para WEGE3 autenticado e acrescenta botão “Comparar DFP
+2024–2025”. `GET /api/v1/market/catalog` e `POST
+/api/v1/market/explore/compare` preservam seleção 2–5 ativos, busca, período
+e gráfico base 100. O botão novo usa `GET
+/api/v1/market/fundamentals/cvm-annual-comparison`, mostrando crescimento,
+ROE, ROA, período, base consolidada, moeda, metodologia, variação absoluta
+quando percentual indisponível e estado de fonte. A entidade CVM permanece
+separada dos tickers. `Button`, `PageLayout`, `MeasuredChart`, Recharts,
+tabela e tokens existentes; estado responsivo/temas anteriores. JWT e
+escopo do titular continuam exigidos; não há formulário de vínculo IDT nem
+aviso de recomendação.
+
+`/wealth/market` (`MarketPage`, Investimentos, ícone `LineChart`) mantém
+macro e Radar e adiciona seção “Documentos oficiais CVM” na própria página.
+Botão “Consultar índice CVM” faz `GET /api/v1/market/news/cvm` manual; lista
+categoria, título metadado, link oficial em nova aba, referência, entrega CVM,
+publicação não comprovada,
+versão, aquisição e cobertura. Estados de carregamento, fonte indisponível e
+lista vazia usam componentes e tokens atuais. Links têm domínio HTTPS
+validado no backend; não há HTML externo, corpo de artigo, notícia ambígua
+vinculada a ticker, scheduler ou notificação. JWT/escopo permanecem exigidos.
+Radar para WEGE3 da própria Watchlist exige credencial backend; preço/RSI do
+Monitor não foram desbloqueados. Sem redesign ou nova rota.
+
 **Mudanças funcionais de 03/12/2026 — 46 entradas.** `/wealth/dividends`
 (`DividendsPage`, aba Investimentos, ícone `Coins`) apresenta Income V1 na
 superfície já existente. `PageLayout`, `MeasuredChart`, Recharts, tabela e

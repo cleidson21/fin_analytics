@@ -1,5 +1,35 @@
 # Architecture Decision Records — Lote 10.0
 
+## INC-19–28, IDT-01–16, FUND-19–30 e NEWS-01–12 — 04/12/2026, aprovadas
+
+O proprietário autorizou inspeção somente leitura dos originais MyProfit,
+sem reimportação ou remediação (INC-19/20/28). Moeda não vem do ticker,
+`recebido` não atesta líquido, e agregação parcial exige vínculo com a
+evidência, moeda e natureza compatíveis (INC-21–27). Contagens e registros
+indeterminados permanecem visíveis; eventos futuros não são realizados.
+
+IDT-01–16 separam instrumento de entidade contábil, preservam mercado,
+ticker, ISIN, CNPJ, código CVM, classe, vigência, fonte, versão e confirmação.
+Há resolução exata e temporal para evidências explícitas; conflito é ambíguo e
+ausência é indeterminada. Não há confirmação por texto semelhante, vínculo
+retroativo presumido, alteração de posições ou catálogo paralelo. Inclusão
+durável de evidência precisa de fluxo governado e migration própria, ainda não
+autorizada no banco real. Nenhum vínculo CVM–ticker foi admitido neste recorte.
+
+FUND-19–30 autorizam crescimento entre anos comparáveis, ROE anual sobre
+patrimônio médio e ROA anual sobre ativo médio, com Decimal, denominadores
+positivos, demonstração consolidada correspondente e prejuízos preservados.
+Base anterior não positiva impede crescimento percentual, mas permite variação
+absoluta. ITR não é anualizado. Preço, P/L, P/VP e valoração patrimonial seguem
+bloqueados fora do escopo.
+
+NEWS-01–12 admitem primeiro índice manual de documentos oficiais IPE da CVM:
+metadados, URL oficial HTTPS, categoria, referência, data de entrega, versão e
+proveniência. Notícias de terceiros/Google News RSS dependem de direitos
+verificados; não há reprodução de artigos, IA, interpretação de impacto,
+pagamento presumido, data de publicação inferida, scheduler ou notificações. Documento da entidade não é
+automaticamente documento de um ticker.
+
 ## INC-01–18, FUND-01–18 e ativação Monitor — 03/12/2026, aprovadas
 
 O proprietário autorizou `5a42c9d1e730`; OPS aplicou exclusivamente essa

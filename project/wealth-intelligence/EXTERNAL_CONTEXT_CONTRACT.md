@@ -1,5 +1,12 @@
 # External Context Contract
 
+**Nota de implementação de 04/12/2026:** a admissão R3-G delimitada de WEGE3
+usa somente histórico ajustado diário brapi com identidade/moeda comprovadas
+por probe e consultas autenticadas. DFP anual 2024/2025 e IPE 2026 são
+metadados/fatos de entidade CVM; não se tornam séries BCB, preço de ativo,
+vínculo a ticker nem valoração patrimonial. O registry `LOCKED` abaixo não foi
+alterado. Sem fallback, persistência de cotações ou scheduler novos.
+
 **Nota FUND, 03/12/2026:** `CvmPublicAdapter` é fonte pública delimitada sob
 o coordenador/cache `MarketDataService`. DFP 2025, ITR 2026 e informe FII 2026
 usam ZIP oficial com tamanho máximo, timeout, leitura de membros permitidos,

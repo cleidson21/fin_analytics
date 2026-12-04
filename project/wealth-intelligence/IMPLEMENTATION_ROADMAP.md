@@ -1,5 +1,25 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento de 04/12/2026 — R3-G, IDT, FUND V2, IPE e E2E
+
+Admitir WEGE3 apenas para identidade/currency check da cotação e fechamento
+ajustado diário brapi em 1/3 meses; Radar e Explore reutilizam o mesmo adapter,
+cache e limites. Não ampliar automaticamente outros tickers ou campos.
+Fundamentos DFP anuais 2024/2025 e índice IPE 2026 estão disponíveis por
+entidade CVM separada no Explore/Market, sem vínculo instrumental presumido.
+O resolvedor IDT temporal foi implementado com fixtures; próximo incremento
+exige arquivo B3 legítimo com instrumento, entidade, classe e vigência ou
+documento oficial equivalente, além de persistência governada se vínculo
+durável for necessário. Income aguarda prova de semântica bruto/líquido e
+correspondência entre exportação original e runs históricos. 10.5-B aguarda
+exportação de Ativos com data, moeda, custódia e escopo reconciliável.
+Playwright passa a ser dependência direta; E2E sintético valida navegação e
+estados, sem promover homologação real. A fila canônica e os gates R4/R7,
+Health e AI permanecem intactos.
+O ajuste final de data de entrega/publicação IPE está validado em build,
+aguardando reinício local e commit pelo proprietário após limite da revisão
+automática de permissões; não o contabilizar como operacional até lá.
+
 ## Incremento de 03/12/2026 — Monitor, Income e fundamentos CVM
 
 Monitor V1 foi ativado no schema `5a42c9d1e730` pelo procedimento OPS, com

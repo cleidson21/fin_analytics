@@ -1,5 +1,31 @@
 # Data Lineage & Source of Truth Matrix
 
+## Atualização R3-G, IDT e CVM — 04/12/2026
+
+WEGE3 foi observado com autenticação brapi: `quote` confirmou identidade
+inalterada e moeda BRL; `historical` confirmou 60 observações de
+`adjustedClose` em 3 meses. Apenas esse campo de preço e seu contexto entram
+em Radar/Explore, sem retenção durável ou autoridade de valoração. Cotação
+nominal, volume e cálculo de alertas persistentes não foram admitidos.
+`InstrumentLinkEvidence` resolve mercado+código+vigência por evidência
+documental explícita; o catálogo local não fornece por si a relação
+instrumento↔CNPJ/CVM. Entidade CVM permanece separada até vínculo confirmado.
+
+DFP 2024/2025 fornece fatos anuais consolidados de receita `3.01`, lucro
+`3.11`, patrimônio `2.03` e ativo `1`. Crescimento exige base anterior
+positiva; ROE/ROA usam lucro anual sobre médias de estoques positivos de
+31/12 de anos consecutivos. Sem base, período, versão ou moeda compatível, a
+métrica fica indisponível. IPE 2026 fornece apenas metadados oficiais por
+CNPJ+código CVM, categoria, protocolo e data de entrega CVM. A data de
+publicação externa não é inferida da entrega. URL é restrita a HTTPS no domínio
+`www.rad.cvm.gov.br`. Documento não prova pagamento nem notícia de ticker.
+
+O CSV Proventos original observado tem marcador `R$` em todas as linhas de
+`Recebido`, mas não comprova bruto/líquido nem fingerprint de correspondência
+com todos os runs importados. `gross_amount` é nome de coluna legada e não
+autoridade econômica. O histórico monetário permanece indeterminado até
+vínculo documental por run/linha e semântica da fonte.
+
 ## Income V1 e fatos contábeis CVM — 03/12/2026
 
 `income_events` é a fonte de pagamentos históricos MyProfit. O vínculo de
