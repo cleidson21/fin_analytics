@@ -12,6 +12,8 @@ from backend.domains.market.technical import DailyPrice
 
 
 DEMO_SYMBOLS = frozenset({"PETR4", "VALE3", "ITUB4", "MGLU3"})
+ADMITTED_AUTHENTICATED_SYMBOLS = frozenset({"WEGE3"})
+ADMITTED_SYMBOLS = DEMO_SYMBOLS | ADMITTED_AUTHENTICATED_SYMBOLS
 ALLOWED_RANGES = frozenset({"1mo", "3mo"})
 
 
@@ -27,7 +29,7 @@ class BrapiHistory:
 
 
 class BrapiProvider:
-    """Public demo endpoints only; caller selects a single public symbol."""
+    """Explicitly admitted public B3 symbols; authenticated symbols require a token."""
 
     def __init__(self, client: httpx.Client | None = None, *, token: str | None = None):
         self._client = client
@@ -74,8 +76,10 @@ class BrapiProvider:
         return {"Authorization": f"Bearer {self._token}"} if self._token else {}
 
     def get_adjusted_history(self, market: str, symbol: str, period: str = "3mo") -> BrapiHistory:
-        if market != "B3" or symbol not in DEMO_SYMBOLS or period not in ALLOWED_RANGES:
-            return BrapiHistory("NOT_ADMITTED", reason="DEMO_B3_ONLY", requested_range=period)
+        if market != "B3" or symbol not in ADMITTED_SYMBOLS or period not in ALLOWED_RANGES:
+            return BrapiHistory("NOT_ADMITTED", reason="B3_SYMBOL_NOT_ADMITTED", requested_range=period)
+        if symbol in ADMITTED_AUTHENTICATED_SYMBOLS and not self._token:
+            return BrapiHistory("AUTH_REQUIRED", reason="TOKEN_REQUIRED", requested_range=period)
         owned_client = self._client is None
         client = self._client or httpx.Client(timeout=5.0, follow_redirects=False)
         try:

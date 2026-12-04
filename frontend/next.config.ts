@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.FIN_E2E_NEXT_DIST || ".next",
   async redirects() {
     return [
       {

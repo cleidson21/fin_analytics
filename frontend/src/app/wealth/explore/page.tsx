@@ -26,6 +26,14 @@ type CvmResult = { state: string; entity_kind?: string; entity_name?: string;
   facts?: CvmFact[]; derived_net_margin_percent?: string | null;
   source_url?: string; archive_sha256?: string; acquired_at?: string;
   coverage?: string; license?: string };
+type CvmMetric = { state: string; reason: string | null; percent?: string | null;
+  previous?: string; current?: string; absolute_change?: string;
+  initial?: string; final?: string; average?: string; annual_profit?: string };
+type CvmAnnual = { state: string; reason: string | null; issuer_cnpj?: string;
+  period_start?: string; period_end?: string; basis?: string; currency?: string;
+  methodology?: string; metrics: Record<string, CvmMetric>; instrument_mapping?: string;
+  sources?: { dataset: string; version: string; source_url?: string; license?: string;
+    publication_date: string; acquired_at?: string; archive_sha256: string }[] };
 
 const inputClass = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 
@@ -40,6 +48,8 @@ export default function ExplorePage() {
   const [error, setError] = useState("");
   const [cvm, setCvm] = useState<CvmResult | null>(null);
   const [cvmBusy, setCvmBusy] = useState(false);
+  const [annual, setAnnual] = useState<CvmAnnual | null>(null);
+  const [annualBusy, setAnnualBusy] = useState(false);
 
   useEffect(() => {
     if (!user || !token) { setCatalog([]); setSelected([]); setResult(null); return; }
@@ -76,6 +86,14 @@ export default function ExplorePage() {
     finally { setCvmBusy(false); }
   }
 
+  async function loadAnnual() {
+    if (annualBusy) return;
+    setAnnualBusy(true); setAnnual(null);
+    try { setAnnual(await requestFromAPI<CvmAnnual>("/market/fundamentals/cvm-annual-comparison")); }
+    catch { setAnnual({ state: "UNAVAILABLE", reason: "SOURCE_UNAVAILABLE", metrics: {} }); }
+    finally { setAnnualBusy(false); }
+  }
+
   const dates = result?.assets[0]?.points.map((point, index) => ({
     date: point.date, ...Object.fromEntries(result.assets.map((asset) =>
       [`${asset.market}:${asset.symbol}`, Number(asset.points[index]?.index)])),
@@ -89,7 +107,7 @@ export default function ExplorePage() {
       </div>
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Selecionar ativos">
         <h2 className="text-lg font-semibold">Selecionar 2 a 5 ativos</h2>
-        <p className="text-sm text-muted-foreground">Pesquisa local no catálogo reconhecido e na Watchlist. Apenas ativos de demonstração B3 possuem consulta pública admitida nesta versão.</p>
+        <p className="text-sm text-muted-foreground">Pesquisa local no catálogo reconhecido e na Watchlist. Consultas públicas disponíveis apenas para os instrumentos B3 admitidos; alguns exigem a credencial brapi configurada no servidor.</p>
         <div className="mt-3 flex flex-wrap gap-3">
           <label className="flex flex-col gap-1 text-sm">Pesquisar<input className={inputClass} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           <label className="flex flex-col gap-1 text-sm">Período<select className={inputClass} value={period} onChange={(event) => { setPeriod(event.target.value); setResult(null); }}>
@@ -100,7 +118,7 @@ export default function ExplorePage() {
           .map((asset) => { const key = `${asset.market}:${asset.symbol}`; return <button key={key} type="button"
             aria-pressed={selected.includes(key)} onClick={() => toggle(key)}
             className={`${inputClass} ${selected.includes(key) ? "border-primary" : ""}`}>
-            {key} · {asset.source === "WATCHLIST" ? "Watchlist" : "catálogo demonstrativo"}
+            {key} · {asset.source === "WATCHLIST" ? "Watchlist" : asset.source === "BRAPI_AUTHENTICATED" ? "brapi autenticada" : "catálogo demonstrativo"}
           </button>; })}</div>
         <Button className="mt-4" disabled={selected.length < 2 || busy} onClick={() => void compare()}>{busy ? "Consultando…" : "Comparar ativos"}</Button>
       </section>
@@ -130,6 +148,7 @@ export default function ExplorePage() {
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_DFP_2025")}>Petrobras DFP 2025</Button>
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_ITR_2026")}>Petrobras ITR 2026</Button>
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("VIA_PARQUE_FII_2026")}>Via Parque FII 2026</Button>
+          <Button variant="outline" disabled={annualBusy || !user} onClick={() => void loadAnnual()}>{annualBusy ? "Calculando…" : "Comparar DFP 2024–2025"}</Button>
         </div>
         {cvmBusy && <p role="status" className="mt-2">Consultando arquivo público delimitado…</p>}
         {cvm?.state === "UNAVAILABLE" && <p role="status" className="mt-2">Fonte CVM indisponível. Nenhum valor foi presumido.</p>}
@@ -144,6 +163,21 @@ export default function ExplorePage() {
             </tr>)}</tbody></table></div>
           {cvm.derived_net_margin_percent && <p>Margem líquida derivada no mesmo período: {cvm.derived_net_margin_percent}%.</p>}
           <p className="text-xs text-muted-foreground">Fonte: <a className="underline" href={cvm.source_url} target="_blank" rel="noreferrer">Dados Abertos CVM</a> · {cvm.license} · adquirido em {cvm.acquired_at} · SHA-256 {cvm.archive_sha256} · {cvm.coverage}</p>
+        </div>}
+        {annual && <div className="mt-4 space-y-2 text-sm" aria-label="Fundamentos anuais comparáveis">
+          <h3 className="font-semibold">Crescimento, ROE e ROA anuais</h3>
+          <p>Estado: {annual.state} · {annual.period_start ?? "—"} a {annual.period_end ?? "—"} · {annual.basis ?? "base indisponível"} · {annual.currency ?? "moeda indisponível"}. Entidade CVM separada do ticker.</p>
+          {annual.reason && <p role="status">Indisponível: {annual.reason}</p>}
+          <ul>{Object.entries(annual.metrics).map(([name, metric]) => <li key={name}>
+            {name}: {metric.percent !== null && metric.percent !== undefined ? `${metric.percent}%` : metric.reason ?? metric.state}
+            {metric.absolute_change !== undefined ? ` · variação absoluta ${metric.absolute_change}` : ""}
+            {metric.average !== undefined ? ` · base média ${metric.average}` : ""}
+          </li>)}</ul>
+          {annual.methodology && <p className="text-xs text-muted-foreground">{annual.methodology}. Lucro consolidado anual sobre patrimônio ou ativo médio positivo; crescimento percentual exige base anterior positiva. Não inclui múltiplos dependentes de preço.</p>}
+          {annual.sources?.map((source) => <p key={source.dataset} className="text-xs text-muted-foreground">
+            {source.source_url ? <a href={source.source_url} target="_blank" rel="noopener noreferrer" className="underline">{source.dataset}</a> : source.dataset}
+            {` · versão ${source.version} · entrega ${source.publication_date} · aquisição ${source.acquired_at ?? "não informada"} · ${source.license ?? "licença não informada"} · SHA-256 ${source.archive_sha256}`}
+          </p>)}
         </div>}
       </section>
     </div>

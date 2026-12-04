@@ -10,6 +10,11 @@ const request = vi.fn(async (path: string, options?: RequestInit) => {
     identity: { market: "B3", symbol: "ABCD3" }, state: "SOURCE_NOT_ADMITTED",
     reason: "R3_G_SOURCE_RIGHTS_AND_FIELD_CONTRACT_PENDING", last_observed: null,
     history: [], price_change: null, technical: { indicators: [] } };
+  if (path === "/market/news/cvm") return { state: "AVAILABLE", eligible_count: 1, returned_count: 1,
+    coverage: "SYNTHETIC", acquired_at: "2026-12-04T00:00:00Z", events: [{ id: "synthetic-1",
+      version: "1", category: "Fato Relevante", title: "Documento sintético",
+      reference_date: "2026-12-01", delivery_date: "2026-12-02", publication_date: null,
+      url: "https://www.rad.cvm.gov.br/synthetic", source: "CVM_IPE" }] };
   if (path === "/market/indicators") return [{ key: "BCB_SGS_SELIC_TARGET", concept: "Selic target",
     frequency: "DAILY", unit: "PERCENT_PER_YEAR", source: "BCB" }];
   return { key: "BCB_SGS_SELIC_TARGET", concept: "Selic target", frequency: "DAILY", unit: "PERCENT_PER_YEAR",
@@ -43,7 +48,15 @@ it("selects a Watchlist asset without claiming an unadmitted price", async () =>
   render(<MarketPage />);
   await waitFor(() => expect(screen.getByRole("option", { name: "B3 · ABCD3" })).toBeTruthy());
   fireEvent.change(screen.getByLabelText("Ativo"), { target: { value: "B3:ABCD3" } });
-  await waitFor(() => expect(screen.getByText(/fonte de ativos ainda não admitida/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/R3_G_SOURCE_RIGHTS_AND_FIELD_CONTRACT_PENDING/)).toBeTruthy());
   expect(request.mock.calls.some(([path]) => path === "/market/radar/B3/ABCD3")).toBe(true);
   expect(screen.queryByText(/Último preço observado:/)).toBeNull();
+});
+
+it("loads official document metadata only after an explicit click", async () => {
+  render(<MarketPage />);
+  expect(request.mock.calls.some(([path]) => path === "/market/news/cvm")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Consultar índice CVM" }));
+  await waitFor(() => expect(screen.getByText("Documento sintético")).toBeTruthy());
+  expect(request.mock.calls.some(([path]) => path === "/market/news/cvm")).toBe(true);
 });

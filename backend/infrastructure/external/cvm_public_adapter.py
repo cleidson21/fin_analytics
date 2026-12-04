@@ -8,19 +8,24 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 import unicodedata
 import zipfile
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlparse
 
 import httpx
 
 
 SOURCES = {
+    "PETROBRAS_DFP_2024": ("https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_2024.zip", 18_000_000),
     "PETROBRAS_DFP_2025": ("https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_2025.zip", 18_000_000),
     "PETROBRAS_ITR_2026": ("https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_2026.zip", 36_000_000),
     "VIA_PARQUE_FII_2026": ("https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2026.zip", 5_000_000),
 }
+IPE_SOURCE = ("https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_2026.zip", 4_000_000)
+IPE_CATEGORIES = frozenset({"Fato Relevante", "Comunicado ao Mercado", "Aviso aos Acionistas"})
 COMPANY_CNPJ = "33.000.167/0001-01"
 COMPANY_CVM = "009512"
 FII_CNPJ = "00.332.266/0001-31"
@@ -42,19 +47,22 @@ def _decimal(value: str | None) -> Decimal | None:
     return result if result.is_finite() else None
 
 
-def _rows(archive: zipfile.ZipFile, suffix: str, predicate) -> list[dict[str, str]]:
+def _rows(archive: zipfile.ZipFile, suffix: str, predicate, *, encoding: str = "latin-1") -> list[dict[str, str]]:
     matches = [item for item in archive.infolist() if item.filename.endswith(suffix)]
     if len(matches) != 1 or matches[0].file_size > MAX_MEMBER_BYTES or "/" in matches[0].filename or "\\" in matches[0].filename:
         raise ValueError("CVM_ARCHIVE_MEMBER_INVALID")
     with archive.open(matches[0]) as raw:
-        reader = csv.DictReader(io.TextIOWrapper(raw, encoding="latin-1"), delimiter=";")
+        reader = csv.DictReader(io.TextIOWrapper(raw, encoding=encoding), delimiter=";")
         return [row for row in reader if predicate(row)]
 
 
 def _fetch(key: str, client: httpx.Client | None = None) -> tuple[bytes, str, str]:
     if key not in SOURCES:
         raise ValueError("CVM_DATASET_NOT_ADMITTED")
-    url, limit = SOURCES[key]
+    return _fetch_url(*SOURCES[key], client=client)
+
+
+def _fetch_url(url: str, limit: int, client: httpx.Client | None = None) -> tuple[bytes, str, str]:
     owned = client is None
     source = client or httpx.Client(timeout=30, follow_redirects=False)
     try:
@@ -79,9 +87,56 @@ def _fetch(key: str, client: httpx.Client | None = None) -> tuple[bytes, str, st
     return data, url, hashlib.sha256(data).hexdigest()
 
 
-def _company(archive: zipfile.ZipFile, kind: str) -> dict:
+def read_cvm_official_events(client: httpx.Client | None = None) -> dict:
+    """2026 IPE metadata for one explicit issuer; no document bodies or ticker link."""
+    data, url, digest = _fetch_url(*IPE_SOURCE, client=client)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        rows = _rows(archive, "ipe_cia_aberta_2026.csv", lambda row: (
+            row.get("CNPJ_Companhia") == COMPANY_CNPJ
+            and row.get("Codigo_CVM", "").lstrip("0") == COMPANY_CVM.lstrip("0")
+            and row.get("Categoria") in IPE_CATEGORIES
+        ), encoding="cp1252")
+    current: dict[str, dict] = {}
+    for row in rows:
+        link = row.get("Link_Download", "")
+        parsed = urlparse(link)
+        protocol = row.get("Protocolo_Entrega", "")
+        delivered = row.get("Data_Entrega", "")
+        if (parsed.scheme != "https" or parsed.hostname != "www.rad.cvm.gov.br"
+                or parsed.username or parsed.password or not re.fullmatch(r"[0-9A-Z-]{8,64}", protocol)
+                or not delivered or delivered[:10] > date.today().isoformat()):
+            continue
+        version = row.get("Versao", "")
+        if not version.isdigit():
+            continue
+        category = row["Categoria"]
+        item = {
+            "id": protocol, "version": version, "category": category,
+            "title": " ".join((row.get("Assunto") or category).split())[:240] or category,
+            "reference_date": row.get("Data_Referencia") or None,
+            "delivery_date": delivered[:10], "publication_date": None, "url": link,
+            "source": "CVM_IPE", "issuer_cnpj": COMPANY_CNPJ,
+            "issuer_cvm_code": COMPANY_CVM,
+            "instrument_mapping": "UNVERIFIED",
+            "document_kind": "OFFICIAL_DOCUMENT_METADATA",
+        }
+        prior = current.get(protocol)
+        if prior is None or (int(version), delivered[:10]) > (int(prior["version"]), prior["delivery_date"]):
+            current[protocol] = item
+    events = sorted(current.values(), key=lambda item: (item["delivery_date"], item["id"]), reverse=True)
+    return {
+        "entity_kind": "COMPANY", "issuer_cnpj": COMPANY_CNPJ,
+        "issuer_cvm_code": COMPANY_CVM, "instrument_mapping": "UNVERIFIED",
+        "events": events[:50], "eligible_count": len(events), "returned_count": min(len(events), 50),
+        "source_url": url, "archive_sha256": digest,
+        "acquired_at": datetime.now(timezone.utc).isoformat(),
+        "license": "ODbL; SEE_CVM_DATASET_PAGE",
+        "coverage": "ONE_ISSUER_2026; CURRENT_RECOMPUTATION; NOT_FULL_HISTORY",
+    }
+
+
+def _company(archive: zipfile.ZipFile, kind: str, year: str) -> dict:
     prefix = "dfp" if kind == "DFP" else "itr"
-    year = "2025" if kind == "DFP" else "2026"
     stem = f"{prefix}_cia_aberta"
     identity = lambda row: row.get("CNPJ_CIA") == COMPANY_CNPJ and row.get("CD_CVM") == COMPANY_CVM
     metadata = _rows(archive, f"{stem}_{year}.csv", identity)
@@ -172,7 +227,7 @@ def read_cvm_demo(key: str, client: httpx.Client | None = None) -> dict:
     data, url, digest = _fetch(key, client)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         result = _fii(archive) if key.startswith("VIA_PARQUE") else _company(
-            archive, "DFP" if "DFP" in key else "ITR")
+            archive, "DFP" if "DFP" in key else "ITR", key.rsplit("_", 1)[-1])
     return {**result, "dataset": key, "source": "CVM_DADOS_ABERTOS",
             "source_url": url, "license": "ODbL; SEE_CVM_DATASET_PAGE",
             "archive_sha256": digest, "archive_bytes": len(data),

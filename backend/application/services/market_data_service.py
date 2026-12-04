@@ -9,8 +9,9 @@ from typing import Callable, Iterable, TypeVar
 from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
 from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
-from backend.integrations.brapi.provider import ALLOWED_RANGES, DEMO_SYMBOLS, BrapiHistory, BrapiProvider
-from backend.infrastructure.external.cvm_public_adapter import SOURCES, read_cvm_demo
+from backend.integrations.brapi.provider import ALLOWED_RANGES, ADMITTED_SYMBOLS, BrapiHistory, BrapiProvider
+from backend.infrastructure.external.cvm_public_adapter import SOURCES, read_cvm_demo, read_cvm_official_events
+from backend.domains.market.fundamentals import compare_annual_company_facts
 
 logger = logging.getLogger(__name__)
 Value = TypeVar("Value")
@@ -120,8 +121,8 @@ class MarketDataService:
 
     def get_brapi_adjusted_history(self, market: str, symbol: str, period: str = "3mo", *,
                                    force: bool = False) -> BrapiHistory:
-        if market != "B3" or symbol not in DEMO_SYMBOLS or period not in ALLOWED_RANGES:
-            return BrapiHistory("NOT_ADMITTED", reason="DEMO_B3_ONLY", requested_range=period)
+        if market != "B3" or symbol not in ADMITTED_SYMBOLS or period not in ALLOWED_RANGES:
+            return BrapiHistory("NOT_ADMITTED", reason="B3_SYMBOL_NOT_ADMITTED", requested_range=period)
         unavailable = BrapiHistory("PROVIDER_UNAVAILABLE", reason="WAIT_TIMEOUT", requested_range=period)
         key = ("brapi", "adjusted_close", market, symbol, period)
         with self._lock:
@@ -177,6 +178,23 @@ class MarketDataService:
         except TimeoutError:
             result = None
         return {"state": "AVAILABLE", **result} if result else {"state": "UNAVAILABLE"}
+
+    def get_cvm_official_events(self) -> dict:
+        future = self._submit(("cvm", "ipe", "2026", "petrobras"),
+                              read_cvm_official_events, None,
+                              timedelta(hours=6), timedelta(minutes=5))
+        try:
+            result = future.result(timeout=45)
+        except TimeoutError:
+            result = None
+        return {"state": "AVAILABLE", **result} if result else {"state": "UNAVAILABLE"}
+
+    def get_cvm_annual_comparison(self) -> dict:
+        previous = self.get_cvm_public_facts("PETROBRAS_DFP_2024")
+        current = self.get_cvm_public_facts("PETROBRAS_DFP_2025")
+        if previous["state"] != "AVAILABLE" or current["state"] != "AVAILABLE":
+            return {"state": "UNAVAILABLE", "reason": "CVM_DATASET_UNAVAILABLE", "metrics": {}}
+        return compare_annual_company_facts(previous, current)
 
     def get_indicators(self, ticker: str, asset_class: str):
         return self._result(self._indicators(ticker, asset_class), {})

@@ -27,7 +27,7 @@ from backend.domains.external_context import RegistryKey, resolve_series_by_key
 from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
 from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
 from backend.infrastructure.persistence.watchlist_tables import watchlist_entries
-from backend.integrations.brapi.provider import DEMO_SYMBOLS
+from backend.integrations.brapi.provider import ADMITTED_SYMBOLS, DEMO_SYMBOLS
 from backend.infrastructure.external.cvm_public_adapter import SOURCES
 
 
@@ -61,6 +61,22 @@ def cvm_fundamentals(dataset: str, current_user: UserResponseDTO = Depends(get_c
     return market_data_service.get_cvm_public_facts(dataset)
 
 
+@router.get("/news/cvm")
+def cvm_official_news(current_user: UserResponseDTO = Depends(get_current_user),
+                      db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    db.rollback()
+    return market_data_service.get_cvm_official_events()
+
+
+@router.get("/fundamentals/cvm-annual-comparison")
+def cvm_annual_comparison(current_user: UserResponseDTO = Depends(get_current_user),
+                          db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    db.rollback()
+    return market_data_service.get_cvm_annual_comparison()
+
+
 class ExploreAsset(BaseModel):
     model_config = ConfigDict(extra="forbid")
     market: str = Field(pattern=r"^B3$")
@@ -78,8 +94,9 @@ def asset_catalog(current_user: UserResponseDTO = Depends(get_current_user), db:
     _owner(db, current_user)
     owned = db.execute(select(watchlist_entries.c.market, watchlist_entries.c.symbol).where(
         watchlist_entries.c.user_id == current_user.id)).all()
-    by_identity = {("B3", symbol): {"market": "B3", "symbol": symbol, "source": "BRAPI_DEMO"}
-                   for symbol in sorted(DEMO_SYMBOLS)}
+    by_identity = {("B3", symbol): {"market": "B3", "symbol": symbol,
+                   "source": "BRAPI_DEMO" if symbol in DEMO_SYMBOLS else "BRAPI_AUTHENTICATED"}
+                   for symbol in sorted(ADMITTED_SYMBOLS)}
     for market, symbol in owned:
         by_identity.setdefault((market, symbol), {"market": market, "symbol": symbol, "source": "WATCHLIST"})
     return list(by_identity.values())
@@ -92,7 +109,7 @@ def explore_compare(body: ExploreRequest, current_user: UserResponseDTO = Depend
     identities = [(item.market, item.symbol) for item in body.assets]
     if len(set(identities)) != len(identities):
         raise HTTPException(422, detail={"code": "EXPLORE_DUPLICATE_ASSET"})
-    if any(symbol not in DEMO_SYMBOLS for _, symbol in identities):
+    if any(symbol not in ADMITTED_SYMBOLS for _, symbol in identities):
         raise HTTPException(422, detail={"code": "EXPLORE_SOURCE_NOT_ADMITTED"})
     db.rollback()  # Release owner snapshot before bounded public provider I/O.
     results = {key: market_data_service.get_brapi_adjusted_history(*key, body.period) for key in identities}
@@ -120,7 +137,7 @@ def radar_asset(
     )).first()
     if entry is None:
         raise HTTPException(404, detail={"code": "RADAR_ASSET_NOT_IN_OWNER_WATCHLIST"})
-    if market != "B3" or symbol not in DEMO_SYMBOLS:
+    if market != "B3" or symbol not in ADMITTED_SYMBOLS:
         return read_market_radar(market=market, symbol=symbol)
     db.rollback()  # Do not hold an owner read snapshot during provider I/O.
     result = market_data_service.get_brapi_adjusted_history(market, symbol, force=refresh)

@@ -160,3 +160,29 @@ def test_cvm_public_fact_route_is_bounded_authenticated_and_not_ticker_joined(mo
     assert calls == ["PETROBRAS_DFP_2025"]
     app.dependency_overrides.pop(get_current_user)
     assert client.get("/api/v1/market/fundamentals/cvm/PETROBRAS_DFP_2025").status_code == 401
+
+
+def test_official_news_and_annual_fundamentals_require_owner_and_auth(monkeypatch):
+    app = _client()
+    monkeypatch.setattr(market, "_owner", lambda db, user: None)
+    class Database:
+        def rollback(self):
+            pass
+    app.dependency_overrides[get_db] = Database
+    calls = []
+    class Service:
+        def get_cvm_official_events(self):
+            calls.append("ipe")
+            return {"state": "AVAILABLE", "events": [], "instrument_mapping": "UNVERIFIED"}
+        def get_cvm_annual_comparison(self):
+            calls.append("annual")
+            return {"state": "PARTIAL", "metrics": {}, "instrument_mapping": "UNVERIFIED"}
+    monkeypatch.setattr(market, "market_data_service", Service())
+    client = TestClient(app)
+    assert client.get("/api/v1/market/news/cvm").json()["instrument_mapping"] == "UNVERIFIED"
+    assert client.get("/api/v1/market/fundamentals/cvm-annual-comparison").json()["state"] == "PARTIAL"
+    assert calls == ["ipe", "annual"]
+    app.dependency_overrides.pop(get_current_user)
+    assert client.get("/api/v1/market/news/cvm").status_code == 401
+    assert client.get("/api/v1/market/fundamentals/cvm-annual-comparison").status_code == 401
+    assert calls == ["ipe", "annual"]

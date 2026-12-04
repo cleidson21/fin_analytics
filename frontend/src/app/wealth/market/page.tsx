@@ -21,6 +21,11 @@ type Radar = { identity: RadarEntry; state: string; reason: string | null;
   last_observed: { date: string; value: string; currency: string; price_basis: string; source: string } | null;
   history: { date: string; value: string }[]; price_change: string | null;
   technical: { indicators: { indicator: string; parameter: number; value: string | null; state: string }[] } };
+type OfficialEvent = { id: string; version: string; category: string; title: string;
+  reference_date: string | null; delivery_date: string; publication_date: string | null;
+  url: string; source: string };
+type OfficialNews = { state: string; events?: OfficialEvent[]; eligible_count?: number;
+  returned_count?: number; acquired_at?: string; coverage?: string; instrument_mapping?: string };
 
 const labels: Record<string, string> = {
   BCB_SGS_SELIC_TARGET: "Meta Selic", BCB_SGS_SELIC_EFFECTIVE: "Selic efetiva",
@@ -43,6 +48,9 @@ export default function MarketPage() {
   const [radar, setRadar] = useState<Radar | null>(null);
   const [radarError, setRadarError] = useState("");
   const [radarRevision, setRadarRevision] = useState(0);
+  const [news, setNews] = useState<OfficialNews | null>(null);
+  const [newsBusy, setNewsBusy] = useState(false);
+  const [newsError, setNewsError] = useState("");
 
   useEffect(() => {
     if (!user || !token) return;
@@ -104,6 +112,14 @@ export default function MarketPage() {
     } catch {
       setError("Atualização pública indisponível; observações anteriores foram preservadas.");
     } finally { setBusy(false); }
+  }
+
+  async function loadOfficialNews() {
+    if (newsBusy) return;
+    setNewsBusy(true); setNewsError("");
+    try { setNews(await requestFromAPI<OfficialNews>("/market/news/cvm")); }
+    catch { setNews(null); setNewsError("Índice de documentos CVM indisponível."); }
+    finally { setNewsBusy(false); }
   }
 
   if (!isLoading && (!user || !token)) return <PageLayout title="Market"><Button asChild><Link href="/login">Entrar para consultar Market</Link></Button></PageLayout>;
@@ -171,6 +187,20 @@ export default function MarketPage() {
           {radar.technical.indicators.length > 0 && <ul>{radar.technical.indicators.map((item) =>
             <li key={`${item.indicator}${item.parameter}`}>{item.indicator} {item.parameter}: {item.value ?? item.state}</li>)}</ul>}
         </div>}
+      </section>
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Documentos oficiais CVM">
+        <h2 className="text-lg font-semibold">Documentos oficiais CVM</h2>
+        <p className="text-sm text-muted-foreground">Fatos relevantes, comunicados e avisos de uma companhia pública demonstrativa. Identidade com ticker ainda não confirmada. Metadados do IPE de 2026; nenhum documento é tratado como pagamento realizado ou recomendação.</p>
+        <Button className="mt-3" variant="outline" disabled={newsBusy} onClick={() => void loadOfficialNews()}>{newsBusy ? "Consultando…" : "Consultar índice CVM"}</Button>
+        {newsError && <p role="alert">{newsError}</p>}
+        {news?.state === "UNAVAILABLE" && <p role="status">Documentos indisponíveis na fonte.</p>}
+        {news?.state === "AVAILABLE" && <>
+          <p className="mt-2 text-sm">{news.returned_count} documentos exibidos de {news.eligible_count} elegíveis · {news.coverage} · aquisição {news.acquired_at}</p>
+          <ul className="mt-3 max-h-96 space-y-3 overflow-auto text-sm">{news.events?.map((item) => <li key={item.id} className="border-t border-border pt-2">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-medium underline">{item.title}</a>
+            <p>{item.category} · entrega CVM {item.delivery_date} · publicação {item.publication_date ?? "não comprovada"} · referência {item.reference_date ?? "não informada"} · versão {item.version} · {item.source}</p>
+          </li>)}</ul>
+        </>}
       </section>
     </div>
   </PageLayout>;
