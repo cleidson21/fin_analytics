@@ -99,7 +99,7 @@ def test_upload_file_preserves_bytes_filename_and_owner(upload_api):
     assert response.json() == {"run_id": "synthetic-upload"}
     use_case.execute.assert_awaited_once_with(
         user_id=USER_ID, source_type="MYPROFIT_ATIVOS",
-        file_content=content, filename="synthetic.csv",
+        file_content=content, filename="synthetic.csv", declarations={},
     )
 
 
@@ -113,7 +113,7 @@ def test_urlencoded_form_keeps_semicolon_inside_value(upload_api):
     assert response.status_code == 200
     use_case.execute.assert_awaited_once_with(
         user_id=USER_ID, source_type="MYPROFIT_ATIVOS",
-        file_content=b"alpha;source_type=smuggled", filename="Pasted_Text",
+        file_content=b"alpha;source_type=smuggled", filename="Pasted_Text", declarations={},
     )
 
 
@@ -160,7 +160,8 @@ def test_upload_openapi_contract_and_application_startup(upload_api):
     upload = schema["paths"][UPLOAD_URL]["post"]
     body = upload["requestBody"]["content"]["multipart/form-data"]["schema"]
     fields = schema["components"]["schemas"][body["$ref"].rsplit("/", 1)[1]]
-    assert set(fields["properties"]) == {"source_type", "file", "raw_text"}
+    assert set(fields["properties"]) == {"source_type", "file", "raw_text", "declared_effective_date",
+                                         "declared_export_scope", "declared_native_currency", "declared_custody"}
     assert fields["required"] == ["source_type"]
     assert upload["security"] == [{"OAuth2PasswordBearer": []}]
     assert "/api/v1/auth/login" in schema["paths"]

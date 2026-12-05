@@ -1,6 +1,82 @@
 # Current Repository State
 
-## 2026-12-04 — brapi autenticada, fundamentos anuais e IPE
+## 2026-12-04 — MyProfit V2, Income registrado, FCA temporal e distribuição desejada
+
+HEAD verificado no início: `b11545370d50a27f922bea56bfbacb5266c5ef81`.
+As 15 alterações rastreadas da estabilização anterior já estavam na working
+tree e foram preservadas. Schema real permanece `5a42c9d1e730`.
+
+Para futuras importações MyProfit, o upload agora vincula SHA-256 dos bytes ao
+run, retém valores monetários como texto Decimal, marcador de moeda da fonte,
+corretora/custódia presentes e declarações separadas do titular. A nova medida
+Income exige correspondência única da linha ao run com hash; os 646 eventos
+atuais não ganham moeda histórica por presunção. Uma migration aditiva
+`9f3c7d21a6b4` fornece distribuição desejada por titular e revisões; foi
+ensaiada somente em SQLite sintético. A página Alocação indica pendência de
+ativação enquanto o schema real não contiver a tabela, sem habilitar escrita.
+
+Consultas oficiais FCA 2024/25 retornaram PETR3/PETR4 nas referências exatas
+01/01/2024 e 01/01/2025 (SHA-256 dos ZIPs registrados em evidência da tarefa),
+sem sustentar vínculo em 31/12 para DFP. Nenhuma migration, reimportação,
+alteração financeira real ou commit foi executado nesta tarefa.
+
+Validação final deste incremento: 53 testes backend dirigidos e 61 arquivos/652
+testes Vitest aprovados; TypeScript, ESLint de `src` sem erros ou avisos, build
+normal de 46 páginas e Playwright sintético aprovados; `git diff --check` sem
+erros. Após a última alteração no backend, o launcher aprovado foi reiniciado
+com preflight Python 3.14/SQLite 3.54.1. Market, Explore, Monitor, Income,
+Alocação e importação responderam 200 em smoke anônimo; as APIs protegidas
+testadas responderam 401 sem sessão. A disponibilidade autenticada pelo titular
+não foi homologada nesta tarefa.
+
+## 2026-12-04 — estabilização após sincronização e nova importação
+
+O proprietário informou push manual de 137 commits. HEAD local verificado:
+`b11545370d50a27f922bea56bfbacb5266c5ef81`; paridade remota foi
+informada pelo proprietário, sem novo fetch/push nesta execução. A árvore
+estava limpa, exceto `.pytest_tmp/` preexistente, antes desta correção.
+Schema real permanece `5a42c9d1e730`; leitura SQLite retornou
+`integrity_check=ok` e zero violações de FK. A suíte Vitest completa passou
+com 60 arquivos e 649 testes após atualizar a expectativa da aba
+`/wealth-intelligence/position` e seus testes de seleção exclusiva/sidebar.
+
+Os três runs MyProfit de 04/12 foram `SUCCESS`: Ativos 30 linhas promovidas,
+Evolução 52 competências e Proventos 639 linhas (8 inseridas, 631 atualizadas).
+O staging dos três runs coincide na ordem e conteúdo parseado com os arquivos
+originais conhecidos em `Pictures`; os runs não registram hash do arquivo.
+O banco contém 30 posições no último run de Ativos, mas somente duas com
+`current_value`; há 52 snapshots agregados e 646 eventos Income no total,
+dos quais 639 vinculados ao último run. Não foram encontradas duplicatas
+idênticas no staging nem duplicatas de chave nas posições/eventos do último
+run. Em 04/12, 12 eventos Income têm pagamento futuro (nove no último run)
+e não são realizados. `Corretora` está presente no CSV de Ativos, mas é
+descartada no staging;
+falta data efetiva da posição, moeda/custódia estáveis e conciliação por
+escopo. `Recebido` do CSV Proventos usa marcador R$ nas 639 linhas, mas não
+certifica natureza bruta/líquida. Income monetário e 10.5-B permanecem
+indisponíveis; nenhuma reimportação ou remediação foi executada pelo agente.
+
+O FCA público 2026 da CVM fornece vínculo documental exato CNPJ–PETR3/PETR4,
+mercado B3, referência `2026-01-01`, versão e documento. O novo Read Model
+IDT confirma apenas esse marco documental; não certifica estado atual nem
+vigência em 2024–2025 para anexar automaticamente os DFP anuais. Explore
+mostra a evidência na superfície existente. brapi Free, yfinance legado,
+CVM e BCB/SGS são mantidos, sem fallback ou serviço pago.
+
+O preflight do launcher aprovado passou em Python 3.14/SQLite 3.54.1; os
+serviços foram iniciados nesta execução e o smoke anônimo das páginas Market,
+Explore, Monitor e Income retornou 200, enquanto APIs protegidas retornaram
+401. O certificado `read` foi reconhecido, com Health→Planning/FIRE fechado.
+Após implementar o recorte FCA, a árvore do launcher anterior foi identificada
+por porta, PID e linha de comando, encerrada e iniciada novamente com preflight
+aprovado. OpenAPI expõe a nova rota, que retorna 401 sem sessão; as quatro
+páginas responderam 200 em smoke anônimo. A consulta pública FCA foi validada
+separadamente em leitura, mas não houve homologação autenticada do titular.
+Validação final: 60 arquivos/650 testes Vitest, 31 testes backend dirigidos,
+TypeScript, ESLint de `src` sem erros/avisos, build normal de 46 páginas e
+Playwright com usuário/SQLite sintéticos. Não houve migration.
+
+## Checkpoint anterior de 2026-12-04 — brapi autenticada, fundamentos anuais e IPE
 
 **Estado de entrega:** o primeiro build deste incremento foi reiniciado
 localmente e as novas rotas responderam; uma correção posterior separou

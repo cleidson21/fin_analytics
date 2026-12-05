@@ -10,7 +10,9 @@ from backend.integrations.market_data.models import MarketQuote
 from backend.integrations.market_data.provider_protocol import MarketDataProvider
 from backend.integrations.yfinance.yfinance_provider import YFinanceProvider
 from backend.integrations.brapi.provider import ALLOWED_RANGES, ADMITTED_SYMBOLS, BrapiHistory, BrapiProvider
-from backend.infrastructure.external.cvm_public_adapter import SOURCES, read_cvm_demo, read_cvm_official_events
+from backend.infrastructure.external.cvm_public_adapter import (
+    SOURCES, read_cvm_demo, read_cvm_fca_instrument_evidence, read_cvm_official_events,
+)
 from backend.domains.market.fundamentals import compare_annual_company_facts
 
 logger = logging.getLogger(__name__)
@@ -182,6 +184,18 @@ class MarketDataService:
     def get_cvm_official_events(self) -> dict:
         future = self._submit(("cvm", "ipe", "2026", "petrobras"),
                               read_cvm_official_events, None,
+                              timedelta(hours=6), timedelta(minutes=5))
+        try:
+            result = future.result(timeout=45)
+        except TimeoutError:
+            result = None
+        return {"state": "AVAILABLE", **result} if result else {"state": "UNAVAILABLE"}
+
+    def get_cvm_fca_instrument_evidence(self, year: int = 2026) -> dict:
+        if year not in (2024, 2025, 2026):
+            raise ValueError("CVM_FCA_YEAR_NOT_ADMITTED")
+        future = self._submit(("cvm", "fca", str(year), "petrobras"),
+                              lambda: read_cvm_fca_instrument_evidence(year=year), None,
                               timedelta(hours=6), timedelta(minutes=5))
         try:
             result = future.result(timeout=45)

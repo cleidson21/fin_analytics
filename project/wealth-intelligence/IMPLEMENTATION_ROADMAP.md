@@ -1,5 +1,34 @@
 # Implementation Roadmap — Wealth OS
 
+## Incremento MyProfit V2, Income e alocação — 04/12/2026
+
+Pipeline das próximas importações preserva hash, Decimal e metadados com
+proveniência separada, sem reimportação. Income tem medida independente por
+linha única, moeda e tipo; agregados dos runs reais antigos permanecem
+indisponíveis sem hash por run, e a natureza bruta/líquida segue indeterminada.
+FCA 2024/25 acrescenta referências pontuais PETR3/PETR4, sem vínculo
+automático aos DFP de 31/12. A distribuição desejada foi implementada em
+isolamento, com migration `9f3c7d21a6b4` pendente de autorização real.
+Próxima entrega funcional: ativar a distribuição desejada sob OPS mediante
+autorização específica e homologar a nova importação prospectiva pelo titular;
+vínculo DFP exige evidência temporal da data de balanço. 10.5-B, CAP e gates
+Health/IA permanecem em seus estados vigentes.
+
+## Estabilização de 04/12/2026 — fila canônica
+
+Após HEAD local `b115453`, a aba Posição patrimonial foi incorporada à
+assertiva de navegação e aos casos de seleção exclusiva/sidebar. A nova
+importação MyProfit foi verificada em leitura, mas não preencheu os requisitos
+de Income monetário ou 10.5-B: bruto/líquido dos proventos e data/moeda/
+custódia/escopo da posição continuam sem evidência suficiente. Não repetir
+importação ou preencher valores históricos. O FCA CVM 2026 agora documenta
+PETR3/PETR4 apenas em sua referência de 01/01/2026; o passo IDT seguinte é
+comprovar a vigência para cada data consumida e, somente se necessário,
+contratar persistência governada. Fundamentos V2 e IPE permanecem por entidade
+até haver vínculo temporal elegível. Preservar brapi Free e provedores atuais,
+sem novo adapter ou fallback por conveniência. Alertas de preço/RSI seguem
+bloqueados por retenção e elegibilidade temporal.
+
 ## Incremento de 04/12/2026 — R3-G, IDT, FUND V2, IPE e E2E
 
 Admitir WEGE3 apenas para identidade/currency check da cotação e fechamento

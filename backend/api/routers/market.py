@@ -69,6 +69,14 @@ def cvm_official_news(current_user: UserResponseDTO = Depends(get_current_user),
     return market_data_service.get_cvm_official_events()
 
 
+@router.get("/instruments/cvm-fca")
+def cvm_fca_instruments(current_user: UserResponseDTO = Depends(get_current_user),
+                        db: Session = Depends(get_db), year: int = Query(2026, ge=2024, le=2026)):
+    _owner(db, current_user)
+    db.rollback()
+    return market_data_service.get_cvm_fca_instrument_evidence(year)
+
+
 @router.get("/fundamentals/cvm-annual-comparison")
 def cvm_annual_comparison(current_user: UserResponseDTO = Depends(get_current_user),
                           db: Session = Depends(get_db)):

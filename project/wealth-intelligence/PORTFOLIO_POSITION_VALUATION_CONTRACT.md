@@ -1,5 +1,16 @@
 # 10.5-B — Valoração de posições MyProfit
 
+## Incremento do pipeline em 04/12/2026
+
+Uploads futuros guardam hash do arquivo, texto Decimal monetário, corretora,
+campos de moeda efetivamente presentes e declarações separadas de data,
+escopo, moeda nativa e custódia. `Total atual` continua em staging, sem
+promoção adicional de classes ou certificação de posição pelo novo pipeline.
+O arquivo conhecido não atesta data efetiva, moeda/custódia de todas as
+posições nem composição do agregado Evolução. A migration de alocação
+desejada não altera a valoração observada. O primeiro Read Model certificado
+segue bloqueado pelos critérios abaixo; nenhuma remediação histórica ocorreu.
+
 ## Evidência adicional de 27/11/2026 — arquivos originais, somente leitura
 
 Foram inspecionados `Pictures/Ativos.csv`, `Evolução.csv` e `Proventos.csv`
@@ -53,12 +64,11 @@ continua regendo o agregado mensal. FIN-01/03/04/06/08 e D1–D36 continuam em v
   fora de RDB e demais classes, os artefatos disponíveis não comprovam a
   unidade, a moeda efetiva ou o significado econômico do campo por classe.
   Fixtures de quantidade e custo não demonstram a semântica de `total_atual`.
-- O [parser](../../backend/integrations/myprofit/parser.py) converte para
-  `float`, remove o prefixo R$ e junta ausência e entrada não numérica
-  em `None`. Zero segue como zero. O formato atual não preserva a moeda nem o
-  texto decimal exato e não rejeita todo valor não finito. As linhas totais
-  são descartadas. O [upload](../../backend/application/use_cases/governance.py)
-  conserva o valor parseado nas linhas de staging do run.
+- Na auditoria original, o parser convertia a maioria dos montantes para
+  `float`. O incremento V2 acima preserva esses montantes como texto Decimal
+  e retém o texto monetário da linha no staging. Valores inválidos ainda
+  exigem revisão; a representação persistida legada (`Numeric`) não mudou.
+  O upload mantém a linha no run e não inventa moeda nativa.
 - O [confirmador](../../backend/application/use_cases/confirm_myprofit_ativos.py)
   recebe a data declarada e uma string de conta escolhida no fluxo de
   confirmação. O catálogo força BRL ao criar ativos. O snapshot usa

@@ -1,5 +1,40 @@
 # Architecture Decision Records — Lote 10.0
 
+## IMP-01–12 e INC-29–36 — 04/12/2026, aprovadas
+
+O proprietário autorizou o MyProfit Import V2 para **próximas importações**:
+SHA-256 do arquivo binário original vinculado ao run (IMP-01/02), texto
+monetário canônico Decimal e texto literal de origem no staging (IMP-03/04),
+data efetiva e escopo declarados separados dos campos comprovados pelo arquivo
+(IMP-05–07), moeda nativa distinta da moeda de apresentação (IMP-08), corretora
+e custódia somente quando presentes (IMP-09), idempotência/duplicatas e ausência
+de invenção ou remediação histórica (IMP-10–12). O hash não certifica data,
+titularidade ou abrangência da exportação. Nenhuma migration real foi aprovada.
+
+INC-29–36 aprovam uma **medida separada** de proventos registrados pelo
+MyProfit. A agregação exige marcador de moeda explícito na linha de origem,
+hash do arquivo no mesmo run, escopo confirmado e chave de evento com
+correspondência única; soma apenas moeda e tipo de evento comparáveis, exclui
+pagamentos futuros e apresenta cobertura/exclusões. `Recebido` permanece de
+natureza bruta/líquida indeterminada. A medida não é renda líquida certificada
+para Planning/FIRE. Reimportação e atribuição retroativa de moeda estão vedadas.
+
+A distribuição patrimonial desejada é declaração do titular, com classes do
+catálogo atual, percentuais Decimal não negativos e soma exata de 100%, revisão
+concorrente e trilha imutável. Não há percentuais padrão, comparação com
+posições sem valoração certificada, ordem de negociação ou rebalanceamento.
+Sua migration `9f3c7d21a6b4` foi preparada para ensaio isolado; a aplicação
+real permanece não autorizada.
+
+## Diretriz operacional de custos — 04/12/2026
+
+O proprietário decidiu manter brapi Free, yfinance legado, CVM e BCB/SGS,
+sem contratar Equibles Plus ou outros serviços pagos, responder à proposta
+comercial, inserir publicidade no README, atualizar yfinance por esse motivo,
+criar fallback automático ou adicionar adapters sem necessidade funcional
+comprovada. Admissão por campo, direitos e proveniência continuam obrigatórios.
+Esta diretriz não amplia licenças ou cobertura de dados.
+
 ## INC-19–28, IDT-01–16, FUND-19–30 e NEWS-01–12 — 04/12/2026, aprovadas
 
 O proprietário autorizou inspeção somente leitura dos originais MyProfit,

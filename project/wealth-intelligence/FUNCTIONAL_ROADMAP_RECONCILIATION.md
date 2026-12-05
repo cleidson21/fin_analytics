@@ -1,5 +1,21 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Checkpoint funcional de 04/12/2026 — sem reconciliação geral:** Import V2
+implementado para uploads futuros; medida Income registrada implementada,
+porém sem agregado real elegível nos runs anteriores ao hash. Identidade FCA
+ganhou referências pontuais de 2024/25, sem vínculo DFP no encerramento anual.
+Alocação desejada implementada e validada em isolamento, aguardando migration
+real `9f3c7d21a6b4`; não contabilizar como ativa. Portfolio 10.5-B permanece
+aberto e sem Read Model certificado.
+
+**Correção pontual de 04/12/2026.** Navegação Patrimonial testada com a aba
+Posição; suíte Vitest completa verde. A nova importação MyProfit foi verificada
+em leitura (30 Ativos, 52 Evolução, 639 Proventos), sem promover Income
+monetário ou 10.5-B. IDT ganhou evidência FCA exata para PETR3/PETR4 apenas
+em `2026-01-01`; não equivale a vínculo atual ou histórico nos DFP 2024/2025.
+Fundamentos V2 e IPE seguem funcionais por entidade; nenhuma capacidade
+financeira ou alerta bloqueado foi artificialmente concluído.
+
 **Incremento pontual de 04/12/2026.** Probe brapi autenticado validado, WEGE3
 admitido somente para fechamento ajustado diário em Radar/Explore. Fundamentos
 V2 anuais calculados por entidade CVM; Market mostra metadados oficiais IPE.

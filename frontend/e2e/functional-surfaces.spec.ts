@@ -24,8 +24,16 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
   await expect(page.getByText("B3:WEGE3")).toBeVisible();
   await page.getByRole("button", { name: "Comparar DFP 2024–2025" }).click();
   await expect(page.getByText(/ROE: 15%/)).toBeVisible();
+  await page.getByRole("combobox", { name: "FCA referência" }).selectOption("2024");
+  await page.getByRole("button", { name: "Vínculos documentais FCA" }).click();
+  await expect(page.getByText(/B3:PETR4 · CONFIRMED em 2024-01-01/)).toBeVisible();
+
+  await page.goto("/wealth/allocation");
+  await expect(page.getByText(/Cadastro aguardando ativação da migration/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Salvar distribuição/ })).toHaveCount(0);
 
   await page.goto("/wealth/dividends");
   await expect(page.getByText(/1 eventos registrados/)).toBeVisible();
   await expect(page.getByText(/moeda não comprovada/).first()).toBeVisible();
+  await expect(page.getByText(/Agregado indisponível/)).toBeVisible();
 });

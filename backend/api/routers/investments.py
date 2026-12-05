@@ -5,6 +5,14 @@ from sqlalchemy.future import select
 from sqlalchemy import func
 from datetime import datetime, timedelta
 from decimal import Decimal
+import json
+from datetime import timezone
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+from backend.application.services.local_ledger_scope import CertifiedLedgerScope
+from backend.domains.wealth.desired_allocation import ASSET_CLASSES, validate_desired_allocation
 
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.database import get_db_session
@@ -12,6 +20,88 @@ from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
 
 router = APIRouter(prefix="/investments", tags=["Investments"])
+
+
+class DesiredClassInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_class: str
+    percent: str
+
+
+class DesiredAllocationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=0)
+    classes: list[DesiredClassInput]
+
+
+def _desired_ready(scope: CertifiedLedgerScope) -> bool:
+    return scope.db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='desired_allocations'")).scalar_one_or_none() is not None
+
+
+@router.get("/desired-allocation", name="get_desired_allocation")
+def get_desired_allocation(current_user: UserResponseDTO = Depends(get_current_user),
+                           scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+    if not _desired_ready(scope):
+        return {"state": "PENDING_MIGRATION", "revision": 0, "classes": [], "recognized_classes": sorted(ASSET_CLASSES)}
+    row = scope.db.execute(text("SELECT revision, classes_json, updated_at FROM desired_allocations WHERE user_id=:owner"),
+                           {"owner": current_user.id.hex}).mappings().first()
+    if row is None:
+        return {"state": "NOT_DEFINED", "revision": 0, "classes": [], "recognized_classes": sorted(ASSET_CLASSES)}
+    return {"state": "ACTIVE", "revision": row["revision"], "classes": json.loads(row["classes_json"]),
+            "updated_at": row["updated_at"], "recognized_classes": sorted(ASSET_CLASSES)}
+
+
+@router.get("/desired-allocation/revisions", name="get_desired_allocation_revisions")
+def get_desired_allocation_revisions(current_user: UserResponseDTO = Depends(get_current_user),
+                                     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+    if not _desired_ready(scope):
+        return {"state": "PENDING_MIGRATION", "revisions": []}
+    rows = scope.db.execute(text("SELECT revision, classes_json, changed_at FROM desired_allocation_revisions "
+                                 "WHERE user_id=:owner ORDER BY revision DESC"), {"owner": current_user.id.hex}).mappings().all()
+    return {"state": "AVAILABLE", "revisions": [{"revision": row["revision"],
+            "classes": json.loads(row["classes_json"]), "changed_at": row["changed_at"]} for row in rows]}
+
+
+@router.put("/desired-allocation", name="set_desired_allocation")
+def set_desired_allocation(body: DesiredAllocationInput,
+                           current_user: UserResponseDTO = Depends(get_current_user),
+                           scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+    if not _desired_ready(scope):
+        raise HTTPException(503, detail={"code": "DESIRED_ALLOCATION_SCHEMA_PENDING"})
+    try:
+        classes = validate_desired_allocation([item.model_dump() for item in body.classes])
+    except ValueError as error:
+        raise HTTPException(422, detail={"code": str(error)}) from None
+    owner = current_user.id.hex
+    changed = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    payload = json.dumps(classes, sort_keys=True, separators=(",", ":"))
+    try:
+        scope.begin_write("governance.write")
+        if body.expected_revision == 0:
+            scope.db.execute(text("INSERT INTO desired_allocations(user_id,revision,classes_json,created_at,updated_at) "
+                                  "VALUES (:owner,1,:payload,:changed,:changed)"),
+                             {"owner": owner, "payload": payload, "changed": changed})
+            revision = 1
+        else:
+            revision = body.expected_revision + 1
+            updated = scope.db.execute(text("UPDATE desired_allocations SET revision=:revision,classes_json=:payload,updated_at=:changed "
+                                            "WHERE user_id=:owner AND revision=:prior"),
+                                       {"owner": owner, "revision": revision, "payload": payload,
+                                        "changed": changed, "prior": body.expected_revision})
+            if updated.rowcount != 1:
+                scope.db.rollback()
+                raise HTTPException(409, detail={"code": "DESIRED_ALLOCATION_REVISION_CONFLICT"})
+        scope.db.execute(text("INSERT INTO desired_allocation_revisions(user_id,revision,classes_json,changed_at) "
+                              "VALUES (:owner,:revision,:payload,:changed)"),
+                         {"owner": owner, "revision": revision, "payload": payload, "changed": changed})
+        scope.db.commit()
+    except IntegrityError:
+        scope.db.rollback()
+        raise HTTPException(409, detail={"code": "DESIRED_ALLOCATION_REVISION_CONFLICT"}) from None
+    except SQLAlchemyError:
+        scope.db.rollback()
+        raise HTTPException(503, detail={"code": "DESIRED_ALLOCATION_WRITE_UNAVAILABLE"}) from None
+    return {"state": "ACTIVE", "revision": revision, "classes": classes, "updated_at": changed}
 
 
 async def _resolve_evolution_scope(session: AsyncSession, account_id: str | None) -> str | None:

@@ -1,5 +1,25 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Ajuste funcional adicional de 04/12/2026 — sem nova entrada Next.js.**
+`/wealth/explore` inclui seletor de ano FCA 2024/2025/2026 e botão de consulta
+manual; `GET /api/v1/market/instruments/cvm-fca?year=` mantém JWT e escopo
+do titular. A resposta preserva data pontual do documento e não atribui DFP
+de 31/12 ao ticker por extrapolação. Campo seletor responsivo, botão e estados
+existentes; sem navegação, gráfico ou tema novos.
+
+**Ajuste funcional de 04/12/2026 — sem nova entrada Next.js.**
+`/wealth/explore` mantém `ExplorePage`/aba Investimentos/ícone `TrendingUp`
+e ganha botão “Vínculos documentais FCA 2026”. `GET
+/api/v1/market/instruments/cvm-fca` exige JWT e escopo do titular; a ação
+manual mostra PETR3/PETR4, mercado, estado documental, data de referência,
+CNPJ, ID/versão do formulário, fonte, licença, aquisição e hash. Estados:
+carregamento, fonte indisponível e evidência referenciada. Texto explícito
+impede interpretar o vínculo como identidade atual ou histórica em 2024–2025.
+`Button`, `PageLayout`, tokens, temas e comportamento responsivo existentes;
+sem formulário de edição, gráfico novo ou redesign. A rota
+`/wealth-intelligence/position` já existente foi incorporada somente à
+expectativa de navegação e aos testes de ativação da aba/sidebar.
+
 **Mudanças funcionais de 04/12/2026 — mesmas 46 entradas Next.js.**
 `/wealth/explore` (`ExplorePage`, Investimentos, ícone `TrendingUp`) amplia
 o catálogo local para WEGE3 autenticado e acrescenta botão “Comparar DFP
@@ -295,6 +315,13 @@ Cards Carteira de investimentos com competência, Compras na última competênci
 ### `/wealth/allocation` — Alocação
 
 [Página Next](../../frontend/src/app/wealth/allocation/page.tsx)
+Painel `DesiredAllocationPanel` adiciona declaração por classe reconhecida
+na mesma rota: campos percentuais em texto Decimal, ação Salvar distribuição
+de 100%, consulta de revisões e estados não cadastrada, carregando, erro e
+migration pendente. `GET/PUT /api/v1/investments/desired-allocation` e
+`GET /api/v1/investments/desired-allocation/revisions`; JWT e certificado
+`read`/`governance.write`, titularidade no servidor. Ícone/aba existente
+permanecem; painel responsivo em grade. Não calcula desvio ou executa operação.
 Indicadores valor/Classe Dominante/Concentração Top 5/Total de Ativos; donut Alocação Macro, treemap Posições por Ativo, lista filtrada por classe e Lista Completa de Posições, dados de posição, instituição, classe, quantidade e participação conforme view. Clique filtra classe ou abre ticker. `GET /investments/dashboard/allocation?include_market=false|true`; separa a carga local de atualização de mercado. Loading/erro/parcial e falha do fornecedor preservam dados internos. Futuro 10.5/10.6. Layout gráfico 1+2 colunas em desktop e empilhado no mobile.
 
 ### `/wealth/asset/[ticker]` — Detalhe de ativo
@@ -305,7 +332,13 @@ Entrada de Alocação/Dividendos, breadcrumb e retorno. Cabeçalho ticker/nome; 
 ### `/wealth/dividends` — Dividendos
 
 [Página Next](../../frontend/src/app/wealth/dividends/page.tsx)
-Income V1: pagamentos MyProfit observados, contagem por competência, filtros de ativo/classe/tipo/moeda, histórico e proveniência por run. `GET /api/v1/income/payments`. Totais monetários, Yield on Cost e projeções estão indisponíveis por falta de autoridade de moeda, base e cobertura; competências ausentes não são zero. JWT/escopo certificado exigidos. Estados de loading, recusa, vazio e parcial. Gráfico e tabela adaptam por largura e scroll.
+O painel na mesma rota distingue a nova medida `recorded_myprofit`: contagens
+incluídas/excluídas/futuras, grupos por moeda e tipo, mês, ano, 12 meses,
+média dos meses observados e distribuição por ativo/classe, com proveniência
+e natureza bruta/líquida indeterminada. Estado sem evidência explica a ausência
+de agregados dos runs antigos. Nenhum ícone, navegação ou tema foi substituído;
+as tabelas mantêm rolagem horizontal e o painel usa `Coins` existente.
+Income V1: pagamentos MyProfit observados, contagem por competência, filtros de ativo/classe/tipo/moeda, histórico e proveniência por run. `GET /api/v1/income/payments`. Totais financeiros certificados, Yield on Cost e projeções estão indisponíveis por falta de autoridade de base e cobertura; a medida separada de registro da fonte é condicional a vínculo e moeda por linha. Competências ausentes não são zero. JWT/escopo certificado exigidos. Estados de loading, recusa, vazio e parcial. Gráfico e tabela adaptam por largura e scroll.
 
 ### `/wealth/evolution` — Evolução
 
@@ -468,6 +501,11 @@ Cabeçalho com Atualizar e Nova Importação. Tabela Data/Origem/Arquivo ou lote
 ### `/governance/imports/new` — Nova Importação
 
 [Página Next](../../frontend/src/app/governance/imports/new/page.tsx)
+O formulário MyProfit acrescenta data efetiva, moeda nativa, escopo e custódia
+**declarados**, todos opcionais, enviados no mesmo `POST /governance/imports/upload`.
+O backend separa declarações dos cabeçalhos/valores do arquivo e registra
+SHA-256 no run; o ícone `FileUp`, dropzone, ações e estados atuais permanecem.
+Em telas estreitas, os campos empilham; tema e tokens existentes seguem vigentes.
 Breadcrumb, seletor de origem, instruções por arquivo, textarea para colar extrato quando oferecido ou dropzone/seletor de arquivo. Ações Enviar/Validar, limpeza e abertura da revisão; preview com contagem/staging e feedback por origem. `POST /governance/imports/upload` (multipart). O formulário legado de importação genérica pode oferecer material Pierre, cuja API recusa nesse caminho e indica importação Pierre certificada. Upload MyProfit usa sessão backend, loading, erro de validação, sucesso e navegação para `review?run=`. Coluna contenida e controles antigos zinc.
 
 ### `/governance/imports/review` — Revisar Importação

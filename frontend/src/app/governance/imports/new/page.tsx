@@ -31,6 +31,10 @@ export default function GovernanceUploadPage() {
   
   const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [effectiveDate, setEffectiveDate] = useState("");
+  const [exportScope, setExportScope] = useState("");
+  const [nativeCurrency, setNativeCurrency] = useState("");
+  const [custody, setCustody] = useState("");
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preview, setPreview] = useState<PreviewData | null>(null);
@@ -74,6 +78,12 @@ export default function GovernanceUploadPage() {
     try {
       const formData = new FormData();
       formData.append("source_type", sourceType);
+      if (sourceType.startsWith("MYPROFIT_")) {
+        if (effectiveDate) formData.append("declared_effective_date", effectiveDate);
+        if (exportScope.trim()) formData.append("declared_export_scope", exportScope.trim());
+        if (nativeCurrency.trim()) formData.append("declared_native_currency", nativeCurrency.trim().toUpperCase());
+        if (custody.trim()) formData.append("declared_custody", custody.trim());
+      }
       
       if (isPasteMode) {
         formData.append("raw_text", rawText);
@@ -161,6 +171,22 @@ export default function GovernanceUploadPage() {
               <option value="MYPROFIT_PROVENTOS">MyProfit - Proventos (CSV)</option>
               <option value="MYPROFIT_EVOLUCAO">MyProfit - Evolução (CSV)</option>
             </select>
+          </div>
+
+          <div className="mb-6 grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Data efetiva declarada
+              <input type="date" value={effectiveDate} onChange={event => setEffectiveDate(event.target.value)} className="rounded-md border border-slate-800 bg-slate-900 p-2" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Moeda nativa declarada (ISO 4217)
+              <input value={nativeCurrency} maxLength={3} onChange={event => setNativeCurrency(event.target.value)} placeholder="Ex.: BRL" className="rounded-md border border-slate-800 bg-slate-900 p-2" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Escopo da exportação declarado
+              <input value={exportScope} maxLength={160} onChange={event => setExportScope(event.target.value)} placeholder="Carteira ou recorte incluído" className="rounded-md border border-slate-800 bg-slate-900 p-2" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Custódia declarada
+              <input value={custody} maxLength={160} onChange={event => setCustody(event.target.value)} className="rounded-md border border-slate-800 bg-slate-900 p-2" />
+            </label>
+            <p className="sm:col-span-2 text-xs text-zinc-500">Campos declarados por você ficam separados das evidências do arquivo. O hash SHA-256 identifica o arquivo original; a data da importação não vira data efetiva da posição.</p>
           </div>
 
           {isPasteMode ? (

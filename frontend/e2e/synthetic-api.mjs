@@ -60,6 +60,13 @@ createServer(async (request, response) => {
     metrics: { ROE: { state: "AVAILABLE", percent: "15", reason: null },
       ROA: { state: "AVAILABLE", percent: "7.5", reason: null } },
   });
+  if (path === "/api/v1/market/instruments/cvm-fca") return json(response, 200, {
+    state: "AVAILABLE", source_url: "https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca",
+    license: "ODbL", archive_sha256: "synthetic-only", acquired_at: "2026-12-04T00:00:00Z",
+    coverage: "FCA_REFERENCE_DATE_ONLY; SYNTHETIC_FIXTURE",
+    links: [{ market: "B3", symbol: "PETR4", state: "CONFIRMED", as_of: "2024-01-01",
+      issuer_cnpj: "33.000.167/0001-01", document_ids: ["synthetic-document"], versions: ["1"] }],
+  });
   if (path === "/api/v1/market/explore/compare") return json(response, 200, {
     state: "UNAVAILABLE", reason: "SYNTHETIC_NO_COMPARABLE_PERIOD", period: "3mo", assets: [],
   });
@@ -69,10 +76,19 @@ createServer(async (request, response) => {
     coverage: "SYNTHETIC_ONLY", limitations: ["CURRENCY_UNVERIFIED"],
     monthly: [{ month: "2026-11", event_count: 1, amount: null, currency: null,
       coverage: "SYNTHETIC_ONLY", reason: "CURRENCY_UNVERIFIED" }],
+    recorded_myprofit: { state: "PARTIAL", included_count: 0, excluded_unverified_count: 1,
+      excluded_future_count: 0, observed_count: 1, amount_basis: "RECEIVED_UNSPECIFIED_GROSS_OR_NET",
+      coverage: "SYNTHETIC_ONLY", totals_by_currency_and_type: [] },
     events: [{ id: "synthetic-event", payment_date: "2026-11-01", asset_id: "synthetic-asset",
       ticker: "SYNTH4", asset_class: "STOCK", event_type: "DIVIDENDO",
       recorded_amount: "1.25", currency: null, amount_basis: "UNSPECIFIED",
       source: "SYNTHETIC", run_id: "synthetic-run" }],
+  });
+  if (path === "/api/v1/investments/desired-allocation") return json(response, 200, {
+    state: "PENDING_MIGRATION", revision: 0, classes: [], recognized_classes: ["STOCK", "FIXED_INCOME"],
+  });
+  if (path === "/api/v1/investments/desired-allocation/revisions") return json(response, 200, {
+    state: "PENDING_MIGRATION", revisions: [],
   });
   if (path === "/api/v1/monitor/rules") return json(response, 200, { rules: [] });
   if (path === "/api/v1/monitor/occurrences") return json(response, 200, []);

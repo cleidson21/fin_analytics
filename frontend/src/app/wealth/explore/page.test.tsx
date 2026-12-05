@@ -32,3 +32,22 @@ it("requires two selected assets and presents a common base without declaring to
   })));
   await waitFor(() => expect(screen.getByRole("status").textContent).toContain("TRADING_CALENDAR_NOT_CERTIFIED"));
 });
+
+it("shows FCA instrument evidence only at its document reference date", async () => {
+  mock.request.mockImplementation(async (path: string) => path === "/market/catalog" ? [] : {
+    state: "AVAILABLE", source_url: "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/fca_cia_aberta_2026.zip",
+    license: "ODbL", archive_sha256: "synthetic", acquired_at: "2026-12-04T12:00:00Z",
+    coverage: "FCA_REFERENCE_DATE_ONLY; CURRENT_AND_PRIOR_HISTORY_UNVERIFIED",
+    links: [{ market: "B3", symbol: "PETR4", state: "CONFIRMED", as_of: "2026-01-01",
+      issuer_cnpj: "33.000.167/0001-01", document_ids: ["156276"], versions: ["1"] }],
+  });
+  render(<ExplorePage />);
+  fireEvent.click(screen.getByRole("button", { name: "Vínculos documentais FCA" }));
+  await waitFor(() => expect(mock.request).toHaveBeenCalledWith("/market/instruments/cvm-fca?year=2026"));
+  expect(screen.getByText(/B3:PETR4 · CONFIRMED em 2026-01-01/)).toBeTruthy();
+  expect(screen.getByText(/Validade atual e histórico anterior não certificados/)).toBeTruthy();
+  fireEvent.change(screen.getByRole("combobox", { name: "FCA referência" }), { target: { value: "2024" } });
+  expect(screen.queryByText(/B3:PETR4 · CONFIRMED em 2026-01-01/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Vínculos documentais FCA" }));
+  await waitFor(() => expect(mock.request).toHaveBeenCalledWith("/market/instruments/cvm-fca?year=2024"));
+});

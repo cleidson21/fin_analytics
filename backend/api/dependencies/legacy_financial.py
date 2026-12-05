@@ -23,7 +23,7 @@ def requested_capability(request: Request) -> str:
     if operation in {"classify_transaction", "rollback_to_event", "customize_transaction", "set_monthly_budget_limit",
                      "set_recurring_expense_decision", "create_owned_category", "rename_owned_category",
                      "archive_owned_category", "create_monitor_rule", "update_monitor_rule",
-                     "evaluate_monitor_rule", "acknowledge_monitor_occurrence"}:
+                     "evaluate_monitor_rule", "acknowledge_monitor_occurrence", "set_desired_allocation"}:
         return "governance.write"
     if operation in {"get_history", "get_global_audit_log"}:
         return "history"

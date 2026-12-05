@@ -189,6 +189,9 @@ class ConfirmMyProfitAtivosSyncUseCase:
         # 4. Extrair staging_rows do provider_metadata
         # ------------------------------------------------------------------
         metadata = sync_log.provider_metadata or {}
+        declared_date = (metadata.get("declarations") or {}).get("effective_date")
+        if declared_date and declared_date != reference_date:
+            raise ValueError("Data confirmada diverge da data efetiva declarada no upload.")
         staging_rows: List[Dict[str, Any]] = metadata.get("staging_rows", [])
 
         if not staging_rows:

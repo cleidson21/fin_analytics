@@ -34,6 +34,10 @@ type CvmAnnual = { state: string; reason: string | null; issuer_cnpj?: string;
   methodology?: string; metrics: Record<string, CvmMetric>; instrument_mapping?: string;
   sources?: { dataset: string; version: string; source_url?: string; license?: string;
     publication_date: string; acquired_at?: string; archive_sha256: string }[] };
+type CvmFca = { state: string; links?: { market: string; symbol: string; state: string;
+  as_of: string; issuer_cnpj: string | null; document_ids: string[]; versions: string[] }[];
+  source_url?: string; acquired_at?: string; archive_sha256?: string; license?: string;
+  coverage?: string };
 
 const inputClass = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 
@@ -50,6 +54,9 @@ export default function ExplorePage() {
   const [cvmBusy, setCvmBusy] = useState(false);
   const [annual, setAnnual] = useState<CvmAnnual | null>(null);
   const [annualBusy, setAnnualBusy] = useState(false);
+  const [fca, setFca] = useState<CvmFca | null>(null);
+  const [fcaBusy, setFcaBusy] = useState(false);
+  const [fcaYear, setFcaYear] = useState(2026);
 
   useEffect(() => {
     if (!user || !token) { setCatalog([]); setSelected([]); setResult(null); return; }
@@ -92,6 +99,14 @@ export default function ExplorePage() {
     try { setAnnual(await requestFromAPI<CvmAnnual>("/market/fundamentals/cvm-annual-comparison")); }
     catch { setAnnual({ state: "UNAVAILABLE", reason: "SOURCE_UNAVAILABLE", metrics: {} }); }
     finally { setAnnualBusy(false); }
+  }
+
+  async function loadFca() {
+    if (fcaBusy) return;
+    setFcaBusy(true); setFca(null);
+    try { setFca(await requestFromAPI<CvmFca>(`/market/instruments/cvm-fca?year=${fcaYear}`)); }
+    catch { setFca({ state: "UNAVAILABLE" }); }
+    finally { setFcaBusy(false); }
   }
 
   const dates = result?.assets[0]?.points.map((point, index) => ({
@@ -143,13 +158,25 @@ export default function ExplorePage() {
       </section>}
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Fundamentos públicos CVM">
         <h2 className="text-lg font-semibold">Fundamentos oficiais CVM</h2>
-        <p className="text-sm text-muted-foreground">Entidades públicas demonstrativas identificadas por código CVM, CNPJ ou ISIN. A ligação com os tickers selecionados acima ainda não foi comprovada; os fatos não entram na comparação de preços.</p>
+        <p className="text-sm text-muted-foreground">Entidades públicas demonstrativas identificadas por código CVM, CNPJ ou ISIN. O FCA documenta o ticker apenas na data de referência consultada; as referências de 01/01 não comprovam vínculo no balanço de 31/12 nem incorporam fundamentos à comparação de preços.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_DFP_2025")}>Petrobras DFP 2025</Button>
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_ITR_2026")}>Petrobras ITR 2026</Button>
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("VIA_PARQUE_FII_2026")}>Via Parque FII 2026</Button>
           <Button variant="outline" disabled={annualBusy || !user} onClick={() => void loadAnnual()}>{annualBusy ? "Calculando…" : "Comparar DFP 2024–2025"}</Button>
+          <label className="flex items-center gap-2 text-sm">FCA referência
+            <select value={fcaYear} onChange={event => { setFcaYear(Number(event.target.value)); setFca(null); }} className="rounded-md border border-border bg-background px-2 py-1">
+              {[2024, 2025, 2026].map(year => <option key={year} value={year}>{year}</option>)}
+            </select>
+          </label>
+          <Button variant="outline" disabled={fcaBusy || !user} onClick={() => void loadFca()}>{fcaBusy ? "Consultando…" : "Vínculos documentais FCA"}</Button>
         </div>
+        {fca?.state === "UNAVAILABLE" && <p role="status" className="mt-2 text-sm">Evidência FCA indisponível; nenhum vínculo foi presumido.</p>}
+        {fca?.state === "AVAILABLE" && <div className="mt-3 space-y-1 text-sm" aria-label="Vínculos documentais FCA">
+          <p>Vínculos exatos na data de referência do documento. Validade atual e histórico anterior não certificados.</p>
+          {fca.links?.map((link) => <p key={link.symbol}>{link.market}:{link.symbol} · {link.state} em {link.as_of} · emissor {link.issuer_cnpj ?? "indeterminado"} · documento {link.document_ids.join(", ") || "indisponível"} · versão {link.versions.join(", ") || "indisponível"}</p>)}
+          <p className="text-xs text-muted-foreground">Fonte: {fca.source_url ? <a className="underline" href={fca.source_url} target="_blank" rel="noopener noreferrer">FCA CVM</a> : "CVM"} · {fca.license} · adquirido em {fca.acquired_at} · SHA-256 {fca.archive_sha256} · {fca.coverage}</p>
+        </div>}
         {cvmBusy && <p role="status" className="mt-2">Consultando arquivo público delimitado…</p>}
         {cvm?.state === "UNAVAILABLE" && <p role="status" className="mt-2">Fonte CVM indisponível. Nenhum valor foi presumido.</p>}
         {cvm?.state === "AVAILABLE" && <div className="mt-4 space-y-2 text-sm">

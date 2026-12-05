@@ -1,5 +1,62 @@
 # Data Lineage & Source of Truth Matrix
 
+## Import V2 e medida MyProfit registrada — 04/12/2026
+
+Para uploads futuros, `sync_logs.provider_metadata` registra SHA-256 dos bytes
+originais, nome, cabeçalhos, staging e declarações explícitas de data efetiva,
+escopo, moeda nativa e custódia. O parser conserva `Total atual`, `Preço atual`,
+`Preço médio`, `Total investido`, câmbio, montantes de Evolução e `Recebido`
+como texto Decimal, preservando o texto monetário original junto à linha.
+Corretora e custódia são retidas somente se constarem da origem. O marcador
+`R$` de `Recebido` prova a moeda apresentada naquela linha, não a denominação
+original do instrumento nem a natureza bruta/líquida. Declaração do titular
+não é prova do provedor. A data do upload não vira data efetiva.
+Duplicatas de identidade por arquivo são recusadas antes do staging: ticker
+de Ativos, competência de Evolução, ou ativo/tipo/datas/montante de Proventos.
+O schema atual não distingue duas custódias do mesmo ticker na mesma posição;
+essa limitação continua bloqueando promoção certificada de tais linhas.
+
+`recorded_myprofit` em Income é Read Model separado dos agregados certificados:
+uma linha entra apenas se seu evento persistido resolver unicamente para linha
+do mesmo run com hash, escopo confirmado e moeda explícita. Grupos mantêm
+moeda e tipo distintos; meses sem evidência não são zeros. Os runs anteriores
+à captura do hash permanecem inelegíveis para essa medida, apesar dos arquivos
+originais localizáveis. Não há atribuição retroativa nem integração Planning/FIRE.
+
+A distribuição desejada é `DECLARED`, por titular e classe estável, sem
+autoridade para valorar ou rebalancear a composição observada. Sua persistência
+requer a migration aditiva ainda não aplicada ao banco real.
+
+FCA oficiais de 2024 e 2025 foram consultados em leitura: PETR3/PETR4 constam
+nas referências exatas de `2024-01-01` e `2025-01-01`, respectivamente. Isso
+não comprova o vínculo nas datas de balanço `2024-12-31`/`2025-12-31`.
+Recursos: [FCA 2024](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca/resource/fe56b047-d57f-4d24-9e1d-ccb5089eac8e)
+SHA-256 `d33fc688736b2e381b139f0db8abf6ddbbb43965440217d89bea6e9e94b84570`;
+[FCA 2025](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca/resource/532068a7-79a3-4a4f-b822-f61ac573dbcf)
+SHA-256 `78424beae5dac635efc3902b6ae902d4cfa1192bb17ad6009c640dc0c46641c6`.
+
+## Evidência atualizada — nova importação MyProfit e FCA, 04/12/2026
+
+Os últimos runs Ativos, Evolução e Proventos foram confirmados pelo titular e
+seus `staging_rows` correspondem exatamente aos parses dos três arquivos
+originais conhecidos (30/52/639). O run guarda nome, staging e relatório,
+mas não SHA-256 do arquivo: a correspondência atual é verificável em leitura,
+não uma prova durável de identidade binária da origem. Ativos guarda data
+declarada de confirmação `2026-12-03`, que não prova a data efetiva de cada
+posição. O CSV contém corretora por linha, mas o staging a descarta; só os
+dois RDBs do run possuem `current_value`. O agregado Evolução não fornece
+custódia ou escopo por linha para reconciliar essas posições. Proventos tem
+marcador R$ em `Recebido`, mas não define bruto/líquido. Nenhum novo total
+monetário Income ou valoração de carteira é certificado por esta importação.
+
+O FCA CVM 2026, recurso oficial ODbL, fornece CNPJ, código de negociação,
+administradora B3, mercado, referência, versão e ID documental para PETR3/
+PETR4. O vínculo `CONFIRMED` no Read Model IDT significa somente que a relação
+consta explicitamente no formulário de referência `2026-01-01`; a data de
+início declarada não é extrapolada para outras competências e campo de fim
+vazio não certifica permanência atual. DFP 2024/2025 e notícias IPE seguem
+fatos da entidade contábil, sem atribuição histórica automática ao ticker.
+
 ## Atualização R3-G, IDT e CVM — 04/12/2026
 
 WEGE3 foi observado com autenticação brapi: `quote` confirmou identidade

@@ -1,5 +1,14 @@
 # External Context Contract
 
+**Evidência IDT FCA de 04/12/2026:** o recurso público [FCA 2026 da
+CVM](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca) (ODbL) declara
+PETR3/PETR4, CNPJ do emissor, mercado/administradora B3, referência
+`2026-01-01`, versão e ID documental. O parser delimitado usa o cache e o
+coordenador R3 existentes e o resolvedor IDT exato. `CONFIRMED` vale somente
+na data de referência do documento; não habilita vínculo atual, preço,
+fundamentos de 2024/2025 por ticker, posição, retenção durável ou alertas.
+Sem migration, fornecedor adicional ou fallback.
+
 **Nota de implementação de 04/12/2026:** a admissão R3-G delimitada de WEGE3
 usa somente histórico ajustado diário brapi com identidade/moeda comprovadas
 por probe e consultas autenticadas. DFP anual 2024/2025 e IPE 2026 são

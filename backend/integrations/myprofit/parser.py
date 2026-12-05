@@ -25,11 +25,10 @@ from typing import Dict, List, Any, Optional, Tuple
 
 # Colunas identificadas pelo header normalizado (sem acentos, lowercase, underscores)
 MYPROFIT_ATIVOS_REQUIRED = {"ativo", "qtd"}
-MYPROFIT_ATIVOS_OPTIONAL = {"preco_medio", "setor", "total_investido", "total_atual"}
+MYPROFIT_ATIVOS_OPTIONAL = {"preco_medio", "setor", "total_investido", "total_atual", "preco_atual", "corretora", "custodia", "cambio_compra", "moeda"}
 MYPROFIT_ATIVOS_IGNORED = {
     "preco_de_aquisicao", "operacao",
-    "preco_atual", "ganho", "pct_ganho",
-    "cambio_compra", "pct_patrimonio"
+    "ganho", "pct_ganho", "pct_patrimonio"
 }
 
 MYPROFIT_EVOLUCAO_REQUIRED = {"data", "patrimonio"}
@@ -40,7 +39,7 @@ MYPROFIT_EVOLUCAO_OPTIONAL = {
     "s&p_mensal", "s&p_acumulado", "idiv_mensal", "idiv_acumulado"
 }
 MYPROFIT_PROVENTOS_REQUIRED = {"ativo", "recebido", "data_pgto", "data_com", "valor_por_cota", "cotas"}
-MYPROFIT_PROVENTOS_OPTIONAL = {"tipo", "yoc", "dy", "preco_medio", "cotacao"}
+MYPROFIT_PROVENTOS_OPTIONAL = {"tipo", "yoc", "dy", "preco_medio", "cotacao", "moeda"}
 
 
 # --------------------------------------------------------------------------
@@ -92,7 +91,10 @@ def parse_pt_br_amount(val: str) -> Optional[float]:
 
 def parse_pt_br_money_text(val: str) -> Optional[str]:
     """Preserve the exact decimal amount through JSON staging, including zero."""
-    raw = (val or "").strip().replace("R$", "").strip()
+    raw = (val or "").strip()
+    for prefix in ("R$", "US$"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix):].strip()
     if not raw or raw == "-":
         return None
     if "," not in raw and re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+", raw):
@@ -104,6 +106,16 @@ def parse_pt_br_money_text(val: str) -> Optional[str]:
     except InvalidOperation:
         return None
     return str(amount) if amount.is_finite() else None
+
+
+def explicit_currency(val: str) -> Optional[str]:
+    """Only literal source evidence, never the ticker or account default."""
+    raw = (val or "").strip()
+    if raw.startswith("R$"):
+        return "BRL"
+    if raw.startswith("US$"):
+        return "USD"
+    return None
 
 
 MONTH_MAP = {
@@ -234,6 +246,7 @@ class MyProfitParser:
         if not reader.fieldnames:
             return [], []
 
+        self.original_headers = list(reader.fieldnames)
         normalized_headers = [_normalize_header(h) for h in reader.fieldnames]
         reader.fieldnames = normalized_headers
 
@@ -248,6 +261,7 @@ class MyProfitParser:
                     val = None
                 cleaned[k] = val
             if any(cleaned.values()):
+                cleaned["_source_line_no"] = reader.line_num
                 rows.append(cleaned)
 
         return normalized_headers, rows
@@ -284,6 +298,7 @@ class MyProfitParser:
         report = {
             "required_columns": sorted(present_required),
             "optional_columns": sorted(present_optional),
+            "source_headers": getattr(self, "original_headers", headers),
             "missing_columns": sorted(missing),
             "ignored_columns": sorted(present_ignored),
             "errors": [],
@@ -291,10 +306,9 @@ class MyProfitParser:
         }
 
         if missing:
-            debug_info = repr(self.raw_content[:100]) if self.raw_content else "EMPTY_FILE"
             report["errors"].append(
                 f"Colunas obrigatórias ausentes para {source_type}: {', '.join(sorted(missing))}. "
-                f"Verifique se o tipo selecionado corresponde ao arquivo. (DEBUG: {debug_info})"
+                "Verifique se o tipo selecionado corresponde ao arquivo."
             )
 
         return report
@@ -343,17 +357,27 @@ class MyProfitParser:
                 )
                 continue
 
-            avg_price = parse_pt_br_amount(row.get("preco_medio") or "")
-            total_investido = parse_pt_br_amount(row.get("total_investido") or "")
+            avg_price = parse_pt_br_money_text(row.get("preco_medio") or "")
+            total_investido = parse_pt_br_money_text(row.get("total_investido") or "")
             total_atual = parse_pt_br_money_text(row.get("total_atual") or "")
 
             valid_rows.append({
                 "ticker": ticker,
+                "source_line_no": row["_source_line_no"],
                 "quantity": qty,
                 "avg_price": avg_price,
                 "sector": sector,
                 "total_investido": total_investido,
                 "total_atual": total_atual,
+                "preco_atual": parse_pt_br_money_text(row.get("preco_atual") or ""),
+                "cambio_compra": parse_pt_br_money_text(row.get("cambio_compra") or ""),
+                "corretora": row.get("corretora"),
+                "custodia": row.get("custodia"),
+                "moeda_nativa_fonte": row.get("moeda"),
+                "moeda_apresentacao_fonte": explicit_currency(row.get("total_atual") or ""),
+                "moeda_preco_atual_fonte": explicit_currency(row.get("preco_atual") or ""),
+                "monetary_source_text": {field: row.get(field) for field in
+                                         ("preco_medio", "preco_atual", "total_investido", "total_atual", "cambio_compra")},
             })
 
         if skipped_total > 0:
@@ -389,20 +413,23 @@ class MyProfitParser:
                 report["warnings"].append(f"Linha ignorada: data inválida '{raw_data}'.")
                 continue
                 
-            patrimonio = parse_pt_br_amount(row.get("patrimonio") or "")
+            patrimonio = parse_pt_br_money_text(row.get("patrimonio") or "")
             if patrimonio is None:
                 report["warnings"].append(f"Mês '{ref_month}' ignorado: patrimônio não é numérico.")
                 continue
 
             valid_rows.append({
                 "reference_month": ref_month,
+                "source_line_no": row["_source_line_no"],
                 "patrimonio": patrimonio,
+                "monetary_source_text": {field: row.get(field) for field in
+                                         ("patrimonio", "compras", "vendas", "op_finalizadas", "proventos")},
                 "pct_mensal": parse_pt_br_percentage(row.get("pct_mensal") or ""),
                 "pct_acumulada": parse_pt_br_percentage(row.get("pct_acumulada") or ""),
-                "compras": parse_pt_br_amount(row.get("compras") or ""),
-                "vendas": parse_pt_br_amount(row.get("vendas") or ""),
-                "op_finalizadas": parse_pt_br_amount(row.get("op_finalizadas") or ""),
-                "proventos": parse_pt_br_amount(row.get("proventos") or ""),
+                "compras": parse_pt_br_money_text(row.get("compras") or ""),
+                "vendas": parse_pt_br_money_text(row.get("vendas") or ""),
+                "op_finalizadas": parse_pt_br_money_text(row.get("op_finalizadas") or ""),
+                "proventos": parse_pt_br_money_text(row.get("proventos") or ""),
                 "ibov_mensal": parse_pt_br_percentage(row.get("ibov_mensal") or ""),
                 "ibov_acumulado": parse_pt_br_percentage(row.get("ibov_acumulado") or ""),
                 "cdi_mensal": parse_pt_br_percentage(row.get("cdi_mensal") or ""),
@@ -457,9 +484,9 @@ class MyProfitParser:
                 report["warnings"].append(f"Linha ignorada: data_pgto inválida ({data_pgto_str}) em {ativo}.")
                 continue
 
-            recebido = parse_pt_br_amount(row.get("recebido") or "")
+            recebido = parse_pt_br_money_text(row.get("recebido") or "")
             cotas = parse_pt_br_amount(row.get("cotas") or "")
-            valor_por_cota = parse_pt_br_amount(row.get("valor_por_cota") or "")
+            valor_por_cota = parse_pt_br_money_text(row.get("valor_por_cota") or "")
 
             if recebido is None or cotas is None or valor_por_cota is None:
                 report["warnings"].append(f"Linha ignorada: recebido, cotas ou valor_por_cota inválido em {ativo} ({data_pgto_str}).")
@@ -470,10 +497,14 @@ class MyProfitParser:
 
             valid_rows.append({
                 "ativo": ativo,
+                "source_line_no": row["_source_line_no"],
                 "tipo": tipo,
                 "data_pgto": data_pgto.isoformat() if data_pgto else None,
                 "data_com": data_com.isoformat() if data_com else None,
                 "recebido": recebido,
+                "moeda_recebido_fonte": explicit_currency(row.get("recebido") or "") or row.get("moeda"),
+                "natureza_recebido": "INDETERMINATE",
+                "monetary_source_text": {field: row.get(field) for field in ("recebido", "valor_por_cota")},
                 "cotas": cotas,
                 "valor_por_cota": valor_por_cota,
                 "yoc": yoc,

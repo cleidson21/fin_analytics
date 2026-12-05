@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 from sqlalchemy import select
@@ -34,6 +34,86 @@ class IncomePayment:
     amount_basis: str
     run_id: str
     source: str
+
+
+def _source_key(ticker: str, event_type: str, payment_date: str,
+                ex_date: str | None, amount: Decimal) -> tuple:
+    return (ticker, event_type, payment_date, ex_date, amount)
+
+
+def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogModel) -> str | None:
+    """Accept only one matching source row in the same run with a literal currency marker."""
+    metadata = run.provider_metadata or {}
+    digest = metadata.get("source_sha256")
+    if (not isinstance(digest, str) or len(digest) != 64 or
+            metadata.get("confirmed_account_id") != event.account_id):
+        return None
+    key = _source_key(ticker, event.event_type, event.payment_date.isoformat(),
+                      event.ex_date.isoformat() if event.ex_date else None, event.gross_amount)
+    matches = []
+    for row in metadata.get("staging_rows", []):
+        try:
+            source_key = _source_key(row.get("ativo"), row.get("tipo"), row.get("data_pgto"),
+                                     row.get("data_com"), Decimal(str(row.get("recebido"))))
+        except (TypeError, ValueError, InvalidOperation):
+            continue
+        if source_key == key:
+            matches.append(row)
+    if len(matches) != 1:
+        return None
+    currency = matches[0].get("moeda_recebido_fonte")
+    return currency if currency in {"BRL", "USD", "EUR"} else None
+
+
+def summarize_recorded_myprofit(payments: tuple[IncomePayment, ...], today: date) -> dict:
+    """Separate source measure; unknown currency never joins a monetary total."""
+    realized = [row for row in payments if row.payment_date <= today]
+    eligible = [row for row in realized if row.currency and row.amount.is_finite()]
+    groups: dict[tuple[str, str, str], list[IncomePayment]] = defaultdict(list)
+    for row in eligible:
+        groups[(row.payment_date.strftime("%Y-%m"), row.currency, row.event_type)].append(row)
+    monthly = [{"month": month, "currency": currency, "event_type": event_type,
+                "amount": str(sum((row.amount for row in rows), Decimal(0))),
+                "event_count": len(rows)}
+               for (month, currency, event_type), rows in sorted(groups.items())]
+    monthly_key = today.strftime("%Y-%m")
+    first_trailing_year = today.year - (0 if today.month == 12 else 1)
+    first_trailing_month = (today.month % 12) + 1
+    trailing_start = f"{first_trailing_year:04d}-{first_trailing_month:02d}"
+    totals = []
+    for currency, event_type in sorted({(row.currency, row.event_type) for row in eligible}):
+        subset = [row for row in eligible if (row.currency, row.event_type) == (currency, event_type)]
+        month_totals: dict[str, Decimal] = defaultdict(Decimal)
+        asset_totals: dict[str, Decimal] = defaultdict(Decimal)
+        class_totals: dict[str, Decimal] = defaultdict(Decimal)
+        for row in subset:
+            month_totals[row.payment_date.strftime("%Y-%m")] += row.amount
+            asset_totals[row.ticker] += row.amount
+            class_totals[row.asset_class] += row.amount
+        total = sum(month_totals.values(), Decimal(0))
+        year_months = [value for month, value in month_totals.items() if month.startswith(str(today.year))]
+        trailing_months = [value for month, value in month_totals.items() if month >= trailing_start]
+        comparable_concentration = total > 0 and all(row.amount >= 0 for row in subset)
+        totals.append({"currency": currency, "event_type": event_type,
+            "current_month": str(month_totals[monthly_key]) if monthly_key in month_totals else None,
+            "current_year": str(sum(year_months, Decimal(0))) if year_months else None,
+            "trailing_12_months": str(sum(trailing_months, Decimal(0))) if trailing_months else None,
+            "observed_month_average": str(total / Decimal(len(month_totals))) if month_totals else None,
+            "observed_month_count": len(month_totals),
+            "by_asset": [{"ticker": key, "amount": str(value),
+                          "share_percent": str(value / total * Decimal(100)) if comparable_concentration else None}
+                         for key, value in sorted(asset_totals.items())],
+            "by_class": [{"asset_class": key, "amount": str(value),
+                          "share_percent": str(value / total * Decimal(100)) if comparable_concentration else None}
+                         for key, value in sorted(class_totals.items())],
+            "concentration_denominator": str(total) if comparable_concentration else None})
+    return {"methodology": "INC-MYPROFIT-RECORDED-V1", "state": "PARTIAL" if len(eligible) < len(realized) else "OBSERVED_ONLY",
+            "monthly": monthly, "totals_by_currency_and_type": totals, "included_count": len(eligible),
+            "excluded_unverified_count": len(realized) - len(eligible),
+            "excluded_future_count": len(payments) - len(realized),
+            "observed_count": len(realized),
+            "coverage": "SOURCE_MATCHED_EVENTS_ONLY; MONTH_COMPLETENESS_UNVERIFIED",
+            "amount_basis": "RECEIVED_UNSPECIFIED_GROSS_OR_NET"}
 
 
 def summarize_payments(payments: tuple[IncomePayment, ...], today: date) -> dict:
@@ -92,10 +172,12 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
             id=event.id, payment_date=event.payment_date, asset_id=asset.id,
             ticker=asset.ticker, asset_class=asset.asset_class,
             event_type=event.event_type, amount=event.gross_amount,
-            currency=None, amount_basis="RECEIVED_UNSPECIFIED_GROSS_OR_NET",
+            currency=source_matched_currency(event, asset.ticker, run),
+            amount_basis="RECEIVED_UNSPECIFIED_GROSS_OR_NET",
             run_id=event.run_id, source=event.source_type,
         ))
     summary = summarize_payments(tuple(payments), today)
+    summary["recorded_myprofit"] = summarize_recorded_myprofit(tuple(payments), today)
     summary["events"] = [
         {"id": row.id, "payment_date": row.payment_date.isoformat(),
          "asset_id": row.asset_id, "ticker": row.ticker, "asset_class": row.asset_class,

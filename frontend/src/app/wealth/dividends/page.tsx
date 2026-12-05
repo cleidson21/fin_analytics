@@ -15,7 +15,13 @@ type Month = { month: string; event_count: number; amount: string | null; curren
   coverage: string; reason: string | null };
 type Income = { state: string; methodology: string; as_of: string; monthly: Month[];
   observed_event_count: number; excluded_future_dated_count: number;
-  coverage: string; limitations: string[]; events: Payment[] };
+  coverage: string; limitations: string[]; events: Payment[];
+  recorded_myprofit?: { state: string; included_count: number; excluded_unverified_count: number;
+    excluded_future_count: number; amount_basis: string; coverage: string;
+    totals_by_currency_and_type: { currency: string; event_type: string; current_month: string | null;
+      current_year: string | null; trailing_12_months: string | null; observed_month_average: string | null;
+      observed_month_count: number; by_asset: { ticker: string; amount: string; share_percent: string | null }[];
+      by_class: { asset_class: string; amount: string; share_percent: string | null }[] }[] } };
 
 const field = "rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
 
@@ -60,8 +66,25 @@ export default function DividendsPage() {
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-2"><Coins className="h-5 w-5" /><h2 className="text-lg font-semibold">Histórico de pagamentos</h2></div>
           <p className="mt-2 text-sm">{income.observed_event_count} eventos registrados até {income.as_of}. {income.excluded_future_dated_count} registros com data futura não entram no histórico.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Totais, média, concentração e comparações monetárias indisponíveis: o arquivo não comprova a moeda nem se “recebido” é bruto ou líquido. Meses sem evento não foram convertidos em zero.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A medida separada abaixo só soma linhas com moeda literalmente comprovada e vínculo único ao arquivo da execução. Natureza bruta/líquida continua indeterminada; meses sem evento não viram zero.</p>
           <p className="mt-1 text-xs text-muted-foreground">Fonte: MyProfit Proventos · {income.methodology} · {income.coverage}. O mercado e a classe de cada instrumento não são certificados pelo código isolado.</p>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">Proventos registrados pelo MyProfit</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Medida da fonte, não renda líquida certificada para Planning ou FIRE.</p>
+          {income.recorded_myprofit ? <>
+            <p className="mt-2 text-sm">{income.recorded_myprofit.included_count} eventos incluídos; {income.recorded_myprofit.excluded_unverified_count} excluídos por evidência monetária ou vínculo insuficiente; {income.recorded_myprofit.excluded_future_count} futuros excluídos.</p>
+            {income.recorded_myprofit.totals_by_currency_and_type.length ?
+              <div className="mt-3 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Moeda</th><th>Tipo</th><th>Mês atual</th><th>Ano atual</th><th>Últimos 12 meses</th><th>Média dos meses observados</th></tr></thead><tbody>
+                {income.recorded_myprofit.totals_by_currency_and_type.map(item => <tr key={`${item.currency}-${item.event_type}`} className="border-t border-border"><td>{item.currency}</td><td>{item.event_type}</td><td>{item.current_month ?? "Sem evidência"}</td><td>{item.current_year ?? "Sem evidência"}</td><td>{item.trailing_12_months ?? "Sem evidência"}</td><td>{item.observed_month_average ?? "Indisponível"} ({item.observed_month_count} meses)</td></tr>)}
+              </tbody></table></div> : <p role="status" className="mt-2 text-sm">Agregado indisponível: os eventos atuais ainda não têm moeda comprovada e correspondência única persistida com a origem.</p>}
+            {income.recorded_myprofit.totals_by_currency_and_type.map(item => <details key={`${item.currency}-${item.event_type}-distribution`} className="mt-2 text-sm">
+              <summary>Distribuição observada · {item.event_type} · {item.currency}</summary>
+              <p className="mt-1">Por ativo: {item.by_asset.map(row => `${row.ticker} ${row.amount}${row.share_percent === null ? "" : ` (${row.share_percent}%)`}`).join(" · ")}</p>
+              <p>Por classe: {item.by_class.map(row => `${row.asset_class} ${row.amount}${row.share_percent === null ? "" : ` (${row.share_percent}%)`}`).join(" · ")}</p>
+            </details>)}
+            <p className="mt-2 text-xs text-muted-foreground">Cobertura: {income.recorded_myprofit.coverage}. A média considera somente meses com eventos elegíveis.</p>
+          </> : <p role="status">Medida ainda não disponível nesta versão da API.</p>}
         </section>
         <section className="rounded-xl border border-border bg-card p-4">
           <h2 className="text-lg font-semibold">Ocorrências por competência</h2>
@@ -81,7 +104,7 @@ export default function DividendsPage() {
           </div>
           <p className="mt-3 text-sm">{events.length} eventos no filtro.</p>
           <div className="mt-2 max-h-[520px] overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Pagamento</th><th>Ativo</th><th>Classe</th><th>Tipo</th><th>Valor registrado</th><th>Fonte</th></tr></thead><tbody>
-            {events.map((item) => <tr key={item.id} className="border-t border-border"><td>{item.payment_date}</td><td>{item.ticker}</td><td>{item.asset_class}</td><td>{item.event_type}</td><td>{item.recorded_amount} · moeda não comprovada</td><td><details><summary>MyProfit</summary>Run {item.run_id} · {item.amount_basis}</details></td></tr>)}
+            {events.map((item) => <tr key={item.id} className="border-t border-border"><td>{item.payment_date}</td><td>{item.ticker}</td><td>{item.asset_class}</td><td>{item.event_type}</td><td>{item.recorded_amount} · {item.currency ?? "moeda não comprovada"}</td><td><details><summary>MyProfit</summary>Run {item.run_id} · {item.amount_basis}</details></td></tr>)}
           </tbody></table></div>
         </section>
       </>}

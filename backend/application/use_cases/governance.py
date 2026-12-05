@@ -75,7 +75,9 @@ class UploadImportUseCase:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self, user_id: str, source_type: str, file_content: bytes, filename: str) -> Dict[str, Any]:
+    async def execute(self, user_id: str, source_type: str, file_content: bytes, filename: str,
+                      declarations: Dict[str, str] | None = None) -> Dict[str, Any]:
+        import hashlib
         from backend.infrastructure.persistence.models.sync_log import SyncStatus
         from backend.domain.enums.provider_type import ProviderType
         from backend.integrations.myprofit.parser import MyProfitParser
@@ -131,6 +133,23 @@ class UploadImportUseCase:
         except Exception as e:
             raise ValueError(f"Erro ao parsear arquivo: {str(e)}")
 
+        # The current destination schema cannot distinguish duplicate asset
+        # custody rows or duplicate monetary events within one source run.
+        if source_type == "MYPROFIT_ATIVOS":
+            keys = [row["ticker"] for row in rows]
+        elif source_type == "MYPROFIT_EVOLUCAO":
+            keys = [row["reference_month"] for row in rows]
+        elif source_type == "MYPROFIT_PROVENTOS":
+            keys = [(row["ativo"], row["tipo"], row["data_pgto"], row["data_com"], row["recebido"])
+                    for row in rows]
+        else:
+            keys = []
+        if len(keys) != len(set(keys)):
+            raise ValueError("Arquivo contém identidades MyProfit duplicadas; revisão da origem é necessária.")
+
+        for index, row in enumerate(rows):
+            if source_type.startswith("MYPROFIT_"):
+                row["staging_ordinal"] = index + 1
         log = SyncLogModel(
             user_id=str(user_id) if user_id else None,
             provider=provider,
@@ -139,6 +158,8 @@ class UploadImportUseCase:
             provider_metadata={
                 "source_type": source_type,
                 "filename": filename,
+                "source_sha256": hashlib.sha256(file_content).hexdigest(),
+                "declarations": declarations or {},
                 "staging_rows": rows,
                 "parse_report": parse_report,
             }
@@ -148,6 +169,7 @@ class UploadImportUseCase:
 
         return {
             "run_id": log.id,
+            "source_sha256": log.provider_metadata["source_sha256"],
             "preview": {
                 "detected_file_type": source_type,
                 "total_rows": parse_report.get("total_rows", len(rows)),

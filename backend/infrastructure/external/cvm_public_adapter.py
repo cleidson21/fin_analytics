@@ -25,12 +25,76 @@ SOURCES = {
     "VIA_PARQUE_FII_2026": ("https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2026.zip", 5_000_000),
 }
 IPE_SOURCE = ("https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_2026.zip", 4_000_000)
+FCA_SOURCES = {year: (f"https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/fca_cia_aberta_{year}.zip", 1_000_000)
+               for year in (2024, 2025, 2026)}
 IPE_CATEGORIES = frozenset({"Fato Relevante", "Comunicado ao Mercado", "Aviso aos Acionistas"})
 COMPANY_CNPJ = "33.000.167/0001-01"
 COMPANY_CVM = "009512"
 FII_CNPJ = "00.332.266/0001-31"
 FII_ISIN = "BRFVPQCTF015"
 MAX_MEMBER_BYTES = 80_000_000
+
+
+def read_cvm_fca_instrument_evidence(client: httpx.Client | None = None, *, year: int = 2026) -> dict:
+    """Exact public issuer/ticker evidence at the FCA reference date only.
+
+    A 2026 filing cannot establish the ticker's whole 2018-2025 history or
+    certify that a quote is current after the filing's reference date.
+    """
+    from backend.domains.market.instrument_identity import InstrumentLinkEvidence, resolve_instrument
+
+    if year not in FCA_SOURCES:
+        raise ValueError("CVM_FCA_YEAR_NOT_ADMITTED")
+    data, url, digest = _fetch_url(*FCA_SOURCES[year], client=client)
+    acquired = datetime.now(timezone.utc)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        members = [item for item in archive.infolist()
+                   if item.filename == f"fca_cia_aberta_valor_mobiliario_{year}.csv"]
+        if len(members) != 1 or members[0].file_size > 4_000_000:
+            raise ValueError("CVM_FCA_MEMBER_INVALID")
+        rows = _rows(archive, f"fca_cia_aberta_valor_mobiliario_{year}.csv",
+                     lambda row: row.get("Codigo_Negociacao") in {"PETR3", "PETR4"}, encoding="cp1252")
+    evidence: dict[tuple[str, date], list[InstrumentLinkEvidence]] = {}
+    for row in rows:
+        try:
+            reference = date.fromisoformat(row["Data_Referencia"])
+            start = date.fromisoformat(row["Data_Inicio_Negociacao"])
+            end = date.fromisoformat(row["Data_Fim_Negociacao"]) if row.get("Data_Fim_Negociacao") else None
+        except (KeyError, TypeError, ValueError):
+            continue
+        version, document = row.get("Versao", ""), row.get("ID_Documento", "")
+        if (row.get("Mercado") != "Bolsa" or row.get("Sigla_Entidade_Administradora") != "B3"
+                or not re.fullmatch(r"\d{1,6}", version) or not re.fullmatch(r"\d{1,12}", document)
+                or not re.fullmatch(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}", row.get("CNPJ_Companhia", ""))
+                or reference.year != year or start > reference or (end is not None and end < reference)
+                or reference > acquired.date()):
+            continue
+        link = InstrumentLinkEvidence(
+            market="B3", symbol=row["Codigo_Negociacao"], issuer_cnpj=row["CNPJ_Companhia"],
+            issuer_cvm_code=None, isin=None, valid_from=reference, valid_through=reference,
+            source=f"CVM_FCA_{year}", source_reference=document, acquired_at=acquired,
+            version=version, confirmation="CONFIRMED")
+        evidence.setdefault((link.symbol, reference), []).append(link)
+    latest_reference = max((ref for _, ref in evidence), default=None)
+    links = []
+    if latest_reference:
+        for symbol in ("PETR3", "PETR4"):
+            candidates = evidence.get((symbol, latest_reference), [])
+            if candidates:
+                latest_by_issuer = {}
+                for item in candidates:
+                    current = latest_by_issuer.get(item.issuer_cnpj)
+                    if current is None or int(item.version) > int(current.version):
+                        latest_by_issuer[item.issuer_cnpj] = item
+                candidates = list(latest_by_issuer.values())
+            result = resolve_instrument("B3", symbol, latest_reference, tuple(candidates))
+            links.append({**result, "reference_date": latest_reference.isoformat(),
+                          "document_ids": sorted({item.source_reference for item in candidates}),
+                          "versions": sorted({item.version for item in candidates})})
+    return {"links": links, "source": f"CVM_FCA_{year}", "source_url": url,
+            "archive_sha256": digest, "acquired_at": acquired.isoformat(),
+            "license": "ODbL; SEE_CVM_DATASET_PAGE",
+            "coverage": "ONE_PUBLIC_ISSUER; FCA_REFERENCE_DATE_ONLY; CURRENT_AND_PRIOR_HISTORY_UNVERIFIED"}
 
 
 def _unaccent(value: str) -> str:

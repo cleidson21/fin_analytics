@@ -174,15 +174,22 @@ def test_official_news_and_annual_fundamentals_require_owner_and_auth(monkeypatc
         def get_cvm_official_events(self):
             calls.append("ipe")
             return {"state": "AVAILABLE", "events": [], "instrument_mapping": "UNVERIFIED"}
+        def get_cvm_fca_instrument_evidence(self, year=2026):
+            calls.append(f"fca-{year}")
+            return {"state": "AVAILABLE", "links": [{"symbol": "PETR4", "as_of": "2026-01-01"}]}
         def get_cvm_annual_comparison(self):
             calls.append("annual")
             return {"state": "PARTIAL", "metrics": {}, "instrument_mapping": "UNVERIFIED"}
     monkeypatch.setattr(market, "market_data_service", Service())
     client = TestClient(app)
     assert client.get("/api/v1/market/news/cvm").json()["instrument_mapping"] == "UNVERIFIED"
+    assert client.get("/api/v1/market/instruments/cvm-fca").json()["links"][0]["as_of"] == "2026-01-01"
+    assert client.get("/api/v1/market/instruments/cvm-fca?year=2024").status_code == 200
+    assert client.get("/api/v1/market/instruments/cvm-fca?year=2023").status_code == 422
     assert client.get("/api/v1/market/fundamentals/cvm-annual-comparison").json()["state"] == "PARTIAL"
-    assert calls == ["ipe", "annual"]
+    assert calls == ["ipe", "fca-2026", "fca-2024", "annual"]
     app.dependency_overrides.pop(get_current_user)
     assert client.get("/api/v1/market/news/cvm").status_code == 401
+    assert client.get("/api/v1/market/instruments/cvm-fca").status_code == 401
     assert client.get("/api/v1/market/fundamentals/cvm-annual-comparison").status_code == 401
-    assert calls == ["ipe", "annual"]
+    assert calls == ["ipe", "fca-2026", "fca-2024", "annual"]

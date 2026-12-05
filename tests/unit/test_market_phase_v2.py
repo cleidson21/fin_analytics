@@ -5,10 +5,13 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import httpx
+import pytest
 
 from backend.domains.market.fundamentals import compare_annual_company_facts
 from backend.domains.market.instrument_identity import InstrumentLinkEvidence, resolve_instrument
-from backend.infrastructure.external.cvm_public_adapter import read_cvm_official_events
+from backend.infrastructure.external.cvm_public_adapter import (
+    read_cvm_fca_instrument_evidence, read_cvm_official_events,
+)
 from backend.integrations.brapi.provider import BrapiProvider
 
 
@@ -75,6 +78,55 @@ def test_ipe_metadata_dedupes_and_rejects_unsafe_links():
     assert result["events"][0]["delivery_date"] == "2026-06-02"
     assert result["events"][0]["publication_date"] is None
     assert result["events"][0]["url"].endswith("/new")
+
+
+def test_fca_exact_instrument_evidence_is_reference_dated_and_conflicts_stay_ambiguous():
+    header = ("CNPJ_Companhia;Data_Referencia;Versao;ID_Documento;Codigo_Negociacao;"
+              "Mercado;Sigla_Entidade_Administradora;Data_Inicio_Negociacao;Data_Fim_Negociacao\n")
+    def row(cnpj, symbol, version, document, reference="2026-01-01", market="Bolsa"):
+        return (f"{cnpj};{reference};{version};{document};{symbol};{market};B3;"
+                "2018-05-14;\n")
+    content = header + row("33.000.167/0001-01", "PETR3", 1, 123) + row(
+        "33.000.167/0001-01", "PETR4", 1, 123) + row(
+        "33.000.167/0001-01", "PETR4", 2, 124) + row(
+        "00.000.000/0000-01", "PETR4", 1, 125) + row(
+        "33.000.167/0001-01", "PETR4", 1, 126, reference="2027-01-01") + row(
+        "33.000.167/0001-01", "PETR4", 1, 127, market="Balcão")
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("fca_cia_aberta_valor_mobiliario_2026.csv", content.encode("cp1252"))
+    with httpx.Client(transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, content=data.getvalue()))) as client:
+        result = read_cvm_fca_instrument_evidence(client)
+    links = {item["symbol"]: item for item in result["links"]}
+    assert links["PETR3"]["state"] == "CONFIRMED"
+    assert links["PETR3"]["as_of"] == "2026-01-01"
+    assert links["PETR4"]["state"] == "AMBIGUOUS"
+    assert links["PETR4"]["issuer_cnpj"] is None
+    assert links["PETR4"]["document_ids"] == ["124", "125"]
+    assert "CURRENT_AND_PRIOR_HISTORY_UNVERIFIED" in result["coverage"]
+
+
+@pytest.mark.parametrize("year", [2024, 2025])
+def test_fca_historical_years_use_only_admitted_archive_and_point_reference(year):
+    header = ("CNPJ_Companhia;Data_Referencia;Versao;ID_Documento;Codigo_Negociacao;"
+              "Mercado;Sigla_Entidade_Administradora;Data_Inicio_Negociacao;Data_Fim_Negociacao\n")
+    body = header + f"33.000.167/0001-01;{year}-01-01;1;123;PETR4;Bolsa;B3;2018-05-14;\n"
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr(f"fca_cia_aberta_valor_mobiliario_{year}.csv", body.encode("cp1252"))
+    requests = []
+    def respond(request):
+        requests.append(str(request.url))
+        return httpx.Response(200, content=data.getvalue())
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        result = read_cvm_fca_instrument_evidence(client, year=year)
+    assert requests == [f"https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/fca_cia_aberta_{year}.zip"]
+    petr4 = next(link for link in result["links"] if link["symbol"] == "PETR4")
+    assert petr4["as_of"] == f"{year}-01-01"
+    assert petr4["state"] == "CONFIRMED"
+    assert next(link for link in result["links"] if link["symbol"] == "PETR3")["state"] == "INDETERMINATE"
+    assert "FCA_REFERENCE_DATE_ONLY" in result["coverage"]
 
 
 def test_authenticated_non_demo_symbol_requires_header_and_exact_identity():

@@ -88,7 +88,7 @@ async def get_import_detail(
         "id": log.id,
         "source_type": source_type,
         "file_name": metadata.get("filename", ""),
-        "checksum": "",
+        "checksum": metadata.get("source_sha256", ""),
         "started_at": log.start_time.isoformat() if log.start_time else "",
         "finished_at": log.end_time.isoformat() if log.end_time else None,
         "status": log.status.value if log.status else "UNKNOWN",
@@ -155,7 +155,7 @@ async def get_staging_items(
             is_valid = bool(ticker and (qty is not None or is_rdb))
             
             items.append({
-                "source_line_no": i + 2,
+                "source_line_no": row.get("source_line_no", i + 2),
                 "ticker": ticker,
                 "quantity": qty,
                 "avg_price": row.get("avg_price"),
@@ -169,7 +169,7 @@ async def get_staging_items(
             is_valid = bool(ref and patr is not None)
             
             items.append({
-                "source_line_no": i + 2,
+                "source_line_no": row.get("source_line_no", i + 2),
                 "ticker": ref,
                 "quantity": None,
                 "avg_price": patr,
@@ -184,7 +184,7 @@ async def get_staging_items(
             is_valid = bool(ativo and recebido is not None and data_pgto)
             
             items.append({
-                "source_line_no": i + 2,
+                "source_line_no": row.get("source_line_no", i + 2),
                 "ticker": f"{ativo} ({row.get('tipo', '')})",
                 "quantity": row.get("cotas"),
                 "avg_price": recebido,
@@ -217,6 +217,10 @@ async def upload_import(
     source_type: str = Form(...),
     file: Optional[UploadFile] = File(None),
     raw_text: Optional[str] = Form(None),
+    declared_effective_date: Optional[str] = Form(None),
+    declared_export_scope: Optional[str] = Form(None),
+    declared_native_currency: Optional[str] = Form(None),
+    declared_custody: Optional[str] = Form(None),
     current_user: UserResponseDTO = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session)
 ):
@@ -225,6 +229,25 @@ async def upload_import(
         raise HTTPException(status_code=422, detail="Use a importação Pierre certificada, não o upload genérico")
     if not file and not raw_text:
         raise HTTPException(status_code=400, detail="É necessário enviar um arquivo ou texto.")
+
+    from datetime import date
+    declarations = {}
+    if source_type.startswith("MYPROFIT_"):
+        if declared_effective_date:
+            try:
+                declarations["effective_date"] = date.fromisoformat(declared_effective_date).isoformat()
+            except ValueError:
+                raise HTTPException(status_code=422, detail="Data efetiva declarada inválida") from None
+        if declared_native_currency:
+            currency = declared_native_currency.strip().upper()
+            if len(currency) != 3 or not currency.isalpha():
+                raise HTTPException(status_code=422, detail="Moeda nativa declarada inválida")
+            declarations["native_currency"] = currency
+        for key, value in (("export_scope", declared_export_scope), ("custody", declared_custody)):
+            if value:
+                if len(value.strip()) > 160:
+                    raise HTTPException(status_code=422, detail=f"{key} excede 160 caracteres")
+                declarations[key] = value.strip()
 
     try:
         content = await file.read() if file else raw_text.encode('utf-8')
@@ -235,13 +258,14 @@ async def upload_import(
             user_id=current_user.id,
             source_type=source_type,
             file_content=content,
-            filename=filename
+            filename=filename,
+            declarations=declarations,
         )
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="Falha ao processar o upload") from None
 
 
 # ---------------------------------------------------------------------------

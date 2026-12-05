@@ -15,6 +15,7 @@ describe("Inteligência Patrimonial navigation", () => {
   it("defines the localized hierarchy and canonical Goals route", () => {
     expect(SECTION_TABS.wealthIntelligence.map(({ name, href }) => ({ name, href }))).toEqual([
       { name: "Visão geral", href: "/wealth-intelligence" },
+      { name: "Posição patrimonial", href: "/wealth-intelligence/position" },
       { name: "Metas", href: "/wealth-intelligence/goals" },
       { name: "Saúde Financeira", href: "/wealth-intelligence/health" },
       { name: "Planejamento", href: "/wealth-intelligence/planning" },
@@ -24,6 +25,7 @@ describe("Inteligência Patrimonial navigation", () => {
 
   it.each([
     ["/wealth-intelligence", "/wealth-intelligence"],
+    ["/wealth-intelligence/position", "/wealth-intelligence/position"],
     ["/wealth-intelligence/goals", "/wealth-intelligence/goals"],
     ["/wealth-intelligence/health", "/wealth-intelligence/health"],
     ["/wealth-intelligence/planning", "/wealth-intelligence/planning"],
@@ -36,6 +38,7 @@ describe("Inteligência Patrimonial navigation", () => {
 
   it.each([
     "/wealth-intelligence",
+    "/wealth-intelligence/position",
     "/wealth-intelligence/goals",
     "/wealth-intelligence/health",
     "/wealth-intelligence/planning",

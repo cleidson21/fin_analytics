@@ -40,7 +40,9 @@ def test_synthetic_proventos_values_and_dates_without_private_csv():
     assert report["errors"] == [] and len(rows) == 1
     row = rows[0]
     assert (row["ativo"], row["tipo"], row["recebido"], row["cotas"], row["valor_por_cota"]) == (
-        "TAEE11", "DIVIDENDO", 10.59, 44.0, 0.24)
+        "TAEE11", "DIVIDENDO", "10.59", 44.0, "0.24")
+    assert row["moeda_recebido_fonte"] == "BRL"
+    assert row["natureza_recebido"] == "INDETERMINATE"
     assert (row["data_pgto"], row["data_com"], row["yoc"], row["dy"]) == (
         "2026-11-26", "2026-08-14", 0.0062, 0.0063)
 
