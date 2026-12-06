@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  distDir: process.env.FIN_E2E_NEXT_DIST || ".next",
+  distDir: process.env.FIN_E2E_NEXT_DIST ||
+    (process.env.NODE_ENV === "development" ? ".next-dev-local" : ".next"),
   async redirects() {
     return [
       {

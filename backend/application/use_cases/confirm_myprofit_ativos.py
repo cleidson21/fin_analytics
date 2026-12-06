@@ -123,6 +123,7 @@ class ConfirmMyProfitAtivosSyncUseCase:
         run_id: str,
         account_id: str,
         reference_date: str,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """
         Executa a confirmação da importação.
@@ -235,7 +236,8 @@ class ConfirmMyProfitAtivosSyncUseCase:
             "report": report,
         }
 
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
 
         return report
 
@@ -259,6 +261,7 @@ class ConfirmMyProfitAtivosSyncUseCase:
             "assets_reused": 0,
             "snapshots_inserted": 0,
             "snapshots_updated": 0,
+            "snapshots_existing": 0,
             "snapshots_preserved_manual": 0,
             "structural_errors": [],
             "row_errors": [],
@@ -410,10 +413,9 @@ class ConfirmMyProfitAtivosSyncUseCase:
             })
 
         else:
-            # UPDATE — MyProfit pode sobrescrever
-            existing.quantity = quantity
-            existing.avg_price = avg_price
-            existing.current_value = current_value
-            existing.run_id = run_id
-            existing.updated_at = datetime.utcnow()
-            report["snapshots_updated"] += 1
+            # The destination assessment rejects monetary conflicts before
+            # any write. An identical row keeps its original run lineage;
+            # the new source evidence is linked from the new run metadata.
+            if (existing.quantity, existing.avg_price, existing.current_value) != (quantity, avg_price, current_value):
+                raise ValueError("Posição mudou após a prévia; confirmação interrompida.")
+            report["snapshots_existing"] += 1

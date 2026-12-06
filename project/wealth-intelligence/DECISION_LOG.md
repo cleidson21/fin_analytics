@@ -1,5 +1,16 @@
 # Architecture Decision Records — Lote 10.0
 
+## Aplicação de 05/12/2026 — alocação e evidência MyProfit
+
+O proprietário autorizou somente a migration real `9f3c7d21a6b4`, aplicada
+sob OPS. Uma nova evidência documental V2 pode ser vinculada a registro
+preexistente sem substituir sua linhagem financeira. A confirmação reavalia a
+prévia atomicamente, bloqueia divergências/ambiguidades e mantém hashes
+históricos ausentes como ausentes. A confirmação real dos três arquivos
+permanece exclusiva do titular. Income utiliza a medida registrada apenas
+quando a moeda é comprovada por vínculo inequívoco; Portfolio 10.5-B não
+recebe valoração certificada por essa decisão.
+
 ## IMP-01–12 e INC-29–36 — 04/12/2026, aprovadas
 
 O proprietário autorizou o MyProfit Import V2 para **próximas importações**:

@@ -157,8 +157,8 @@ export default function ExplorePage() {
         </>}
       </section>}
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Fundamentos públicos CVM">
-        <h2 className="text-lg font-semibold">Fundamentos oficiais CVM</h2>
-        <p className="text-sm text-muted-foreground">Entidades públicas demonstrativas identificadas por código CVM, CNPJ ou ISIN. O FCA documenta o ticker apenas na data de referência consultada; as referências de 01/01 não comprovam vínculo no balanço de 31/12 nem incorporam fundamentos à comparação de preços.</p>
+        <h2 className="text-lg font-semibold">Histórico contábil da entidade emissora</h2>
+        <p className="text-sm text-muted-foreground">Consulte demonstrações da entidade selecionada por código CVM, CNPJ ou ISIN. Esta consulta não atribui o histórico ao instrumento negociado. A análise instrumental point-in-time exige vínculo documental elegível na data de cada fato; as referências FCA de 01/01 não comprovam vínculo no balanço de 31/12.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_DFP_2025")}>Petrobras DFP 2025</Button>
           <Button variant="outline" disabled={cvmBusy || !user} onClick={() => void loadCvm("PETROBRAS_ITR_2026")}>Petrobras ITR 2026</Button>

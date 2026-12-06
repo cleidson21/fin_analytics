@@ -61,6 +61,7 @@ export function DesiredAllocationPanel() {
     {target?.state === "PENDING_MIGRATION" && <p role="status" className="mt-2 text-sm">Cadastro aguardando ativação da migration autorizada em uma etapa futura.</p>}
     {target && target.state !== "PENDING_MIGRATION" && <>
       <p className="mt-2 text-sm">{target.state === "NOT_DEFINED" ? "Nenhuma distribuição cadastrada." : `Revisão ${target.revision} · atualizada em ${target.updated_at}`}</p>
+      <p className="mt-2 text-sm text-muted-foreground">Comparação com a composição atual indisponível: as posições MyProfit ainda não têm valoração e escopo integralmente certificados.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {target.recognized_classes.map(assetClass => <label key={assetClass} className="flex flex-col gap-1 text-sm">
           {LABELS[assetClass] ?? assetClass} (%)

@@ -1,5 +1,16 @@
 # 10.5-B — Valoração de posições MyProfit
 
+## Ensaio de 05/12/2026 — evidência de arquivo sem certificação patrimonial
+
+O upload dos três CSVs originais em cópia isolada acrescentou hash e vínculo
+de evidência a 30 posições existentes, sem alterar seus valores ou `run_id`.
+As 30 linhas de Ativos contêm `Total atual` e moeda de apresentação de origem,
+mas não comprovam moeda nativa, data efetiva, custódia e universo patrimonial
+conciliável. Há somente dois `current_value` legados nas posições recentes do
+banco real. O subtotal das linhas não constitui carteira completa; o agregado
+de Evolução não fornece reconciliação de mesmo instante e escopo. Logo, nenhum
+Read Model certificado por posição nem desvio da alocação desejada foi liberado.
+
 ## Incremento do pipeline em 04/12/2026
 
 Uploads futuros guardam hash do arquivo, texto Decimal monetário, corretora,

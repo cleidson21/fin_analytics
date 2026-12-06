@@ -34,6 +34,7 @@ interface ImportRunDetail {
   created_by: string;
   error_log: string | null;
   preview_summary?: string | null;
+  canonical_account_id?: string | null;
 }
 
 interface StagingItem {
@@ -47,6 +48,18 @@ interface StagingData {
   run_id: string;
   file_type: string;
   items: StagingItem[];
+}
+
+interface DestinationPreview {
+  state: "READY" | "BLOCKED";
+  source_sha256: string;
+  source_headers: string[];
+  declarations: Record<string, string>;
+  new: number;
+  existing_new_evidence: number;
+  existing_limited_evidence: number;
+  conflicts: number;
+  items: { source_line_no: number; label: string; status: string; reason: string | null }[];
 }
 
 function ReviewContent() {
@@ -67,6 +80,8 @@ function ReviewContent() {
   // MyProfit Ativos specific states
   const [accountId, setAccountId] = useState<string>("");
   const [referenceDate, setReferenceDate] = useState<string>("");
+  const [destinationPreview, setDestinationPreview] = useState<DestinationPreview | null>(null);
+  const [assessedFor, setAssessedFor] = useState("");
 
   const isMyProfitAtivos = runData?.source_type === "MYPROFIT_ATIVOS";
   const isMyProfitEvolucao = runData?.source_type === "MYPROFIT_EVOLUCAO";
@@ -81,6 +96,7 @@ function ReviewContent() {
       const data = await fetchFromAPI<ImportRunDetail>(`/governance/imports/${id}`);
       setRunData(data);
       if (!data) return;
+      setAccountId(data.canonical_account_id ?? "");
 
       if (data.error_log) {
         try {
@@ -108,8 +124,30 @@ function ReviewContent() {
     if (runId) void loadRunDetails(runId);
   }, [runId, loadRunDetails]);
 
+  async function handleAssess() {
+    if (!runData || !accountId.trim() || (isMyProfitAtivos && !referenceDate)) return;
+    setConfirmMessage(null);
+    setDestinationPreview(null);
+    setFilter("ALL");
+    try {
+      const result = await fetchFromAPI<DestinationPreview>(`/governance/imports/${runData.id}/preview`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account_id: accountId.trim(), reference_date: isMyProfitAtivos ? referenceDate : null }),
+      });
+      setDestinationPreview(result);
+      setAssessedFor(`${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`);
+    } catch (error) {
+      setConfirmMessage("Erro na análise de efeitos: " + (error instanceof Error ? error.message : "Falha na prévia"));
+    }
+  }
+
   async function handleConfirm() {
     if (!runData) return;
+    if (!destinationPreview || destinationPreview.state !== "READY" ||
+        assessedFor !== `${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`) {
+      setConfirmMessage("Erro: analise os efeitos da importação nesta conta antes de confirmar.");
+      return;
+    }
     if (isMyProfitAtivos && (!accountId || !referenceDate)) {
       setConfirmMessage("Erro: Selecione a Conta e a Data de Referência.");
       return;
@@ -177,15 +215,22 @@ function ReviewContent() {
   }
 
   const getCounters = () => {
+    if (destinationPreview) return { valid: destinationPreview.new, update: destinationPreview.existing_new_evidence,
+      unchanged: destinationPreview.existing_limited_evidence, error: destinationPreview.conflicts };
     if (!stagingData) return { valid: 0, update: 0, unchanged: 0, error: 0 };
     return {
-      valid: stagingData.items.filter(i => i.validation_status === 'VALID' || i.validation_status === 'WARNING').length,
-      update: stagingData.items.filter(i => i.validation_status === 'UPDATE').length,
-      unchanged: stagingData.items.filter(i => i.validation_status === 'UNCHANGED' || i.validation_status === 'DUPLICATE').length,
+      valid: 0, update: 0, unchanged: 0,
       error: stagingData.items.filter(i => i.validation_status === 'ERROR' || i.validation_status === 'CONFLICT').length,
     };
   };
   const counters = getCounters();
+  const displayItems = destinationPreview
+    ? destinationPreview.items.map(item => ({ line: item.source_line_no, label: item.label,
+        status: item.status, reason: item.reason }))
+    : (stagingData?.items ?? []).map(item => ({ line: item.source_line_no, label: item.ticker ?? "-",
+        status: item.validation_status === "ERROR" ? "CONFLICT" : "SOURCE_VALID",
+        reason: item.validation_message }));
+  const filteredItems = displayItems.filter(item => filter === "ALL" || item.status === filter);
 
   if (isUnauthorized) {
     return <AuthRequiredCard title="Revisão de Importação" />;
@@ -240,7 +285,7 @@ function ReviewContent() {
                     <Trash2 className="h-4 w-4 mr-2" />
                     Cancelar
                   </Button>
-                  <Button variant="admin" onClick={handleConfirm} disabled={confirming || (isMyProfitAtivos && (!accountId || !referenceDate)) || (isMyProfitEvolucao && !accountId)} className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50">
+                  <Button variant="admin" onClick={handleConfirm} disabled={confirming || !destinationPreview || destinationPreview.state !== "READY" || assessedFor !== `${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`} className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50">
                     {confirming ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle className="h-4 w-4 mr-2" />}
                     Confirmar Importação
                   </Button>
@@ -258,19 +303,19 @@ function ReviewContent() {
           {/* Resumo Counters */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5 flex flex-col items-center justify-center">
-              <span className="text-sm font-medium text-emerald-400/70 uppercase tracking-wider mb-2">Válidos (Novos)</span>
+              <span className="text-sm font-medium text-emerald-400/70 uppercase tracking-wider mb-2">Registros novos</span>
               <span className="text-4xl font-bold text-emerald-400">{counters.valid}</span>
             </div>
             <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-5 flex flex-col items-center justify-center">
-              <span className="text-sm font-medium text-sky-400/70 uppercase tracking-wider mb-2">Atualizados</span>
+              <span className="text-sm font-medium text-sky-400/70 uppercase tracking-wider mb-2">Evidências vinculáveis</span>
               <span className="text-4xl font-bold text-sky-400">{counters.update}</span>
             </div>
             <div className="rounded-2xl border border-zinc-500/20 bg-zinc-500/5 p-5 flex flex-col items-center justify-center">
-              <span className="text-sm font-medium text-zinc-400/70 uppercase tracking-wider mb-2">Ignorados</span>
+              <span className="text-sm font-medium text-zinc-400/70 uppercase tracking-wider mb-2">Evidências com limite</span>
               <span className="text-4xl font-bold text-zinc-400">{counters.unchanged}</span>
             </div>
             <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5 flex flex-col items-center justify-center">
-              <span className="text-sm font-medium text-red-400/70 uppercase tracking-wider mb-2">Erros</span>
+              <span className="text-sm font-medium text-red-400/70 uppercase tracking-wider mb-2">Conflitos</span>
               <span className="text-4xl font-bold text-red-400">{counters.error}</span>
             </div>
           </div>
@@ -285,7 +330,7 @@ function ReviewContent() {
                   <input
                     type="text"
                     value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)}
+                    onChange={(e) => { setAccountId(e.target.value); setDestinationPreview(null); setFilter("ALL"); }}
                     placeholder="Ex: Minha Carteira Principal"
                     className="w-full bg-slate-900 border border-slate-700 rounded-md py-2 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
                   />
@@ -296,12 +341,24 @@ function ReviewContent() {
                     <input 
                       type="date"
                       value={referenceDate}
-                      onChange={(e) => setReferenceDate(e.target.value)}
+                      onChange={(e) => { setReferenceDate(e.target.value); setDestinationPreview(null); setFilter("ALL"); }}
                       className="w-full rounded-md border border-slate-800 bg-slate-900 p-3 text-sm text-zinc-100 outline-none transition focus:border-indigo-400/50"
                     />
                   </div>
                 )}
               </div>
+              <Button type="button" variant="admin-outline" onClick={() => void handleAssess()}
+                disabled={!accountId.trim() || (isMyProfitAtivos && !referenceDate) || confirming} className="mt-4">
+                Analisar efeitos nesta conta
+              </Button>
+              {!destinationPreview && <p role="status" className="mt-3 text-sm text-amber-300">Análise do destino pendente. A validação do arquivo não identifica registros novos.</p>}
+              {destinationPreview && <div className="mt-3 space-y-1 text-sm text-zinc-300" role="status">
+                <p>Resultado: {destinationPreview.state === "READY" ? "pronto para confirmação" : "bloqueado por conflito"}. A confirmação recalcula esta análise.</p>
+                <p>SHA-256 do arquivo: <code className="break-all">{destinationPreview.source_sha256}</code></p>
+                <p>Colunas da fonte: {destinationPreview.source_headers.join(", ") || "indeterminadas"}</p>
+                <p>Declarações do titular: {Object.entries(destinationPreview.declarations).map(([key, value]) => `${key}: ${value}`).join("; ") || "nenhuma"}</p>
+                <p>Evidências com limite preservam o registro anterior; confira campos ausentes ou precisão legada antes de prosseguir.</p>
+              </div>}
             </div>
           )}
 
@@ -312,13 +369,13 @@ function ReviewContent() {
                 <div className="p-5 border-b border-white/10 flex flex-wrap justify-between items-center gap-4">
                   <h2 className="text-lg font-semibold text-white">Linhas do Arquivo</h2>
                   <div className="flex gap-2">
-                    {[
+                    {(destinationPreview ? [
                       { val: "ALL", label: "TUDO" },
-                      { val: "VALID", label: "VÁLIDOS" },
-                      { val: "UPDATE", label: "ATUALIZADOS" },
-                      { val: "UNCHANGED", label: "IGNORADOS" },
-                      { val: "ERROR", label: "ERROS" }
-                    ].map(f => (
+                      { val: "NEW", label: "NOVOS" },
+                      { val: "EXISTING_NEW_EVIDENCE", label: "EVIDÊNCIA NOVA" },
+                      { val: "EXISTING_LIMITED_EVIDENCE", label: "EVIDÊNCIA LIMITADA" },
+                      { val: "CONFLICT", label: "CONFLITOS" },
+                    ] : [{ val: "ALL", label: "FONTE" }]).map(f => (
                       <button 
                         key={f.val} 
                         onClick={() => setFilter(f.val)} 
@@ -340,57 +397,37 @@ function ReviewContent() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 bg-transparent">
-                      {stagingData?.items
-                        .filter(i => {
-                          if (filter === "ALL") return true;
-                          if (filter === "VALID") return i.validation_status === "VALID" || i.validation_status === "WARNING";
-                          if (filter === "ERROR") return i.validation_status === "ERROR" || i.validation_status === "CONFLICT";
-                          if (filter === "UNCHANGED") return i.validation_status === "UNCHANGED" || i.validation_status === "DUPLICATE";
-                          return i.validation_status === filter;
-                        })
-                        .map(item => {
+                      {filteredItems.map(item => {
                         return (
-                          <tr key={item.source_line_no} className="hover:bg-white/5 transition-colors">
-                            <td className="px-6 py-4 font-mono text-zinc-500">{item.source_line_no}</td>
-                            <td className="px-6 py-4 font-medium text-zinc-200">{item.ticker || '-'}</td>
+                          <tr key={item.line} className="hover:bg-white/5 transition-colors">
+                            <td className="px-6 py-4 font-mono text-zinc-500">{item.line}</td>
+                            <td className="px-6 py-4 font-medium text-zinc-200">{item.label || '-'}</td>
                             <td className="px-6 py-4">
                               {(() => {
                                 const map: Record<string, string> = {
-                                  "VALID": "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
-                                  "WARNING": "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+                                  "SOURCE_VALID": "bg-zinc-500/20 text-zinc-400 border border-zinc-500/30",
+                                  "NEW": "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+                                  "EXISTING_NEW_EVIDENCE": "bg-sky-500/20 text-sky-400 border border-sky-500/30",
+                                  "EXISTING_LIMITED_EVIDENCE": "bg-amber-500/20 text-amber-400 border border-amber-500/30",
                                   "CONFLICT": "bg-red-500/20 text-red-400 border border-red-500/30",
-                                  "ERROR": "bg-red-500/20 text-red-400 border border-red-500/30",
-                                  "IMPORTED": "bg-blue-500/20 text-blue-400 border border-blue-500/30",
-                                  "UNCHANGED": "bg-zinc-500/20 text-zinc-400 border border-zinc-500/30",
-                                  "UPDATE": "bg-sky-500/20 text-sky-400 border border-sky-500/30",
-                                  "PENDING": "bg-zinc-500/20 text-zinc-400 border border-zinc-500/30"
                                 };
                                 const ptLabels: Record<string, string> = {
-                                  "VALID": "VÁLIDO",
-                                  "WARNING": "VÁLIDO (AVISO)",
-                                  "CONFLICT": "ERRO (CONFLITO)",
-                                  "ERROR": "ERRO",
-                                  "IMPORTED": "IMPORTADO",
-                                  "UNCHANGED": "IGNORADO",
-                                  "UPDATE": "ATUALIZADO",
-                                  "PENDING": "PENDENTE"
+                                  "SOURCE_VALID": "FONTE VÁLIDA",
+                                  "NEW": "NOVO",
+                                  "EXISTING_NEW_EVIDENCE": "EVIDÊNCIA NOVA",
+                                  "EXISTING_LIMITED_EVIDENCE": "EVIDÊNCIA LIMITADA",
+                                  "CONFLICT": "CONFLITO",
                                 };
-                                const badgeClass = map[item.validation_status] || map["PENDING"];
-                                const label = ptLabels[item.validation_status] || item.validation_status;
+                                const badgeClass = map[item.status] || map["SOURCE_VALID"];
+                                const label = ptLabels[item.status] || item.status;
                                 return <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${badgeClass}`}>{label}</span>;
                               })()}
                             </td>
-                            <td className="px-6 py-4 max-w-xs truncate text-zinc-400" title={item.validation_message || ''}>{item.validation_message || '-'}</td>
+                            <td className="px-6 py-4 max-w-xs truncate text-zinc-400" title={item.reason || ''}>{item.reason || '-'}</td>
                           </tr>
                         )
                       })}
-                      {stagingData?.items.filter(i => {
-                        if (filter === "ALL") return true;
-                        if (filter === "VALID") return i.validation_status === "VALID" || i.validation_status === "WARNING";
-                        if (filter === "ERROR") return i.validation_status === "ERROR" || i.validation_status === "CONFLICT";
-                        if (filter === "UNCHANGED") return i.validation_status === "UNCHANGED" || i.validation_status === "DUPLICATE";
-                        return i.validation_status === filter;
-                      }).length === 0 && (
+                      {filteredItems.length === 0 && (
                         <tr>
                           <td colSpan={4} className="py-12 text-center text-zinc-500">Nenhum registro para exibir.</td>
                         </tr>

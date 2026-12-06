@@ -2,9 +2,10 @@ from typing import Dict, Any, Optional, List
 from fastapi import APIRouter, Depends, Query, File, UploadFile, Form, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import func, text
 from pydantic import BaseModel
-from datetime import datetime
+from datetime import datetime, date
+from uuid import UUID
 
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.ledger_import_history import (
@@ -19,6 +20,8 @@ from backend.application.use_cases.governance import (
     UploadImportUseCase
 )
 from backend.application.use_cases.confirm_myprofit_ativos import ConfirmMyProfitAtivosSyncUseCase
+from backend.application.services.myprofit_import_assessment import assess_myprofit_run
+from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.wealth.position_snapshot import PositionSnapshotModel
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
@@ -29,6 +32,47 @@ router = APIRouter(prefix="/governance", tags=["Governance"])
 class ConfirmImportRequest(BaseModel):
     account_id: str
     reference_date: Optional[str] = None  # YYYY-MM-DD
+
+
+async def _canonical_myprofit_account(session: AsyncSession, user_id) -> str | None:
+    try:
+        facts = await session.run_sync(lambda db: PlanningPortfolioSourceResolver().history(
+            db, UUID(str(user_id)), date.today()))
+        scopes = {fact.provenance.account_id for fact in facts}
+    except Exception:
+        return None
+    return next(iter(scopes)) if len(scopes) == 1 else None
+
+
+async def _require_canonical_myprofit_account(session: AsyncSession, user_id, account_id: str) -> None:
+    canonical = await _canonical_myprofit_account(session, user_id)
+    if canonical is None:
+        raise HTTPException(status_code=409, detail="Escopo patrimonial canônico indisponível")
+    if canonical != account_id:
+        raise HTTPException(status_code=403, detail="Conta fora do escopo patrimonial canônico")
+
+
+@router.post("/imports/{run_id}/preview", response_model=Dict[str, Any])
+async def preview_import_destination(
+    run_id: str,
+    body: ConfirmImportRequest,
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    log = (await session.execute(select(SyncLogModel).where(SyncLogModel.id == run_id))).scalar_one_or_none()
+    require_owned_run(log, current_user.id)
+    if log.status != SyncStatus.RUNNING:
+        raise HTTPException(status_code=409, detail="Run não está pendente de confirmação")
+    await _require_canonical_myprofit_account(session, current_user.id, body.account_id)
+    try:
+        assessment = await assess_myprofit_run(session, log, body.account_id, body.reference_date)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    return {"run_id": run_id, "source_sha256": (log.provider_metadata or {}).get("source_sha256"),
+            "declarations": (log.provider_metadata or {}).get("declarations", {}),
+            "source_type": (log.provider_metadata or {}).get("source_type"),
+            "source_headers": (log.provider_metadata or {}).get("parse_report", {}).get("source_headers", []),
+            **assessment}
 
 
 # ---------------------------------------------------------------------------
@@ -81,6 +125,8 @@ async def get_import_detail(
     staging_rows = metadata.get("staging_rows", [])
     source_type = metadata.get("source_type", log.provider.value if log.provider else "")
     is_position_import = source_type == "MYPROFIT_ATIVOS"
+    canonical_account_id = (await _canonical_myprofit_account(session, current_user.id)
+                            if source_type.startswith("MYPROFIT_") else None)
     confirmation = (metadata.get("confirmation") or {}) if is_position_import else {}
     report = metadata.get("confirmation_report") or (metadata.get("report") if is_position_import else None)
 
@@ -101,6 +147,7 @@ async def get_import_detail(
         "preview_summary": None,
         # Campos extras para a UI de confirmação
         "account_id": confirmation.get("account_id") or metadata.get("confirmed_account_id"),
+        "canonical_account_id": canonical_account_id,
         "reference_date": confirmation.get("reference_date") or metadata.get("confirmed_reference_date"),
         "report": report,
     }
@@ -284,14 +331,23 @@ async def confirm_import(
     Requer account_id e reference_date (YYYY-MM-DD).
     """
     try:
+        # Serialize assessment and ledger writes so a stale preview cannot
+        # convert an existing row into an unintended overwrite.
+        await session.execute(text("BEGIN IMMEDIATE"))
         # Descobre o tipo primeiro
         result = await session.execute(select(SyncLogModel).where(SyncLogModel.id == run_id))
         log = result.scalar_one_or_none()
         require_owned_run(log, current_user.id)
         if not log:
             raise ValueError(f"Importação {run_id} não encontrada")
+        await _require_canonical_myprofit_account(session, current_user.id, body.account_id)
             
         source_type = log.provider.value
+        assessment = await assess_myprofit_run(session, log, body.account_id, body.reference_date)
+        if assessment["state"] != "READY":
+            await session.rollback()
+            raise HTTPException(status_code=409, detail={"code": "MYPROFIT_DESTINATION_CONFLICT",
+                                                         "conflicts": assessment["conflicts"]})
 
         if source_type == "MYPROFIT_ATIVOS":
             if not body.reference_date:
@@ -301,6 +357,7 @@ async def confirm_import(
                 run_id=run_id,
                 account_id=body.account_id,
                 reference_date=body.reference_date,
+                commit=False,
             )
         elif source_type == "MYPROFIT_EVOLUCAO":
             from backend.application.use_cases.confirm_myprofit_evolucao import ConfirmMyProfitEvolucaoSyncUseCase
@@ -308,6 +365,7 @@ async def confirm_import(
             report = await use_case.execute(
                 run_id=run_id,
                 account_id=body.account_id,
+                commit=False,
             )
         elif source_type == "MYPROFIT_PROVENTOS":
             from backend.application.use_cases.confirm_myprofit_proventos import ConfirmMyProfitProventosSyncUseCase
@@ -315,6 +373,7 @@ async def confirm_import(
             report = await use_case.execute(
                 run_id=run_id,
                 account_id=body.account_id,
+                commit=False,
             )
         else:
             raise ValueError(f"Não há fluxo de confirmação para o tipo {source_type}")
@@ -326,19 +385,26 @@ async def confirm_import(
             if source_type == "MYPROFIT_ATIVOS":
                 meta["confirmed_reference_date"] = body.reference_date
             meta["confirmation_report"] = report
+            meta["evidence_links"] = [
+                {"source_line_no": item["source_line_no"], "record_id": item["record_id"],
+                 "previous_run_id": item["previous_run_id"], "kind": source_type,
+                 "status": item["status"], "limitation": item["reason"]}
+                for item in assessment["items"]
+                if item["status"] in {"EXISTING_NEW_EVIDENCE", "EXISTING_LIMITED_EVIDENCE"}
+            ]
             log.provider_metadata = meta
             await session.commit()
 
         return {"success": True, "report": report}
     except HTTPException:
+        await session.rollback()
         raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
         await session.rollback()
-        raise HTTPException(status_code=500, detail=f"Erro interno ao confirmar importação: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        await session.rollback()
+        raise HTTPException(status_code=500, detail="Falha interna ao confirmar importação") from None
 
 
 # ---------------------------------------------------------------------------

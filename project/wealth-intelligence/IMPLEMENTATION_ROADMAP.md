@@ -1,5 +1,18 @@
 # Implementation Roadmap — Wealth OS
 
+## Checkpoint funcional de 05/12/2026
+
+Alocação desejada: migration `9f3c7d21a6b4` ativada sob OPS, cadastro
+explícito disponível em `/wealth/allocation`, homologação funcional pendente.
+Import V2: prévia de destino e confirmação transacional preservam registros
+existentes e vinculam nova evidência ao run com hash. Ensaio integral na cópia
+do banco atual passou sem inserção financeira. Próximo passo é confirmação
+manual dos três arquivos pelo titular após conferir SHA-256 e prévia; só então
+a medida Income poderá expor agregados reais elegíveis. Portfolio 10.5-B e
+comparação patrimonial dependem de evidência de data, moeda, custódia e escopo
+reconciliável. Explore separa histórico contábil de entidade da análise
+instrumental temporal. Gates vigentes preservados.
+
 ## Incremento MyProfit V2, Income e alocação — 04/12/2026
 
 Pipeline das próximas importações preserva hash, Decimal e metadados com

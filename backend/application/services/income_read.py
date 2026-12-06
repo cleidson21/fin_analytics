@@ -1,8 +1,8 @@
 """Income V1: observed payment events, with monetary aggregates only when comparable.
 
-The current MyProfit proventos import records `recebido` in `gross_amount` but
-does not carry a verified currency or gross/net basis. That source is deliberately
-kept out of currency totals until an explicit source contract supplies both.
+The MyProfit proventos import records `recebido` in `gross_amount`. Currency
+may be evidenced by a SHA-backed source row; gross/net nature remains unknown.
+Eligible rows enter only the separate recorded-by-MyProfit measure.
 """
 from __future__ import annotations
 
@@ -159,6 +159,25 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
     count = db.execute(select(IncomeEventModel.id)).all()
     if len(rows) != len(count):
         raise ValueError("INCOME_PROVENANCE_INCOMPLETE")
+    # A new, SHA-backed upload may document an old event without rewriting its
+    # original run_id. The link lives in the confirming run's metadata.
+    linked_runs: dict[str, list[SyncLogModel]] = defaultdict(list)
+    evidence_runs = db.execute(select(SyncLogModel).where(
+        SyncLogModel.provider == "MYPROFIT_PROVENTOS",
+        SyncLogModel.status == SyncStatus.SUCCESS,
+    )).scalars().all()
+    for evidence_run in evidence_runs:
+        try:
+            if UUID(str(evidence_run.user_id)) != current_user_id:
+                continue
+        except (TypeError, ValueError):
+            continue
+        metadata = evidence_run.provider_metadata or {}
+        if not metadata.get("source_sha256") or metadata.get("confirmed_account_id") != scope:
+            continue
+        for link in metadata.get("evidence_links", []):
+            if link.get("kind") == "MYPROFIT_PROVENTOS" and link.get("record_id"):
+                linked_runs[str(link["record_id"])].append(evidence_run)
     payments = []
     for event, asset, run in rows:
         provider = run.provider.value if hasattr(run.provider, "value") else str(run.provider)
@@ -168,11 +187,13 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
                 event.source_type != "MYPROFIT_PROVENTOS" or
                 not isinstance(event.gross_amount, Decimal) or not event.gross_amount.is_finite()):
             raise ValueError("INCOME_SCOPE_OR_PROVENANCE_INCONSISTENT")
+        currencies = {currency for evidence_run in (run, *linked_runs.get(str(event.id), []))
+                      if (currency := source_matched_currency(event, asset.ticker, evidence_run))}
         payments.append(IncomePayment(
             id=event.id, payment_date=event.payment_date, asset_id=asset.id,
             ticker=asset.ticker, asset_class=asset.asset_class,
             event_type=event.event_type, amount=event.gross_amount,
-            currency=source_matched_currency(event, asset.ticker, run),
+            currency=next(iter(currencies)) if len(currencies) == 1 else None,
             amount_basis="RECEIVED_UNSPECIFIED_GROSS_OR_NET",
             run_id=event.run_id, source=event.source_type,
         ))

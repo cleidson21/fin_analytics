@@ -1,5 +1,54 @@
 # Current Repository State
 
+## 2026-12-05 — Alocação ativada e MyProfit V2 ensaiado
+
+HEAD inicial `df2aa3e5c0b981c7ce4c51a143261ac73305a77e`. A revisão real
+`9f3c7d21a6b4` foi aplicada exclusivamente pelo procedimento OPS, após
+suspensão comprovada, backup SQLite consistente, restauração e ensaio. Backup
+privado `AppData/Local/FinAnalytics/migration_backups/20261205T232827Z-91515981c7d7407e8eb12550559549ec/before.db`, SHA-256
+`db722cbb7f3bb345c225a53fe6bf70ab10d36183195d1b1111da5085c2eabcc1`.
+Integridade e chaves estrangeiras verificadas; as tabelas anteriores foram
+comparadas logicamente. O cadastro explícito de alocação desejada está apto no
+schema real; o agente não criou distribuição.
+
+Em cópia consistente do banco já migrado, os três CSVs originais foram
+processados por upload, prévia e confirmação. O resultado foi 0 novos registros
+financeiros, 30 posições, 52 competências e 639 eventos preexistentes; três
+runs novos documentaram 30, 52 e 639 vínculos de evidência, preservando os
+`run_id` financeiros anteriores. Evolução teve 51 linhas com limitação de
+precisão/ausência legada; Proventos teve 262 com precisão auxiliar legada.
+O ensaio manteve 41 ativos, 523 snapshots de posição, 52 snapshots mensais e
+646 eventos Income. A cópia produziu Income PARTIAL: 630 eventos realizados
+elegíveis em BRL, quatro excluídos por moeda não comprovada e 12 futuros
+excluídos dos realizados. O banco real ainda não tem esses novos runs com
+hash; agregados monetários reais seguem indisponíveis até confirmação do
+titular pela interface. Não houve reimportação real pelo agente.
+
+Arquivos usados, por SHA-256: `Ativos.csv`
+`86366dd7378dfa5733a0ebb44af1e3c868a0e130c06fbad90b6a7c68377f1d0`,
+`Evolução.csv` `e89dafe5b15626b2199b1f5bff45085de68abbb9202778ac6228613050fdae4d`
+e `Proventos.csv` `ae558e9d02348245f4befc3039310d04ebbeeae7e00b252020963d965e8b2821`.
+
+O `Total atual` está presente no staging das 30 posições, mas data efetiva,
+moeda nativa, custódia e escopo/reconciliação continuam insuficientes para
+valoração certificada e comparação da alocação atual com a desejada. A análise
+Explore distingue histórico contábil da entidade e vínculo instrumental
+point-in-time. Gates CAP, Health→Planning/FIRE, Portfolio 10.5-B e IA mantidos.
+
+Validação desta entrega: 52 testes backend pertinentes (20 MyProfit/alocação
+e 32 candidatos de receita após completar a fixture de categorias), 61 arquivos/652 testes
+Vitest, TypeScript, ESLint `src` sem erros/avisos, build normal de 46 páginas,
+Playwright sintético e `git diff --check` aprovados. O launcher foi reiniciado
+com preflight Python 3.14/SQLite 3.54.1. Após um cache de desenvolvimento
+Next retornar 404 seletivo, desenvolvimento passou a usar `.next-dev-local`,
+separado de build `.next` e E2E `.next-e2e`; o launcher foi reiniciado sem
+override. O cache antigo `.next/dev` foi preservado como
+`.next/dev-preserved-20261205` após conter um arquivo de tipos incompleto;
+o build normal voltou a passar com 46 páginas. `/login`, `/wealth/allocation`,
+`/governance/imports/review`, `/wealth/explore` e `/wealth/dividends`
+responderam 200 em smoke anônimo, e a API de importações respondeu 401 sem JWT.
+Isso não constitui homologação autenticada pelo titular.
+
 ## 2026-12-04 — MyProfit V2, Income registrado, FCA temporal e distribuição desejada
 
 HEAD verificado no início: `b11545370d50a27f922bea56bfbacb5266c5ef81`.

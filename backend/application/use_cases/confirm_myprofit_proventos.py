@@ -15,6 +15,7 @@ from backend.infrastructure.persistence.models.sync_log import SyncLogModel, Syn
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 from backend.infrastructure.persistence.models.wealth.income_event import IncomeEventModel
 from backend.infrastructure.persistence.models.account import AccountModel
+from backend.application.services.myprofit_import_assessment import _stored_match
 
 
 def _to_decimal(value: Any) -> Optional[Decimal]:
@@ -38,6 +39,7 @@ class ConfirmMyProfitProventosSyncUseCase:
         self,
         run_id: str,
         account_id: str,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """
         Executa a confirmação da importação.
@@ -72,7 +74,8 @@ class ConfirmMyProfitProventosSyncUseCase:
         if not staging_rows:
             sync_log.status = SyncStatus.SUCCESS
             sync_log.end_time = datetime.utcnow()
-            await self.session.commit()
+            if commit:
+                await self.session.commit()
             return {"run_id": run_id, "processed": 0, "inserted": 0, "updated": 0, "ignored": 0}
 
         # Cache de ativos para evitar múltiplas consultas
@@ -80,6 +83,7 @@ class ConfirmMyProfitProventosSyncUseCase:
 
         inserted_count = 0
         updated_count = 0
+        existing_count = 0
         errors = []
 
         for row in staging_rows:
@@ -162,13 +166,15 @@ class ConfirmMyProfitProventosSyncUseCase:
 
             try:
                 if existing:
-                    existing.quantity = cotas
-                    existing.value_per_unit = valor_por_cota
-                    existing.yoc = yoc
-                    existing.dy = dy
-                    existing.run_id = run_id
-                    existing.updated_at = datetime.utcnow()
-                    updated_count += 1
+                    comparisons = (
+                        _stored_match(existing.quantity, cotas, 8),
+                        _stored_match(existing.value_per_unit, valor_por_cota, 8),
+                        _stored_match(existing.yoc, yoc, 4),
+                        _stored_match(existing.dy, dy, 4),
+                    )
+                    if "DIFFERENT" in comparisons or "MISSING_SIDE" in comparisons[:2]:
+                        raise ValueError("Evento mudou após a prévia; confirmação interrompida.")
+                    existing_count += 1
                 else:
                     new_event = IncomeEventModel(
                         id=str(uuid.uuid4()),
@@ -189,6 +195,8 @@ class ConfirmMyProfitProventosSyncUseCase:
                     )
                     self.session.add(new_event)
                     inserted_count += 1
+            except ValueError:
+                raise
             except Exception as e:
                 errors.append(f"Erro ao inserir/atualizar provento de {ticker}: {str(e)}")
 
@@ -198,7 +206,8 @@ class ConfirmMyProfitProventosSyncUseCase:
             sync_log.end_time = datetime.utcnow()
             metadata["confirmation_errors"] = errors
             sync_log.provider_metadata = metadata
-            await self.session.commit()
+            if commit:
+                await self.session.commit()
             
             error_details = "; ".join(errors[:5])
             if len(errors) > 5:
@@ -209,12 +218,14 @@ class ConfirmMyProfitProventosSyncUseCase:
         sync_log.inserted = inserted_count
         sync_log.updated = updated_count
         sync_log.end_time = datetime.utcnow()
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
 
         return {
             "run_id": run_id,
             "processed": len(staging_rows),
             "inserted": inserted_count,
             "updated": updated_count,
+            "existing": existing_count,
             "ignored": 0
         }

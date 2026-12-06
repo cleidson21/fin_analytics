@@ -1,5 +1,16 @@
 # Data Lineage & Source of Truth Matrix
 
+## Vínculo documental em importação V2 — 05/12/2026
+
+Quando uma linha de arquivo com SHA-256 corresponde de modo inequívoco a um
+registro financeiro existente, a confirmação guarda no novo run a linha de
+origem, ID do registro, `run_id` anterior, estado e limitação. O registro
+financeiro conserva seu `run_id` e valor. A vinculação é transacional após
+reavaliação sob lock SQLite. Divergência monetária, identidade ambígua ou
+duplicata de origem bloqueiam o run. Income pode usar moeda comprovada pela
+linha vinculada, com natureza bruta/líquida ainda indeterminada. Hashes dos
+runs históricos não são fabricados. `Total atual` permanece em staging.
+
 ## Import V2 e medida MyProfit registrada — 04/12/2026
 
 Para uploads futuros, `sync_logs.provider_metadata` registra SHA-256 dos bytes
@@ -18,14 +29,15 @@ essa limitação continua bloqueando promoção certificada de tais linhas.
 
 `recorded_myprofit` em Income é Read Model separado dos agregados certificados:
 uma linha entra apenas se seu evento persistido resolver unicamente para linha
-do mesmo run com hash, escopo confirmado e moeda explícita. Grupos mantêm
-moeda e tipo distintos; meses sem evidência não são zeros. Os runs anteriores
-à captura do hash permanecem inelegíveis para essa medida, apesar dos arquivos
-originais localizáveis. Não há atribuição retroativa nem integração Planning/FIRE.
+de um run com hash, escopo confirmado e moeda explícita, seja do próprio run
+ou de vínculo documental posterior inequívoco. Grupos mantêm moeda e tipo
+distintos; meses sem evidência não são zeros. Runs anteriores à captura do
+hash não são prova por si; a elegibilidade requer confirmação posterior pelo
+titular de nova evidência. Sem hash retroativo nem integração Planning/FIRE.
 
 A distribuição desejada é `DECLARED`, por titular e classe estável, sem
 autoridade para valorar ou rebalancear a composição observada. Sua persistência
-requer a migration aditiva ainda não aplicada ao banco real.
+usa a migration `9f3c7d21a6b4`, aplicada ao banco real em 05/12/2026.
 
 FCA oficiais de 2024 e 2025 foram consultados em leitura: PETR3/PETR4 constam
 nas referências exatas de `2024-01-01` e `2025-01-01`, respectivamente. Isso

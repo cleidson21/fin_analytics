@@ -1,5 +1,13 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Checkpoint pontual de 05/12/2026:** alocação desejada ativada no schema
+`9f3c7d21a6b4`, sem distribuição cadastrada pelo agente. A prévia e confirmação
+MyProfit V2 foram ensaiadas em cópia, preservando os registros e vinculando nova
+evidência documental; confirmação real é do titular. Income monetário foi
+demonstrado apenas na cópia, portanto permanece indisponível no banco real.
+Portfolio 10.5-B e comparação atual/desejada seguem sem valoração certificada.
+Nenhum item foi marcado concluído apenas por contrato ou ensaio.
+
 **Checkpoint funcional de 04/12/2026 — sem reconciliação geral:** Import V2
 implementado para uploads futuros; medida Income registrada implementada,
 porém sem agregado real elegível nos runs anteriores ao hash. Identidade FCA

@@ -1,5 +1,19 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Ajuste funcional de 05/12/2026 — 46 entradas Next.js, sem redesign.**
+`/governance/imports/review` usa formulário existente de conta e data; o ID
+da conta canônica vem do detalhe autenticado do run, quando disponível,
+botão “Analisar efeitos nesta conta”, `POST /governance/imports/{run_id}/preview`
+protegido e confirmação existente. Mostra arquivo/hash, metadados da fonte e
+declarações, linhas novas, existentes, evidências limitadas e conflitos;
+confirmação bloqueada sem prévia READY da mesma conta/data. Estados incluem
+carregamento, pendência de análise, conflito e erro. Responsividade, tema,
+componentes e ícones existentes mantidos. `/wealth/allocation` ativa o painel
+de alocação desejada com cadastro, revisão e estados de ausência existentes;
+comparação com alocação observada ainda indisponível. `/wealth/explore`
+identifica explicitamente o histórico contábil CVM por entidade e a exigência
+de vínculo temporal para análise por instrumento.
+
 **Ajuste funcional adicional de 04/12/2026 — sem nova entrada Next.js.**
 `/wealth/explore` inclui seletor de ano FCA 2024/2025/2026 e botão de consulta
 manual; `GET /api/v1/market/instruments/cvm-fca?year=` mantém JWT e escopo

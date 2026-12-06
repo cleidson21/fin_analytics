@@ -21,6 +21,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
+from backend.application.services.myprofit_import_assessment import EVOLUTION_FIELDS, _stored_match
 
 
 def _to_decimal(value: Any) -> Optional[Decimal]:
@@ -44,6 +45,7 @@ class ConfirmMyProfitEvolucaoSyncUseCase:
         self,
         run_id: str,
         account_id: str,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """
         Executa a confirmação da importação.
@@ -87,12 +89,17 @@ class ConfirmMyProfitEvolucaoSyncUseCase:
         if not staging_rows:
             sync_log.status = SyncStatus.SUCCESS
             sync_log.end_time = datetime.utcnow()
-            await self.session.commit()
+            if commit:
+                await self.session.commit()
             return {"run_id": run_id, "processed": 0, "inserted": 0, "updated": 0, "ignored": 0}
 
         inserted_count = 0
         updated_count = 0
+        existing_count = 0
         errors = []
+        existing_rows = (await self.session.execute(select(PortfolioSnapshotModel).where(
+            PortfolioSnapshotModel.account_id == account_id))).scalars().all()
+        existing_by_month = {item.reference_month: item for item in existing_rows}
 
         # 3. Processar cada linha
         for row in staging_rows:
@@ -134,25 +141,15 @@ class ConfirmMyProfitEvolucaoSyncUseCase:
                 "updated_at": datetime.utcnow()
             }
 
-            # 4. UPSERT via SQLite
-            stmt = sqlite_insert(PortfolioSnapshotModel).values(values)
-            
-            # Colunas a atualizar em caso de conflito (tudo exceto PK e created_at)
-            update_dict = {
-                k: v for k, v in values.items() 
-                if k not in ["account_id", "reference_month"]
-            }
-
-            stmt = stmt.on_conflict_do_update(
-                index_elements=["account_id", "reference_month"],
-                set_=update_dict
-            )
-
-            # Executa
-            result_proxy = await self.session.execute(stmt)
-            # Tentar descobrir se foi insert ou update é difícil com on_conflict_do_update no sqlite de forma genérica
-            # Vamos incrementar inserted, e atualizaremos depois. Na verdade, como é idempotente, 
-            # podemos simplificar dizendo que a linha foi processada com sucesso.
+            existing = existing_by_month.get(ref_month)
+            if existing is not None:
+                if any(_stored_match(getattr(existing, field), values[field],
+                                     2 if field in {"patrimonio", "compras", "vendas", "op_finalizadas", "proventos"} else 4) == "DIFFERENT"
+                       for field in EVOLUTION_FIELDS):
+                    raise ValueError("Competência mudou após a prévia; confirmação interrompida.")
+                existing_count += 1
+                continue
+            self.session.add(PortfolioSnapshotModel(**values))
             inserted_count += 1
 
         # 5. Atualizar SyncLog
@@ -166,16 +163,19 @@ class ConfirmMyProfitEvolucaoSyncUseCase:
             sync_log.duration_seconds = (sync_log.end_time - sync_log.start_time).total_seconds()
         
         sync_log.inserted = inserted_count
+        sync_log.updated = updated_count
         
         metadata["errors"] = errors
         sync_log.provider_metadata = metadata
 
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
 
         return {
             "run_id": run_id,
             "processed": len(staging_rows),
             "inserted": inserted_count,
+            "existing": existing_count,
             "errors": errors,
             "status": sync_log.status.value
         }

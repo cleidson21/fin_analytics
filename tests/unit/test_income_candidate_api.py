@@ -21,7 +21,7 @@ from backend.application.services.single_tenant_user_scope import (
 )
 from backend.database.base import Base
 from backend.domain.enums.user_role import UserRole
-from backend.domains.pierre.models import Account, LegacyBase, Transaction
+from backend.domains.pierre.models import Account, Category, LegacyBase, Transaction
 from backend.domains.smart_context import (
     RecurringIncomeDecisionState,
     RecurringIncomeEvidenceEngine,
@@ -178,7 +178,7 @@ def income_candidate_api(monkeypatch):
     )
     LegacyBase.metadata.create_all(
         engine,
-        tables=[Account.__table__, Transaction.__table__],
+        tables=[Account.__table__, Category.__table__, Transaction.__table__],
     )
     session_factory = sessionmaker(bind=engine)
     with session_factory.begin() as db:
