@@ -1,5 +1,14 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Atualização pontual de 07/12/2026:** resolução individual CONF de Proventos
+implementada e ensaiada em cópia; confirmação real continua reservada ao
+titular. Income agregado foi demonstrado apenas nessa cópia, não ativado no
+banco real. A consulta de divergências e a agenda documental CVM têm código
+compatível com o schema atual; anúncios financeiros certificados continuam
+indisponíveis. Portfolio 10.5-B e comparação patrimonial seguem bloqueados
+por evidência temporal/econômica. Nenhum contrato ou ensaio foi contado como
+aceite funcional, e a matriz geral não foi reavaliada.
+
 **Correção pontual de 07/12/2026:** Proventos multimoeda agora distinguem
 moeda de apresentação; moeda de pagamento e do instrumento continuam
 indeterminadas sem evidência. O conflito AGG bloqueia o run real e não altera

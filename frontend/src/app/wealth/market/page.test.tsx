@@ -15,6 +15,11 @@ const request = vi.fn(async (path: string, options?: RequestInit) => {
       version: "1", category: "Fato Relevante", title: "Documento sintético",
       reference_date: "2026-12-01", delivery_date: "2026-12-02", publication_date: null,
       url: "https://www.rad.cvm.gov.br/synthetic", source: "CVM_IPE" }] };
+  if (path === "/market/announced-distributions/cvm") return { state: "EVIDENCE_REQUIRED",
+    reason: "DOCUMENT_TERMS_NOT_ADMITTED", announced_events: [], review_documents: [{
+      issuer_cnpj: "synthetic", document_id: "DOC1", version: "1", title: "Aviso sintético",
+      document_url: "https://www.rad.cvm.gov.br/synthetic", delivery_date: "2026-12-02",
+      publication_date: null, terms_state: "NOT_EXTRACTED", payment_state: "NOT_OBSERVED" }] };
   if (path === "/market/indicators") return [{ key: "BCB_SGS_SELIC_TARGET", concept: "Selic target",
     frequency: "DAILY", unit: "PERCENT_PER_YEAR", source: "BCB" }];
   return { key: "BCB_SGS_SELIC_TARGET", concept: "Selic target", frequency: "DAILY", unit: "PERCENT_PER_YEAR",
@@ -59,4 +64,13 @@ it("loads official document metadata only after an explicit click", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Consultar índice CVM" }));
   await waitFor(() => expect(screen.getByText("Documento sintético")).toBeTruthy());
   expect(request.mock.calls.some(([path]) => path === "/market/news/cvm")).toBe(true);
+});
+
+it("keeps announcement review separate from realized Income", async () => {
+  render(<MarketPage />);
+  expect(request.mock.calls.some(([path]) => path === "/market/announced-distributions/cvm")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Consultar avisos oficiais" }));
+  await waitFor(() => expect(screen.getByText("Aviso sintético")).toBeTruthy());
+  expect(screen.getByText(/Eventos anunciados elegíveis: 0/)).toBeTruthy();
+  expect(screen.getByText(/Nenhum deles é tratado como pagamento/)).toBeTruthy();
 });

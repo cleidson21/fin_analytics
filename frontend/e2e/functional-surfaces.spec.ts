@@ -17,6 +17,9 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
   await expect(page.getByRole("heading", { name: "Market", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Consultar índice CVM" }).click();
   await expect(page.getByText("Documento sintético")).toBeVisible();
+  await page.getByRole("button", { name: "Consultar avisos oficiais" }).click();
+  await expect(page.getByText("Aviso sintético para revisão")).toBeVisible();
+  await expect(page.getByText(/Eventos anunciados elegíveis: 0/)).toBeVisible();
   await page.getByLabel("Ativo").selectOption("B3:SYNTH4");
   await expect(page.getByText(/SYNTHETIC_UNAVAILABLE/)).toBeVisible();
 

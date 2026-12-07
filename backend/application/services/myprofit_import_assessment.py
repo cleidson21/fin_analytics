@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
+from hashlib import sha256
+import json
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -78,7 +80,7 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
     elif kind == "MYPROFIT_PROVENTOS":
         same_event_base = defaultdict(list)
         records = (await session.execute(select(IncomeEventModel).where(
-            IncomeEventModel.account_id == account_id))).scalars()
+            IncomeEventModel.account_id == account_id))).scalars().all()
         for record in records:
             base = (record.asset_id, record.event_type, record.payment_date.isoformat(),
                     record.ex_date.isoformat() if record.ex_date else None)
@@ -89,6 +91,16 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
     else:
         raise ValueError("Tipo MyProfit sem avaliação de destino.")
 
+    # The revision covers the entire staged file and the account destination,
+    # including rows that are not conflicts. Any changed row invalidates a
+    # previous partial-confirmation decision.
+    destination_rows = []
+    if kind == "MYPROFIT_PROVENTOS":
+        for record in records:
+            destination_rows.append((record.id, record.asset_id, record.event_type,
+                record.payment_date, record.ex_date, record.gross_amount,
+                record.quantity, record.value_per_unit, record.yoc, record.dy,
+                record.run_id, record.updated_at))
     items = []
     source_keys: set[tuple] = set()
     for row in rows:
@@ -190,6 +202,20 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
                 result["record_id"] = f"{account_id}:{record.reference_month}"
         items.append(result)
     assessment = _result(items)
+    source_hash = (log.provider_metadata or {}).get("source_sha256")
+    if kind == "MYPROFIT_PROVENTOS":
+        assessment["source_sha256"] = source_hash
+        revision_source = {"contract": "CONF-01", "run_id": log.id,
+            "source_sha256": source_hash, "account_id": account_id,
+            "staging_rows": rows, "destination": sorted(destination_rows, key=lambda record: str(record[0]))}
+        assessment["revision"] = sha256(json.dumps(
+            revision_source, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
+        for item in items:
+            if item["status"] == "CONFLICT" and item["reason"] == "PAYMENT_AMOUNT_DIFFERS" and item.get("record_id"):
+                item["decision_fingerprint"] = sha256(json.dumps({
+                    "revision": assessment["revision"], "line": item["source_line_no"],
+                    "record_id": item["record_id"], "comparison": item["comparison"],
+                }, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
     declarations = (log.provider_metadata or {}).get("declarations") or {}
     warnings = []
     if kind in {"MYPROFIT_PROVENTOS", "MYPROFIT_EVOLUCAO"} and declarations.get("effective_date"):
@@ -206,3 +232,43 @@ def _result(items: list[dict]) -> dict:
             "new": counts["NEW"], "existing_new_evidence": counts["EXISTING_NEW_EVIDENCE"],
             "existing_limited_evidence": counts["EXISTING_LIMITED_EVIDENCE"],
             "conflicts": counts["CONFLICT"], "items": items}
+
+
+def resolve_proventos_exclusions(assessment: dict, decisions: list[dict], *,
+                                 expected_revision: str | None,
+                                 acknowledge_partial: bool) -> dict:
+    """Evaluate explicit exclusions without changing the assessment or ledger."""
+    result = dict(assessment)
+    result["excluded_conflicts"] = 0
+    result["unresolved_conflicts"] = assessment["conflicts"]
+    if not decisions:
+        return result
+    source_hash = assessment.get("source_sha256")
+    if not isinstance(source_hash, str) or len(source_hash) != 64 or any(ch not in "0123456789abcdef" for ch in source_hash):
+        raise ValueError("CONFLICT_SOURCE_HASH_UNAVAILABLE")
+    if not acknowledge_partial or not expected_revision or expected_revision != assessment.get("revision"):
+        raise ValueError("CONFLICT_DECISION_STALE_OR_UNACKNOWLEDGED")
+    conflicts = {item["source_line_no"]: item for item in assessment["items"] if item["status"] == "CONFLICT"}
+    seen = set()
+    approved = []
+    for decision in decisions:
+        line = decision["source_line_no"]
+        reason = decision["reason"].strip()
+        item = conflicts.get(line)
+        if (line in seen or not reason or len(reason) > 500 or item is None
+                or item.get("reason") != "PAYMENT_AMOUNT_DIFFERS"
+                or not item.get("record_id")
+                or decision["decision_fingerprint"] != item.get("decision_fingerprint")):
+            raise ValueError("CONFLICT_DECISION_INELIGIBLE_OR_STALE")
+        seen.add(line)
+        approved.append({"source_line_no": line, "decision_fingerprint": item["decision_fingerprint"],
+                         "record_id": item["record_id"], "reason": reason,
+                         "conflict_reason": item["reason"], "comparison": item["comparison"]})
+    result["excluded_conflicts"] = len(approved)
+    result["unresolved_conflicts"] = assessment["conflicts"] - len(approved)
+    result["state"] = "READY" if result["unresolved_conflicts"] == 0 else "BLOCKED"
+    result["partial_confirmation"] = bool(approved)
+    result["decision_preview"] = approved
+    result["decision_digest"] = sha256(json.dumps({"revision": assessment["revision"],
+        "decisions": approved}, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
+    return result

@@ -15,9 +15,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session
 
 from backend.api.routers.governance import (ConfirmImportRequest, confirm_import,
-                                            get_import_detail, preview_import_destination, upload_import)
+                                            get_import_detail, get_import_divergences,
+                                            preview_import_destination, upload_import,
+                                            ConflictExclusion)
 from backend.application.services.income_read import read_income
 from backend.application.services.myprofit_import_assessment import _stored_match
+from backend.application.services.myprofit_import_assessment import resolve_proventos_exclusions
 from backend.core.config import settings
 from backend.domain.enums.provider_type import ProviderType
 from backend.domain.enums.user_role import UserRole
@@ -194,3 +197,201 @@ def test_storage_precision_and_missing_source_remain_distinct():
     assert _stored_match(Decimal("0.1234"), "0.12344", 4) == "STORAGE_PRECISION"
     assert _stored_match(Decimal("0.00"), None, 2) == "MISSING_SIDE"
     assert _stored_match(Decimal("10.00"), "11.00", 2) == "DIFFERENT"
+
+
+@pytest.mark.asyncio
+async def test_explicit_partial_confirmation_links_only_unconflicted_evidence(tmp_path, monkeypatch):
+    path, owner, old_run_id, old_event_id = _migrated_synthetic_db(tmp_path, monkeypatch)
+    sync_engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with Session(sync_engine) as db:
+        old = db.get(IncomeEventModel, old_event_id)
+        second = IncomeEventModel(id=str(uuid4()), account_id=old.account_id,
+            asset_id=old.asset_id, event_type="DIVIDENDO", payment_date=date(2024, 1, 16),
+            ex_date=date(2024, 1, 11), quantity=Decimal("100"),
+            value_per_unit=Decimal("1.5"), gross_amount=Decimal("150"),
+            run_id=old_run_id, source_type="MYPROFIT_PROVENTOS",
+            created_at=old.created_at, updated_at=old.updated_at)
+        second_id = second.id
+        db.add(second)
+        db.commit()
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    user = SimpleNamespace(id=owner)
+    csv = ("Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas\n"
+           'SYN3,"R$ 101,00",DIVIDENDO,15/01/2024,10/01/2024,"R$ 1,00",100\n'
+           'SYN3,"R$ 150,00",DIVIDENDO,16/01/2024,11/01/2024,"R$ 1,50",100\n').encode()
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            uploaded = await upload_import(source_type="MYPROFIT_PROVENTOS",
+                file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"), raw_text=None,
+                declared_effective_date=None, declared_export_date=None,
+                declared_export_scope=None, declared_native_currency=None,
+                declared_custody=None, current_user=user, session=session)
+            base = ConfirmImportRequest(account_id="synthetic-portfolio")
+            preview = await preview_import_destination(uploaded["run_id"], base,
+                current_user=user, session=session)
+            conflict = next(item for item in preview["items"] if item["status"] == "CONFLICT")
+            assert preview["state"] == "BLOCKED" and preview["existing_new_evidence"] == 1
+            with pytest.raises(HTTPException) as blocked:
+                await confirm_import(uploaded["run_id"], base, current_user=user, session=session)
+            assert blocked.value.status_code == 409
+            decision = ConflictExclusion(source_line_no=conflict["source_line_no"],
+                decision_fingerprint=conflict["decision_fingerprint"], reason="Manter valor anterior; divergência não esclarecida")
+            requested = ConfirmImportRequest(account_id="synthetic-portfolio",
+                expected_revision=preview["revision"], conflict_exclusions=[decision],
+                acknowledge_partial=True)
+            partial = await preview_import_destination(uploaded["run_id"], requested,
+                current_user=user, session=session)
+            assert partial["state"] == "READY" and partial["excluded_conflicts"] == 1
+            assert partial["unresolved_conflicts"] == 0
+            requested.expected_decision_digest = partial["decision_digest"]
+            await session.rollback()
+            confirmed = await confirm_import(uploaded["run_id"], requested,
+                current_user=user, session=session)
+            assert confirmed["report"]["inserted"] == 0
+            assert confirmed["report"]["existing"] == 1
+            assert confirmed["report"]["excluded_by_owner"] == 1
+            repeated = await confirm_import(uploaded["run_id"], requested,
+                current_user=user, session=session)
+            assert repeated["already_confirmed"] is True
+            changed_reason = requested.model_copy(deep=True)
+            changed_reason.conflict_exclusions[0].reason = "Motivo diferente"
+            with pytest.raises(HTTPException) as different:
+                await confirm_import(uploaded["run_id"], changed_reason,
+                    current_user=user, session=session)
+            assert different.value.status_code == 409
+            audit = await get_import_divergences(uploaded["run_id"], account_id=None,
+                current_user=user, session=session)
+            assert len(audit["divergences"]) == 1
+            assert audit["divergences"][0]["state"] == "EXCLUDED_FROM_CONFIRMATION"
+            assert audit["divergences"][0]["actor_id"] == str(owner)
+        with Session(sync_engine) as db:
+            events = db.query(IncomeEventModel).all()
+            assert len(events) == 2 and db.get(IncomeEventModel, old_event_id).gross_amount == Decimal("100.00")
+            run = db.get(SyncLogModel, uploaded["run_id"])
+            assert len(run.provider_metadata["evidence_links"]) == 1
+            assert run.provider_metadata["evidence_links"][0]["record_id"] == second_id
+            measure = read_income(db, owner, date(2024, 2, 1))["recorded_myprofit"]
+            assert measure["included_count"] == 1
+            assert measure["excluded_conflict_count"] == 1
+            assert measure["totals_by_currency_and_type"][0]["current_year"] == "150.00"
+    finally:
+        await engine.dispose()
+        sync_engine.dispose()
+
+
+def test_partial_decision_requires_one_eligible_line_current_revision_and_reason():
+    item = {"source_line_no": 11, "status": "CONFLICT", "reason": "PAYMENT_AMOUNT_DIFFERS",
+            "record_id": "old-event", "decision_fingerprint": "a" * 64,
+            "comparison": {"existing_amount": "0.89", "source_amount": "0.91"}}
+    assessment = {"source_sha256": "b" * 64, "revision": "c" * 64,
+                  "conflicts": 1, "state": "BLOCKED", "items": [item]}
+    decision = {"source_line_no": 11, "decision_fingerprint": "a" * 64,
+                "reason": "Manter registro anterior"}
+    for altered, revision, acknowledged in (
+        ([decision], "d" * 64, True),
+        ([{**decision, "reason": "  "}], "c" * 64, True),
+        ([{**decision, "decision_fingerprint": "e" * 64}], "c" * 64, True),
+        ([decision, decision], "c" * 64, True),
+        ([decision], "c" * 64, False),
+    ):
+        with pytest.raises(ValueError):
+            resolve_proventos_exclusions(assessment, altered,
+                expected_revision=revision, acknowledge_partial=acknowledged)
+    incompatible = {**assessment, "items": [{**item, "reason": "AMBIGUOUS_DESTINATION"}]}
+    with pytest.raises(ValueError):
+        resolve_proventos_exclusions(incompatible, [decision],
+            expected_revision="c" * 64, acknowledge_partial=True)
+
+
+@pytest.mark.asyncio
+async def test_partial_confirmation_rejects_changed_destination_and_foreign_owner(tmp_path, monkeypatch):
+    path, owner, _, event_id = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    csv = ("Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas\n"
+           'SYN3,"R$ 101,00",DIVIDENDO,15/01/2024,10/01/2024,"R$ 1,00",100\n').encode()
+    user = SimpleNamespace(id=owner)
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            uploaded = await upload_import(source_type="MYPROFIT_PROVENTOS",
+                file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"), raw_text=None,
+                declared_effective_date=None, declared_export_date=None,
+                declared_export_scope=None, declared_native_currency=None,
+                declared_custody=None, current_user=user, session=session)
+            base = ConfirmImportRequest(account_id="synthetic-portfolio")
+            preview = await preview_import_destination(uploaded["run_id"], base,
+                current_user=user, session=session)
+            conflict = preview["items"][0]
+            decision = ConflictExclusion(source_line_no=conflict["source_line_no"],
+                decision_fingerprint=conflict["decision_fingerprint"], reason="Manter histórico anterior")
+            partial_request = ConfirmImportRequest(account_id="synthetic-portfolio",
+                expected_revision=preview["revision"], conflict_exclusions=[decision],
+                acknowledge_partial=True)
+            partial = await preview_import_destination(uploaded["run_id"], partial_request,
+                current_user=user, session=session)
+            partial_request.expected_decision_digest = partial["decision_digest"]
+            await session.rollback()
+            foreign = SimpleNamespace(id=uuid4())
+            with pytest.raises(HTTPException) as denied:
+                await confirm_import(uploaded["run_id"], partial_request,
+                    current_user=foreign, session=session)
+            assert denied.value.status_code in {403, 404}
+            await session.rollback()
+            event = await session.get(IncomeEventModel, event_id)
+            event.quantity = Decimal("99")
+            await session.commit()
+            with pytest.raises(HTTPException) as stale:
+                await confirm_import(uploaded["run_id"], partial_request,
+                    current_user=user, session=session)
+            assert stale.value.status_code == 409
+            await session.rollback()
+            run = await session.get(SyncLogModel, uploaded["run_id"])
+            assert run.status == SyncStatus.RUNNING
+            assert (run.provider_metadata or {}).get("evidence_links") is None
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_partial_confirmation_rolls_back_new_event_when_linking_fails(tmp_path, monkeypatch):
+    path, owner, _, old_event_id = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    user = SimpleNamespace(id=owner)
+    csv = ("Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas\n"
+           'SYN3,"R$ 101,00",DIVIDENDO,15/01/2024,10/01/2024,"R$ 1,00",100\n'
+           'SYN3,"R$ 50,00",DIVIDENDO,17/01/2024,12/01/2024,"R$ 0,50",100\n').encode()
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            uploaded = await upload_import(source_type="MYPROFIT_PROVENTOS",
+                file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"), raw_text=None,
+                declared_effective_date=None, declared_export_date=None,
+                declared_export_scope=None, declared_native_currency=None,
+                declared_custody=None, current_user=user, session=session)
+            initial = await preview_import_destination(uploaded["run_id"],
+                ConfirmImportRequest(account_id="synthetic-portfolio"), current_user=user, session=session)
+            conflict = next(item for item in initial["items"] if item["status"] == "CONFLICT")
+            request = ConfirmImportRequest(account_id="synthetic-portfolio",
+                expected_revision=initial["revision"], acknowledge_partial=True,
+                conflict_exclusions=[ConflictExclusion(source_line_no=conflict["source_line_no"],
+                    decision_fingerprint=conflict["decision_fingerprint"], reason="Manter valor anterior")])
+            preview = await preview_import_destination(uploaded["run_id"], request,
+                current_user=user, session=session)
+            request.expected_decision_digest = preview["decision_digest"]
+            await session.rollback()
+            from backend.application.use_cases.confirm_myprofit_proventos import ConfirmMyProfitProventosSyncUseCase
+            original = ConfirmMyProfitProventosSyncUseCase.execute
+            async def fail_after_financial_insert(self, *args, **kwargs):
+                report = await original(self, *args, **kwargs)
+                assert report["inserted"] == 1
+                raise RuntimeError("synthetic evidence-link failure")
+            monkeypatch.setattr(ConfirmMyProfitProventosSyncUseCase, "execute", fail_after_financial_insert)
+            with pytest.raises(HTTPException) as failure:
+                await confirm_import(uploaded["run_id"], request, current_user=user, session=session)
+            assert failure.value.status_code == 500
+            await session.rollback()
+            rows = (await session.execute(sa.select(IncomeEventModel))).scalars().all()
+            assert len(rows) == 1 and rows[0].id == old_event_id
+            run = await session.get(SyncLogModel, uploaded["run_id"])
+            assert run.status == SyncStatus.RUNNING
+            assert (run.provider_metadata or {}).get("conflict_resolution") is None
+    finally:
+        await engine.dispose()

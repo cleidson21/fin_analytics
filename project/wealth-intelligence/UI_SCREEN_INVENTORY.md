@@ -1,5 +1,31 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Incremento funcional de 07/12/2026 — sem nova entrada Next.js ou redesign.**
+`/governance/imports/review` (`PageLayout`/formulário e botões existentes,
+Governança, ícones de alerta/confirmar já usados) mostra para Proventos o
+conflito individual, valores anteriores e novos, moedas distintas, data,
+identidade, conta e motivo. Cada linha elegível tem seleção inicialmente vazia
+e campo de motivo; confirmação parcial exige reconhecimento explícito dos
+efeitos, `POST /governance/imports/{run_id}/preview` revisado e digest daquela
+prévia antes de `POST /confirm`. `GET /divergences` na mesma área exibe decisão,
+ator, instante, revisão e estado financeiro não corrigido. Estados: pendente,
+decisão incompleta, prévia obsoleta, bloqueado, pronto, confirmado e erro.
+JWT e titularidade da conta são obrigatórios; controles empilham em telas
+estreitas e seguem tokens/temas vigentes.
+
+`/wealth/dividends` (`DividendsPage`, aba Investimentos, ícone `Coins`) agora
+expõe cobertura da medida MyProfit por quantidade elegível, futuros, conflito
+excluído e evidência monetária ausente, via `GET /income/payments`. Nenhuma
+estimativa ou natureza líquida é inferida. `/wealth/market` (`MarketPage`,
+aba Investimentos, ícones e cards existentes) recebe seção Agenda de proventos
+anunciados: botão de consulta manual, lista de avisos oficiais para revisão,
+link ao documento, versão, emissor, datas comprovadas e estado de termos.
+`GET /market/announced-distributions/cvm` reutiliza o índice IPE, exige JWT e
+escopo do titular. Estados: não consultado, carregando, fonte indisponível,
+documento para revisão e nenhum anúncio elegível. Lista rolável no mobile,
+tema e componentes preservados. Documento sem termos financeiros continua
+fora de agenda de pagamentos e dos agregados Income.
+
 **Ajuste funcional de 05/12/2026 — 46 entradas Next.js, sem redesign.**
 `/governance/imports/review` usa formulário existente de conta e data; o ID
 da conta canônica vem do detalhe autenticado do run, quando disponível,

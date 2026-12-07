@@ -52,6 +52,10 @@ interface StagingData {
 
 interface DestinationPreview {
   state: "READY" | "BLOCKED";
+  revision?: string;
+  decision_digest?: string;
+  excluded_conflicts?: number;
+  unresolved_conflicts?: number;
   source_sha256: string;
   source_headers: string[];
   declarations: Record<string, string>;
@@ -61,12 +65,18 @@ interface DestinationPreview {
   existing_limited_evidence: number;
   conflicts: number;
   items: { source_line_no: number; label: string; status: string; reason: string | null;
+    decision_fingerprint?: string;
     comparison?: { account_id: string; asset: string; event_type: string; payment_date: string; ex_date: string | null;
       existing_amount: string | null; source_amount: string | null; difference: string | null;
       existing_currency: string | null; source_presentation_currency: string | null; payment_currency: string | null;
       existing_quantity: string | null; source_quantity: string | null;
       existing_value_per_unit: string | null; source_value_per_unit: string | null } }[];
 }
+
+type SavedDivergence = { source_line_no: number; reason: string;
+  conflict_reason: string; actor_id: string; decided_at: string; revision: string;
+  state: string; comparison: { asset: string; existing_amount: string; source_amount: string;
+    source_presentation_currency: string | null } };
 
 function ReviewContent() {
   const searchParams = useSearchParams();
@@ -88,6 +98,10 @@ function ReviewContent() {
   const [referenceDate, setReferenceDate] = useState<string>("");
   const [destinationPreview, setDestinationPreview] = useState<DestinationPreview | null>(null);
   const [assessedFor, setAssessedFor] = useState("");
+  const [exclusionReasons, setExclusionReasons] = useState<Record<number, string>>({});
+  const [acknowledgePartial, setAcknowledgePartial] = useState(false);
+  const [decisionPreviewed, setDecisionPreviewed] = useState(false);
+  const [savedDivergences, setSavedDivergences] = useState<SavedDivergence[]>([]);
 
   const isMyProfitAtivos = runData?.source_type === "MYPROFIT_ATIVOS";
   const isMyProfitEvolucao = runData?.source_type === "MYPROFIT_EVOLUCAO";
@@ -103,6 +117,12 @@ function ReviewContent() {
       setRunData(data);
       if (!data) return;
       setAccountId(data.canonical_account_id ?? "");
+      if (data.source_type === "MYPROFIT_PROVENTOS" && data.status === "SUCCESS") {
+        try {
+          const audit = await fetchFromAPI<{ divergences: SavedDivergence[] }>(`/governance/imports/${id}/divergences`);
+          setSavedDivergences(audit.divergences ?? []);
+        } catch { setSavedDivergences([]); }
+      } else setSavedDivergences([]);
 
       if (data.error_log) {
         try {
@@ -130,17 +150,30 @@ function ReviewContent() {
     if (runId) void loadRunDetails(runId);
   }, [runId, loadRunDetails]);
 
-  async function handleAssess() {
+  async function handleAssess(clearDecisions = false) {
     if (!runData || !accountId.trim() || (isMyProfitAtivos && !referenceDate)) return;
+    const selected = clearDecisions ? {} : exclusionReasons;
+    const exclusions = Object.entries(selected).map(([line, reason]) => {
+      const item = destinationPreview?.items.find(row => row.source_line_no === Number(line));
+      return { source_line_no: Number(line), decision_fingerprint: item?.decision_fingerprint ?? "", reason: reason.trim() };
+    });
+    if (exclusions.length && (!acknowledgePartial || exclusions.some(item => !item.reason || !item.decision_fingerprint))) {
+      setConfirmMessage("Informe o motivo de cada exclusão e confirme que deseja uma importação parcial.");
+      return;
+    }
     setConfirmMessage(null);
-    setDestinationPreview(null);
+    setDecisionPreviewed(false);
     setFilter("ALL");
     try {
       const result = await fetchFromAPI<DestinationPreview>(`/governance/imports/${runData.id}/preview`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ account_id: accountId.trim(), reference_date: isMyProfitAtivos ? referenceDate : null }),
+        body: JSON.stringify({ account_id: accountId.trim(), reference_date: isMyProfitAtivos ? referenceDate : null,
+          expected_revision: exclusions.length ? destinationPreview?.revision : null,
+          conflict_exclusions: exclusions, acknowledge_partial: exclusions.length > 0 && acknowledgePartial }),
       });
       setDestinationPreview(result);
+      setDecisionPreviewed(Boolean(result.decision_digest));
+      if (clearDecisions) { setExclusionReasons({}); setAcknowledgePartial(false); }
       setAssessedFor(`${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`);
     } catch (error) {
       setConfirmMessage("Erro na análise de efeitos: " + (error instanceof Error ? error.message : "Falha na prévia"));
@@ -150,6 +183,7 @@ function ReviewContent() {
   async function handleConfirm() {
     if (!runData) return;
     if (!destinationPreview || destinationPreview.state !== "READY" ||
+        (destinationPreview.conflicts > 0 && (!decisionPreviewed || !destinationPreview.decision_digest)) ||
         assessedFor !== `${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`) {
       setConfirmMessage("Erro: analise os efeitos da importação nesta conta antes de confirmar.");
       return;
@@ -172,10 +206,16 @@ function ReviewContent() {
       if (isMyProfitAtivos) {
         payload.reference_date = referenceDate;
       }
+      const decisions = Object.entries(exclusionReasons).map(([line, reason]) => {
+        const item = destinationPreview.items.find(row => row.source_line_no === Number(line));
+        return { source_line_no: Number(line), decision_fingerprint: item?.decision_fingerprint ?? "", reason: reason.trim() };
+      });
       
       const res = await fetchFromAPI(`/governance/imports/${runData.id}/confirm`, { 
         method: "POST",
-        body: Object.keys(payload).length > 0 ? JSON.stringify(payload) : undefined,
+        body: JSON.stringify({ ...payload, expected_revision: destinationPreview.revision,
+          conflict_exclusions: decisions, acknowledge_partial: decisions.length > 0 && acknowledgePartial,
+          expected_decision_digest: destinationPreview.decision_digest ?? null }),
         headers: Object.keys(payload).length > 0 ? { "Content-Type": "application/json" } : undefined
       });
       
@@ -232,10 +272,11 @@ function ReviewContent() {
   const counters = getCounters();
   const displayItems = destinationPreview
     ? destinationPreview.items.map(item => ({ line: item.source_line_no, label: item.label,
-        status: item.status, reason: item.reason, comparison: item.comparison }))
+        status: item.status, reason: item.reason, comparison: item.comparison,
+        decision_fingerprint: item.decision_fingerprint }))
     : (stagingData?.items ?? []).map(item => ({ line: item.source_line_no, label: item.ticker ?? "-",
         status: item.validation_status === "ERROR" ? "CONFLICT" : "SOURCE_VALID",
-        reason: item.validation_message, comparison: undefined }));
+        reason: item.validation_message, comparison: undefined, decision_fingerprint: undefined }));
   const filteredItems = displayItems.filter(item => filter === "ALL" || item.status === filter);
 
   if (isUnauthorized) {
@@ -291,9 +332,9 @@ function ReviewContent() {
                     <Trash2 className="h-4 w-4 mr-2" />
                     Cancelar
                   </Button>
-                  <Button variant="admin" onClick={handleConfirm} disabled={confirming || !destinationPreview || destinationPreview.state !== "READY" || assessedFor !== `${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`} className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50">
+                  <Button variant="admin" onClick={handleConfirm} disabled={confirming || !destinationPreview || destinationPreview.state !== "READY" || (destinationPreview.conflicts > 0 && !decisionPreviewed) || assessedFor !== `${accountId.trim()}|${isMyProfitAtivos ? referenceDate : ""}`} className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50">
                     {confirming ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-                    Confirmar Importação
+                    {destinationPreview?.excluded_conflicts ? "Confirmar importação parcial" : "Confirmar Importação"}
                   </Button>
                 </div>
               )}
@@ -336,7 +377,7 @@ function ReviewContent() {
                   <input
                     type="text"
                     value={accountId}
-                    onChange={(e) => { setAccountId(e.target.value); setDestinationPreview(null); setFilter("ALL"); }}
+                    onChange={(e) => { setAccountId(e.target.value); setDestinationPreview(null); setExclusionReasons({}); setDecisionPreviewed(false); setFilter("ALL"); }}
                     placeholder="Ex: Minha Carteira Principal"
                     className="w-full bg-slate-900 border border-slate-700 rounded-md py-2 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
                   />
@@ -347,7 +388,7 @@ function ReviewContent() {
                     <input 
                       type="date"
                       value={referenceDate}
-                      onChange={(e) => { setReferenceDate(e.target.value); setDestinationPreview(null); setFilter("ALL"); }}
+                      onChange={(e) => { setReferenceDate(e.target.value); setDestinationPreview(null); setExclusionReasons({}); setDecisionPreviewed(false); setFilter("ALL"); }}
                       className="w-full rounded-md border border-slate-800 bg-slate-900 p-3 text-sm text-zinc-100 outline-none transition focus:border-indigo-400/50"
                     />
                   </div>
@@ -355,11 +396,16 @@ function ReviewContent() {
               </div>
               <Button type="button" variant="admin-outline" onClick={() => void handleAssess()}
                 disabled={!accountId.trim() || (isMyProfitAtivos && !referenceDate) || confirming} className="mt-4">
-                Analisar efeitos nesta conta
+                {Object.keys(exclusionReasons).length ? "Recalcular efeitos da decisão parcial" : "Analisar efeitos nesta conta"}
               </Button>
+              {Object.keys(exclusionReasons).length > 0 && <Button type="button" variant="admin-outline"
+                onClick={() => void handleAssess(true)} disabled={confirming} className="mt-4 ml-2">
+                Descartar decisões e reanalisar
+              </Button>}
               {!destinationPreview && <p role="status" className="mt-3 text-sm text-amber-300">Análise do destino pendente. A validação do arquivo não identifica registros novos.</p>}
               {destinationPreview && <div className="mt-3 space-y-1 text-sm text-zinc-300" role="status">
                 <p>Resultado: {destinationPreview.state === "READY" ? "pronto para confirmação" : "bloqueado por conflito"}. A confirmação recalcula esta análise.</p>
+                {destinationPreview.excluded_conflicts ? <p className="text-amber-300">Prévia parcial: {destinationPreview.excluded_conflicts} conflito(s) excluído(s) desta confirmação, {destinationPreview.unresolved_conflicts} não resolvido(s). O registro anterior e a divergência permanecem; não há correção financeira.</p> : null}
                 <p>SHA-256 do arquivo: <code className="break-all">{destinationPreview.source_sha256}</code></p>
                 <p>Colunas da fonte: {destinationPreview.source_headers.join(", ") || "indeterminadas"}</p>
                 <p>Declarações do titular: {Object.entries(destinationPreview.declarations).map(([key, value]) => `${key}: ${value}`).join("; ") || "nenhuma"}</p>
@@ -438,6 +484,21 @@ function ReviewContent() {
                                 <p>Quantidade: {item.comparison.existing_quantity ?? "?"} → {item.comparison.source_quantity ?? "?"}; valor por cota: {item.comparison.existing_value_per_unit ?? "?"} → {item.comparison.source_value_per_unit ?? "?"}.</p>
                                 <p>Confirmação bloqueada: alteração monetária requer resolução individual governada.</p>
                               </div>}
+                              {isMyProfitProventos && item.decision_fingerprint && runData.status === "RUNNING" &&
+                                <div className="mt-3 space-y-2 text-xs">
+                                  <label className="flex items-start gap-2"><input type="checkbox"
+                                    checked={Object.hasOwn(exclusionReasons, item.line)}
+                                    onChange={(event) => { setDecisionPreviewed(false); setAcknowledgePartial(false); setExclusionReasons(previous => {
+                                      const next = { ...previous };
+                                      if (event.target.checked) next[item.line] = ""; else delete next[item.line];
+                                      return next;
+                                    }); }} />Excluir somente esta linha da confirmação atual</label>
+                                  {Object.hasOwn(exclusionReasons, item.line) && <label className="block">Motivo individual obrigatório
+                                    <textarea className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2"
+                                      maxLength={500} value={exclusionReasons[item.line] ?? ""}
+                                      onChange={event => { setDecisionPreviewed(false); setExclusionReasons(previous => ({ ...previous, [item.line]: event.target.value })); }} />
+                                  </label>}
+                                </div>}
                             </td>
                           </tr>
                         )
@@ -450,6 +511,10 @@ function ReviewContent() {
                     </tbody>
                   </table>
                 </div>
+                {Object.keys(exclusionReasons).length > 0 && <label className="m-4 flex items-start gap-2 text-xs text-amber-300">
+                  <input type="checkbox" checked={acknowledgePartial} onChange={event => { setAcknowledgePartial(event.target.checked); setDecisionPreviewed(false); }} />
+                  Confirmo que estes conflitos individuais ficarão fora desta importação, os registros anteriores serão mantidos e a divergência continuará aberta para eventual correção financeira separada.
+                </label>}
               </section>
             </div>
 
@@ -562,6 +627,13 @@ function ReviewContent() {
               </section>
             </div>
           </div>
+          {savedDivergences.length > 0 && <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
+            <h2 className="font-semibold">Divergências preservadas</h2>
+            <p>Exclusão da confirmação não é correção financeira. Registro anterior mantido.</p>
+            <ul className="mt-2 space-y-2">{savedDivergences.map(item => <li key={item.source_line_no}>
+              Linha {item.source_line_no} · {item.comparison.asset} · {item.conflict_reason} · anterior {item.comparison.existing_amount} (moeda não comprovada) · arquivo {item.comparison.source_amount} {item.comparison.source_presentation_currency ?? "moeda indeterminada"} · decisão {item.state} por {item.actor_id} em {item.decided_at} · revisão {item.revision.slice(0, 12)} · motivo: {item.reason}
+            </li>)}</ul>
+          </section>}
         </div>
       )}
     </PageLayout>

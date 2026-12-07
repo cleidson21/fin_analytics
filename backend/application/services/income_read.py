@@ -168,6 +168,8 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
     # A new, SHA-backed upload may document an old event without rewriting its
     # original run_id. The link lives in the confirming run's metadata.
     linked_runs: dict[str, list[SyncLogModel]] = defaultdict(list)
+    conflict_excluded_ids: set[str] = set()
+    auxiliary_limited_ids: set[str] = set()
     evidence_runs = db.execute(select(SyncLogModel).where(
         SyncLogModel.provider == "MYPROFIT_PROVENTOS",
         SyncLogModel.status == SyncStatus.SUCCESS,
@@ -181,9 +183,14 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
         metadata = evidence_run.provider_metadata or {}
         if not metadata.get("source_sha256") or metadata.get("confirmed_account_id") != scope:
             continue
+        for decision in (metadata.get("conflict_resolution") or {}).get("decisions", []):
+            if decision.get("record_id"):
+                conflict_excluded_ids.add(str(decision["record_id"]))
         for link in metadata.get("evidence_links", []):
             if link.get("kind") == "MYPROFIT_PROVENTOS" and link.get("record_id"):
                 linked_runs[str(link["record_id"])].append(evidence_run)
+                if link.get("status") == "EXISTING_LIMITED_EVIDENCE":
+                    auxiliary_limited_ids.add(str(link["record_id"]))
     payments = []
     for event, asset, run in rows:
         provider = run.provider.value if hasattr(run.provider, "value") else str(run.provider)
@@ -205,6 +212,14 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
         ))
     summary = summarize_payments(tuple(payments), today)
     summary["recorded_myprofit"] = summarize_recorded_myprofit(tuple(payments), today)
+    recorded = summary["recorded_myprofit"]
+    recorded["excluded_conflict_count"] = sum(
+        row.id in conflict_excluded_ids and row.currency is None and row.payment_date <= today
+        for row in payments)
+    recorded["excluded_other_unverified_count"] = (
+        recorded["excluded_unverified_count"] - recorded["excluded_conflict_count"])
+    recorded["auxiliary_limited_evidence_count"] = sum(
+        row.id in auxiliary_limited_ids and row.payment_date <= today for row in payments)
     summary["events"] = [
         {"id": row.id, "payment_date": row.payment_date.isoformat(),
          "asset_id": row.asset_id, "ticker": row.ticker, "asset_class": row.asset_class,

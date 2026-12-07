@@ -54,6 +54,13 @@ createServer(async (request, response) => {
       delivery_date: "2026-12-02", publication_date: null,
       url: "https://www.rad.cvm.gov.br/", source: "CVM_IPE" }],
   });
+  if (path === "/api/v1/market/announced-distributions/cvm") return json(response, 200, {
+    state: "EVIDENCE_REQUIRED", reason: "DOCUMENT_TERMS_NOT_ADMITTED",
+    announced_events: [], review_documents: [{ issuer_cnpj: "synthetic", document_id: "SYNTH-2",
+      version: "1", title: "Aviso sintético para revisão", document_url: "https://www.rad.cvm.gov.br/",
+      delivery_date: "2026-12-02", publication_date: null,
+      terms_state: "NOT_EXTRACTED", payment_state: "NOT_OBSERVED" }],
+  });
   if (path === "/api/v1/market/fundamentals/cvm-annual-comparison") return json(response, 200, {
     state: "AVAILABLE", reason: null, period_start: "2024-12-31", period_end: "2025-12-31",
     basis: "CONSOLIDATED", currency: "BRL", methodology: "SYNTHETIC_FIXTURE",

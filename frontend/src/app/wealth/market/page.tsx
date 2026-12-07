@@ -26,6 +26,11 @@ type OfficialEvent = { id: string; version: string; category: string; title: str
   url: string; source: string };
 type OfficialNews = { state: string; events?: OfficialEvent[]; eligible_count?: number;
   returned_count?: number; acquired_at?: string; coverage?: string; instrument_mapping?: string };
+type DistributionReview = { issuer_cnpj: string; document_id: string; version: string;
+  title: string | null; document_url: string; delivery_date: string | null;
+  publication_date: string | null; terms_state: string; payment_state: string };
+type AnnouncedAgenda = { state: string; reason: string; announced_events: unknown[];
+  review_documents: DistributionReview[]; coverage?: string; acquired_at?: string };
 
 const labels: Record<string, string> = {
   BCB_SGS_SELIC_TARGET: "Meta Selic", BCB_SGS_SELIC_EFFECTIVE: "Selic efetiva",
@@ -51,6 +56,9 @@ export default function MarketPage() {
   const [news, setNews] = useState<OfficialNews | null>(null);
   const [newsBusy, setNewsBusy] = useState(false);
   const [newsError, setNewsError] = useState("");
+  const [agenda, setAgenda] = useState<AnnouncedAgenda | null>(null);
+  const [agendaBusy, setAgendaBusy] = useState(false);
+  const [agendaError, setAgendaError] = useState("");
 
   useEffect(() => {
     if (!user || !token) return;
@@ -120,6 +128,14 @@ export default function MarketPage() {
     try { setNews(await requestFromAPI<OfficialNews>("/market/news/cvm")); }
     catch { setNews(null); setNewsError("Índice de documentos CVM indisponível."); }
     finally { setNewsBusy(false); }
+  }
+
+  async function loadAnnouncedAgenda() {
+    if (agendaBusy) return;
+    setAgendaBusy(true); setAgendaError("");
+    try { setAgenda(await requestFromAPI<AnnouncedAgenda>("/market/announced-distributions/cvm")); }
+    catch { setAgenda(null); setAgendaError("Agenda oficial indisponível."); }
+    finally { setAgendaBusy(false); }
   }
 
   if (!isLoading && (!user || !token)) return <PageLayout title="Market"><Button asChild><Link href="/login">Entrar para consultar Market</Link></Button></PageLayout>;
@@ -201,6 +217,20 @@ export default function MarketPage() {
             <p>{item.category} · entrega CVM {item.delivery_date} · publicação {item.publication_date ?? "não comprovada"} · referência {item.reference_date ?? "não informada"} · versão {item.version} · {item.source}</p>
           </li>)}</ul>
         </>}
+      </section>
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Agenda de proventos anunciados">
+        <h2 className="text-lg font-semibold">Agenda de proventos anunciados</h2>
+        <p className="text-sm text-muted-foreground">Somente anúncios oficiais com valor, moeda e datas comprovados entram na agenda. Documentos para revisão permanecem separados de pagamentos realizados.</p>
+        <Button className="mt-3" variant="outline" disabled={agendaBusy} onClick={() => void loadAnnouncedAgenda()}>{agendaBusy ? "Consultando…" : "Consultar avisos oficiais"}</Button>
+        {agendaError && <p role="alert">{agendaError}</p>}
+        {agenda && <div className="mt-3 space-y-2 text-sm">
+          <p role="status">Eventos anunciados elegíveis: {agenda.announced_events.length}. {agenda.state === "SOURCE_UNAVAILABLE" ? "Fonte indisponível." : "Termos financeiros ainda não comprovados nos metadados do índice CVM."}</p>
+          <p>Documentos oficiais para revisão: {agenda.review_documents.length}. Nenhum deles é tratado como pagamento ou receita futura comprovada.</p>
+          <ul className="max-h-64 space-y-2 overflow-auto">{agenda.review_documents.map((item) => <li key={`${item.issuer_cnpj}:${item.document_id}:${item.version}`} className="border-t border-border pt-2">
+            <a href={item.document_url} target="_blank" rel="noopener noreferrer" className="underline">{item.title ?? "Aviso aos Acionistas"}</a>
+            <p>Emissor {item.issuer_cnpj} · entrega {item.delivery_date ?? "não comprovada"} · publicação {item.publication_date ?? "não comprovada"} · versão {item.version} · {item.terms_state}</p>
+          </li>)}</ul>
+        </div>}
       </section>
     </div>
   </PageLayout>;

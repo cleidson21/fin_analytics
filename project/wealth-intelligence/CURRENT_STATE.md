@@ -1,5 +1,45 @@
 # Current Repository State
 
+## 2026-12-07 — conflitos MyProfit governados, ensaio privado e agenda oficial
+
+HEAD inicial verificado: `c21236af34aa1f2c173d42fc5008b33d09536797`;
+schema real preservado em `9f3c7d21a6b4`. Sem migration ou confirmação do run
+real. Proventos permite exclusão individual explícita de `PAYMENT_AMOUNT_DIFFERS`
+com motivo, prévia revisada, digest e revisão; a confirmação refaz a análise
+atomicamente e registra divergência auditável no run. `/governance/imports/review`
+e `GET /governance/imports/{run_id}/divergences` exibem pendente ou excluído da
+confirmação sem sugerir correção financeira. Casos estruturais/ambíguos ficam
+bloqueados. O código usa somente o schema existente.
+
+Ensaio em cópia SQLite consistente do banco real, com CSV SHA-256
+`83f733026cfc35e2e7643529d1cb1f15251bbda29bbb4e0ae44ecedae6d57847`:
+639 linhas, 0 novos, 377 vínculos diretos, 261 limitados e conflito AGG linha
+11. Confirmação integral foi recusada. Exclusão sintética apenas na cópia
+confirmou 638 linhas existentes, 0 inserções financeiras, 1 divergência
+auditada; repetição foi idempotente. Fingerprints de `income_events`, ativos,
+posições, snapshots e transações não mudaram. 646 eventos Income permaneceram.
+Após esse ensaio, a medida de fonte ficou parcial: 629 realizados elegíveis,
+12 futuros, 1 conflito excluído e 4 outros sem evidência monetária suficiente;
+256 vínculos têm limitações auxiliares. Totais de exemplo na cópia, em BRL de
+apresentação: DIVIDENDO 225,98, JCP 65,76, RENDIMENTO 4.792,41 e
+REND_TRIBUTADO 1,54 no ano e últimos 12 meses; AMORTIZAÇÃO permanece em grupo
+separado. Não são agregados reais ativados antes da decisão do titular.
+
+Market agora oferece consulta manual à agenda documental oficial CVM em
+`/wealth/market`, sobre o índice IPE já admitido. Os metadados atuais não
+comprovam termos de distribuição; eventos anunciados elegíveis = 0, com
+avisos para revisão. Sem scheduler, pagamento presumido ou associação de
+instrumento. Portfolio 10.5-B segue aberto: as 30 posições recentes têm só
+2 `current_value` legados; Ativos e Evolução não atestam data/escopo/custódia
+conciliáveis para composição integral. Comparação atual/desejada permanece
+indisponível. Testes e estado operacional finais são registrados na entrega.
+
+Validação: 70 testes backend pertinentes aprovados, 653 Vitest em 61 arquivos,
+TypeScript, ESLint de `src` sem erros/avisos, build normal de 46 páginas,
+Playwright sintético e `git diff --check` aprovados. Preflight do launcher
+aprovado; serviços reiniciados, smoke anônimo 200 em Market e revisão e 401
+nas APIs novas sem sessão. Sem homologação autenticada pelo titular.
+
 ## 2026-12-07 — Proventos MyProfit multimoeda e conflito AGG
 
 HEAD inicial verificado `7f7ae00a74de61ca79ee0f49ca40f911d1ea1d0e`; schema real

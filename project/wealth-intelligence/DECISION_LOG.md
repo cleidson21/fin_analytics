@@ -1,5 +1,23 @@
 # Architecture Decision Records — Lote 10.0
 
+## CONF-01–18 — decisão do proprietário, implementada em 07/12/2026
+
+Para Proventos MyProfit exclusivamente (CONF-18), cada conflito possui identidade
+individual e mostra fato anterior e novo (CONF-01/02), mantendo separadas moedas
+nativa, de pagamento e de apresentação (CONF-03). O arquivo original é
+preservado (CONF-04); nenhum evento financeiro é sobrescrito (CONF-05).
+O titular pode excluir explicitamente uma divergência identificável **desta
+confirmação**, sem seleção inicial ou ação em massa (CONF-06/07), com motivo,
+ator, instante e evidências registrados (CONF-08). A prévia é refeita sob
+`BEGIN IMMEDIATE` (CONF-09). A decisão vincula hash, conta, linha, evento,
+conteúdo e revisão de destino (CONF-10); qualquer mudança a invalida
+(CONF-11). Multiplicidade e idempotência são preservadas (CONF-12), e conflito
+novo, não resolvido, estrutural ou ambíguo bloqueia a confirmação (CONF-13).
+A interface informa efeitos, cobertura e exclusões (CONF-14). Correção
+financeira é outro fluxo (CONF-15): a divergência e a decisão continuam
+consultáveis no run e na Governança (CONF-16), e a linha excluída não ganha
+certificação monetária (CONF-17). Nenhuma migration real foi executada.
+
 ## Aplicação dos contratos existentes — 07/12/2026
 
 Em MyProfit Proventos, `R$` em `Recebido` comprova somente a moeda de

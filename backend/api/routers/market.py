@@ -21,6 +21,7 @@ from backend.application.services.market_read import market_registry, read_marke
 from backend.application.services.market_radar_read import read_market_radar
 from backend.application.services.market_explore_read import compare_assets
 from backend.application.services.market_data_service import market_data_service
+from backend.application.services.announced_income_agenda import read_announced_income_agenda
 from backend.application.services.single_tenant_user_scope import SingleTenantUserScopeGuard
 from backend.database.session import SessionLocal, get_db
 from backend.domains.external_context import RegistryKey, resolve_series_by_key
@@ -67,6 +68,14 @@ def cvm_official_news(current_user: UserResponseDTO = Depends(get_current_user),
     _owner(db, current_user)
     db.rollback()
     return market_data_service.get_cvm_official_events()
+
+
+@router.get("/announced-distributions/cvm")
+def cvm_announced_distributions(current_user: UserResponseDTO = Depends(get_current_user),
+                                db: Session = Depends(get_db)):
+    _owner(db, current_user)
+    db.rollback()
+    return read_announced_income_agenda(market_data_service.get_cvm_official_events())
 
 
 @router.get("/instruments/cvm-fca")

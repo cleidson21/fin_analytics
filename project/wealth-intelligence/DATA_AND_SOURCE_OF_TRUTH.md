@@ -1,5 +1,23 @@
 # Data Lineage & Source of Truth Matrix
 
+## Confirmação parcial governada — 07/12/2026
+
+O run Proventos conserva hash e staging originais. A decisão de excluir uma
+linha conflitante vale apenas para aquela confirmação e requer motivo do
+titular. Revisão de destino, conta, identidade, valores, linha e hash entram
+no fingerprint da decisão. A prévia é recalculada sob transação antes de
+qualquer vínculo documental; mudança ou conflito novo rejeita a operação.
+O evento anterior conserva valor, `run_id` e moeda indeterminada. O log de
+divergência no próprio run registra `financial_correction=NOT_PERFORMED`.
+Um evento excluído não se torna elegível para a medida Income. A medida
+`recorded_myprofit` segue por apresentação BRL literal, identidade única e
+hash do novo run; natureza bruta/líquida e moeda efetiva continuam sem atestado.
+
+O índice público CVM IPE existente contém metadados de documentos, não termos
+financeiros da distribuição. A agenda separa avisos oficiais para revisão de
+eventos anunciados admitidos; nenhum aviso do índice atual é convertido em
+pagamento realizado, obrigação, data COM/ex ou valor por instrumento.
+
 ## Semântica de Proventos multimoeda — 07/12/2026
 
 O símbolo monetário literal de `Recebido` identifica a moeda na qual o

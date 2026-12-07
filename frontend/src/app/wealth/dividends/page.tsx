@@ -17,6 +17,8 @@ type Income = { state: string; methodology: string; as_of: string; monthly: Mont
   observed_event_count: number; excluded_future_dated_count: number;
   coverage: string; limitations: string[]; events: Payment[];
   recorded_myprofit?: { state: string; included_count: number; excluded_unverified_count: number;
+    excluded_conflict_count?: number; excluded_other_unverified_count?: number;
+    auxiliary_limited_evidence_count?: number;
     excluded_future_count: number; amount_basis: string; coverage: string;
     totals_by_currency_and_type: { currency: string; event_type: string; current_month: string | null;
       current_year: string | null; trailing_12_months: string | null; observed_month_average: string | null;
@@ -73,7 +75,7 @@ export default function DividendsPage() {
           <h2 className="text-lg font-semibold">Proventos registrados pelo MyProfit</h2>
           <p className="mt-1 text-sm text-muted-foreground">Medida da fonte, não renda líquida certificada para Planning ou FIRE.</p>
           {income.recorded_myprofit ? <>
-            <p className="mt-2 text-sm">{income.recorded_myprofit.included_count} eventos incluídos; {income.recorded_myprofit.excluded_unverified_count} excluídos por evidência monetária ou vínculo insuficiente; {income.recorded_myprofit.excluded_future_count} futuros excluídos.</p>
+            <p className="mt-2 text-sm">{income.recorded_myprofit.included_count} eventos incluídos; {income.recorded_myprofit.excluded_conflict_count ?? 0} excluídos por conflito individual; {income.recorded_myprofit.excluded_other_unverified_count ?? income.recorded_myprofit.excluded_unverified_count} excluídos por outras evidências insuficientes; {income.recorded_myprofit.auxiliary_limited_evidence_count ?? 0} com limitações auxiliares; {income.recorded_myprofit.excluded_future_count} futuros excluídos.</p>
             {income.recorded_myprofit.totals_by_currency_and_type.length ?
               <div className="mt-3 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Moeda de apresentação</th><th>Tipo</th><th>Mês atual</th><th>Ano atual</th><th>Últimos 12 meses</th><th>Média dos meses observados</th></tr></thead><tbody>
                 {income.recorded_myprofit.totals_by_currency_and_type.map(item => <tr key={`${item.currency}-${item.event_type}`} className="border-t border-border"><td>{item.currency}</td><td>{item.event_type}</td><td>{item.current_month ?? "Sem evidência"}</td><td>{item.current_year ?? "Sem evidência"}</td><td>{item.trailing_12_months ?? "Sem evidência"}</td><td>{item.observed_month_average ?? "Indisponível"} ({item.observed_month_count} meses)</td></tr>)}

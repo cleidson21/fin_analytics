@@ -40,6 +40,7 @@ class ConfirmMyProfitProventosSyncUseCase:
         run_id: str,
         account_id: str,
         commit: bool = True,
+        excluded_source_lines: frozenset[int] = frozenset(),
     ) -> Dict[str, Any]:
         """
         Executa a confirmação da importação.
@@ -87,6 +88,8 @@ class ConfirmMyProfitProventosSyncUseCase:
         errors = []
 
         for row in staging_rows:
+            if row.get("source_line_no") in excluded_source_lines:
+                continue
             ticker = (row.get("ativo") or "").strip()
             if not ticker:
                 errors.append("Ativo ausente em uma das linhas.")
@@ -223,9 +226,10 @@ class ConfirmMyProfitProventosSyncUseCase:
 
         return {
             "run_id": run_id,
-            "processed": len(staging_rows),
+            "processed": len(staging_rows) - len(excluded_source_lines),
             "inserted": inserted_count,
             "updated": updated_count,
             "existing": existing_count,
-            "ignored": 0
+            "ignored": 0,
+            "excluded_by_owner": len(excluded_source_lines),
         }

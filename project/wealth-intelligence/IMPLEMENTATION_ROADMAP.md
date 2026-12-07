@@ -1,5 +1,15 @@
 # Implementation Roadmap — Wealth OS
 
+**Checkpoint 07/12/2026:** CONF-01–18 implementadas para Proventos MyProfit
+sem migration. Ensaio na cópia confirmou exclusão individual AGG com valor
+anterior preservado, auditoria, recálculo transacional e Income parcial
+elegível, mas o run real aguarda decisão explícita do titular. Market ganhou
+agenda documental CVM: avisos para revisão, nenhum evento financeiro anunciado
+admitido sem termos oficiais comprovados. Portfolio 10.5-B e comparação de
+alocação permanecem condicionados a evidência patrimonial point-in-time e
+reconciliação; não alterar o gate. Próximo incremento: extração governada dos
+termos de um aviso oficial e evidência temporal/custódia da exportação Ativos.
+
 **Checkpoint MyProfit Proventos, 07/12/2026:** importador e revisão distinguem
 moeda de apresentação, pagamento e instrumento. O run real
 `08556034-4331-468c-aca7-6f678fae56b2` segue bloqueado pelo conflito AGG;

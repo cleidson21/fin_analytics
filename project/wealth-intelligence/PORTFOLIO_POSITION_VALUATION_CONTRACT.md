@@ -1,5 +1,18 @@
 # 10.5-B — Valoração de posições MyProfit
 
+## Verificação pontual de 07/12/2026
+
+O novo run de Proventos e sua exclusão individual não alteram a autoridade de
+valoração de posições. Na cópia atual, Ativos tem 30 posições recentes, 2 com
+`current_value` legado; Evolução tem 52 competências, mas não fornece
+conciliação de mesmo instante, moeda, custódia e universo com as 30 linhas.
+`Total atual` em staging continua observação da fonte, sem promoção para
+composição certificada. Subtotal parcial, concentração e desvio atual versus
+desejado continuam indisponíveis como medidas de carteira completa. Na próxima
+exportação, o titular precisa obter data/hora efetiva, identificador de
+carteira e custódia por posição, moeda/base de `Total atual`, classe/unidade e
+quantidade, mais Evolução do mesmo instante/escopo com componentes incluídos.
+
 ## Ensaio de 05/12/2026 — evidência de arquivo sem certificação patrimonial
 
 O upload dos três CSVs originais em cópia isolada acrescentou hash e vínculo

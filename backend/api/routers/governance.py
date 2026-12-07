@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, File, UploadFile, Form, HTTPExcep
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, text
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime, date
 from uuid import UUID
 
@@ -20,7 +20,7 @@ from backend.application.use_cases.governance import (
     UploadImportUseCase
 )
 from backend.application.use_cases.confirm_myprofit_ativos import ConfirmMyProfitAtivosSyncUseCase
-from backend.application.services.myprofit_import_assessment import assess_myprofit_run
+from backend.application.services.myprofit_import_assessment import assess_myprofit_run, resolve_proventos_exclusions
 from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.wealth.position_snapshot import PositionSnapshotModel
@@ -29,9 +29,20 @@ from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 router = APIRouter(prefix="/governance", tags=["Governance"])
 
 
+class ConflictExclusion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_line_no: int = Field(ge=1)
+    decision_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class ConfirmImportRequest(BaseModel):
     account_id: str
     reference_date: Optional[str] = None  # YYYY-MM-DD
+    expected_revision: Optional[str] = Field(None, pattern=r"^[0-9a-f]{64}$")
+    conflict_exclusions: List[ConflictExclusion] = Field(default_factory=list)
+    acknowledge_partial: bool = False
+    expected_decision_digest: Optional[str] = Field(None, pattern=r"^[0-9a-f]{64}$")
 
 
 async def _canonical_myprofit_account(session: AsyncSession, user_id) -> str | None:
@@ -66,13 +77,55 @@ async def preview_import_destination(
     await _require_canonical_myprofit_account(session, current_user.id, body.account_id)
     try:
         assessment = await assess_myprofit_run(session, log, body.account_id, body.reference_date)
+        if body.conflict_exclusions:
+            if log.provider != ProviderType.MYPROFIT_PROVENTOS:
+                raise ValueError("Exclusão individual só está disponível para Proventos MyProfit")
+            assessment = resolve_proventos_exclusions(assessment,
+                [item.model_dump() for item in body.conflict_exclusions],
+                expected_revision=body.expected_revision,
+                acknowledge_partial=body.acknowledge_partial)
     except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from None
+        raise HTTPException(status_code=409 if "STALE" in str(error) else 422, detail=str(error)) from None
     return {"run_id": run_id, "source_sha256": (log.provider_metadata or {}).get("source_sha256"),
             "declarations": (log.provider_metadata or {}).get("declarations", {}),
             "source_type": (log.provider_metadata or {}).get("source_type"),
             "source_headers": (log.provider_metadata or {}).get("parse_report", {}).get("source_headers", []),
             **assessment}
+
+
+@router.get("/imports/{run_id}/divergences", response_model=Dict[str, Any])
+async def get_import_divergences(
+    run_id: str,
+    account_id: Optional[str] = Query(None),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    log = (await session.execute(select(SyncLogModel).where(SyncLogModel.id == run_id))).scalar_one_or_none()
+    require_owned_run(log, current_user.id)
+    if log.provider != ProviderType.MYPROFIT_PROVENTOS:
+        raise HTTPException(status_code=422, detail="Consulta de divergências disponível para Proventos MyProfit")
+    metadata = log.provider_metadata or {}
+    scope = metadata.get("confirmed_account_id") or account_id
+    if not scope:
+        raise HTTPException(status_code=422, detail="Conta é necessária para consultar divergências pendentes")
+    await _require_canonical_myprofit_account(session, current_user.id, scope)
+    saved = metadata.get("conflict_resolution")
+    if saved:
+        return {"run_id": run_id, "source_sha256": metadata.get("source_sha256"),
+                "account_id": scope, "run_status": log.status.value,
+                "divergences": [{**decision, "state": "EXCLUDED_FROM_CONFIRMATION",
+                    "actor_id": saved["actor_id"], "decided_at": saved["decided_at"],
+                    "revision": saved["revision"]} for decision in saved.get("decisions", [])],
+                "financial_correction": "NOT_PERFORMED"}
+    if log.status != SyncStatus.RUNNING:
+        return {"run_id": run_id, "account_id": scope, "run_status": log.status.value,
+                "divergences": [], "financial_correction": "NOT_PERFORMED"}
+    assessment = await assess_myprofit_run(session, log, scope)
+    return {"run_id": run_id, "source_sha256": metadata.get("source_sha256"),
+            "account_id": scope, "run_status": log.status.value,
+            "divergences": [{**item, "state": "PENDING"} for item in assessment["items"]
+                            if item["status"] == "CONFLICT"],
+            "financial_correction": "NOT_PERFORMED"}
 
 
 # ---------------------------------------------------------------------------
@@ -346,9 +399,37 @@ async def confirm_import(
         if not log:
             raise ValueError(f"Importação {run_id} não encontrada")
         await _require_canonical_myprofit_account(session, current_user.id, body.account_id)
+        metadata = log.provider_metadata or {}
+        if log.status == SyncStatus.SUCCESS and metadata.get("conflict_resolution"):
+            saved = metadata["conflict_resolution"]
+            if (saved.get("account_id") == body.account_id
+                    and body.expected_decision_digest == saved.get("decision_digest")
+                    and body.expected_revision == saved.get("revision")
+                    and sorted((item.source_line_no, item.decision_fingerprint, item.reason.strip())
+                               for item in body.conflict_exclusions) ==
+                    sorted((item["source_line_no"], item["decision_fingerprint"], item["reason"])
+                           for item in saved.get("decisions", []))):
+                await session.rollback()
+                return {"success": True, "already_confirmed": True,
+                        "report": metadata.get("confirmation_report")}
+            raise HTTPException(status_code=409, detail="Run já confirmado com decisão diferente")
+        if log.status != SyncStatus.RUNNING:
+            raise HTTPException(status_code=409, detail="Run não está pendente de confirmação")
             
         source_type = log.provider.value
         assessment = await assess_myprofit_run(session, log, body.account_id, body.reference_date)
+        if body.conflict_exclusions:
+            if source_type != "MYPROFIT_PROVENTOS":
+                raise HTTPException(status_code=422, detail="Exclusão individual só está disponível para Proventos MyProfit")
+            try:
+                assessment = resolve_proventos_exclusions(assessment,
+                    [item.model_dump() for item in body.conflict_exclusions],
+                    expected_revision=body.expected_revision,
+                    acknowledge_partial=body.acknowledge_partial)
+            except ValueError as error:
+                raise HTTPException(status_code=409, detail=str(error)) from None
+            if body.expected_decision_digest != assessment.get("decision_digest"):
+                raise HTTPException(status_code=409, detail="Prévia da decisão ausente ou desatualizada")
         if assessment["state"] != "READY":
             await session.rollback()
             raise HTTPException(status_code=409, detail={"code": "MYPROFIT_DESTINATION_CONFLICT",
@@ -379,6 +460,7 @@ async def confirm_import(
                 run_id=run_id,
                 account_id=body.account_id,
                 commit=False,
+                excluded_source_lines=frozenset(item.source_line_no for item in body.conflict_exclusions),
             )
         else:
             raise ValueError(f"Não há fluxo de confirmação para o tipo {source_type}")
@@ -390,6 +472,16 @@ async def confirm_import(
             if source_type == "MYPROFIT_ATIVOS":
                 meta["confirmed_reference_date"] = body.reference_date
             meta["confirmation_report"] = report
+            if body.conflict_exclusions:
+                meta["conflict_resolution"] = {
+                    "contract": "CONF-01", "state": "EXCLUDED_FROM_CONFIRMATION",
+                    "actor_id": str(current_user.id), "decided_at": datetime.utcnow().isoformat() + "Z",
+                    "account_id": body.account_id, "source_sha256": meta.get("source_sha256"),
+                    "revision": assessment["revision"],
+                    "decision_digest": assessment["decision_digest"],
+                    "decisions": assessment["decision_preview"],
+                    "financial_correction": "NOT_PERFORMED",
+                }
             meta["evidence_links"] = [
                 {"source_line_no": item["source_line_no"], "record_id": item["record_id"],
                  "previous_run_id": item["previous_run_id"], "kind": source_type,
