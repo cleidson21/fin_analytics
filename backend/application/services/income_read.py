@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
+from backend.integrations.myprofit.parser import explicit_currency
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 from backend.infrastructure.persistence.models.wealth.income_event import IncomeEventModel
@@ -42,7 +43,7 @@ def _source_key(ticker: str, event_type: str, payment_date: str,
 
 
 def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogModel) -> str | None:
-    """Accept only one matching source row in the same run with a literal currency marker."""
+    """Return the source's presentation currency, never payment/native currency."""
     metadata = run.provider_metadata or {}
     digest = metadata.get("source_sha256")
     if (not isinstance(digest, str) or len(digest) != 64 or
@@ -61,7 +62,11 @@ def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogMo
             matches.append(row)
     if len(matches) != 1:
         return None
-    currency = matches[0].get("moeda_recebido_fonte")
+    # Recheck the original symbol even for staging produced before the
+    # presentation/payment distinction was explicit. A generic Moeda column
+    # or a portfolio-wide declaration cannot establish this measure's unit.
+    source_text = (matches[0].get("monetary_source_text") or {}).get("recebido")
+    currency = explicit_currency(source_text or "")
     return currency if currency in {"BRL", "USD", "EUR"} else None
 
 
@@ -108,6 +113,7 @@ def summarize_recorded_myprofit(payments: tuple[IncomePayment, ...], today: date
                          for key, value in sorted(class_totals.items())],
             "concentration_denominator": str(total) if comparable_concentration else None})
     return {"methodology": "INC-MYPROFIT-RECORDED-V1", "state": "PARTIAL" if len(eligible) < len(realized) else "OBSERVED_ONLY",
+            "currency_basis": "SOURCE_PRESENTATION; PAYMENT_CURRENCY_UNVERIFIED",
             "monthly": monthly, "totals_by_currency_and_type": totals, "included_count": len(eligible),
             "excluded_unverified_count": len(realized) - len(eligible),
             "excluded_future_count": len(payments) - len(realized),
@@ -203,7 +209,9 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
         {"id": row.id, "payment_date": row.payment_date.isoformat(),
          "asset_id": row.asset_id, "ticker": row.ticker, "asset_class": row.asset_class,
          "event_type": row.event_type, "recorded_amount": str(row.amount),
-         "currency": row.currency, "amount_basis": row.amount_basis,
+         "currency": row.currency, "presentation_currency": row.currency,
+         "payment_currency": None, "instrument_native_currency": None,
+         "amount_basis": row.amount_basis,
          "source": row.source, "run_id": row.run_id}
         for row in payments if row.payment_date <= today
     ]

@@ -1,5 +1,43 @@
 # Current Repository State
 
+## 2026-12-07 — Proventos MyProfit multimoeda e conflito AGG
+
+HEAD inicial verificado `7f7ae00a74de61ca79ee0f49ca40f911d1ea1d0e`; schema real
+`9f3c7d21a6b4`. O run real pendente `08556034-4331-468c-aca7-6f678fae56b2`
+guarda SHA-256 `83f733026cfc35e2e7643529d1cb1f15251bbda29bbb4e0ae44ecedae6d57847`.
+O CSV correspondente contém 639 linhas de Proventos; a coluna `Recebido`
+exibe `R$` em todas. Isso comprova a moeda de **apresentação** da medida,
+sem comprovar a moeda efetiva do pagamento ou a moeda nativa do instrumento.
+As declarações globais anteriores de data efetiva e moeda nativa permanecem
+registradas para auditoria, mas não certificam os eventos individuais.
+
+Na linha 11, AGG, dividendo com pagamento em 04/12/2026 e data COM em
+30/11/2026, o registro anterior tem `0.89` e `1.91` por cota; o arquivo atual
+tem `0.91` apresentado em BRL e `1.94` por cota. A diferença numérica de
+`0.02` no recebido não tem causa cambial, correção da fonte ou moeda antiga
+comprovada. Quantidade permanece `0.681`. O arquivo do hash anterior
+`ae558e9d02348245f4befc3039310d04ebbeeae7e00b252020963d965e8b2821`
+não foi localizado nos caminhos conhecidos; o staging antigo comprova os
+valores anteriores, sem comparação binária dos dois originais.
+
+O importador e a revisão distinguem moeda de apresentação, pagamento e
+instrumento; a data de exportação não substitui a data de pagamento nem a
+competência. Em cópia privada consistente do banco, o upload do CSV de hash
+atual apresentou 0 novos, 377 evidências vinculáveis, 261 limitadas e um
+conflito; a confirmação retornou 409 e os 646 eventos financeiros permaneceram
+646. No banco real, o run continua pendente e não houve confirmação, remediação
+ou migration. Income real segue com zero eventos monetariamente elegíveis e
+634 eventos realizados excluídos por evidência insuficiente na data da
+avaliação; a medida de apresentação permanece condicional ao vínculo aprovado.
+Confirmação parcial não está autorizada. Portfolio 10.5-B não foi liberado.
+Validação: 39 testes backend direcionados, 61 arquivos/652 testes Vitest,
+TypeScript, ESLint de `src` sem erros ou avisos, build de 46 páginas,
+Playwright sintético e `git diff --check` aprovados. O preflight do launcher
+passou com Python 3.14.0/SQLite 3.54.1 e os serviços locais iniciaram sem
+migration. Smoke anônimo: 200 nas telas de upload, revisão e Income; 401 nas
+APIs protegidas de importação e Income. Isso não constitui homologação
+autenticada do titular.
+
 ## 2026-12-05 — Alocação ativada e MyProfit V2 ensaiado
 
 HEAD inicial `df2aa3e5c0b981c7ce4c51a143261ac73305a77e`. A revisão real

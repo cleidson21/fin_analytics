@@ -94,12 +94,16 @@ async def test_future_upload_rejects_duplicate_source_identity_before_staging_wr
 
 def test_income_requires_unique_source_row_and_preserves_unknown_basis():
     row = {"ativo": "SYN3", "tipo": "DIVIDENDO", "data_pgto": "2026-01-15",
-           "data_com": "2026-01-10", "recebido": "100.00", "moeda_recebido_fonte": "BRL"}
+           "data_com": "2026-01-10", "recebido": "100.00", "moeda_recebido_fonte": "BRL",
+           "monetary_source_text": {"recebido": "R$ 100,00"}}
     event = SimpleNamespace(account_id="synthetic", event_type="DIVIDENDO", payment_date=date(2026, 1, 15),
                             ex_date=date(2026, 1, 10), gross_amount=Decimal("100.00"))
     run = SimpleNamespace(provider_metadata={"source_sha256": "a" * 64,
                            "confirmed_account_id": "synthetic", "staging_rows": [row]})
     assert source_matched_currency(event, "SYN3", run) == "BRL"
+    row["monetary_source_text"] = {"recebido": "100,00"}
+    assert source_matched_currency(event, "SYN3", run) is None
+    row["monetary_source_text"] = {"recebido": "R$ 100,00"}
     run.provider_metadata["staging_rows"].append(row.copy())
     assert source_matched_currency(event, "SYN3", run) is None
     run.provider_metadata.pop("source_sha256")

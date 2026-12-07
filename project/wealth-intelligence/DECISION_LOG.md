@@ -1,5 +1,14 @@
 # Architecture Decision Records — Lote 10.0
 
+## Aplicação dos contratos existentes — 07/12/2026
+
+Em MyProfit Proventos, `R$` em `Recebido` comprova somente a moeda de
+apresentação. Declaração global `native_currency=BRL` não certifica uma
+carteira multimoeda; `effective_date` global não substitui as datas individuais.
+O conflito monetário AGG permanece fail-closed. Excluir uma linha e confirmar
+parcialmente o restante requer política financeira e autorização específicas;
+essa opção não foi ativada.
+
 ## Aplicação de 05/12/2026 — alocação e evidência MyProfit
 
 O proprietário autorizou somente a migration real `9f3c7d21a6b4`, aplicada

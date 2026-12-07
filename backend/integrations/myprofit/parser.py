@@ -502,7 +502,12 @@ class MyProfitParser:
                 "data_pgto": data_pgto.isoformat() if data_pgto else None,
                 "data_com": data_com.isoformat() if data_com else None,
                 "recebido": recebido,
-                "moeda_recebido_fonte": explicit_currency(row.get("recebido") or "") or row.get("moeda"),
+                # The symbol on Recebido identifies the displayed measure only.
+                # It cannot certify the payment or instrument's native currency.
+                "moeda_recebido_fonte": explicit_currency(row.get("recebido") or ""),
+                "presentation_currency_source": explicit_currency(row.get("recebido") or ""),
+                "payment_currency_source": None,
+                "instrument_native_currency_source": None,
                 "natureza_recebido": "INDETERMINATE",
                 "monetary_source_text": {field: row.get(field) for field in ("recebido", "valor_por_cota")},
                 "cotas": cotas,

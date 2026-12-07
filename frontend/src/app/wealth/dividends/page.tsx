@@ -66,7 +66,7 @@ export default function DividendsPage() {
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-2"><Coins className="h-5 w-5" /><h2 className="text-lg font-semibold">Histórico de pagamentos</h2></div>
           <p className="mt-2 text-sm">{income.observed_event_count} eventos registrados até {income.as_of}. {income.excluded_future_dated_count} registros com data futura não entram no histórico.</p>
-          <p className="mt-1 text-sm text-muted-foreground">A medida separada abaixo só soma linhas com moeda literalmente comprovada e vínculo único ao arquivo da execução. Natureza bruta/líquida continua indeterminada; meses sem evento não viram zero.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A medida separada abaixo só soma linhas com moeda de apresentação explícita no arquivo e vínculo único à execução. R$ no CSV não comprova a moeda do pagamento nem a moeda nativa do ativo. Não há conversão cambial. Natureza bruta/líquida continua indeterminada; meses sem evento não viram zero.</p>
           <p className="mt-1 text-xs text-muted-foreground">Fonte: MyProfit Proventos · {income.methodology} · {income.coverage}. O mercado e a classe de cada instrumento não são certificados pelo código isolado.</p>
         </section>
         <section className="rounded-xl border border-border bg-card p-4">
@@ -75,7 +75,7 @@ export default function DividendsPage() {
           {income.recorded_myprofit ? <>
             <p className="mt-2 text-sm">{income.recorded_myprofit.included_count} eventos incluídos; {income.recorded_myprofit.excluded_unverified_count} excluídos por evidência monetária ou vínculo insuficiente; {income.recorded_myprofit.excluded_future_count} futuros excluídos.</p>
             {income.recorded_myprofit.totals_by_currency_and_type.length ?
-              <div className="mt-3 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Moeda</th><th>Tipo</th><th>Mês atual</th><th>Ano atual</th><th>Últimos 12 meses</th><th>Média dos meses observados</th></tr></thead><tbody>
+              <div className="mt-3 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Moeda de apresentação</th><th>Tipo</th><th>Mês atual</th><th>Ano atual</th><th>Últimos 12 meses</th><th>Média dos meses observados</th></tr></thead><tbody>
                 {income.recorded_myprofit.totals_by_currency_and_type.map(item => <tr key={`${item.currency}-${item.event_type}`} className="border-t border-border"><td>{item.currency}</td><td>{item.event_type}</td><td>{item.current_month ?? "Sem evidência"}</td><td>{item.current_year ?? "Sem evidência"}</td><td>{item.trailing_12_months ?? "Sem evidência"}</td><td>{item.observed_month_average ?? "Indisponível"} ({item.observed_month_count} meses)</td></tr>)}
               </tbody></table></div> : <p role="status" className="mt-2 text-sm">Agregado indisponível: os eventos atuais ainda não têm moeda comprovada e correspondência única persistida com a origem.</p>}
             {income.recorded_myprofit.totals_by_currency_and_type.map(item => <details key={`${item.currency}-${item.event_type}-distribution`} className="mt-2 text-sm">
@@ -100,11 +100,11 @@ export default function DividendsPage() {
             <label className="flex flex-col text-sm">Ativo<input className={field} value={ticker} onChange={(event) => setTicker(event.target.value)} /></label>
             <label className="flex flex-col text-sm">Tipo<select className={field} value={kind} onChange={(event) => setKind(event.target.value)}><option value="">Todos</option>{kinds.map((item) => <option key={item}>{item}</option>)}</select></label>
             <label className="flex flex-col text-sm">Classe<select className={field} value={assetClass} onChange={(event) => setAssetClass(event.target.value)}><option value="">Todas</option>{classes.map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label className="flex flex-col text-sm">Moeda<select className={field} value={currency} onChange={(event) => setCurrency(event.target.value)}><option value="">Todas</option>{currencies.map((item) => <option key={item} value={item}>{item === "UNVERIFIED" ? "Não comprovada" : item}</option>)}</select></label>
+            <label className="flex flex-col text-sm">Moeda apresentada<select className={field} value={currency} onChange={(event) => setCurrency(event.target.value)}><option value="">Todas</option>{currencies.map((item) => <option key={item} value={item}>{item === "UNVERIFIED" ? "Não comprovada" : item}</option>)}</select></label>
           </div>
           <p className="mt-3 text-sm">{events.length} eventos no filtro.</p>
           <div className="mt-2 max-h-[520px] overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Pagamento</th><th>Ativo</th><th>Classe</th><th>Tipo</th><th>Valor registrado</th><th>Fonte</th></tr></thead><tbody>
-            {events.map((item) => <tr key={item.id} className="border-t border-border"><td>{item.payment_date}</td><td>{item.ticker}</td><td>{item.asset_class}</td><td>{item.event_type}</td><td>{item.recorded_amount} · {item.currency ?? "moeda não comprovada"}</td><td><details><summary>MyProfit</summary>Run {item.run_id} · {item.amount_basis}</details></td></tr>)}
+            {events.map((item) => <tr key={item.id} className="border-t border-border"><td>{item.payment_date}</td><td>{item.ticker}</td><td>{item.asset_class}</td><td>{item.event_type}</td><td>{item.recorded_amount} · {item.currency ?? "moeda de apresentação não comprovada"}</td><td><details><summary>MyProfit</summary>Run {item.run_id} · {item.amount_basis} · moeda do pagamento indeterminada</details></td></tr>)}
           </tbody></table></div>
         </section>
       </>}

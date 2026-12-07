@@ -91,7 +91,8 @@ async def test_existing_event_receives_new_source_evidence_without_losing_old_ru
                 uploaded = await upload_import(
                     source_type="MYPROFIT_PROVENTOS", file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"),
                     raw_text=None, declared_effective_date=None, declared_export_scope=None,
-                    declared_native_currency=None, declared_custody=None, current_user=user, session=session)
+                    declared_native_currency=None, declared_custody=None, declared_export_date=None,
+                    current_user=user, session=session)
                 request = ConfirmImportRequest(account_id="synthetic-portfolio")
                 detail = await get_import_detail(uploaded["run_id"], current_user=user,
                                                  session=session)
@@ -129,11 +130,19 @@ async def test_monetary_conflict_is_blocked_before_ledger_write(tmp_path, monkey
             uploaded = await upload_import(
                 source_type="MYPROFIT_PROVENTOS", file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"),
                 raw_text=None, declared_effective_date=None, declared_export_scope=None,
-                declared_native_currency=None, declared_custody=None, current_user=user, session=session)
+                declared_native_currency=None, declared_custody=None, declared_export_date=None,
+                current_user=user, session=session)
             request = ConfirmImportRequest(account_id="synthetic-portfolio")
             preview = await preview_import_destination(uploaded["run_id"], request,
                                                        current_user=user, session=session)
             assert preview["state"] == "BLOCKED" and preview["conflicts"] == 1
+            conflict = next(item for item in preview["items"] if item["status"] == "CONFLICT")
+            assert conflict["reason"] == "PAYMENT_AMOUNT_DIFFERS"
+            assert conflict["comparison"]["existing_amount"] == "100.00"
+            assert conflict["comparison"]["source_amount"] == "101.00"
+            assert conflict["comparison"]["difference"] == "1.00"
+            assert conflict["comparison"]["source_presentation_currency"] == "BRL"
+            assert conflict["comparison"]["existing_currency"] is None
             await session.rollback()
             with pytest.raises(HTTPException) as error:
                 await confirm_import(uploaded["run_id"], request, current_user=user, session=session)
@@ -142,6 +151,41 @@ async def test_monetary_conflict_is_blocked_before_ledger_write(tmp_path, monkey
             event = db.query(IncomeEventModel).one()
             assert event.id == event_id and event.run_id == old_run_id
             assert event.gross_amount == Decimal("100.00")
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_global_native_currency_and_event_date_are_rejected_before_upload(tmp_path, monkeypatch):
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    user = SimpleNamespace(id=owner)
+    csv = b"Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas\n"
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            for overrides in ({"declared_native_currency": "BRL"},
+                              {"declared_effective_date": "2026-12-05"}):
+                args = dict(source_type="MYPROFIT_PROVENTOS", file=UploadFile(file=BytesIO(csv), filename="synthetic.csv"),
+                            raw_text=None, declared_effective_date=None, declared_export_date=None,
+                            declared_export_scope=None, declared_native_currency=None,
+                            declared_custody=None, current_user=user, session=session)
+                args.update(overrides)
+                with pytest.raises(HTTPException) as error:
+                    await upload_import(**args)
+                assert error.value.status_code == 422
+            valid = ("Ativo,Recebido,Tipo,Data pgto.,Data COM,Valor por cota,Cotas\n"
+                     'AGG,"R$ 0,91",DIVIDENDO,04/12/2026,30/11/2026,"R$ 1,94",0.681\n').encode()
+            uploaded = await upload_import(source_type="MYPROFIT_PROVENTOS",
+                file=UploadFile(file=BytesIO(valid), filename="synthetic.csv"), raw_text=None,
+                declared_effective_date=None, declared_export_date="2026-12-05",
+                declared_export_scope="Carteira", declared_native_currency=None,
+                declared_custody=None, current_user=user, session=session)
+            run = await session.get(SyncLogModel, uploaded["run_id"])
+            assert run.provider_metadata["declarations"] == {"export_date": "2026-12-05", "export_scope": "Carteira"}
+            row = run.provider_metadata["staging_rows"][0]
+            assert row["data_pgto"] == "2026-12-04"
+            assert row["presentation_currency_source"] == "BRL"
+            assert row["payment_currency_source"] is None
     finally:
         await engine.dispose()
 

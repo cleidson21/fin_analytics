@@ -42,6 +42,9 @@ def test_synthetic_proventos_values_and_dates_without_private_csv():
     assert (row["ativo"], row["tipo"], row["recebido"], row["cotas"], row["valor_por_cota"]) == (
         "TAEE11", "DIVIDENDO", "10.59", 44.0, "0.24")
     assert row["moeda_recebido_fonte"] == "BRL"
+    assert row["presentation_currency_source"] == "BRL"
+    assert row["payment_currency_source"] is None
+    assert row["instrument_native_currency_source"] is None
     assert row["natureza_recebido"] == "INDETERMINATE"
     assert (row["data_pgto"], row["data_com"], row["yoc"], row["dy"]) == (
         "2026-11-26", "2026-08-14", 0.0062, 0.0063)

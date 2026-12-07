@@ -1,5 +1,12 @@
 # Implementation Roadmap — Wealth OS
 
+**Checkpoint MyProfit Proventos, 07/12/2026:** importador e revisão distinguem
+moeda de apresentação, pagamento e instrumento. O run real
+`08556034-4331-468c-aca7-6f678fae56b2` segue bloqueado pelo conflito AGG;
+confirmação parcial depende de contrato próprio. Income monetário real e
+Portfolio 10.5-B permanecem condicionados às evidências já previstas. Ensaio
+do CSV atual ocorreu somente em cópia privada. Detalhes em `CURRENT_STATE.md`.
+
 ## Checkpoint funcional de 05/12/2026
 
 Alocação desejada: migration `9f3c7d21a6b4` ativada sob OPS, cadastro

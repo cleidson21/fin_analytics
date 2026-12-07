@@ -1,5 +1,24 @@
 # Data Lineage & Source of Truth Matrix
 
+## Semântica de Proventos multimoeda — 07/12/2026
+
+O símbolo monetário literal de `Recebido` identifica a moeda na qual o
+MyProfit **apresenta** aquele valor. Pode ser BRL mesmo quando o pagamento
+efetivo ocorreu em USD; o CSV atual não fornece moeda de pagamento nem taxa
+para reconstruir USD. Ticker e declaração global de moeda nativa não são prova
+dessas dimensões. Income agrupa a medida `recorded_myprofit` somente pela
+moeda de apresentação explícita na linha, por tipo e vínculo inequívoco com
+arquivo de hash conhecido. Não a usa como renda líquida certificada ou como
+valor de pagamento na moeda nativa. Não há conversão cambial pelo FinAnalytics.
+
+Proventos usam a data de pagamento individual; Evolução usa a competência da
+linha; Ativos pode receber data de referência da posição. Data de exportação
+é declaração distinta, e aquisição é o instante da importação. Novos uploads
+recusam moeda nativa global e data efetiva global para Proventos/Evolução.
+Runs anteriores preservam essas declarações para auditoria, com aviso de que
+não certificam linhas. Divergência monetária continua bloqueando a confirmação
+integral, sem substituição do registro financeiro.
+
 ## Vínculo documental em importação V2 — 05/12/2026
 
 Quando uma linha de arquivo com SHA-256 corresponde de modo inequívoco a um
@@ -29,7 +48,7 @@ essa limitação continua bloqueando promoção certificada de tais linhas.
 
 `recorded_myprofit` em Income é Read Model separado dos agregados certificados:
 uma linha entra apenas se seu evento persistido resolver unicamente para linha
-de um run com hash, escopo confirmado e moeda explícita, seja do próprio run
+de um run com hash, escopo confirmado e moeda de apresentação literal no valor `Recebido`, seja do próprio run
 ou de vínculo documental posterior inequívoco. Grupos mantêm moeda e tipo
 distintos; meses sem evidência não são zeros. Runs anteriores à captura do
 hash não são prova por si; a elegibilidade requer confirmação posterior pelo

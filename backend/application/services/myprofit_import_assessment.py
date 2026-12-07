@@ -143,7 +143,32 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
                        row.get("data_com"), _decimal(row.get("recebido")))
                 matches = existing[key]
                 if not matches and same_event_base[key[:4]]:
-                    result.update(status="CONFLICT", reason="PAYMENT_AMOUNT_DIFFERS")
+                    prior = same_event_base[key[:4]]
+                    if len(prior) != 1:
+                        result.update(status="CONFLICT", reason="AMBIGUOUS_DESTINATION",
+                                      candidate_count=len(prior))
+                    else:
+                        record = prior[0]
+                        old_amount = _decimal(record.gross_amount)
+                        new_amount = _decimal(row.get("recebido"))
+                        result.update(status="CONFLICT", reason="PAYMENT_AMOUNT_DIFFERS",
+                                      record_id=record.id, previous_run_id=record.run_id,
+                                      comparison={
+                                          "account_id": account_id, "asset": label,
+                                          "event_type": row.get("tipo"),
+                                          "payment_date": row.get("data_pgto"),
+                                          "ex_date": row.get("data_com"),
+                                          "existing_amount": str(old_amount) if old_amount is not None else None,
+                                          "source_amount": str(new_amount) if new_amount is not None else None,
+                                          "difference": str(new_amount - old_amount) if old_amount is not None and new_amount is not None else None,
+                                          "existing_currency": None,
+                                          "source_presentation_currency": row.get("presentation_currency_source") or row.get("moeda_recebido_fonte"),
+                                          "payment_currency": None,
+                                          "existing_quantity": str(record.quantity) if record.quantity is not None else None,
+                                          "source_quantity": str(row.get("cotas")) if row.get("cotas") is not None else None,
+                                          "existing_value_per_unit": str(record.value_per_unit) if record.value_per_unit is not None else None,
+                                          "source_value_per_unit": str(row.get("valor_por_cota")) if row.get("valor_por_cota") is not None else None,
+                                      })
                 elif len(matches) == 1:
                     comparisons = [
                         _stored_match(matches[0].quantity, row.get("cotas"), 8),
@@ -164,7 +189,15 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
             if kind == "MYPROFIT_EVOLUCAO":
                 result["record_id"] = f"{account_id}:{record.reference_month}"
         items.append(result)
-    return _result(items)
+    assessment = _result(items)
+    declarations = (log.provider_metadata or {}).get("declarations") or {}
+    warnings = []
+    if kind in {"MYPROFIT_PROVENTOS", "MYPROFIT_EVOLUCAO"} and declarations.get("effective_date"):
+        warnings.append("A data efetiva global legada não substitui a data de cada linha.")
+    if declarations.get("native_currency"):
+        warnings.append("A moeda nativa global legada não certifica instrumento nem moeda de pagamento.")
+    assessment["declaration_warnings"] = warnings
+    return assessment
 
 
 def _result(items: list[dict]) -> dict:

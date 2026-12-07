@@ -1,5 +1,10 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Correção pontual de 07/12/2026:** Proventos multimoeda agora distinguem
+moeda de apresentação; moeda de pagamento e do instrumento continuam
+indeterminadas sem evidência. O conflito AGG bloqueia o run real e não altera
+a situação de Income. A matriz geral não foi reconciliada novamente.
+
 **Checkpoint pontual de 05/12/2026:** alocação desejada ativada no schema
 `9f3c7d21a6b4`, sem distribuição cadastrada pelo agente. A prévia e confirmação
 MyProfit V2 foram ensaiadas em cópia, preservando os registros e vinculando nova

@@ -34,6 +34,6 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
 
   await page.goto("/wealth/dividends");
   await expect(page.getByText(/1 eventos registrados/)).toBeVisible();
-  await expect(page.getByText(/moeda não comprovada/).first()).toBeVisible();
+  await expect(page.getByText(/moeda de apresentação não comprovada/).first()).toBeVisible();
   await expect(page.getByText(/Agregado indisponível/)).toBeVisible();
 });

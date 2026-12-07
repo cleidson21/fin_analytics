@@ -160,7 +160,7 @@ def test_upload_openapi_contract_and_application_startup(upload_api):
     upload = schema["paths"][UPLOAD_URL]["post"]
     body = upload["requestBody"]["content"]["multipart/form-data"]["schema"]
     fields = schema["components"]["schemas"][body["$ref"].rsplit("/", 1)[1]]
-    assert set(fields["properties"]) == {"source_type", "file", "raw_text", "declared_effective_date",
+    assert set(fields["properties"]) == {"source_type", "file", "raw_text", "declared_effective_date", "declared_export_date",
                                          "declared_export_scope", "declared_native_currency", "declared_custody"}
     assert fields["required"] == ["source_type"]
     assert upload["security"] == [{"OAuth2PasswordBearer": []}]

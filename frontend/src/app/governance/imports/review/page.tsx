@@ -55,11 +55,17 @@ interface DestinationPreview {
   source_sha256: string;
   source_headers: string[];
   declarations: Record<string, string>;
+  declaration_warnings?: string[];
   new: number;
   existing_new_evidence: number;
   existing_limited_evidence: number;
   conflicts: number;
-  items: { source_line_no: number; label: string; status: string; reason: string | null }[];
+  items: { source_line_no: number; label: string; status: string; reason: string | null;
+    comparison?: { account_id: string; asset: string; event_type: string; payment_date: string; ex_date: string | null;
+      existing_amount: string | null; source_amount: string | null; difference: string | null;
+      existing_currency: string | null; source_presentation_currency: string | null; payment_currency: string | null;
+      existing_quantity: string | null; source_quantity: string | null;
+      existing_value_per_unit: string | null; source_value_per_unit: string | null } }[];
 }
 
 function ReviewContent() {
@@ -226,10 +232,10 @@ function ReviewContent() {
   const counters = getCounters();
   const displayItems = destinationPreview
     ? destinationPreview.items.map(item => ({ line: item.source_line_no, label: item.label,
-        status: item.status, reason: item.reason }))
+        status: item.status, reason: item.reason, comparison: item.comparison }))
     : (stagingData?.items ?? []).map(item => ({ line: item.source_line_no, label: item.ticker ?? "-",
         status: item.validation_status === "ERROR" ? "CONFLICT" : "SOURCE_VALID",
-        reason: item.validation_message }));
+        reason: item.validation_message, comparison: undefined }));
   const filteredItems = displayItems.filter(item => filter === "ALL" || item.status === filter);
 
   if (isUnauthorized) {
@@ -357,6 +363,7 @@ function ReviewContent() {
                 <p>SHA-256 do arquivo: <code className="break-all">{destinationPreview.source_sha256}</code></p>
                 <p>Colunas da fonte: {destinationPreview.source_headers.join(", ") || "indeterminadas"}</p>
                 <p>Declarações do titular: {Object.entries(destinationPreview.declarations).map(([key, value]) => `${key}: ${value}`).join("; ") || "nenhuma"}</p>
+                {destinationPreview.declaration_warnings?.map(warning => <p key={warning} className="text-amber-300">{warning}</p>)}
                 <p>Evidências com limite preservam o registro anterior; confira campos ausentes ou precisão legada antes de prosseguir.</p>
               </div>}
             </div>
@@ -423,7 +430,15 @@ function ReviewContent() {
                                 return <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${badgeClass}`}>{label}</span>;
                               })()}
                             </td>
-                            <td className="px-6 py-4 max-w-xs truncate text-zinc-400" title={item.reason || ''}>{item.reason || '-'}</td>
+                            <td className="px-6 py-4 text-zinc-400">
+                              <span>{item.reason || '-'}</span>
+                              {item.comparison && <div className="mt-2 space-y-1 text-xs whitespace-normal" role="note">
+                                <p>Conta {item.comparison.account_id} · {item.comparison.asset} · {item.comparison.event_type} · pagamento {item.comparison.payment_date} · data COM {item.comparison.ex_date ?? "ausente"}</p>
+                                <p>Persistido: {item.comparison.existing_amount ?? "indisponível"} ({item.comparison.existing_currency ?? "moeda anterior não comprovada"}); arquivo: {item.comparison.source_amount ?? "indisponível"} {item.comparison.source_presentation_currency ?? "moeda de apresentação indeterminada"}; diferença numérica: {item.comparison.difference ?? "indisponível"}. A moeda do pagamento não é comprovada pelo arquivo.</p>
+                                <p>Quantidade: {item.comparison.existing_quantity ?? "?"} → {item.comparison.source_quantity ?? "?"}; valor por cota: {item.comparison.existing_value_per_unit ?? "?"} → {item.comparison.source_value_per_unit ?? "?"}.</p>
+                                <p>Confirmação bloqueada: alteração monetária requer resolução individual governada.</p>
+                              </div>}
+                            </td>
                           </tr>
                         )
                       })}

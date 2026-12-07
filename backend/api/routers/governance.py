@@ -265,6 +265,7 @@ async def upload_import(
     file: Optional[UploadFile] = File(None),
     raw_text: Optional[str] = Form(None),
     declared_effective_date: Optional[str] = Form(None),
+    declared_export_date: Optional[str] = Form(None),
     declared_export_scope: Optional[str] = Form(None),
     declared_native_currency: Optional[str] = Form(None),
     declared_custody: Optional[str] = Form(None),
@@ -281,15 +282,19 @@ async def upload_import(
     declarations = {}
     if source_type.startswith("MYPROFIT_"):
         if declared_effective_date:
+            if source_type != "MYPROFIT_ATIVOS":
+                raise HTTPException(status_code=422, detail="Data efetiva global só se aplica a Ativos; Proventos e Evolução usam as datas de cada linha")
             try:
                 declarations["effective_date"] = date.fromisoformat(declared_effective_date).isoformat()
             except ValueError:
                 raise HTTPException(status_code=422, detail="Data efetiva declarada inválida") from None
+        if declared_export_date:
+            try:
+                declarations["export_date"] = date.fromisoformat(declared_export_date).isoformat()
+            except ValueError:
+                raise HTTPException(status_code=422, detail="Data da exportação declarada inválida") from None
         if declared_native_currency:
-            currency = declared_native_currency.strip().upper()
-            if len(currency) != 3 or not currency.isalpha():
-                raise HTTPException(status_code=422, detail="Moeda nativa declarada inválida")
-            declarations["native_currency"] = currency
+            raise HTTPException(status_code=422, detail="Moeda nativa global não certifica instrumentos de uma exportação multimoeda")
         for key, value in (("export_scope", declared_export_scope), ("custody", declared_custody)):
             if value:
                 if len(value.strip()) > 160:

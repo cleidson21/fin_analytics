@@ -352,7 +352,7 @@ média dos meses observados e distribuição por ativo/classe, com proveniência
 e natureza bruta/líquida indeterminada. Estado sem evidência explica a ausência
 de agregados dos runs antigos. Nenhum ícone, navegação ou tema foi substituído;
 as tabelas mantêm rolagem horizontal e o painel usa `Coins` existente.
-Income V1: pagamentos MyProfit observados, contagem por competência, filtros de ativo/classe/tipo/moeda, histórico e proveniência por run. `GET /api/v1/income/payments`. Totais financeiros certificados, Yield on Cost e projeções estão indisponíveis por falta de autoridade de base e cobertura; a medida separada de registro da fonte é condicional a vínculo e moeda por linha. Competências ausentes não são zero. JWT/escopo certificado exigidos. Estados de loading, recusa, vazio e parcial. Gráfico e tabela adaptam por largura e scroll.
+Income V1: pagamentos MyProfit observados, contagem por competência, filtros de ativo/classe/tipo/moeda apresentada, histórico e proveniência por run. `GET /api/v1/income/payments`. Totais financeiros certificados, Yield on Cost e projeções estão indisponíveis por falta de autoridade de base e cobertura; a medida separada de registro da fonte é condicional a vínculo e moeda de apresentação literal por linha. O texto distingue essa moeda da moeda efetiva do pagamento e da moeda nativa do ativo. Competências ausentes não são zero. JWT/escopo certificado exigidos. Estados de loading, recusa, vazio e parcial. Gráfico e tabela adaptam por largura e scroll.
 
 ### `/wealth/evolution` — Evolução
 
@@ -515,8 +515,10 @@ Cabeçalho com Atualizar e Nova Importação. Tabela Data/Origem/Arquivo ou lote
 ### `/governance/imports/new` — Nova Importação
 
 [Página Next](../../frontend/src/app/governance/imports/new/page.tsx)
-O formulário MyProfit acrescenta data efetiva, moeda nativa, escopo e custódia
-**declarados**, todos opcionais, enviados no mesmo `POST /governance/imports/upload`.
+O formulário MyProfit oferece data de referência declarada somente para Ativos,
+data de exportação separada, escopo e custódia única opcional. Não oferece
+moeda nativa global. Proventos usam data de pagamento por linha e Evolução usa
+competência por linha. Esses campos seguem no `POST /governance/imports/upload`.
 O backend separa declarações dos cabeçalhos/valores do arquivo e registra
 SHA-256 no run; o ícone `FileUp`, dropzone, ações e estados atuais permanecem.
 Em telas estreitas, os campos empilham; tema e tokens existentes seguem vigentes.
@@ -526,6 +528,11 @@ Breadcrumb, seletor de origem, instruções por arquivo, textarea para colar ext
 
 [Página Next](../../frontend/src/app/governance/imports/review/page.tsx)
 Entrada obrigatória `?run=`; breadcrumb, nome/status, cards de linhas válidas/atualizações/inalteradas/erros, parâmetros (escopo da conta/carteira, data de referência do snapshot quando exigida), tabela Linha/Ativo ou referência/Status/Observação, log detalhado, ações Confirmar e Cancelar com estados pendentes e confirmação. Busca detalhe, `GET …/staging-items` e chama `POST …/confirm` ou `…/rollback` no run. Mostra ausência de ID, loading, erro, sucesso e valida parâmetros por fonte. Tabela larga e painéis empilháveis; superfícies legadas nesta tela. Restauração do backup é uma operação distinta do rollback do run.
+
+`POST …/preview` exibe também avisos de declarações legadas e, em conflito
+monetário único, conta, ativo, tipo, datas, valor anterior/novo, diferença
+numérica, moeda de apresentação, moeda antiga não comprovada, quantidade e
+valor por cota. O botão Confirmar permanece inativo em estado `BLOCKED`.
 
 ### `/governance/imports/[id]` — Detalhe do lote
 

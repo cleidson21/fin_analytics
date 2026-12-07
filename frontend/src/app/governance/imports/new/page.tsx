@@ -32,8 +32,8 @@ export default function GovernanceUploadPage() {
   const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [effectiveDate, setEffectiveDate] = useState("");
+  const [exportDate, setExportDate] = useState("");
   const [exportScope, setExportScope] = useState("");
-  const [nativeCurrency, setNativeCurrency] = useState("");
   const [custody, setCustody] = useState("");
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -79,9 +79,9 @@ export default function GovernanceUploadPage() {
       const formData = new FormData();
       formData.append("source_type", sourceType);
       if (sourceType.startsWith("MYPROFIT_")) {
-        if (effectiveDate) formData.append("declared_effective_date", effectiveDate);
+        if (sourceType === "MYPROFIT_ATIVOS" && effectiveDate) formData.append("declared_effective_date", effectiveDate);
+        if (exportDate) formData.append("declared_export_date", exportDate);
         if (exportScope.trim()) formData.append("declared_export_scope", exportScope.trim());
-        if (nativeCurrency.trim()) formData.append("declared_native_currency", nativeCurrency.trim().toUpperCase());
         if (custody.trim()) formData.append("declared_custody", custody.trim());
       }
       
@@ -174,19 +174,19 @@ export default function GovernanceUploadPage() {
           </div>
 
           <div className="mb-6 grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm text-zinc-300">Data efetiva declarada
+            {sourceType === "MYPROFIT_ATIVOS" && <label className="flex flex-col gap-1 text-sm text-zinc-300">Data de referência da posição, se conhecida
               <input type="date" value={effectiveDate} onChange={event => setEffectiveDate(event.target.value)} className="rounded-md border border-slate-800 bg-slate-900 p-2" />
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-zinc-300">Moeda nativa declarada (ISO 4217)
-              <input value={nativeCurrency} maxLength={3} onChange={event => setNativeCurrency(event.target.value)} placeholder="Ex.: BRL" className="rounded-md border border-slate-800 bg-slate-900 p-2" />
+            </label>}
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Data da exportação, se conhecida
+              <input type="date" value={exportDate} onChange={event => setExportDate(event.target.value)} className="rounded-md border border-slate-800 bg-slate-900 p-2" />
             </label>
             <label className="flex flex-col gap-1 text-sm text-zinc-300">Escopo da exportação declarado
               <input value={exportScope} maxLength={160} onChange={event => setExportScope(event.target.value)} placeholder="Carteira ou recorte incluído" className="rounded-md border border-slate-800 bg-slate-900 p-2" />
             </label>
-            <label className="flex flex-col gap-1 text-sm text-zinc-300">Custódia declarada
+            <label className="flex flex-col gap-1 text-sm text-zinc-300">Custódia única do recorte, se comprovada
               <input value={custody} maxLength={160} onChange={event => setCustody(event.target.value)} className="rounded-md border border-slate-800 bg-slate-900 p-2" />
             </label>
-            <p className="sm:col-span-2 text-xs text-zinc-500">Campos declarados por você ficam separados das evidências do arquivo. O hash SHA-256 identifica o arquivo original; a data da importação não vira data efetiva da posição.</p>
+            <p className="sm:col-span-2 text-xs text-zinc-500">Proventos usam a data de pagamento de cada linha; Evolução usa a competência de cada linha. A data de exportação e a data de importação não substituem essas referências. Símbolos como R$ identificam a moeda de apresentação do valor, não a moeda nativa do ativo nem a moeda efetiva do pagamento. Campos declarados ficam separados das evidências da fonte.</p>
           </div>
 
           {isPasteMode ? (
