@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.domains.wealth.desired_allocation import ASSET_CLASSES, validate_desired_allocation
+from backend.domains.wealth.manual_allocation_simulation import simulate_declared_allocation
 
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.database import get_db_session
@@ -32,6 +33,40 @@ class DesiredAllocationInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(ge=0)
     classes: list[DesiredClassInput]
+
+
+class DeclaredContributionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_class: str
+    amount: str
+
+
+class ManualAllocationSimulationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    portfolio_total: str
+    contribution_total: str
+    current: list[DesiredClassInput]
+    desired: list[DesiredClassInput]
+    contributions: list[DeclaredContributionInput]
+
+
+@router.post("/allocation/manual-simulation")
+def manual_allocation_simulation(body: ManualAllocationSimulationInput,
+                                 current_user: UserResponseDTO = Depends(get_current_user)):
+    # No portfolio read, persistence, provider call or financial ownership inference.
+    try:
+        return simulate_declared_allocation(
+            portfolio_total=body.portfolio_total, contribution_total=body.contribution_total,
+            current=[item.model_dump() for item in body.current],
+            desired=[item.model_dump() for item in body.desired],
+            contributions=[item.model_dump() for item in body.contributions])
+    except ValueError as error:
+        raise HTTPException(422, detail={"code": str(error)}) from None
+
+
+@router.get("/allocation/manual-simulation/classes")
+def manual_allocation_classes(current_user: UserResponseDTO = Depends(get_current_user)):
+    return {"recognized_classes": sorted(ASSET_CLASSES)}
 
 
 def _desired_ready(scope: CertifiedLedgerScope) -> bool:

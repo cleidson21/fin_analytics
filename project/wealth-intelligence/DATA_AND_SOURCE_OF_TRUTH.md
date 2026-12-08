@@ -1,5 +1,16 @@
 # Data Lineage & Source of Truth Matrix
 
+## Central determinística e simulação manual — 08/12/2026
+
+`GOVERNED_CASHFLOW` reutiliza o resolvedor monetário e a classificação do
+ledger certificado, sem converter mês sem registros em zero. Orçamento,
+recorrências confirmadas/estimadas, ocorrências do Monitor, completude Pierre,
+Income MyProfit e séries BCB vêm
+de seus Read Models; cada fato carrega fonte, referência e limitação. Briefings
+são recomputados sob demanda e não são snapshots históricos. A simulação
+manual recebe apenas valores/percentuais declarados; não lê ou certifica
+posições reais, não persiste cenário e não determina estratégia financeira.
+
 ## Confirmação parcial governada — 07/12/2026
 
 O run Proventos conserva hash e staging originais. A decisão de excluir uma

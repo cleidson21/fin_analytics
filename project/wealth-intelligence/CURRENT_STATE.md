@@ -1,5 +1,35 @@
 # Current Repository State
 
+## 2026-12-08 — Bloco B, incremento determinístico
+
+HEAD inicial verificado `e6fdeba19bd565a94204dd2516f3709e0204bb41`;
+working tree inicial continha somente `.pytest_tmp/` preexistente. Código novo:
+simulação manual transitória em `/wealth/allocation` com Decimal e premissas
+explícitas; Central em `/wealth-intelligence/insights` com fatos de fluxo
+governado, orçamento, recorrências, Monitor, completude, Income e BCB, insights objetivos,
+briefings sob demanda e consulta por intenção reconhecida sem LLM; diagnóstico
+de sessão/certificado/schema/quick_check/provedores em Configurações. APIs
+exigem autenticação e, para fatos privados, escopo financeiro certificado.
+Monitor ganhou filtros e último resultado da avaliação desta sessão. Nenhuma
+migration, reimportação, IA LIVE, scheduler ou escrita financeira foi feita.
+
+O Bloco A possui registro patrimonial e alocação desejada já existentes; o
+primeiro Read Model certificado de valoração MyProfit por posição e comparação
+real atual/desejada seguem indisponíveis pelas evidências de 10.5-B. O
+simulador é apenas cenário declarado e não promove hipótese a carteira real.
+Briefings patrimonial e de metas exibem somente fatos efetivamente elegíveis;
+o vazio informa indisponibilidade. Sem histórico persistido ou homologação
+autenticada do titular neste incremento. `CLAUDE.md` referencia donos
+documentais e limites para continuidade por outro agente.
+
+Validação: 21 testes backend pertinentes, 655 Vitest em 61 arquivos,
+TypeScript, ESLint de `src` sem erros/avisos, build Next de 47 rotas,
+Playwright sintético e `git diff --check` passaram. Preflight Python/SQLite
+aprovado; serviços locais reiniciados pelo launcher. Smoke anônimo 200 nas
+superfícies novas e 401 nas APIs protegidas. Leitura isolada confirmou schema
+real `9f3c7d21a6b4`, `integrity_check=ok`, zero achados de FK e certificado
+de leitura reconhecido. Sem homologação autenticada do titular.
+
 ## 2026-12-07 — conflitos MyProfit governados, ensaio privado e agenda oficial
 
 HEAD inicial verificado: `c21236af34aa1f2c173d42fc5008b33d09536797`;

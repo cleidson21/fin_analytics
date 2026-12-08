@@ -33,6 +33,8 @@ export default function MonitorPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [evaluation, setEvaluation] = useState<Record<string, string>>({});
+  const [ruleFilter, setRuleFilter] = useState("ALL");
+  const [occurrenceFilter, setOccurrenceFilter] = useState("PENDING");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,10 +145,15 @@ export default function MonitorPage() {
         </section>
         {error && <p role="alert">{error}</p>}
         <section className="rounded-xl border border-border bg-card p-4" aria-label="Regras do Monitor"><h2 className="text-lg font-semibold">Regras</h2>
+          <label className="mt-2 block text-sm">Estado <select className={inputClass} value={ruleFilter} onChange={event => setRuleFilter(event.target.value)}>
+            <option value="ALL">Todos</option><option value="ENABLED">Ativos</option><option value="DISABLED">Inativos</option><option value="ARCHIVED">Arquivados</option>
+          </select></label>
           {rules.length === 0 && <p role="status">Nenhuma regra cadastrada.</p>}
-          <ul className="mt-2 space-y-3">{rules.map((rule) => <li key={rule.id} className="border-t border-border pt-2">
+          <ul className="mt-2 space-y-3">{rules.filter(rule => ruleFilter === "ALL" || rule.state === ruleFilter).map((rule) => <li key={rule.id} className="border-t border-border pt-2">
             <p>{rule.kind} · {rule.entity_key} · {rule.operator} {rule.threshold} {rule.unit} · {rule.state} · revisão {rule.revision}</p>
             {evaluation[rule.id] && <p role="status">Última avaliação manual: {evaluation[rule.id]}</p>}
+            {!evaluation[rule.id] && <p className="text-muted-foreground">Avaliação mais recente desta sessão indisponível; o histórico preserva somente ocorrências satisfeitas.</p>}
+            <Link className="text-sm underline" href={rule.kind === "BUDGET_PERCENT" ? "/budget" : "/wealth/market"}>Ver fonte relacionada</Link>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button variant="outline" disabled={busy || rule.state === "ARCHIVED"} onClick={() => void evaluate(rule)}>Avaliar agora</Button>
               <Button variant="outline" disabled={busy || rule.state === "ARCHIVED"} onClick={() => { setEditing(rule.id); if (rule.kind === "BUDGET_PERCENT") setMonth(rule.entity_key.slice(0, 7)); setForm({ kind: rule.kind, entity_key: rule.entity_key, operator: rule.operator, threshold: rule.threshold, unit: rule.unit, currency: rule.currency, state: rule.state, expected_revision: rule.revision }); }}>Editar</Button>
@@ -156,9 +163,13 @@ export default function MonitorPage() {
           </li>)}</ul>
         </section>
         <section className="rounded-xl border border-border bg-card p-4" aria-label="Ocorrências"><h2 className="text-lg font-semibold">Ocorrências</h2>
+          <label className="mt-2 block text-sm">Situação <select className={inputClass} value={occurrenceFilter} onChange={event => setOccurrenceFilter(event.target.value)}>
+            <option value="PENDING">Não reconhecidas</option><option value="ACKNOWLEDGED">Reconhecidas</option><option value="ALL">Todas</option>
+          </select></label>
           {occurrences.length === 0 && <p role="status">Nenhuma condição satisfeita foi registrada.</p>}
-          <ul className="mt-2 space-y-3">{occurrences.map((item) => <li key={item.id} className="border-t border-border pt-2">
+          <ul className="mt-2 space-y-3">{occurrences.filter(item => occurrenceFilter === "ALL" || (occurrenceFilter === "ACKNOWLEDGED" ? Boolean(item.acknowledged_at) : !item.acknowledged_at)).map((item) => <li key={item.id} className="border-t border-border pt-2">
             <p>{item.kind} · {item.entity_key} · observado {item.fact.value} {item.fact.unit} em {item.fact.effective_at} · {item.fact.source} · revisão {item.rule_revision}</p>
+            <Link className="text-sm underline" href={item.kind === "BUDGET_PERCENT" ? "/budget" : "/wealth/market"}>Ver fato relacionado</Link>
             {item.acknowledged_at ? <p>Reconhecida em {item.acknowledged_at}</p> : <Button variant="outline" onClick={() => void acknowledge(item.id)}>Reconhecer</Button>}
           </li>)}</ul>
         </section>

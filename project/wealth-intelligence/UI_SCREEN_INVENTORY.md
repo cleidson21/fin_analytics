@@ -1,5 +1,35 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Bloco B, 08/12/2026 — incremento funcional, sem redesign.**
+`/wealth-intelligence/insights` (Inteligência Patrimonial, aba **Central**,
+ícone `ShieldCheck`, `IntelligencePage`/`PageLayout`/`Button`) permite selecionar
+competência, filtrar severidade, abrir fonte de fatos e insights, escolher
+recorte e gerar/copiar briefing, e consultar intenções reconhecidas. APIs
+`GET /intelligence/insights`, `/briefings/{kind}` e `/ask`; fontes: fluxo
+governado, orçamento, recorrências, Monitor, completude Pierre, Income e BCB/SGS. Estados:
+carregando, parcial, sem evidência, erro e disponível. Exige JWT e certificado
+para fatos privados. Os cards usam tokens/temas vigentes e empilham no mobile.
+Nenhuma resposta usa LLM ou representa snapshot histórico imutável.
+
+`/wealth/allocation` acrescenta `ManualAllocationSimulator`: campos de
+patrimônio/aporte declarados e, por classe reconhecida, percentuais atual e
+desejado e aporte explícito; botões **Usar distribuição desejada cadastrada**
+e **Calcular cenário declarado**. APIs `GET /investments/allocation/manual-simulation/classes`,
+`GET /investments/desired-allocation` sob escolha explícita e
+`POST /investments/allocation/manual-simulation`. Estados de erro, espera e
+resultado hipotético. Usa tabela rolável em telas estreitas; nenhuma posição
+real é lida nem alterada. JWT obrigatório.
+
+`/wealth/monitor` mantém `MonitorPage` e seus ícones/controles, com filtros de
+estado das regras e reconhecimento das ocorrências, indicação da última
+avaliação nesta sessão e links para Market/orçamento. Usa as APIs existentes
+do Monitor; quando não há avaliação local, informa indisponibilidade em vez
+de criar data. Configurações acrescenta `OperationsStatus`, sem nova rota ou
+ícone: `GET /operations/status`, com sessão autenticada, certificado,
+`alembic_version`, `quick_check`, disponibilidade declarada de provedores e
+ausência de inventário central de backups. Não expõe caminhos ou segredos;
+estados carregando/indisponível/disponível. Temas e layout existentes mantidos.
+
 **Incremento funcional de 07/12/2026 — sem nova entrada Next.js ou redesign.**
 `/governance/imports/review` (`PageLayout`/formulário e botões existentes,
 Governança, ícones de alerta/confirmar já usados) mostra para Proventos o

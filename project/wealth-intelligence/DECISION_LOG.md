@@ -1,5 +1,14 @@
 # Architecture Decision Records — Lote 10.0
 
+## Aplicação funcional do Bloco B — 08/12/2026
+
+A autorização do proprietário cobre simulação manual transitória e
+inteligência determinística por Read Models governados. O backend calcula o
+cenário em Decimal; a Central só expõe fatos disponíveis com fonte, referência
+e cobertura, e gera briefings/consultas sob demanda sem LLM ou persistência.
+Não constitui decisão de valoração 10.5-B, liberação de R4-F/R7,
+Health→Planning/FIRE, scheduler, ou certificação de patrimônio completo.
+
 ## CONF-01–18 — decisão do proprietário, implementada em 07/12/2026
 
 Para Proventos MyProfit exclusivamente (CONF-18), cada conflito possui identidade

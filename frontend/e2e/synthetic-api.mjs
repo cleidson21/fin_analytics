@@ -97,6 +97,45 @@ createServer(async (request, response) => {
   if (path === "/api/v1/investments/desired-allocation/revisions") return json(response, 200, {
     state: "PENDING_MIGRATION", revisions: [],
   });
+  if (path === "/api/v1/investments/allocation/manual-simulation/classes") return json(response, 200, {
+    recognized_classes: ["FIXED_INCOME", "STOCK"],
+  });
+  if (path === "/api/v1/investments/allocation/manual-simulation" && request.method === "POST") {
+    const body = await readBody(request);
+    if (body.portfolio_total !== "1000.00" || body.contribution_total !== "100.00"
+        || body.current.length !== 2 || body.desired.length !== 2) return json(response, 422, { detail: "invalid fixture" });
+    return json(response, 200, { state: "AVAILABLE", scenario_only: true,
+      portfolio_total: "1000.00", contribution_total: "100.00", hypothetical_total_after: "1100.00",
+      classes: [{ asset_class: "STOCK", declared_current_percent: "60", declared_desired_percent: "50",
+        declared_contribution_amount: "0", hypothetical_after_percent: "54.5455",
+        hypothetical_deviation_pp: "4.5455" }],
+    });
+  }
+  if (path === "/api/v1/intelligence/insights") return json(response, 200, {
+    contract: "DETERMINISTIC_INSIGHTS.v1", month: "2026-11", generated_at: "2026-12-08T00:00:00Z",
+    state: "PARTIAL", historical_mode: "RECOMPUTED_CURRENT_EVIDENCE",
+    limitations: ["MONTHLY_COMPLETENESS_UNAVAILABLE"],
+    facts: [{ code: "CASHFLOW_EXPENSE", label: "Despesas elegíveis observadas", value: "120.00 BRL",
+      source: "GOVERNED_CASHFLOW", reference: "2026-11", coverage: "SYNTHETIC_ONLY", href: "/transactions" }],
+    insights: [{ id: "BUDGET_EXCEEDED:2026-11", code: "BUDGET_EXCEEDED", severity: "OCCURRENCE",
+      title: "Limite orçamentário excedido", detail: "20.00 BRL", source: "MONTHLY_BUDGET",
+      reference: "2026-11", href: "/budget" }],
+  });
+  if (path === "/api/v1/intelligence/briefings/BUDGET") return json(response, 200, {
+    kind: "BUDGET", reference_date: "2026-12-08", month: "2026-11", state: "PARTIAL",
+    content: "Briefing orçamentário sintético: limite excedido 20.00 BRL.",
+    sources: ["MONTHLY_BUDGET"], limitations: ["SYNTHETIC_ONLY"], llm_used: false,
+  });
+  if (path === "/api/v1/intelligence/ask") return json(response, 200, {
+    intent: "BUDGET", state: "AVAILABLE", answer: "Limite orçamentário sintético excedido.",
+    model_id: "DETERMINISTIC_NO_LLM.v1", sources: ["MONTHLY_BUDGET"], limitations: [], llm_used: false,
+  });
+  if (path === "/api/v1/operations/status") return json(response, 200, {
+    session: "AUTHENTICATED_REQUEST", certificate: { state: "VALID", expires_at: "2026-12-31", days_remaining: 23 },
+    database: { schema_version: "SYNTHETIC", quick_check: "ok", check_kind: "READ_ONLY_QUICK_CHECK_NOT_FULL_AUDIT" },
+    services: { backend: "RESPONDING", frontend: "NOT_PROBED_BY_BACKEND" },
+    providers: { brapi: "ABSENT" }, backups: { state: "NO_CENTRAL_INVENTORY" }, evaluated_at: "2026-12-08T00:00:00Z",
+  });
   if (path === "/api/v1/monitor/rules") return json(response, 200, { rules: [] });
   if (path === "/api/v1/monitor/occurrences") return json(response, 200, []);
   if (path === "/api/v1/budget/monthly/categories") return json(response, 200, []);

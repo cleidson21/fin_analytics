@@ -6,6 +6,7 @@ import { requestFromAPI, APIRequestError } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { OperationsStatus } from "./OperationsStatus";
 import {
   ShieldCheck,
   Lock,
@@ -205,6 +206,7 @@ export default function SettingsPage() {
   return (
     <PageLayout title="Configurações">
       <div className="max-w-3xl mx-auto space-y-6 pb-12">
+        <OperationsStatus />
 
         {/* Segurança */}
         <SectionCard

@@ -26,6 +26,8 @@ from backend.api.routers.data_quality import router as data_quality_router
 from backend.api.routers.market import router as market_router
 from backend.api.routers.monitor import router as monitor_router
 from backend.api.routers.income import router as income_router
+from backend.api.routers.intelligence import router as intelligence_router
+from backend.api.routers.operations_status import router as operations_status_router
 from backend.application.services.market_data_service import market_data_service
 from backend.core.config import settings
 
@@ -47,6 +49,8 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(income_router, prefix="/api/v1")
+app.include_router(intelligence_router, prefix="/api/v1")
+app.include_router(operations_status_router, prefix="/api/v1")
 
 # Sprint 1 — Importação Pierre
 app.include_router(pierre_router, prefix="/api/v1")

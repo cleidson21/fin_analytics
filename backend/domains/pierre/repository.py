@@ -506,6 +506,21 @@ class GovernedFinancialQuery:
             for kind in ("ENTRADA", "SAIDA")
         )
 
+    def get_monthly_observed_cashflow(self, db: Session, month: str) -> dict:
+        """Decimal cashflow from governed entries; an empty month stays unknown."""
+        rows = self._classified_month(db, month).all()
+        if not rows:
+            return {"income_brl": None, "expense_brl": None, "transaction_count": 0,
+                    "provisional": False, "coverage": "NO_CLASSIFIED_RECORDS"}
+        income, expense = self._cashflow(rows)
+        has_income = any(row.economic_classification == "ENTRADA" for row in rows)
+        has_expense = any(row.economic_classification == "SAIDA" for row in rows)
+        return {"income_brl": str(income.value) if has_income and income.value is not None else None,
+                "expense_brl": str(expense.value) if has_expense and expense.value is not None else None,
+                "transaction_count": len(rows),
+                "provisional": income.provisional or expense.provisional,
+                "coverage": "GOVERNED_RECORDS_ONLY; MONTH_COMPLETENESS_UNVERIFIED"}
+
     def get_summary(
         self,
         db: Session,

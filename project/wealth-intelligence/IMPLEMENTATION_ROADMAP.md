@@ -1,5 +1,17 @@
 # Implementation Roadmap — Wealth OS
 
+**Checkpoint Bloco B, 08/12/2026:** simulação manual de alocação,
+Central determinística (fatos, insights, briefings sob demanda e intenções
+reconhecidas), filtros do Monitor e diagnóstico operacional de leitura foram
+implementados sem migration. A simulação usa somente patrimônio, percentuais e
+aporte declarados; não calcula carteira real nem estratégia de aporte.
+Manter 10.5-B, CAP, Health→Planning/FIRE e IA LIVE nos gates atuais. Próximo
+incremento funcional: homologação autenticada dos fluxos novos e ampliação
+de fatos elegíveis da Central; composição por posição depende da evidência
+MyProfit delimitada em 10.5-B. Sem scheduler ou LLM nesta entrega.
+Backlog técnico não impeditivo: avisos de depreciação preexistentes de
+Starlette/httpx, Pydantic class config e `datetime.utcnow` nos testes backend.
+
 **Checkpoint 07/12/2026:** CONF-01–18 implementadas para Proventos MyProfit
 sem migration. Ensaio na cópia confirmou exclusão individual AGG com valor
 anterior preservado, auditoria, recálculo transacional e Income parcial

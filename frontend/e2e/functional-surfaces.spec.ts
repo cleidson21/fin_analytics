@@ -34,6 +34,27 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
   await page.goto("/wealth/allocation");
   await expect(page.getByText(/Cadastro aguardando ativação da migration/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Salvar distribuição/ })).toHaveCount(0);
+  await page.getByLabel("Patrimônio declarado", { exact: true }).fill("1000.00");
+  await page.getByLabel("Aporte declarado", { exact: true }).fill("100.00");
+  await page.getByLabel("Atual Ações").fill("60");
+  await page.getByLabel("Atual Renda Fixa").fill("40");
+  await page.getByLabel("Desejada Ações").fill("50");
+  await page.getByLabel("Desejada Renda Fixa").fill("50");
+  await page.getByLabel("Aporte Renda Fixa").fill("100.00");
+  await page.getByRole("button", { name: "Calcular cenário declarado" }).click();
+  await expect(page.getByText(/Patrimônio hipotético após aporte: 1100.00 BRL/)).toBeVisible();
+
+  await page.goto("/wealth-intelligence/insights");
+  await expect(page.getByRole("heading", { name: "Central de inteligência" })).toBeVisible();
+  await expect(page.getByText(/Despesas elegíveis observadas: 120.00 BRL/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Recorte" }).selectOption("BUDGET");
+  await page.getByRole("button", { name: "Gerar briefing" }).click();
+  await expect(page.getByText(/Briefing orçamentário sintético/)).toBeVisible();
+  await page.getByRole("button", { name: "Consultar", exact: true }).click();
+  await expect(page.getByText(/DETERMINISTIC_NO_LLM.v1/)).toBeVisible();
+
+  await page.goto("/settings");
+  await expect(page.getByText(/Banco: revisão SYNTHETIC/)).toBeVisible();
 
   await page.goto("/wealth/dividends");
   await expect(page.getByText(/1 eventos registrados/)).toBeVisible();

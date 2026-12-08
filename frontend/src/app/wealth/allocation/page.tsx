@@ -13,6 +13,7 @@ import { AllocationTreemap } from "@/components/wealth/charts/AllocationTreemap"
 import { AllocationDonut } from "@/components/wealth/charts/AllocationDonut";
 import { DiversificationGauge } from "@/components/wealth/charts/DiversificationGauge";
 import { DesiredAllocationPanel } from "./DesiredAllocationPanel";
+import { ManualAllocationSimulator } from "./ManualAllocationSimulator";
 
 // ── Classify ticker into asset class ──────────────────────────────────────────
 
@@ -99,6 +100,7 @@ export default function AllocationPage() {
   return (
     <div className="space-y-6">
       <DesiredAllocationPanel />
+      <ManualAllocationSimulator />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={isLoading || isError || marketLoading || positions.length === 0} onClick={loadMarket}
           className="rounded-md border border-border px-3 py-2 text-sm disabled:opacity-50">

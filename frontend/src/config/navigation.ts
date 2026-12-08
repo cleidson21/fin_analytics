@@ -72,6 +72,7 @@ export const SECTION_TABS = {
   ],
   wealthIntelligence: [
     { name: "Visão geral", href: "/wealth-intelligence", icon: LayoutDashboard },
+    { name: "Central", href: "/wealth-intelligence/insights", icon: ShieldCheck },
     { name: "Posição patrimonial", href: "/wealth-intelligence/position", icon: Building2 },
     { name: "Metas", href: "/wealth-intelligence/goals", icon: Target },
     { name: "Saúde Financeira", href: "/wealth-intelligence/health", icon: HeartPulse },

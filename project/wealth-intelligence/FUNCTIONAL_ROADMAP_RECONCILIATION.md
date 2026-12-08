@@ -1,5 +1,12 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Atualização pontual Bloco B, 08/12/2026:** simulador transitório de alocação
+declarada, Central determinística, briefings sob demanda, consulta por intenção,
+filtros do Monitor e diagnóstico operacional possuem implementação. Sua
+ativação e testes finais constam do checkpoint de entrega; não equivalem a
+aceite funcional. Nenhum item de valoração certificada, IA LIVE, automação
+agendada ou comparação real da carteira foi contado como concluído.
+
 **Atualização pontual de 07/12/2026:** resolução individual CONF de Proventos
 implementada e ensaiada em cópia; confirmação real continua reservada ao
 titular. Income agregado foi demonstrado apenas nessa cópia, não ativado no
