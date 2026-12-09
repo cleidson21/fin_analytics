@@ -75,3 +75,18 @@ def test_expense_without_income_evidence_does_not_become_a_deficit():
     assert {row["code"] for row in result["facts"]} == {"CASHFLOW_EXPENSE"}
     assert "CASHFLOW_CLASS_ABSENT_NOT_ZERO" in result["limitations"]
     assert "CASHFLOW_DEFICIT" not in {row["code"] for row in result["insights"]}
+
+
+def test_home_facts_keep_independent_authority_and_goal_briefing_scope():
+    result = build_insights(month="2026-11", budget=None, cashflow=None,
+        occurrences=None, recurrences=None, completeness=None, income=None,
+        market=None, pending_imports=None,
+        wealth_home={"goals": {"status": "AVAILABLE", "total_count": 2,
+                     "source": {"completeness": "COMPLETE"}},
+                     "health": {"status": "UNAVAILABLE", "net_cashflow": None},
+                     "investments": {"status": "UNAVAILABLE", "investment_wealth": None}})
+    assert next(row for row in result["facts"] if row["code"] == "GOALS_COUNT")["value"] == "2"
+    assert "WEALTH_HOME_HEALTH_UNAVAILABLE" in result["limitations"]
+    briefing = render_briefing(result, "GOALS", today=date(2026, 12, 8))
+    assert "Metas cadastradas: 2" in briefing["content"]
+    assert "OWNED_GOALS" in briefing["sources"]

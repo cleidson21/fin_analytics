@@ -1,5 +1,20 @@
 # Security, Privacy & AI Governance
 
+**Bloco C, 08/12/2026 — correções locais delimitadas.** O backend principal
+permite CORS credenciado apenas a `localhost:3000` e `127.0.0.1:3000`;
+produção e origens adicionais exigem contrato/configuração próprios. A API
+descarta respostas 401 de requisições vinculadas a token anterior mesmo sem
+AbortSignal, removendo token e usuário local ao expirar a sessão ativa.
+O bootstrap legado não cria mais um novo admin com senha pública fixa: somente
+uma instalação sem admin e com `FINANALYTICS_BOOTSTRAP_PASSWORD` explícita de
+12–72 bytes pode criar o usuário. Admin já existente e senha real não foram
+alterados. Diagnósticos de banco e reconciliação exigem JWT e certificado de
+leitura e não oferecem SQL arbitrário ou operações de manutenção.
+O `.gitignore` agora usa âncoras válidas para `/backups/` e `/data/raw/`;
+`git check-ignore` confirmou esses caminhos, `.env` e `_temp/`. Backups privados
+continuam fora da árvore como política operacional; Git ignore não substitui
+controle de acesso ou inspeção do staging.
+
 ## Ativação OPS e fontes públicas — 03/12/2026
 
 Teste descartável do marcador bloqueou três tentativas consecutivas de

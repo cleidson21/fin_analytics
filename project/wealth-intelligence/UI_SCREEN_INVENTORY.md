@@ -1,5 +1,37 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Bloco C, 08/12/2026 — alterações pontuais, sem redesign.** A Central
+`/wealth-intelligence/insights` acrescenta fatos do Wealth Home (metas,
+Saúde e investimento agregado) e links para as telas de origem, quando o
+Read Model autoriza o valor. Briefings Metas/Patrimonial selecionam essas
+fontes; indisponibilidade permanece explícita. Mesmos componentes, ícones,
+tokens, temas, filtros, JWT/certificado, estados e empilhamento mobile.
+
+`/governance/reconciliation` (`ReconciliationPage`, `PageLayout`, seletor de
+origem e links) consulta `GET /governance/reconciliation/diagnostics` e mostra
+run, origem, status, linhas, avisos, hash presente/ausente e divergências
+documentadas ou não avaliadas. Link para revisão governada da importação.
+Carregamento, sem dados, recusa de certificado e erro são distintos. Não há
+botão de confirmar vínculo; a correspondência Pierre–MyProfit é não contratada.
+No mobile, cards empilham; estilos e tema existentes permanecem.
+
+`/governance/database` (`DatabaseAdminPage`, ícones `Database` e `ShieldCheck`)
+consulta `GET /operations/database`: schema, revisões Alembic conhecidas,
+tamanho, WAL, journal mode, `quick_check`, FK e runs do titular. Mostra
+carregamento, recusa/erro, disponível e ausência de arquivo/WAL; nenhum caminho
+privado nem botão de VACUUM/ANALYZE. JWT e certificado de leitura exigidos;
+cards em grade responsiva, tokens e temas existentes. `/governance` ganhou
+links contextuais para ambos os diagnósticos sem reorganizar abas.
+
+`/settings` removeu controles de e-mail/relatório/anomalia que só alteravam
+estado local. Agora os três itens dizem indisponível; a sessão exibida se
+restringe à requisição atual e a exportação é rotulada perfil local, sem ledger.
+`OperationsStatus` ganhou botão **Verificar backups OPS** que chama
+`GET /operations/backups` sob JWT e certificado, lista data inferida do nome
+OPS, tamanho, SHA-256, schema e quick_check; estado vazio, ocupado, erro e
+indisponível são explícitos, sem caminho ou ação de restauração. Senha real,
+tema e layout responsivo permanecem.
+
 **Bloco B, 08/12/2026 — incremento funcional, sem redesign.**
 `/wealth-intelligence/insights` (Inteligência Patrimonial, aba **Central**,
 ícone `ShieldCheck`, `IntelligencePage`/`PageLayout`/`Button`) permite selecionar
@@ -595,20 +627,20 @@ valor por cota. O botão Confirmar permanece inativo em estado `BLOCKED`.
 [Página Next](../../frontend/src/app/governance/imports/[id]/page.tsx)
 Topo com retorno e badge, data/origem/nome, contadores de leitura/inserção/atualização, card Referência dos dados (data de observação da posição e limites de replay) e áreas de log conforme run. Ação de revisão quando aplicável. `useAuditRunDetail` chama `GET /governance/imports/{run_id}`. Loading/404 ou autorização/erro e estados de evidência desconhecida. Cards quebram em uma coluna. Superfícies semânticas ajustadas na estabilização, com evidência FIN-06; sem reprocessar histórico a partir da apresentação.
 
-### `/governance/database` — Banco de Dados legado
+### `/governance/database` — Diagnóstico local do banco
 
 [Página Next](../../frontend/src/app/governance/database/page.tsx)
-Breadcrumb, cards saúde do banco e contagens (transações, posições, dividendos, evoluções, importações, confirmadas, pendentes), tabela nome/registros/status, integridade e ferramentas ANALYZE/VACUUM. Estimativa e confirmação de VACUUM possuem feedback visual, loaders e erro. `useDatabaseAdmin` chama `/governance/database/{summary,tables,health,integrity,recount,vacuum/estimate,vacuum}`, sem contratos montados. Rota direta sem aba principal. Estilos slate, grades e tabela rolável. Operação privada SQLite por procedimento validado é evidência separada.
+Rota direta vinculada na Governança. `DatabaseAdminPage` apresenta cards de revisão, tamanho, WAL, integridade e importações do titular via `GET /operations/database`. Sem SQL arbitrário ou manutenção. Estado de loading, erro/certificado e dado ausente; ícones `Database` e `ShieldCheck`. JWT e certificado exigidos. Cards empilham no mobile; tokens e temas existentes.
 
 ### `/governance/learning` — Observabilidade de aprendizado legada
 
 [Página Next](../../frontend/src/app/governance/learning/page.tsx)
 Rota direta, sem aba principal. Grid de métricas, Top Regras e Regras Problemáticas, visual de hits/misses/confiança por ciclo, tabela status/tipo/padrão/score/hits-misses/atualização; carregamento e erro de coleta. Chama `/governance/learning/metrics`, `…/rules/top?limit=10`, `…/rules/problematic?limit=10` e `…/rules?limit=50`; nenhuma montagem atual. Cards e tabela em layout escuro legado. Tela não comprova produção de dataset ou treinamento; ver reconciliação da Fase 3/4.7/4.8.
 
-### `/governance/reconciliation` — Caixa de reconciliação legada
+### `/governance/reconciliation` — Diagnóstico documental de importações
 
 [Página Next](../../frontend/src/app/governance/reconciliation/page.tsx)
-Rota direta, pendências lado a lado (origens, fatos, confiança/status), cards/contagens e histórico; Aprovar/Rejeitar, recarregar e feedback. `GET /governance/reconciliations` e `POST /governance/links/{id}/{ação}` sem montagem atual. Loading, vazio e erro estão na UI. Layout em comparação no desktop e empilhável/rolável no menor viewport, com cores legadas. A conciliação patrimonial D20–D24 é uma entrega distinta e usa Posição patrimonial.
+Rota direta vinculada na Governança. `ReconciliationPage` filtra origem e lista os últimos runs com contagens e estado de divergência, via `GET /governance/reconciliation/diagnostics`. Links levam à revisão governada; não há aprovação automática de correspondências. Loading, vazio, erro/certificado e divergência não avaliada são explícitos. Cards empilham no mobile; tokens e temas existentes. A conciliação patrimonial D20–D24 segue separada.
 
 ## Catálogo e filtros HTTP
 

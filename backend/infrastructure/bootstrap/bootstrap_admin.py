@@ -1,4 +1,5 @@
 import uuid
+import os
 from datetime import datetime
 from typing import TYPE_CHECKING
 import bcrypt
@@ -30,8 +31,12 @@ class BootstrapAdmin:
         if existing_user is not None:
             return  # Idempotente: usuário já existe
 
-        # Gera hash bcrypt para a senha padrão 'admin'
-        hashed_password = bcrypt.hashpw(b"admin", bcrypt.gensalt()).decode("utf-8")
+        # An existing owner remains untouched. A new installation must provide
+        # a one-time secret through its process environment, never a known default.
+        bootstrap_password = os.environ.get("FINANALYTICS_BOOTSTRAP_PASSWORD")
+        if bootstrap_password is None or not 12 <= len(bootstrap_password.encode("utf-8")) <= 72:
+            raise RuntimeError("Secure bootstrap password is required for a new admin")
+        hashed_password = bcrypt.hashpw(bootstrap_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         
         admin_user = User(
             id=uuid.uuid4(),

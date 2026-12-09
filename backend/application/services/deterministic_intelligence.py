@@ -14,7 +14,8 @@ INTENTS = {"BUDGET": "MONTHLY_BUDGET", "MONITOR": "MONITOR",
 def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
                    occurrences: list[dict] | None, recurrences: dict | None,
                    completeness: dict | None, income: dict | None,
-                   market: list[dict] | None, pending_imports: list[dict] | None) -> dict:
+                   market: list[dict] | None, pending_imports: list[dict] | None,
+                   wealth_home: dict | None = None) -> dict:
     items = []
     limitations = []
     facts = []
@@ -148,6 +149,33 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
                 f"Origem {run['provider']}; iniciada em {run['start_time']}. O conflito deve ser conferido na prévia.",
                 "IMPORT_RUN", run["id"], f"/governance/imports/review?run={run['id']}")
 
+    if wealth_home is None:
+        limitations.append("WEALTH_HOME_UNAVAILABLE")
+    else:
+        goals = wealth_home["goals"]
+        if goals["status"] == "AVAILABLE":
+            fact("GOALS_COUNT", "Metas cadastradas", str(goals["total_count"]),
+                 "OWNED_GOALS", month, goals["source"]["completeness"],
+                 "/wealth-intelligence/goals")
+        else:
+            limitations.append("OWNED_GOALS_UNAVAILABLE")
+        health = wealth_home["health"]
+        if health["status"] == "AVAILABLE" and health["net_cashflow"] is not None:
+            fact("HEALTH_NET_CASHFLOW", "Fluxo líquido da Saúde Financeira",
+                 f"{health['net_cashflow']} {health['currency']}", "WEALTH_HOME_HEALTH",
+                 health["reference_month"], health["source"]["completeness"],
+                 "/wealth-intelligence/health")
+        else:
+            limitations.append("WEALTH_HOME_HEALTH_UNAVAILABLE")
+        investments = wealth_home["investments"]
+        if investments["status"] == "AVAILABLE" and investments["investment_wealth"] is not None:
+            fact("INVESTMENT_AGGREGATE", "Patrimônio de investimentos agregado",
+                 f"{investments['investment_wealth']} {investments['currency']}",
+                 "WEALTH_HOME_INVESTMENTS", investments["snapshot_reference_month"] or month,
+                 investments["source"]["completeness"], "/wealth-intelligence/position")
+        else:
+            limitations.append("WEALTH_HOME_INVESTMENTS_UNAVAILABLE")
+
     return {"contract": "DETERMINISTIC_INSIGHTS.v1", "month": month,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "state": "PARTIAL" if limitations else "AVAILABLE", "insights": items,
@@ -163,7 +191,8 @@ def render_briefing(snapshot: dict, kind: str, *, today: date | None = None) -> 
     labels = {"DAILY": "Diário", "WEEKLY": "Semanal", "MONTHLY": "Mensal",
               "PORTFOLIO": "Patrimonial", "BUDGET": "Orçamentário", "GOALS": "Metas", "MARKET": "Mercado"}
     source_filter = {"BUDGET": {"MONTHLY_BUDGET", "RECURRING_EXPENSES"}, "MARKET": {"BCB_SGS"},
-                     "PORTFOLIO": {"INCOME_MYPROFIT"}, "GOALS": set()}
+                     "PORTFOLIO": {"INCOME_MYPROFIT", "WEALTH_HOME_INVESTMENTS"},
+                     "GOALS": {"OWNED_GOALS"}}
     selected = [item for item in snapshot["insights"]
                 if kind not in source_filter or item["source"] in source_filter[kind]]
     selected_facts = [item for item in snapshot["facts"]

@@ -123,6 +123,17 @@ port 8080 is taken, and also starts the frontend:
 .\scripts\start_dev.ps1
 ```
 
+On a separately provisioned Unix-like environment, `scripts/start_dev.sh
+--preflight-only` checks the explicitly selected `FINANALYTICS_PYTHON`
+(or `python3`) for SQLite 3.54.1. `scripts/start_dev.sh` then binds both
+services to loopback and stops only the backend process it started. Install
+declared Python and frontend dependencies before launching; the script does
+not install packages, create a financial database or migrate a real one.
+Bootstrap of a new admin account requires a one-time
+`FINANALYTICS_BOOTSTRAP_PASSWORD` in the process environment (12–72 UTF-8
+bytes); existing accounts are untouched. Never commit that value or place it
+in shell history. The Windows launcher above remains the validated local path.
+
 Set `FINANALYTICS_PYTHON` to override the interpreter explicitly. The launcher
 verifies SQLite **exactly 3.54.1**, both the imported module and an in-memory SQL
 connection, before starting services. It keeps stdout, stderr and exit code

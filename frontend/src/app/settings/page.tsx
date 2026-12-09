@@ -87,24 +87,6 @@ function SettingsRow({
   );
 }
 
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none
-        ${checked ? "bg-emerald-500" : "bg-muted/70"}`}
-    >
-      <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200
-          ${checked ? "translate-x-4" : "translate-x-1"}`}
-      />
-    </button>
-  );
-}
-
 function PasswordSection() {
   const { user, logout } = useAuth();
   const [available, setAvailable] = useState(false);
@@ -178,10 +160,6 @@ function PasswordSection() {
 }
 
 export default function SettingsPage() {
-  const [emailNotif, setEmailNotif] = useState(true);
-  const [weeklyReport, setWeeklyReport] = useState(false);
-  const [anomalyAlert, setAnomalyAlert] = useState(true);
-
   function handleExport() {
     const data = {
       profile: localStorage.getItem("fin_profile_extended"),
@@ -225,8 +203,8 @@ export default function SettingsPage() {
           />
           <SettingsRow
             icon={Monitor}
-            label="Sessões ativas"
-            description="Gerencie onde você está conectado"
+            label="Sessão atual"
+            description="Esta página confirma apenas a requisição autenticada atual; não lista outros dispositivos"
             action={
               <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400 ring-1 ring-inset ring-emerald-400/20">
                 Esta sessão
@@ -247,21 +225,21 @@ export default function SettingsPage() {
             label="Notificações por e-mail"
             description="Receba resumos e alertas no seu e-mail"
             badge="Em breve"
-            action={<ToggleSwitch checked={emailNotif} onChange={setEmailNotif} />}
+            action={<span className="text-xs text-muted-foreground">Indisponível</span>}
           />
           <SettingsRow
             icon={Monitor}
             label="Relatório semanal"
             description="Resumo de gastos toda segunda-feira"
             badge="Em breve"
-            action={<ToggleSwitch checked={weeklyReport} onChange={setWeeklyReport} />}
+            action={<span className="text-xs text-muted-foreground">Indisponível</span>}
           />
           <SettingsRow
             icon={AlertTriangle}
             label="Alertas de anomalias"
             description="Gastos incomuns ou acima da média histórica"
             badge="Em breve"
-            action={<ToggleSwitch checked={anomalyAlert} onChange={setAnomalyAlert} />}
+            action={<span className="text-xs text-muted-foreground">Indisponível</span>}
           />
         </SectionCard>
 
@@ -303,8 +281,8 @@ export default function SettingsPage() {
               <Download className="w-4 h-4" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Exportar meus dados</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Baixar perfil e configurações em JSON</p>
+              <p className="text-sm font-medium text-foreground">Exportar perfil local</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Baixar somente o perfil estendido guardado neste navegador; não inclui o ledger</p>
             </div>
             <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
           </div>

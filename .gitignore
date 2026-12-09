@@ -72,8 +72,8 @@ fin_analytics.db
 # Dados financeiros reais / exports
 # ============================================================
 *Myprofit.csv
-./data/raw/
-./backups/
+/data/raw/
+/backups/
 
 # ============================================================
 # Frontend — Next.js

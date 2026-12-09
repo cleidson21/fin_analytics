@@ -55,6 +55,18 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
 
   await page.goto("/settings");
   await expect(page.getByText(/Banco: revisão SYNTHETIC/)).toBeVisible();
+  await page.getByRole("button", { name: "Verificar backups OPS" }).click();
+  await expect(page.getByText(/Inventário NO_RECOGNIZED_BACKUPS/)).toBeVisible();
+
+  await page.goto("/governance/database");
+  await expect(page.getByText(/Schema instalado/)).toBeVisible();
+  await expect(page.getByText(/Violações de chaves estrangeiras detectadas: 0/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /VACUUM|ANALYZE/ })).toHaveCount(0);
+
+  await page.goto("/governance/reconciliation");
+  await expect(page.getByText(/Correspondência Pierre–MyProfit: NOT_CONTRACTED/)).toBeVisible();
+  await expect(page.getByText(/divergências documentadas: não avaliadas/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Confirmar Match/ })).toHaveCount(0);
 
   await page.goto("/wealth/dividends");
   await expect(page.getByText(/1 eventos registrados/)).toBeVisible();

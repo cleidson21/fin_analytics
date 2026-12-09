@@ -4,16 +4,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, text
 from pydantic import BaseModel, ConfigDict, Field
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from uuid import UUID
 
 from backend.api.dependencies.auth import get_current_user
+from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.api.dependencies.ledger_import_history import (
     require_history_for_owned_pierre_runs, require_owned_run, require_pierre_history,
 )
 from backend.domain.enums.provider_type import ProviderType
 from backend.api.dependencies.database import get_db_session
 from backend.application.dtos.user_response_dto import UserResponseDTO
+from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.application.use_cases.governance import (
     GetGovernanceDashboardUseCase,
     GetGovernanceImportsUseCase,
@@ -27,6 +29,38 @@ from backend.infrastructure.persistence.models.wealth.position_snapshot import P
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 
 router = APIRouter(prefix="/governance", tags=["Governance"])
+
+
+@router.get("/reconciliation/diagnostics", response_model=Dict[str, Any])
+def reconciliation_diagnostics(
+    limit: int = Query(20, ge=1, le=50),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
+):
+    """Owned import evidence and documented divergences, without guessed matches."""
+    owner = UUID(str(current_user.id))
+    logs = scope.db.execute(select(SyncLogModel).where(
+        func.lower(SyncLogModel.user_id).in_((str(owner), owner.hex))
+    ).order_by(SyncLogModel.start_time.desc()).limit(limit)).scalars().all()
+    items = []
+    for log in logs:
+        metadata = log.provider_metadata or {}
+        decisions = (metadata.get("conflict_resolution") or {}).get("decisions")
+        parse_report = metadata.get("parse_report") or {}
+        items.append({"run_id": log.id, "source": log.provider.value,
+                      "status": log.status.value, "started_at": log.start_time.isoformat(),
+                      "rows_reported": parse_report.get("total_rows"),
+                      "parse_warning_count": len(parse_report.get("warnings") or []),
+                      "documentary_divergence_count": len(decisions) if decisions is not None else None,
+                      "divergence_state": "EXCLUDED_FROM_CONFIRMATION" if decisions else
+                          ("REVIEW_IN_IMPORT" if log.status == SyncStatus.RUNNING else "NOT_ASSESSED"),
+                      "has_source_hash": bool(metadata.get("source_sha256"))})
+    return {"contract": "GOVERNANCE_RECONCILIATION_DIAGNOSTIC.v1",
+            "items": items, "limit": limit, "scope": "CERTIFIED_OWNER_IMPORT_RUNS",
+            "cross_source_matching": "NOT_CONTRACTED",
+            "limitations": ["No automatic Pierre-MyProfit matching or financial correction",
+                            "Unassessed divergences are unknown, not zero"],
+            "evaluated_at": datetime.now(timezone.utc).isoformat()}
 
 
 class ConflictExclusion(BaseModel):

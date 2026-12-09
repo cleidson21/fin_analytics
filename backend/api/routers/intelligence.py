@@ -18,6 +18,8 @@ from backend.application.services.income_read import read_income
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.application.services.market_read import market_registry, read_market_series
 from backend.application.services.monthly_completeness import read_monthly_completeness
+from backend.application.services.wealth_home_read_service import WealthHomeReadService
+from backend.api.wealth_home_mapping import map_wealth_home
 from backend.domain.enums.provider_type import ProviderType
 from backend.domains.external_context import RegistryKey
 from backend.domains.pierre.monetary import LedgerMoneyResolver
@@ -64,11 +66,17 @@ def _snapshot(month: str, user: UserResponseDTO, scope: CertifiedLedgerScope) ->
     pending = scope.db.execute(select(SyncLogModel).where(
         SyncLogModel.user_id == str(user.id), SyncLogModel.provider == ProviderType.MYPROFIT_PROVENTOS,
         SyncLogModel.status == SyncStatus.RUNNING).order_by(SyncLogModel.start_time.desc()).limit(10)).scalars().all()
+    try:
+        wealth_home = map_wealth_home(WealthHomeReadService().read(
+            scope.db, user.id, reference_month=month)).model_dump(mode="json")
+    except (ValueError, RuntimeError, TypeError):
+        wealth_home = None
     return build_insights(month=month, budget=budget, cashflow=cashflow,
         occurrences=occurrences, recurrences=recurrences,
         completeness=completeness, income=income, market=market,
         pending_imports=[{"id": row.id, "provider": row.provider.value,
-                          "start_time": row.start_time.isoformat()} for row in pending])
+                          "start_time": row.start_time.isoformat()} for row in pending],
+        wealth_home=wealth_home)
 
 
 @router.get("/insights")

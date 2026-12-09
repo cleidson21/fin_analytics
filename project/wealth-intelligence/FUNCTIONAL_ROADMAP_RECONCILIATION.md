@@ -1,5 +1,17 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Atualização pontual Bloco C, 08/12/2026:** Central incorpora fatos de metas,
+Health e investimento agregado do Wealth Home no limite da autoridade existente.
+`/governance/reconciliation` agora lista apenas evidências e divergências de
+importações do titular, sem correspondência automática Pierre–MyProfit.
+`/governance/database` expõe diagnóstico read-only real e remove controles
+legados sem backend de VACUUM/ANALYZE. Settings implementa verificação manual de
+metadados dos backups OPS conhecidos, pendente de reinício final do backend,
+sem criar/restaurar backups; notificações
+fictícias foram desabilitadas. Isso não conclui backup/portabilidade,
+agendamento, Portfolio
+10.5-B, CAP, IA LIVE ou homologação funcional do titular.
+
 **Atualização pontual Bloco B, 08/12/2026:** simulador transitório de alocação
 declarada, Central determinística, briefings sob demanda, consulta por intenção,
 filtros do Monitor e diagnóstico operacional possuem implementação. Sua

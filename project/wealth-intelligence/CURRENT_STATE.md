@@ -1,5 +1,45 @@
 # Current Repository State
 
+## 2026-12-08 — Bloco C, consolidação local em validação
+
+HEAD inicial confirmado `e923600e2cb55ca740855f18f8a14f5f44abfbe1`;
+árvore inicial limpa exceto `.pytest_tmp/`. A Central passou a compor metas,
+fluxo Health e patrimônio agregado via `WealthHomeReadService`, sem abrir o gate
+Health→Planning/FIRE ou certificar valoração por posição. Governança substituiu
+as telas legadas de banco e reconciliação por diagnósticos somente leitura,
+autenticados e limitados ao escopo certificado; nenhuma ação de VACUUM, ANALYZE
+ou confirmação de vínculos permanece nessas telas. O banco expõe revisão,
+`quick_check`, chaves estrangeiras, tamanho, WAL e contagem de runs do titular,
+sem caminhos privados. Importações exibem estado e divergências documentadas;
+correspondência Pierre–MyProfit continua sem metodologia contratada.
+
+SEC-CORS restringe credenciais às origens locais 3000. SEC-SESSION descarta
+401 de requisições pertencentes a tokens anteriores. SEC-BOOT impede criar um
+novo admin com senha pública padrão, sem alterar a credencial do titular já
+existente. Settings deixou de apresentar toggles de notificação sem efeito.
+`scripts/start_dev.sh` agora usa loopback, preflight SQLite e a árvore real do
+frontend; não foi ativado em outro ambiente. Settings implementa consulta manual
+dos arquivos `before.db` sob o diretório OPS privado conhecido: tamanho, hash,
+schema e quick_check sem divulgar caminhos. Esse inventário não valida
+restauração nem executa backup. Exportação financeira, scheduler, Docker e
+operações destrutivas continuam sem ativação. Leitura isolada confirmou schema
+real `9f3c7d21a6b4`, `integrity_check=ok` e zero achados FK. O launcher foi
+reiniciado antes da inclusão da rota `/operations/backups`; smoke anônimo
+observou 200 nas páginas e 401 nas APIs então novas. O endpoint de backups
+aguarda novo reinício controlado: a revisão automática de permissões atingiu
+o limite antes dessa etapa e dos testes backend finais. Não houve migration
+ou escrita financeira nesta implementação.
+
+Validação observada: 88 testes backend direcionados passaram antes da última
+rota de backups; depois, 4 testes sintéticos de backup/diagnóstico passaram.
+A suíte Vitest completa passou com 656 testes em 62 arquivos antes do último
+componente de Settings; esse componente passou no Playwright sintético
+posterior. TypeScript, ESLint de `src` sem erros/avisos, build normal de 47
+rotas, Playwright sintético e `git diff --check` passaram após a mudança.
+A repetição final da suíte backend e do Vitest completo ficou pendente porque
+a revisão automática de permissões atingiu seu limite de uso; não é falha
+de teste nem aceite autenticado do titular.
+
 ## 2026-12-08 — Bloco B, incremento determinístico
 
 HEAD inicial verificado `e6fdeba19bd565a94204dd2516f3709e0204bb41`;

@@ -136,6 +136,26 @@ createServer(async (request, response) => {
     services: { backend: "RESPONDING", frontend: "NOT_PROBED_BY_BACKEND" },
     providers: { brapi: "ABSENT" }, backups: { state: "NO_CENTRAL_INVENTORY" }, evaluated_at: "2026-12-08T00:00:00Z",
   });
+  if (path === "/api/v1/operations/database") return json(response, 200, {
+    schema_version: "SYNTHETIC", available_revisions: ["SYNTHETIC"],
+    database_file_bytes: null, wal_file_bytes: null, journal_mode: "memory",
+    quick_check: "ok", foreign_key_issues: 0, owned_import_runs: 1,
+    backups: { state: "NO_CENTRAL_INVENTORY", paths_disclosed: false },
+    evaluated_at: "2026-12-08T00:00:00Z",
+  });
+  if (path === "/api/v1/operations/backups") return json(response, 200, {
+    state: "NO_RECOGNIZED_BACKUPS", items: [], paths_disclosed: false,
+    verification: "SHA256_AND_READ_ONLY_QUICK_CHECK_NOT_RESTORE_TEST",
+  });
+  if (path === "/api/v1/governance/reconciliation/diagnostics") return json(response, 200, {
+    contract: "GOVERNANCE_RECONCILIATION_DIAGNOSTIC.v1",
+    items: [{ run_id: "synthetic-run", source: "MYPROFIT_PROVENTOS", status: "RUNNING",
+      started_at: "2026-12-08T00:00:00Z", rows_reported: 1,
+      parse_warning_count: 0, documentary_divergence_count: null,
+      divergence_state: "REVIEW_IN_IMPORT", has_source_hash: true }],
+    scope: "CERTIFIED_OWNER_IMPORT_RUNS", cross_source_matching: "NOT_CONTRACTED",
+    limitations: ["SYNTHETIC_ONLY"], evaluated_at: "2026-12-08T00:00:00Z",
+  });
   if (path === "/api/v1/monitor/rules") return json(response, 200, { rules: [] });
   if (path === "/api/v1/monitor/occurrences") return json(response, 200, []);
   if (path === "/api/v1/budget/monthly/categories") return json(response, 200, []);

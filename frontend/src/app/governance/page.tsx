@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   UploadCloud, RefreshCcw, AlertTriangle, Loader2,
   ShieldCheck, Database, History, ArrowRight,
+  FileSearch,
 } from "lucide-react";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { requestLedgerFromAPI as fetchFromAPI } from "@/lib/ledgerApi";
@@ -34,7 +35,9 @@ export default function GovernanceDashboardPage() {
 
   useEffect(() => { loadSummary(); }, []);
 
-  if (error) return <PageLayout title="Governança"><p role="alert" className="p-4 text-sm text-red-400">{error}</p></PageLayout>;
+  if (error) return <PageLayout title="Governança"><p role="alert" className="p-4 text-sm text-red-400">{error}</p>
+    <div className="flex gap-4 p-4 text-sm"><Link className="underline" href="/governance/reconciliation">Reconciliação documental</Link>
+      <Link className="underline" href="/governance/database">Diagnóstico do banco</Link></div></PageLayout>;
 
   return (
     <PageLayout title="Governança" hideTitle={true}>
@@ -136,6 +139,18 @@ export default function GovernanceDashboardPage() {
             icon: <Database className="h-5 w-5 text-blue-400" />,
             title: "MyProfit",
             desc: "Consulte os dados brutos da plataforma MyProfit (somente leitura)",
+          },
+          {
+            href: "/governance/reconciliation",
+            icon: <FileSearch className="h-5 w-5 text-amber-400" />,
+            title: "Reconciliação documental",
+            desc: "Consulte execuções, cobertura declarada e divergências sem alterar registros",
+          },
+          {
+            href: "/governance/database",
+            icon: <Database className="h-5 w-5 text-slate-400" />,
+            title: "Diagnóstico do banco",
+            desc: "Verifique revisão, integridade e WAL em modo somente leitura",
           },
         ].map(({ href, icon, title, desc }) => (
           <Link key={href} href={href} className="group rounded-2xl border border-slate-800 bg-slate-900/50 p-5 hover:border-slate-700 hover:bg-slate-800/50 transition-colors">

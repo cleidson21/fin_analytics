@@ -1,5 +1,19 @@
 # Implementation Roadmap — Wealth OS
 
+**Checkpoint Bloco C, 08/12/2026:** Central ampliada com fatos autorizados
+do Wealth Home; Governança oferece diagnóstico documental de importações e
+estado SQLite somente leitura, com links para os fluxos governados. SEC-CORS,
+SEC-SESSION e SEC-BOOT receberam correções locais pontuais. Não há reconciliação
+financeira automática, exportação financeira operacional, scheduler ou
+restauração ativados. O inventário manual dos backups OPS conhecidos foi
+implementado e ensaiado, mas aguarda reinício final; informa hash, schema e
+quick_check sem comprovar restauração. Próximos recortes funcionais:
+homologação autenticada das superfícies e evidência patrimonial 10.5-B para
+composição certificada; propostas de backup/exportação e automação permanecem
+em isolamento até contrato operacional. Prioridade de refinamento posterior:
+contrato de bootstrap de nova instalação, testes E2E de configuração,
+performance de diagnósticos, acessibilidade e UX; gates CAP, Health e IA seguem.
+
 **Checkpoint Bloco B, 08/12/2026:** simulação manual de alocação,
 Central determinística (fatos, insights, briefings sob demanda e intenções
 reconhecidas), filtros do Monitor e diagnóstico operacional de leitura foram
