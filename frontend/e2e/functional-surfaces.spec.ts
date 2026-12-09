@@ -42,11 +42,20 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
   await page.getByLabel("Desejada Renda Fixa").fill("50");
   await page.getByLabel("Aporte Renda Fixa").fill("100.00");
   await page.getByRole("button", { name: "Calcular cenário declarado" }).click();
-  await expect(page.getByText(/Patrimônio hipotético após aporte: 1100.00 BRL/)).toBeVisible();
+  await expect(page.getByText(/Patrimônio hipotético declarado: 1000.00 BRL; após aporte: 1100.00 BRL/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Base atual declarada" }).selectOption("AMOUNTS");
+  await page.getByLabel("Atual Ações").fill("600.00");
+  await page.getByLabel("Atual Renda Fixa").fill("400.00");
+  await page.getByLabel("Não aportar").last().check();
+  await page.getByRole("button", { name: "Calcular cenário declarado" }).click();
+  await expect(page.getByText(/Patrimônio hipotético declarado: 1000.00 BRL/)).toBeVisible();
 
   await page.goto("/wealth-intelligence/insights");
   await expect(page.getByRole("heading", { name: "Central de inteligência" })).toBeVisible();
   await expect(page.getByText(/Despesas elegíveis observadas: 120.00 BRL/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Filtrar fonte" }).selectOption("MONTHLY_BUDGET");
+  await expect(page.getByText(/Limite orçamentário excedido/)).toBeVisible();
+  await expect(page.getByText(/Despesas elegíveis observadas: 120.00 BRL/)).toHaveCount(0);
   await page.getByRole("combobox", { name: "Recorte" }).selectOption("BUDGET");
   await page.getByRole("button", { name: "Gerar briefing" }).click();
   await expect(page.getByText(/Briefing orçamentário sintético/)).toBeVisible();

@@ -10,7 +10,7 @@ type Status = { session: string; certificate: { state: string; expires_at: strin
   providers: Record<string, string>; backups: { state: string }; evaluated_at: string };
 type BackupInventory = { state: string; verification?: string; items: Array<{
   id: string; created_at_from_ops_name: string; size_bytes: number | null;
-  sha256: string | null; schema_version: string | null; quick_check: string | null;
+  sha256: string | null; hash_status?: string; schema_version: string | null; quick_check: string | null;
   state: string }> };
 
 export function OperationsStatus() {
@@ -53,10 +53,10 @@ export function OperationsStatus() {
       </button>
       {backupError && <p role="alert">{backupError}</p>}
       {backups && <div className="space-y-2">
-        <p>Inventário {backups.state}; {backups.items.length} backup(s) reconhecido(s). Verificação de hash e quick_check não comprova restauração.</p>
+        <p>Inventário {backups.state}; {backups.items.length} backup(s) reconhecido(s). SHA-256 calculado sem comparação com digest registrado; quick_check não comprova restauração.</p>
         <ul className="space-y-2">{backups.items.map(item => <li key={item.id} className="break-all rounded border border-border p-2">
           <p>{item.created_at_from_ops_name} · {item.state} · schema {item.schema_version ?? "indisponível"} · {item.size_bytes ?? "?"} bytes</p>
-          <p>SHA-256: {item.sha256 ?? "indisponível"}; quick_check: {item.quick_check ?? "indisponível"}.</p>
+          <p>SHA-256: {item.sha256 ?? "indisponível"} ({item.hash_status ?? "sem confronto"}); quick_check: {item.quick_check ?? "indisponível"}.</p>
         </li>)}</ul>
       </div>}
       <p className="text-muted-foreground">Avaliado em {status.evaluated_at}.</p>

@@ -102,10 +102,17 @@ createServer(async (request, response) => {
   });
   if (path === "/api/v1/investments/allocation/manual-simulation" && request.method === "POST") {
     const body = await readBody(request);
-    if (body.portfolio_total !== "1000.00" || body.contribution_total !== "100.00"
-        || body.current.length !== 2 || body.desired.length !== 2) return json(response, 422, { detail: "invalid fixture" });
+    const amountMode = body.current_amounts?.length === 2;
+    const declaredAmounts = Object.fromEntries((body.current_amounts ?? []).map(item => [item.asset_class, item.amount]));
+    if (body.contribution_total !== "100.00" || body.desired.length !== 2 ||
+        (amountMode ? body.portfolio_total !== null || body.current.length !== 0 ||
+          declaredAmounts.FIXED_INCOME !== "400.00" || declaredAmounts.STOCK !== "600.00" ||
+          body.excluded_classes[0] !== "STOCK"
+          : body.portfolio_total !== "1000.00" || body.current.length !== 2))
+      return json(response, 422, { detail: "invalid fixture" });
     return json(response, 200, { state: "AVAILABLE", scenario_only: true,
       portfolio_total: "1000.00", contribution_total: "100.00", hypothetical_total_after: "1100.00",
+      declared_input_mode: amountMode ? "AMOUNTS" : "PERCENTAGES",
       classes: [{ asset_class: "STOCK", declared_current_percent: "60", declared_desired_percent: "50",
         declared_contribution_amount: "0", hypothetical_after_percent: "54.5455",
         hypothetical_deviation_pp: "4.5455" }],

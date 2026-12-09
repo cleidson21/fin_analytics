@@ -102,6 +102,28 @@ inputs, not current vision or roadmap authorities.
 
 ## Run locally
 
+### Instalação limpa para desenvolvimento sintético
+
+Em Windows ou Linux, instale as dependências declaradas por
+`requirements.txt` e `frontend/package-lock.json` em ambientes locais
+separados (`python -m venv .venv`, `python -m pip install -r requirements.txt`
+e `cd frontend && npm ci`). Configure apenas variáveis necessárias usando
+`.env.example` como referência; nunca copie `.env`, certificados, backups ou
+banco privado para outra instalação. O runtime selecionado pelo launcher deve
+passar no preflight SQLite **3.54.1** antes de iniciar serviços. Os launchers
+não instalam dependências nem inicializam um banco financeiro.
+
+Para testes sintéticos, execute `python -m pytest` na raiz: `conftest.py`
+cria sua própria raiz SQLite descartável e impede conexão com o banco
+operacional. Não informe `--basetemp` arbitrário nem aponte `DATABASE_URL`
+para o banco real. No frontend, use `npm run test:run`, `npx tsc --noEmit`,
+`npx eslint src --max-warnings 0`, `npm run build` e `npm run test:e2e`.
+O launcher Windows aceita `-PreflightOnly`; o Bash aceita
+`--preflight-only` apenas em ambiente Unix provisionado. A recuperação
+operacional e migrations reais seguem o procedimento OPS e exigem autorização
+específica; o inventário em Settings não faz backup ou restauração.
+
+
 ### Windows runtime (default)
 
 The validated Python 3.14 runtime lives outside the repository:

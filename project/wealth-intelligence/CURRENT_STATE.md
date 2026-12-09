@@ -1,5 +1,91 @@
 # Current Repository State
 
+## 2026-12-09 — Bloco E, protótipos isolados e baseline
+
+HEAD observado `c412475f7b7dec987a4ed7df0300ee24820d13a1`; havia alterações
+não commitadas do Bloco D, preservadas. O SQLite real foi consultado somente em
+`mode=ro`: Alembic `9f3c7d21a6b4`, `integrity_check=ok` e zero achados em
+`foreign_key_check`. Nenhuma migration ou operação financeira foi executada.
+
+`portfolio_math_prototype.py` implementa exclusivamente fixtures sintéticas para
+composição/Top N de universo explicitamente completo, retorno simples sem fluxos
+externos comprovados, CAGR ACT/365, TWR com valorações em cada fronteira de fluxo,
+XIRR ACT/365 com recusa conservadora de múltiplas raízes possíveis, volatilidade
+amostral por período sem anualização, drawdown sobre índice comparável e diferença
+contra benchmark de mesmas datas, moeda e base de retorno. Não há router, leitura
+de carteira ou resultado operacional. `contribution_distribution_prototype.py`
+reutiliza `ManualAllocationSimulator` para cenário declarado: alocação proporcional
+a déficits elegíveis, maior resto para centavos, sem vendas, e aporte não alocável
+explícito. A metodologia requer aprovação antes de qualquer ativação.
+
+Uma tentativa documental delimitada consultou o [comunicado Petrobras de
+10/11/2026 na CVM](https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&Tela=99&descTipo=IPE&numProtocolo=1587545&numSequencia=1112251&numVersao=1).
+Ele comprova data-base B3 de 21/12/2026, ex-direitos em 22/12/2026, valor
+anunciado de BRL 1,18732774 por ON/PN em duas parcelas inicialmente previstas
+para 22/02 e 22/03/2027. A forma (dividendo/JCP) estava pendente no próprio
+documento e os valores sujeitos a atualização Selic; não há evento realizado,
+vínculo instrumental point-in-time nem receita da carteira certificada. A agenda
+permanece documental, sem nova aquisição operacional ou scheduler.
+
+Portabilidade financeira real ainda exige autorização explícita de escopo e
+período, contrato de privacidade/consentimento, seleção de Read Models elegíveis,
+isolamento de titular, destino seguro e validação de formato/retention. Backup
+real exige política de armazenamento privado, ACL, manifesto/hash e ensaio de
+restauração; restauração real exige procedimento separado com parada de escritores,
+compatibilidade de schema e autorização operacional. Agendamento exige política de
+frequência, quotas, idempotência, falhas, auditoria e autorização de ativação.
+O serializador sintético e o inventário OPS existentes não constituem essas
+operações. Portfolio 10.5-B, CAP e gates Health→Planning/FIRE, R4/R7 continuam
+fechados nos seus escopos.
+
+Validação consolidada: 37 testes backend afetados, 656 Vitest/62 arquivos,
+TypeScript, ESLint de `src` com zero erros/avisos, build normal de 47 rotas,
+Playwright sintético (1 teste) e `git diff --check` passaram. O Vitest exigiu
+execução fora do sandbox por bloqueio de leitura do `vitest.config.ts` pelo
+esbuild; a repetição aprovada passou integralmente. As portas locais 8080 e
+3000 não estavam escutando na verificação final. Como o Bloco E acrescenta
+somente funções sem API/rota e documentação, não houve reinício; nenhum smoke
+autenticado ou aceite funcional do titular foi inferido dos testes.
+
+## 2026-12-08 — Bloco D, fechamento funcional delimitado
+
+HEAD inicial observado `c412475f7b7dec987a4ed7df0300ee24820d13a1`;
+árvore inicial limpa, exceto `.pytest_tmp/` preexistente. O inventário OPS agora
+distingue `PARTIAL` quando um backup reconhecido falha, `SCHEMA_UNAVAILABLE`,
+falha de `quick_check` e hash calculado sem comparação com digest registrado.
+Não houve backup, restauração ou exportação real. O contrato OpenAPI mantém
+`GET /operations/backups` sob JWT e certificado de leitura.
+
+O simulador transitório em `/wealth/allocation` recebe opcionalmente valores
+hipotéticos por classe, deriva o total com Decimal e respeita classes declaradas
+como indisponíveis para aporte. Mantém o modo de percentuais e exige distribuição
+desejada de 100% e soma exata dos aportes informados. Nenhuma carteira real,
+posição ou meta entra no cálculo. A Central ganhou filtro por fonte e descarta
+briefing/consulta assíncrona obsoletos ao mudar competência, recorte, intenção
+ou sessão. A serialização portátil V1 de alocação desejada e orçamento mensal
+aceita somente linhas previamente autorizadas do mesmo titular e campos
+explicitamente permitidos, preservando Decimal-string em JSON/CSV. Foi validada
+apenas com fixtures sintéticas: não há endpoint de exportação financeira real.
+
+Focus permanece `CONTRACT_READY / IMPLEMENTATION_DEFERRED` no registry R3.
+O índice IPE da CVM ainda não prova valor, moeda e datas de distribuição; a
+agenda mantém documentos para revisão sem certificar anúncio financeiro.
+Rentabilidade, TWR, MWR/XIRR, benchmark e composição patrimonial real seguem
+condicionados ao contrato de 10.5-B e às evidências de fluxos/posições. Não
+houve migration, reimportação, scheduler, IA LIVE ou mudança de gate.
+
+Validação deste recorte: 39 testes backend diretamente afetados, 656 Vitest em
+62 arquivos, TypeScript, ESLint de `src` com zero erros/avisos, build Next de
+47 rotas e Playwright sintético passaram. O launcher Windows passou no
+preflight Python 3.14/SQLite 3.54.1 e foi reiniciado controladamente; OpenAPI
+expõe `/operations/backups`, chamadas anônimas a essa rota e ao simulador
+retornaram 401, e Settings retornou 200. A leitura SQLite `mode=ro` confirmou
+schema real `9f3c7d21a6b4`, `integrity_check=ok` e zero achados FK. O primeiro
+arranque dentro do sandbox falhou ao ler `.env`; o reinício aprovado fora dele
+funcionou sem alterar nem mostrar segredos. Smoke anônimo e fixtures sintéticas
+não constituem homologação autenticada pelo titular.
+
+
 ## 2026-12-08 — Bloco C, consolidação local em validação
 
 HEAD inicial confirmado `e923600e2cb55ca740855f18f8a14f5f44abfbe1`;

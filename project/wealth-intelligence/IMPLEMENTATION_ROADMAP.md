@@ -1,5 +1,31 @@
 # Implementation Roadmap — Wealth OS
 
+**Checkpoint Bloco E, 09/12/2026:** funções puras sintéticas de composição,
+performance e benchmark e protótipo de distribuição automática de aporte foram
+implementados sem rota ou acesso a dados reais. Não são entregas operacionais de
+10.5-B nem estratégia de rebalanceamento aprovada. O primeiro documento oficial
+com termos de proventos foi conferido; natureza da distribuição e valor final
+continuam pendentes, logo a agenda permanece documental. Próximo trabalho
+essencial: evidência patrimonial point-in-time, homologação autenticada das
+superfícies existentes e contratos específicos para operações reais. Refinamento
+posterior: acessibilidade, performance, automação e limpeza de dívida técnica.
+
+**Checkpoint Bloco D, 08/12/2026:** simulador manual aceita valores atuais
+hipotéticos por classe e restrição explícita de não aportar, sem escolher
+aportes nem ler a carteira real. Central filtra por fonte e invalida respostas
+assíncronas obsoletas. Inventário OPS distingue falha parcial, schema ausente,
+quick_check e hash não comparado a manifesto. Serialização JSON/CSV V1 de
+alocação desejada e orçamento está pronta apenas como núcleo sintético;
+exportação real requer contrato de autorização, seleção de Read Model e
+privacidade. Focus segue diferido em R3, anúncios oficiais exigem termos
+documentais e análise patrimonial/retornos certificados aguardam 10.5-B.
+Próxima entrega essencial: homologar o fluxo já ativo e obter evidências
+point-in-time para 10.5-B. Refinamento opcional: performance de diagnósticos,
+acessibilidade, histórico de briefings e automação isolada. Gates mantidos.
+O reinício do launcher local após preflight disponibilizou a rota de backups
+no OpenAPI e confirmou 401 anônimo; aceite autenticado permanece separado.
+
+
 **Checkpoint Bloco C, 08/12/2026:** Central ampliada com fatos autorizados
 do Wealth Home; Governança oferece diagnóstico documental de importações e
 estado SQLite somente leitura, com links para os fluxos governados. SEC-CORS,

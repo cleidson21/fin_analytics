@@ -43,11 +43,13 @@ class DeclaredContributionInput(BaseModel):
 
 class ManualAllocationSimulationInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    portfolio_total: str
+    portfolio_total: str | None = None
     contribution_total: str
-    current: list[DesiredClassInput]
+    current: list[DesiredClassInput] = Field(default_factory=list)
+    current_amounts: list[DeclaredContributionInput] = Field(default_factory=list)
     desired: list[DesiredClassInput]
     contributions: list[DeclaredContributionInput]
+    excluded_classes: list[str] = Field(default_factory=list)
 
 
 @router.post("/allocation/manual-simulation")
@@ -58,8 +60,10 @@ def manual_allocation_simulation(body: ManualAllocationSimulationInput,
         return simulate_declared_allocation(
             portfolio_total=body.portfolio_total, contribution_total=body.contribution_total,
             current=[item.model_dump() for item in body.current],
+            current_amounts=[item.model_dump() for item in body.current_amounts],
             desired=[item.model_dump() for item in body.desired],
-            contributions=[item.model_dump() for item in body.contributions])
+            contributions=[item.model_dump() for item in body.contributions],
+            excluded_classes=body.excluded_classes)
     except ValueError as error:
         raise HTTPException(422, detail={"code": str(error)}) from None
 

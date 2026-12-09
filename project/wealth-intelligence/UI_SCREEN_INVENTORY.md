@@ -1,5 +1,99 @@
 # Inventário de interfaces — FinAnalytics V3
 
+**Bloco E, 09/12/2026:** nenhuma rota, botão, gráfico ou formulário foi criado.
+Os protótipos patrimoniais e de distribuição de aporte são exclusivamente
+backend sintético; `/wealth/allocation` continua oferecendo somente a simulação
+manual aprovada. A agenda em Market/Income permanece lista documental, sem
+valores anunciados certificados. As superfícies do Bloco D e seus estados
+descritos abaixo seguem como inventário para o refinamento UI/UX posterior.
+
+## Bloco D — índice vigente e superfícies recentes (08/12/2026)
+
+O App Router contém **47** entradas `page.tsx` nesta árvore. Índice completo
+por área, incluindo rotas diretas, alias e redirecionamento:
+
+- Controle Financeiro e conta: `/`, `/accounts`, `/budget`, `/cashflow`,
+  `/categories`, `/installments`, `/login`, `/profile`, `/recurring-expenses`,
+  `/settings`, `/transactions`.
+- Investimentos e Market: `/wealth`, `/wealth/allocation`,
+  `/wealth/asset/[ticker]`, `/wealth/dividends`, `/wealth/evolution`,
+  `/wealth/explore`, `/wealth/market`, `/wealth/monitor`, `/wealth/patrimonio`,
+  `/wealth/performance`, `/wealth/positions`, `/wealth/watchlist`.
+- Inteligência Patrimonial: `/wealth-intelligence`,
+  `/wealth-intelligence/fire`, `/wealth-intelligence/goals`,
+  `/wealth-intelligence/health`, `/wealth-intelligence/insights`,
+  `/wealth-intelligence/planning`, `/wealth-intelligence/position`, `/goals`.
+- Governança: `/governance`, `/governance/audit`, `/governance/classify`,
+  `/governance/data`, `/governance/data/categories`,
+  `/governance/data/dividends`, `/governance/data/evolucao`,
+  `/governance/data/positions`, `/governance/database`,
+  `/governance/imports`, `/governance/imports/[id]`,
+  `/governance/imports/new`, `/governance/imports/review`,
+  `/governance/learning`, `/governance/quality`,
+  `/governance/reconciliation`.
+
+As seções abaixo preservam o detalhamento de todas as rotas históricas. As
+quatro superfícies posteriores ao índice de 39 entradas têm os seguintes
+controles e autoridades; a presença da página não equivale à homologação de
+dados financeiros. Todos usam `PageLayout`, tokens e temas atuais, cards que
+empilham no mobile e rolagem local para tabelas/gráficos largos.
+
+- **`/wealth/market` — Market e agenda.** `MarketPage` usa `Button`,
+  `MeasuredChart`/Recharts `LineChart`, seletores de série e período, pesquisa e
+  seleção de ativo da Watchlist, ações de atualizar BCB/ativo, abrir Watchlist e
+  Explore, consultar índice CVM e avisos. APIs `/market/indicators`,
+  `/market/indicators/{key}`, `/market/indicators/{key}/refresh`,
+  `/market/radar/{market}/{symbol}`, `/market/news/cvm`,
+  `/market/announced-distributions/cvm` e `/watchlist`. Estados: login,
+  carregamento, ausência, cobertura parcial, freshness desconhecida, falha do
+  fornecedor e documento para revisão. Gráfico tem tooltip/eixos; anúncios
+  sem termos oficiais não viram pagamento ou obrigação. JWT, titularidade e
+  admissibilidade R3-G governam cada leitura/atualização.
+- **`/wealth/explore` — comparação factual.** `ExplorePage` usa botões de
+  seleção de dois a cinco ativos, pesquisa local, período, gráfico `LineChart`
+  base 100 e tabela rolável de moeda, base de preço, variação e cobertura.
+  Botões CVM consultam DFP/ITR/FII, comparação anual e FCA por ano; tabelas
+  distinguem entidade contábil de instrumento temporal. APIs
+  `/market/catalog`, `/market/explore/compare`,
+  `/market/fundamentals/cvm/{dataset}`, `/market/fundamentals/cvm-annual-comparison`
+  e `/market/instruments/cvm-fca`. Estados: login, seleção insuficiente,
+  histórico incompatível/indisponível, fonte parcial e documento sem vínculo.
+  Sem ranking, retorno total ou identidade histórica presumida.
+- **`/wealth/monitor` — regras e ocorrências.** `MonitorPage` usa seletores de
+  tipo/entidade/operador, competência e categoria para orçamento, limite,
+  filtros de regra/ocorrência e botões criar, revisar, habilitar, desabilitar,
+  arquivar, avaliar e reconhecer. APIs `/monitor/rules`,
+  `/monitor/rules/{id}`, `/monitor/rules/{id}/evaluate`,
+  `/monitor/occurrences`, `/monitor/occurrences/{id}/ack`, mais catálogos
+  `/market/indicators`, `/market/catalog` e `/budget/monthly/categories`.
+  Estados: migração pendente, erro, dado inelegível, regra inativa e ocorrência
+  reconhecida. Não há scheduler nem notificação externa; preço/RSI preservam
+  gates. JWT, titularidade e revisão controlam mutações.
+- **`/wealth-intelligence/insights` — Central.** `IntelligencePage` usa filtros
+  de competência, gravidade e fonte, links de origem, seletor de briefing,
+  ações gerar/copiar e consulta por intenção. APIs `/intelligence/insights`,
+  `/intelligence/briefings/{kind}` e `/intelligence/ask`. Fontes: Read Models
+  autorizados de fluxo, orçamento, recorrências, Monitor, completude, Income,
+  BCB e Wealth Home. Estados: login, carregamento, parcial, sem evidência,
+  erro e resultado disponível. Respostas obsoletas são descartadas ao mudar
+  competência, recorte, intenção ou sessão. Não usa LLM e exige JWT/certificado
+  para fatos privados.
+
+`/wealth/allocation` acrescenta ao `ManualAllocationSimulator` seletor de base
+atual: percentuais e patrimônio declarado ou valores hipotéticos por classe;
+checkbox **Não aportar** por classe, campos de aporte e resultado matemático.
+`POST /investments/allocation/manual-simulation` calcula com Decimal, sem
+posição real nem recomendação. Settings distingue backup `PARTIAL`, schema
+ausente, `quick_check` falho e hash calculado sem comparação com manifesto;
+nenhum botão exporta ledger real. A serialização portátil V1 só existe em
+serviço/testes sintéticos, sem rota ou controle ativo. Inventário visual de
+desktop/mobile permanece documental; nenhuma captura ou aceite novo foi
+presumido.
+Após preflight e reinício local, `/operations/backups` consta do OpenAPI e
+recusa acesso anônimo (401); a ação em Settings ainda requer homologação
+autenticada do proprietário.
+
+
 **Bloco C, 08/12/2026 — alterações pontuais, sem redesign.** A Central
 `/wealth-intelligence/insights` acrescenta fatos do Wealth Home (metas,
 Saúde e investimento agregado) e links para as telas de origem, quando o

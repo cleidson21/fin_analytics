@@ -30,7 +30,9 @@ def list_ops_backups(root: Path, *, limit: int = 10) -> dict:
         item = {"id": session.name, "created_at_from_ops_name":
                 datetime.strptime(session.name[:16], "%Y%m%dT%H%M%SZ").replace(
                     tzinfo=timezone.utc).isoformat(),
-                "size_bytes": None, "sha256": None, "schema_version": None,
+                "size_bytes": None, "sha256": None,
+                "hash_status": "NOT_COMPARED_WITH_RECORDED_DIGEST",
+                "schema_version": None,
                 "quick_check": None, "state": "UNAVAILABLE"}
         if not backup.is_file() or backup.is_symlink() or backup.is_junction():
             items.append(item)
@@ -42,8 +44,11 @@ def list_ops_backups(root: Path, *, limit: int = 10) -> dict:
                 for block in iter(lambda: stream.read(1024 * 1024), b""):
                     digest.update(block)
             with sqlite3.connect(backup.as_uri() + "?mode=ro", uri=True) as db:
-                version = db.execute("SELECT version_num FROM alembic_version").fetchone()
                 check = db.execute("PRAGMA quick_check(1)").fetchone()
+                try:
+                    version = db.execute("SELECT version_num FROM alembic_version").fetchone()
+                except sqlite3.DatabaseError:
+                    version = None
             after = backup.stat()
             if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                 item["state"] = "CHANGED_DURING_READ"
@@ -52,7 +57,8 @@ def list_ops_backups(root: Path, *, limit: int = 10) -> dict:
             item.update(size_bytes=after.st_size, sha256=digest.hexdigest(),
                         schema_version=version[0] if version else None,
                         quick_check=check[0] if check else None,
-                        state="VERIFIED_QUICK_CHECK" if check and check[0] == "ok" else "CHECK_FAILED")
+                        state=("CHECK_FAILED" if not check or check[0] != "ok" else
+                               "SCHEMA_UNAVAILABLE" if not version else "VERIFIED_QUICK_CHECK"))
         except (OSError, sqlite3.DatabaseError, ValueError):
             item["state"] = "UNAVAILABLE"
         items.append(item)

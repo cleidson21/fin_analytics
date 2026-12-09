@@ -1,5 +1,18 @@
 # Data Lineage & Source of Truth Matrix
 
+## Portabilidade sintética e alocação declarada — 08/12/2026
+
+`portable_export.render_portable_export` serializa apenas linhas de Read Models
+já autorizadas que o chamador fornecer: distribuição desejada e limites de
+orçamento de uma competência explícita. A versão V1 permite JSON ou CSV,
+preserva números Decimal como texto, exige titular igual em todas as linhas e
+rejeita campos extras, identidade inválida e valores CSV que iniciariam fórmula
+de planilha. Não consulta o banco nem expõe endpoint; somente fixtures
+sintéticas foram exportadas. Ativação financeira real exige contrato de seleção,
+permissão e privacidade próprio. No simulador, valores por classe e restrições
+`USER_DECLARED` produzem cenário transitório, nunca patrimônio observado.
+
+
 ## Central determinística e simulação manual — 08/12/2026
 
 `GOVERNED_CASHFLOW` reutiliza o resolvedor monetário e a classificação do
