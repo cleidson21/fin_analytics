@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "autoVerify": false,
+  "configurations": [
+    {
+      "name": "FinAnalytics synthetic preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/e2e/run.mjs", "--preview"],
+      "port": 3100,
+      "url": "http://127.0.0.1:3100"
+    }
+  ]
+}

@@ -161,16 +161,17 @@ export function useDividendsData() {
 
           setYieldOnCost(summaryRes.yield_on_cost_pct ?? null);
           setSummary({
-            patrimonio_atual: String(summaryRes.current_wealth || 0),
-            patrimonio_atual_value: Number(summaryRes.current_wealth || 0),
-            rentabilidade_acumulada: Number(summaryRes.accumulated_return_pct || 0),
-            proventos_totais: Number(summaryRes.total_dividends || 0),
-            compras_totais: Number(summaryRes.total_invested || 0),
-            vendas_totais: 0,
-            ibov_acumulado_pct: 0,
-            cdi_acumulado_pct: 0,
-            alpha_vs_ibov: 0,
-            alpha_vs_cdi: 0
+            patrimonio_atual: summaryRes.current_wealth == null ? null : String(summaryRes.current_wealth),
+            patrimonio_atual_value: summaryRes.current_wealth == null ? null : Number(summaryRes.current_wealth),
+            reference_month: null,
+            rentabilidade_acumulada: summaryRes.accumulated_return_pct == null ? null : Number(summaryRes.accumulated_return_pct),
+            proventos_totais: summaryRes.total_dividends == null ? null : Number(summaryRes.total_dividends),
+            compras_totais: summaryRes.total_invested == null ? null : Number(summaryRes.total_invested),
+            vendas_totais: null,
+            ibov_acumulado_pct: null,
+            cdi_acumulado_pct: null,
+            alpha_vs_ibov: null,
+            alpha_vs_cdi: null
           });
         } else {
           setIsError(true);

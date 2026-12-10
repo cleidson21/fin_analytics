@@ -1,5 +1,47 @@
 # Inventário de interfaces — FinAnalytics V3
 
+## Baseline visual sintética para refinamento — 09/12/2026
+
+`cd frontend; npm run visual:capture` percorre as rotas concretas de
+`SECTION_TABS`, a tela de login anônima, rotas diretas de performance,
+diagnóstico e importação e dois detalhes com identificadores sintéticos.
+O índice local ignorado pelo Git é `frontend/.visual-catalog/<UTC>/index.html`
+(`index.json` permite seleção por módulo, rota, tema, viewport, estado,
+componente e fixture). As imagens ficam em
+`<módulo>/<rota>/<tema>/<viewport>/<estado>/<componente>.png`. A execução usa
+apenas `frontend/e2e/synthetic-api.mjs`, titular sintético, Chromium headless e
+fontes Inter locais; não comprova a homologação autenticada do proprietário.
+Cada rota principal é capturada em 1920×1080 e 390×844, nos temas claro e
+escuro. Home, Evolução, nova importação e Central recebem também 1366×768 e
+768×1024. Evolução tem fixtures explícitas preenchida, vazia, parcial e erro;
+alocação documenta o estado bloqueado da migration na fixture. O catálogo inclui
+formulário, modal, tabela e gráfico quando renderizados. Rotas cujo backend
+sintético não oferece dados exibem suas indisponibilidades, não dados reais.
+
+**Base visual vigente.** [globals.css](../../frontend/src/app/globals.css)
+define tokens semânticos em `:root`/`.dark` (`background`, `surface`,
+`foreground`, `primary`, `border`, `success`, `warning`, `unavailable`,
+`financial-positive/negative/neutral`, cinco cores de gráfico, grid/eixo e
+raios). Inter 4.1 variável local é aplicada em
+[RootLayout](../../frontend/src/app/layout.tsx); `ThemeProvider` guarda
+Sistema/Claro/Escuro em `fin_theme`. Tailwind controla espaçamentos (`gap-3/4/6`,
+`p-3/5/6`, grades responsivas); cards, botões, tabelas, `MeasuredChart` e
+gráficos Recharts são compartilhados. `AppShell` reserva sidebar `w-72` a
+partir de `lg`, enquanto `TopNav` quebra o trilho de abas no mobile. A
+[navegação](../../frontend/src/config/navigation.ts) é a autoridade das abas.
+
+**Pontos visuais para o redesign posterior.** A captura móvel de Evolução mostra
+abas da seção em três linhas sem acesso equivalente à sidebar primária. Tabelas
+analíticas exigem rolagem horizontal localizada. Telas Wealth ainda misturam
+cores fixas com tokens de tema; no tema claro, os links de Acesso Rápido de
+`/wealth` têm contraste baixo sobre o card. O catálogo facilita verificar
+esses pontos sem alterar agora a
+arquitetura visual. A rota legada `/wealth/performance` não calcula mais ganho
+por patrimônio menos aportes; oferece apenas fatos observados e informa o
+bloqueio de performance certificada 10.5-B. Evolução distingue zero observado,
+ausência, série parcial e erro da fonte; percentuais continuam reportados pelo
+MyProfit, sem certificação de retorno por posição.
+
 **Bloco E, 09/12/2026:** nenhuma rota, botão, gráfico ou formulário foi criado.
 Os protótipos patrimoniais e de distribuição de aporte são exclusivamente
 backend sintético; `/wealth/allocation` continua oferecendo somente a simulação
@@ -501,7 +543,7 @@ As rotas abaixo usam [layout Wealth](../../frontend/src/app/wealth/layout.tsx), 
 ### `/wealth` — Resumo
 
 [Página Next](../../frontend/src/app/wealth/page.tsx)
-Cards Carteira de investimentos, Média Mensal (12m), Alpha vs IBOV e Score de Diversificação, com links para páginas correspondentes. Acesso Rápido e Insight de Risco da classe dominante/concentração, com resumo visual. Hooks de crescimento, dividendos, alpha e alocação consomem `/investments/evolution/{summary,history}`, `/investments/dividends/{history,breakdown}`, `/investments/dashboard/allocation`. Skeleton/erro e dado indisponível; sinais de score e benchmarks são legados para fins de escopo 10.5. Evidência parcial de visual 10.R5 em [estado atual](CURRENT_STATE.md).
+Cards Carteira de investimentos, Média Mensal (12m), Diferença reportada vs IBOV e Score de Diversificação, com links para páginas correspondentes. Acesso Rápido e Insight de Risco da classe dominante/concentração, com resumo visual. Hooks de crescimento, dividendos, alpha e alocação consomem `/investments/evolution/{summary,history}`, `/investments/dividends/{history,breakdown}`, `/investments/dashboard/allocation`. A diferença reportada é indisponível sem retorno e benchmark na mesma referência; zero observado permanece zero. Skeleton/erro e dado indisponível; sinais de score e benchmarks são legados para fins de escopo 10.5. Evidência parcial de visual 10.R5 em [estado atual](CURRENT_STATE.md).
 
 ### `/wealth/patrimonio` — Patrimônio
 
@@ -539,17 +581,22 @@ Income V1: pagamentos MyProfit observados, contagem por competência, filtros de
 ### `/wealth/evolution` — Evolução
 
 [Página Next](../../frontend/src/app/wealth/evolution/page.tsx)
-Cards Alpha vs IBOV, Alpha vs CDI, Rentabilidade Total e Proventos no Período. Gráfico comparativo rebased com seleção de benchmarks, gráfico de compras/vendas/proventos e matriz analítica temporal. `GET /investments/evolution/{summary,history}`. Loading, ausência de ponto e erro. Layout com cards e gráficos de largura fluida, tabela rolável. Benchmark/retorno importados não certificam desempenho 10.5.
+Cards Diferença reportada vs IBOV/CDI, Rentabilidade informada pela fonte e Proventos no Período. Gráfico de percentuais acumulados na referência da fonte, sem rebasing fictício, com seleção de séries; gráfico de compras/vendas/proventos e matriz analítica temporal. `GET /investments/evolution/{summary,history}` mantém `null` em retorno, benchmark e agregados sem cobertura. Linhas exigem ponto da carteira e benchmark no mesmo mês; meses faltantes interrompem a linha. Loading, ausência, parcial e erro são distintos de zero observado. Layout com cards e gráficos de largura fluida, tabela rolável. Benchmark/retorno importados não certificam desempenho 10.5.
 
 ### `/wealth/performance` — Performance legada
 
 [Página Next](../../frontend/src/app/wealth/performance/page.tsx)
-Rota direta, fora das abas principais. KPIs CAGR/TWR/MWR/Yield on Cost/retornos anual, mensal e diário; ganhos não realizado/realizado, dividendos, retorno total; gráfico Performance Acumulada e detalhamento técnico quando disponível. `usePerformanceData` usa `GET /investments/evolution/summary`. Estados de loading/erro/dados ausentes com apresentação compacta; métricas exibidas têm escopo legado e campos podem estar indisponíveis. Performance, benchmark e atribuição certificadas seguem fora do MVP 10.5.
+Rota direta, fora das abas principais. Mostra apenas carteira e proventos observados no resumo MyProfit, quando presentes, com referência mensal, além de aviso explícito de indisponibilidade de ganho, retorno, CAGR, TWR e MWR. `usePerformanceData` usa a leitura compartilhada de `GET /investments/evolution/summary`; não calcula ganho não realizado pela diferença entre patrimônio e compras líquidas. Estados de loading, erro e dado ausente; link contextual para Evolução. Performance, benchmark e atribuição certificadas seguem bloqueadas por 10.5-B.
 
 ### `/wealth/positions` — Posições legadas
 
 [Página Next](../../frontend/src/app/wealth/positions/page.tsx)
-Rota direta, fora das abas principais. KPIs Patrimônio MTM, Valor Investido, Ganho Não Realizado, Rentabilidade MTM; Top 10 Posições, distribuição por instituição e tabela com busca por ticker ou instituição. `usePositionsData` chama `GET /investments/positions`, ausente do router montado. Estado de erro/vazio, sem evidência de entrega operacional; `/wealth/allocation` e MyProfit/Posições são superfícies vigentes distintas. Tokens legados e tabela rolável. Qualidade/custódia futura em 10.5-B.
+Rota direta legada, fora das abas principais. Agora redireciona para
+`/wealth/allocation`, onde a lista de posições existente identifica a cobertura
+e as limitações da valoração. A implementação anterior dependia de
+`GET /investments/positions`, ausente do router montado, e calculava KPIs MTM no
+navegador; não constituía autoridade certificada de 10.5-B. O hook legado
+`usePositionsData` permanece sem consumidor e é candidato a limpeza pontual.
 
 ### `/wealth/watchlist` — Lista de acompanhamento
 

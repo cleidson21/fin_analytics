@@ -1,5 +1,15 @@
 # Implementation Roadmap — Wealth OS
 
+**Fila curta de refinamento, 09/12/2026:** (1) corrigir ausência versus zero e
+rótulos de desempenho em `/wealth/evolution` e na rota direta legada
+`/wealth/performance`, com contrato de API, tipos e testes de regressão;
+(2) homologar com o titular os fluxos ativos de alocação, Monitor, Income,
+Central e Governança, sem mutações pelo agente; (3) remover o hook órfão de
+posições e consolidar leituras duplicadas de evolução após estabilizar a
+semântica; (4) tratar acessibilidade/mobile e performance das consultas apenas
+com falha reproduzida. A rota legada `/wealth/positions` foi encaminhada para
+`/wealth/allocation`; nenhum gate financeiro foi aberto.
+
 **Checkpoint Bloco E, 09/12/2026:** funções puras sintéticas de composição,
 performance e benchmark e protótipo de distribuição automática de aporte foram
 implementados sem rota ou acesso a dados reais. Não são entregas operacionais de

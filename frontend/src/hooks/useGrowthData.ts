@@ -1,54 +1,7 @@
 import { useState, useEffect } from "react";
-import { fetchFromAPI } from "@/lib/api";
-// Let's define local types based on the backend schema.
-
-export interface PortfolioEvolutionSummary {
-  patrimonio_atual: string | null;
-  patrimonio_atual_value: number | null;
-  reference_month?: string | null;
-  rentabilidade_acumulada: number | null;
-  proventos_totais: number;
-  compras_totais: number;
-  vendas_totais: number;
-  ibov_acumulado_pct: number;
-  cdi_acumulado_pct: number;
-  alpha_vs_ibov: number;
-  alpha_vs_cdi: number;
-}
-
-export interface PortfolioEvolutionPoint {
-  month: string;
-  patrimonio: string;
-  patrimonio_value: number;
-  compras: string | null;
-  compras_value: number | null;
-  vendas: string | null;
-  vendas_value: number | null;
-  proventos: string | null;
-  proventos_value: number | null;
-  rentabilidade_mensal_pct: number | null;
-  rentabilidade_acumulada_pct: number;
-  ibov_mensal_pct: number;
-  ibov_acumulado_pct: number;
-  cdi_mensal_pct: number;
-  cdi_acumulado_pct: number;
-  ipca_mensal_pct: number;
-  ipca_acumulado_pct: number;
-  ifix_mensal_pct: number;
-  ifix_acumulado_pct: number;
-  sp500_mensal_pct: number;
-  sp500_acumulado_pct: number;
-  idiv_mensal_pct: number;
-  idiv_acumulado_pct: number;
-}
-
-type PortfolioGrowthResponse = {
-  current_wealth: number | null;
-  reference_month: string | null;
-  accumulated_return_pct: number | null;
-  total_dividends: number;
-  total_invested: number;
-};
+import { readEvolutionHistory, readEvolutionSummary, presentEvolutionSummary,
+  type PortfolioEvolutionPoint, type PortfolioEvolutionSummary } from "./evolutionReadModel";
+export type { PortfolioEvolutionPoint, PortfolioEvolutionSummary } from "./evolutionReadModel";
 
 export type PortfolioGrowthMonth = {
   month: string;
@@ -94,25 +47,12 @@ export function useGrowthData(period: string) {
       setIsLoading(true);
       setIsError(false);
       try {
-        const summaryRes = await fetchFromAPI<PortfolioGrowthResponse>("/investments/evolution/summary");
-        const historyRes = await fetchFromAPI<PortfolioEvolutionPoint[]>("/investments/evolution/history");
+        const [summaryRes, historyRes] = await Promise.all([readEvolutionSummary(), readEvolutionHistory()]);
 
         if (!mounted) return;
 
         if (summaryRes && historyRes) {
-          setSummary({
-            patrimonio_atual: summaryRes.current_wealth === null ? null : String(summaryRes.current_wealth),
-            patrimonio_atual_value: summaryRes.current_wealth,
-            reference_month: summaryRes.reference_month,
-            rentabilidade_acumulada: summaryRes.accumulated_return_pct,
-            proventos_totais: Number(summaryRes.total_dividends || 0),
-            compras_totais: Number(summaryRes.total_invested || 0),
-            vendas_totais: 0,
-            ibov_acumulado_pct: 0,
-            cdi_acumulado_pct: 0,
-            alpha_vs_ibov: 0,
-            alpha_vs_cdi: 0
-          });
+          setSummary(presentEvolutionSummary(summaryRes));
           setHistory(historyRes || []); 
         } else {
           setIsError(true);

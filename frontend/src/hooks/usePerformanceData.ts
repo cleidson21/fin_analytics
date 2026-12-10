@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { fetchFromAPI } from "@/lib/api";
+import { readEvolutionSummary } from "./evolutionReadModel";
 
 export interface PerformanceMetrics {
   unrealized_gain: number | null;
   realized_gain: number | null;
-  total_gain: number;
-  dividends_received: number;
+  total_gain: number | null;
+  dividends_received: number | null;
   total_return: number | null;
   unrealized_return_pct: number | null;
   realized_return_pct: number | null;
@@ -20,44 +20,32 @@ export interface PerformanceMetrics {
 }
 
 export interface PerformanceSummary {
-  cost_basis: number;
-  market_value: number;
+  cost_basis: number | null;
+  market_value: number | null;
+  reference_month: string | null;
   metrics: PerformanceMetrics;
   holding_days: number | null;
 }
 
-interface EvolutionSummaryResponse {
-  current_wealth: number | null;
-  total_invested: number;
-  total_dividends: number;
-  accumulated_return_pct: number | null;
-  yield_on_cost_pct: number | null;
-}
-
-let performancePromiseCache: Promise<PerformanceSummary | null> | null = null;
-let lastFetchTime = 0;
-
 export async function fetchPerformanceDataShared(): Promise<PerformanceSummary | null> {
-  const now = Date.now();
-  if (performancePromiseCache && (now - lastFetchTime < 5000)) {
-    return performancePromiseCache;
-  }
-  
-  const promise = fetchFromAPI<EvolutionSummaryResponse>("/investments/evolution/summary").then(res => {
-    if (!res || res.current_wealth == null) return null;
-    return {
-      cost_basis: Number(res.total_invested || 0),
-      market_value: Number(res.current_wealth || 0),
+  const res = await readEvolutionSummary();
+  if (!res) return null;
+  return {
+      // Net purchases minus sales is a cash-flow approximation, not cost basis.
+      cost_basis: null,
+      market_value: res.current_wealth,
+      reference_month: res.reference_month,
       holding_days: null,
       metrics: {
-        unrealized_gain: Number(res.current_wealth || 0) - Number(res.total_invested || 0),
+        unrealized_gain: null,
         realized_gain: null,
-        total_gain: Number(res.current_wealth || 0) - Number(res.total_invested || 0) + Number(res.total_dividends || 0),
-        dividends_received: Number(res.total_dividends || 0),
+        total_gain: null,
+        dividends_received: res.total_dividends,
         total_return: null,
         unrealized_return_pct: null,
         realized_return_pct: null,
-        total_return_pct: res.accumulated_return_pct ?? null,
+        // Provider-reported evolution is not certified portfolio performance.
+        total_return_pct: null,
         yield_on_cost: res.yield_on_cost_pct ?? null,
         cagr: null,
         annualized_return_pct: null,
@@ -66,19 +54,7 @@ export async function fetchPerformanceDataShared(): Promise<PerformanceSummary |
         mwr: null,
         twr: null,
       }
-    };
-  });
-
-  performancePromiseCache = promise;
-  lastFetchTime = now;
-  
-  try {
-    const res = await performancePromiseCache;
-    return res;
-  } catch (err) {
-    performancePromiseCache = null;
-    throw err;
-  }
+  };
 }
 
 export function usePerformanceData() {

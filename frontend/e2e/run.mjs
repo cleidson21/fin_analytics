@@ -43,10 +43,21 @@ try {
   start(["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3100"],
     { ...process.env, NEXT_PUBLIC_API_URL: "http://127.0.0.1:38080/api/v1", FIN_E2E_NEXT_DIST: ".next-e2e" });
   await ready("http://127.0.0.1:3100/login", 120);
-  const test = spawn(process.execPath, ["node_modules/@playwright/test/cli.js", "test"],
-    { cwd, stdio: "inherit", windowsHide: true });
-  const [status] = await once(test, "exit");
-  exitCode = status ?? 1;
+  if (process.argv.includes("--preview")) {
+    process.stdout.write("Synthetic preview ready on http://127.0.0.1:3100\n");
+    await new Promise((done) => {
+      process.once("SIGINT", done);
+      process.once("SIGTERM", done);
+    });
+    exitCode = 0;
+  } else {
+    const testArgs = process.argv.slice(2);
+    const test = spawn(process.execPath, ["node_modules/@playwright/test/cli.js", "test", ...testArgs],
+      { cwd, stdio: "inherit", windowsHide: true,
+        env: { ...process.env, FIN_VISUAL_CAPTURE: testArgs.includes("visual-catalog.spec.ts") ? "1" : "0" } });
+    const [status] = await once(test, "exit");
+    exitCode = status ?? 1;
+  }
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : "E2E setup failed"}\n`);
 } finally {

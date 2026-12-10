@@ -1,5 +1,67 @@
 # Current Repository State
 
+## 2026-12-09 — estabilização financeira e catálogo visual sintético
+
+O endpoint de Evolução preserva `null` para retornos, benchmarks e agregados
+sem cobertura; zero explícito continua zero. `useAlphaData` e `useGrowthData`
+compartilham o adaptador de leitura e somente requisições simultâneas da mesma
+sessão; a série dos gráficos preserva lacunas e percentuais acumulados
+reportados pelo MyProfit, sem rebasing que invente retorno. Os cards e a tabela
+distinguem ausência de zero. `/wealth/performance` deixou de derivar ganho não
+realizado do patrimônio agregado menos compras/vendas; 10.5-B permanece
+bloqueado. `usePositionsData`, sem consumidor após o redirecionamento já
+pendente de `/wealth/positions`, foi removido.
+
+O catálogo Playwright sintético usa o runner E2E existente, Inter local e
+saída ignorada em `frontend/.visual-catalog/<UTC>/index.html`; não usa banco real
+nem autenticação do proprietário. `.claude/launch.json` aponta opcionalmente
+para o mesmo preview sintético. Schema real lido sem escrita:
+`9f3c7d21a6b4`, `quick_check=ok`, zero violações de chave estrangeira;
+preflight aprovado. Testes e quantidade final de capturas estão na entrega da
+tarefa, sem promoção a homologação real.
+
+## 2026-12-09 — início do refinamento direcionado
+
+HEAD `c1b9f2b39694ea50b7c44331620fbe3622dfe6dd`; árvore versionada inicial
+limpa. Schema real `9f3c7d21a6b4` e `quick_check=ok` em leitura. Preflight do
+launcher passou com Python 3.14.0/SQLite 3.54.1; `pip check` não encontrou
+dependências quebradas e `npm ls --depth=0` encontrou as dependências diretas.
+O primeiro arranque do backend dentro do sandbox encerrou antes de abrir a porta,
+enquanto o frontend abriu; fora do sandbox, o launcher aprovado iniciou ambos.
+Após o smoke, os serviços de teste foram encerrados pelo próprio launcher.
+
+OpenAPI confirmou rotas de transações, orçamento, recorrências, Watchlist,
+Monitor, Income, Market, Central, qualidade, alocação desejada, Planning, FIRE
+e operações. Chamadas anônimas a Monitor, Income, alocação desejada e inventário
+de backups retornaram 401. Market, Explore, Monitor, Income, Central, Qualidade,
+Settings e Alocação responderam 200 como páginas Next; isso não comprova
+homologação autenticada nem disponibilidade dos fatos privados.
+
+Correção pequena: `/wealth/positions` era uma rota legada que chamava
+`GET /investments/positions`, inexistente no router montado, e somava KPIs MTM
+no navegador. Agora redireciona para `/wealth/allocation`, superfície vigente
+que já inclui a lista de posições e sinaliza indisponibilidade de valoração.
+O smoke confirmou 307 para a rota nova. O hook `usePositionsData` ficou sem
+consumidor, pendente de remoção pontual.
+
+Pendências direcionadas observadas, sem alteração financeira nesta tarefa:
+`/investments/evolution/summary` e `/history` substituem campos de retorno e
+benchmark ausentes por zero; `useAlphaData` faz outra conversão para zero e a
+página Evolução exibe Alpha/retorno como se presentes. A rota direta legada
+`/wealth/performance` deriva ganho não realizado de patrimônio agregado menos
+aportes, sem autoridade de posição certificada. `useAlphaData`, `useGrowthData`
+e `usePerformanceData` repetem leituras e adaptações da evolução. A correção
+prioritária é preservar null/ausência e proveniência da fonte ao longo da API,
+DTO, gráfico e cards, sem promover desempenho de carteira 10.5-B.
+
+Validação desta alteração: 19 testes Vitest direcionados (rota legada e
+navegação), TypeScript, ESLint `src` sem erros/avisos, build Next de 47 rotas e
+`git diff --check` passaram. O smoke anônimo viu 307 em `/wealth/positions`
+para `/wealth/allocation`, 200 nas superfícies consultadas e 401 nas quatro APIs
+protegidas. `npm ls` retornou sucesso com alguns pacotes nativos marcados
+`extraneous`, sem dependência direta ausente. A suíte Vitest completa e testes
+backend históricos não foram repetidos porque não houve mudança nesses caminhos.
+
 ## 2026-12-09 — Bloco E, protótipos isolados e baseline
 
 HEAD observado `c412475f7b7dec987a4ed7df0300ee24820d13a1`; havia alterações

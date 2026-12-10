@@ -24,16 +24,16 @@ export default function EvolutionPage() {
   const [showSp500, setShowSp500] = useState(false);
   const [showIdiv, setShowIdiv] = useState(false);
 
-  const alphaIbov = summary?.alpha_vs_ibov || 0;
-  const alphaCdi = summary?.alpha_vs_cdi || 0;
-  const rentabTotal = summary?.rentabilidade_acumulada || 0;
-  const proventosTotais = summary?.proventos_totais || 0;
-  const dy = summary?.patrimonio_atual_value && summary.patrimonio_atual_value > 0 
-    ? (proventosTotais / summary.patrimonio_atual_value) * 100 
-    : 0;
+  const alphaIbov = summary?.alpha_vs_ibov ?? null;
+  const alphaCdi = summary?.alpha_vs_cdi ?? null;
+  const rentabTotal = summary?.rentabilidade_acumulada ?? null;
+  const proventosTotais = summary?.proventos_totais ?? null;
+  const displayPct = (value: number | null) => value === null ? "Sem dado comparável" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+  const tablePct = (value: number | null) => value === null ? "—" : `${value.toFixed(2)}%`;
 
   // We use reversed rawHistory for the table
   const tableData = [...rawHistory].reverse();
+  const hasReportedReturn = history.some((point) => point.rebased_cart != null);
 
   return (
     <div className="space-y-6">
@@ -43,70 +43,70 @@ export default function EvolutionPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <WealthKpiCard
-          title="Alpha vs IBOV"
-          value={<span className={colorForValue(alphaIbov)}>{isLoading ? "..." : `${alphaIbov >= 0 ? "+" : ""}${alphaIbov.toFixed(2)}%`}</span>}
+          title="Diferença reportada vs IBOV"
+          value={<span className={alphaIbov === null ? "" : colorForValue(alphaIbov)}>{isLoading ? "..." : displayPct(alphaIbov)}</span>}
           icon={Activity}
-          iconBgColor={alphaIbov >= 0 ? "bg-[#4ecf98]/10" : "bg-[#e97070]/10"}
-          iconColor={alphaIbov >= 0 ? "text-[#4ecf98]" : "text-[#e97070]"}
-          sub={isLoading ? "" : <span className="text-[#7EB8F7]">IBOV: {summary?.ibov_acumulado_pct.toFixed(2)}%</span>}
+          iconBgColor={alphaIbov !== null && alphaIbov < 0 ? "bg-[#e97070]/10" : "bg-[#4ecf98]/10"}
+          iconColor={alphaIbov !== null && alphaIbov < 0 ? "text-[#e97070]" : "text-[#4ecf98]"}
+          sub={isLoading ? "" : <span className="text-[#7EB8F7]">IBOV: {tablePct(summary?.ibov_acumulado_pct ?? null)}</span>}
           subType="text"
         />
         <WealthKpiCard
-          title="Alpha vs CDI"
-          value={<span className={colorForValue(alphaCdi)}>{isLoading ? "..." : `${alphaCdi >= 0 ? "+" : ""}${alphaCdi.toFixed(2)}%`}</span>}
+          title="Diferença reportada vs CDI"
+          value={<span className={alphaCdi === null ? "" : colorForValue(alphaCdi)}>{isLoading ? "..." : displayPct(alphaCdi)}</span>}
           icon={Target}
-          iconBgColor={alphaCdi >= 0 ? "bg-[#4ecf98]/10" : "bg-[#e97070]/10"}
-          iconColor={alphaCdi >= 0 ? "text-[#4ecf98]" : "text-[#e97070]"}
-          sub={isLoading ? "" : <span className="text-[#7F77DD]">CDI: {summary?.cdi_acumulado_pct.toFixed(2)}%</span>}
+          iconBgColor={alphaCdi !== null && alphaCdi < 0 ? "bg-[#e97070]/10" : "bg-[#4ecf98]/10"}
+          iconColor={alphaCdi !== null && alphaCdi < 0 ? "text-[#e97070]" : "text-[#4ecf98]"}
+          sub={isLoading ? "" : <span className="text-[#7F77DD]">CDI: {tablePct(summary?.cdi_acumulado_pct ?? null)}</span>}
           subType="text"
         />
         <WealthKpiCard
-          title="Rentabilidade Total"
-          value={isLoading ? "..." : `${rentabTotal >= 0 ? "+" : ""}${rentabTotal.toFixed(2)}%`}
+          title="Rentabilidade informada pela fonte"
+          value={isLoading ? "..." : displayPct(rentabTotal)}
           icon={TrendingUp}
           iconBgColor="bg-[#7F77DD]/10"
           iconColor="text-[#7F77DD]"
         />
         <WealthKpiCard
           title="PROVENTOS NO PERÍODO"
-          value={<span className="text-[#7EB8F7]">{isLoading ? "..." : formatCurrency(proventosTotais)}</span>}
+          value={<span className="text-[#7EB8F7]">{isLoading ? "..." : proventosTotais === null ? "Sem dado governado" : formatCurrency(proventosTotais)}</span>}
           icon={Coins}
           iconBgColor="bg-[#7EB8F7]/10"
           iconColor="text-[#7EB8F7]"
-          sub={isLoading ? "" : `DY: ${dy.toFixed(2)}%`}
-          subType="badge"
+          sub="MyProfit · medida reportada"
+          subType="text"
           subColor="neutral"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-6">
         <WealthChartCard 
-          title="Rentabilidade Avançada vs Benchmarks (Rebased)" 
+          title="Percentuais acumulados reportados pela fonte"
           isLoading={isLoading} 
           isError={isError} 
           className="h-[450px]"
-          action={
+          action={hasReportedReturn ?
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <button onClick={() => setShowCarteira(!showCarteira)} className={cn("px-3 py-1 rounded-full transition-colors border", showCarteira ? "bg-[#4ecf98]/05 text-[#4ecf98] border-[#4ecf98]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>Carteira</button>
-              <button onClick={() => setShowIbov(!showIbov)} className={cn("px-3 py-1 rounded-full transition-colors border", showIbov ? "bg-[#7EB8F7]/05 text-[#7EB8F7] border-[#7EB8F7]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IBOV</button>
-              <button onClick={() => setShowCdi(!showCdi)} className={cn("px-3 py-1 rounded-full transition-colors border", showCdi ? "bg-[#7F77DD]/05 text-[#7F77DD] border-[#7F77DD]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>CDI</button>
-              <button onClick={() => setShowIpca(!showIpca)} className={cn("px-3 py-1 rounded-full transition-colors border", showIpca ? "bg-[#f5a623]/05 text-[#f5a623] border-[#f5a623]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IPCA</button>
-              <button onClick={() => setShowIfix(!showIfix)} className={cn("px-3 py-1 rounded-full transition-colors border", showIfix ? "bg-[#f687b3]/05 text-[#f687b3] border-[#f687b3]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IFIX</button>
-              <button onClick={() => setShowSp500(!showSp500)} className={cn("px-3 py-1 rounded-full transition-colors border", showSp500 ? "bg-[#5DCAA5]/05 text-[#5DCAA5] border-[#5DCAA5]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>S&P 500</button>
-              <button onClick={() => setShowIdiv(!showIdiv)} className={cn("px-3 py-1 rounded-full transition-colors border", showIdiv ? "bg-[#EF9F27]/05 text-[#EF9F27] border-[#EF9F27]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IDIV</button>
+              {history.some((point) => point.rebased_ibov != null) && <button onClick={() => setShowIbov(!showIbov)} className={cn("px-3 py-1 rounded-full transition-colors border", showIbov ? "bg-[#7EB8F7]/05 text-[#7EB8F7] border-[#7EB8F7]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IBOV</button>}
+              {history.some((point) => point.rebased_cdi != null) && <button onClick={() => setShowCdi(!showCdi)} className={cn("px-3 py-1 rounded-full transition-colors border", showCdi ? "bg-[#7F77DD]/05 text-[#7F77DD] border-[#7F77DD]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>CDI</button>}
+              {history.some((point) => point.rebased_ipca != null) && <button onClick={() => setShowIpca(!showIpca)} className={cn("px-3 py-1 rounded-full transition-colors border", showIpca ? "bg-[#f5a623]/05 text-[#f5a623] border-[#f5a623]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IPCA</button>}
+              {history.some((point) => point.rebased_ifix != null) && <button onClick={() => setShowIfix(!showIfix)} className={cn("px-3 py-1 rounded-full transition-colors border", showIfix ? "bg-[#f687b3]/05 text-[#f687b3] border-[#f687b3]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IFIX</button>}
+              {history.some((point) => point.rebased_sp500 != null) && <button onClick={() => setShowSp500(!showSp500)} className={cn("px-3 py-1 rounded-full transition-colors border", showSp500 ? "bg-[#5DCAA5]/05 text-[#5DCAA5] border-[#5DCAA5]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>S&P 500</button>}
+              {history.some((point) => point.rebased_idiv != null) && <button onClick={() => setShowIdiv(!showIdiv)} className={cn("px-3 py-1 rounded-full transition-colors border", showIdiv ? "bg-[#EF9F27]/05 text-[#EF9F27] border-[#EF9F27]/40" : "bg-transparent text-neutral-600 border-white/[0.08]")}>IDIV</button>}
             </div>
-          }
+          : undefined}
         >
-          <AdvancedAlphaChart 
-            data={history} 
-            showCarteira={showCarteira} 
-            showIbov={showIbov} 
-            showCdi={showCdi} 
-            showIpca={showIpca} 
+          {hasReportedReturn ? <AdvancedAlphaChart
+            data={history}
+            showCarteira={showCarteira}
+            showIbov={showIbov}
+            showCdi={showCdi}
+            showIpca={showIpca}
             showIfix={showIfix}
             showSp500={showSp500}
             showIdiv={showIdiv}
-          />
+          /> : <p className="text-sm text-muted-foreground">Sem percentuais comparáveis reportados pela fonte.</p>}
         </WealthChartCard>
       </div>
 
@@ -123,11 +123,11 @@ export default function EvolutionPage() {
             columns={[
               { header: "Mês", accessorKey: "month", className: "text-white font-medium" },
               { header: "Cart % (Mês)", cell: (item) => item.rentabilidade_mensal_pct === null ? "Sem dado governado" : `${item.rentabilidade_mensal_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#4ecf98]", className: (item) => item.rentabilidade_mensal_pct === null || item.rentabilidade_mensal_pct === 0 ? "text-neutral-600 font-medium" : `${colorForValue(item.rentabilidade_mensal_pct)} font-medium` },
-              { header: "Cart % (Acum)", cell: (item) => `${item.rentabilidade_acumulada_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#4ecf98]", className: (item) => item.rentabilidade_acumulada_pct === 0 ? "text-neutral-600 font-medium" : `${colorForValue(item.rentabilidade_acumulada_pct)} font-medium` },
-              { header: "IBOV (Mês)", cell: (item) => `${item.ibov_mensal_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#7EB8F7]", className: (item) => item.ibov_mensal_pct === 0 ? "text-neutral-600" : colorForValue(item.ibov_mensal_pct) },
-              { header: "IBOV (Acum)", cell: (item) => `${item.ibov_acumulado_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#7EB8F7]", className: (item) => item.ibov_acumulado_pct === 0 ? "text-neutral-600" : colorForValue(item.ibov_acumulado_pct) },
-              { header: "CDI (Mês)", cell: (item) => `${item.cdi_mensal_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#7F77DD]", className: (item) => item.cdi_mensal_pct === 0 ? "text-neutral-600" : colorForValue(item.cdi_mensal_pct) },
-              { header: "CDI (Acum)", cell: (item) => `${item.cdi_acumulado_pct.toFixed(2)}%`, align: "right", headerClassName: "text-[#7F77DD]", className: (item) => item.cdi_acumulado_pct === 0 ? "text-neutral-600" : colorForValue(item.cdi_acumulado_pct) },
+              { header: "Cart % (Acum)", cell: (item) => tablePct(item.rentabilidade_acumulada_pct), align: "right", headerClassName: "text-[#4ecf98]", className: (item) => item.rentabilidade_acumulada_pct == null || item.rentabilidade_acumulada_pct === 0 ? "text-neutral-600 font-medium" : `${colorForValue(item.rentabilidade_acumulada_pct)} font-medium` },
+              { header: "IBOV (Mês)", cell: (item) => tablePct(item.ibov_mensal_pct), align: "right", headerClassName: "text-[#7EB8F7]", className: (item) => item.ibov_mensal_pct == null || item.ibov_mensal_pct === 0 ? "text-neutral-600" : colorForValue(item.ibov_mensal_pct) },
+              { header: "IBOV (Acum)", cell: (item) => tablePct(item.ibov_acumulado_pct), align: "right", headerClassName: "text-[#7EB8F7]", className: (item) => item.ibov_acumulado_pct == null || item.ibov_acumulado_pct === 0 ? "text-neutral-600" : colorForValue(item.ibov_acumulado_pct) },
+              { header: "CDI (Mês)", cell: (item) => tablePct(item.cdi_mensal_pct), align: "right", headerClassName: "text-[#7F77DD]", className: (item) => item.cdi_mensal_pct == null || item.cdi_mensal_pct === 0 ? "text-neutral-600" : colorForValue(item.cdi_mensal_pct) },
+              { header: "CDI (Acum)", cell: (item) => tablePct(item.cdi_acumulado_pct), align: "right", headerClassName: "text-[#7F77DD]", className: (item) => item.cdi_acumulado_pct == null || item.cdi_acumulado_pct === 0 ? "text-neutral-600" : colorForValue(item.cdi_acumulado_pct) },
             ]}
           />
         </WealthChartCard>

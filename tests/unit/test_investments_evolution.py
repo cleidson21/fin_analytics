@@ -107,7 +107,41 @@ def test_investments_evolution_summary(client, mock_session):
     assert data["total_invested"] == 1000.0  # compras - vendas
     assert data["ibov_acumulado"] == 1.0     # 0.01 * 100
     assert data["alpha_vs_ibov"] == 1.0      # 2.0 - 1.0
-    assert data["alpha_vs_cdi"] == 2.0       # 2.0 - 0.0
+    assert data["alpha_vs_cdi"] is None       # CDI absent is not zero
+
+def test_evolution_missing_is_distinct_from_observed_zero(client, mock_session):
+    snap = PortfolioSnapshotModel(
+        account_id=test_user_id, reference_month="2026-01", patrimonio=0,
+        pct_acumulada=None, ibov_acumulado=0, cdi_acumulado=None,
+    )
+    class Sums:
+        total_dividends = 0
+        total_compras = 0
+        total_vendas = 0
+        months = 1
+        months_with_purchases = 0
+        months_with_sales = 0
+        months_with_income = 0
+    mock_session.execute.side_effect = [MockResult([snap]), MockResult([Sums()])]
+    summary = client.get("/api/v1/investments/evolution/summary", params={"account_id": test_user_id})
+    assert summary.status_code == 200
+    data = summary.json()
+    assert data["current_wealth"] == 0
+    assert data["accumulated_return_pct"] is None
+    assert data["ibov_acumulado"] == 0
+    assert data["cdi_acumulado"] is None
+    assert data["alpha_vs_ibov"] is None
+    assert data["alpha_vs_cdi"] is None
+    assert data["total_dividends"] is None
+    assert data["total_invested"] is None
+
+    mock_session.execute.side_effect = [MockResult([snap])]
+    history = client.get("/api/v1/investments/evolution/history", params={"account_id": test_user_id})
+    assert history.status_code == 200
+    point = history.json()[0]
+    assert point["rentabilidade_acumulada_pct"] is None
+    assert point["ibov_acumulado_pct"] == 0
+    assert point["cdi_acumulado_pct"] is None
 
 def test_investments_evolution_history(client, mock_session):
     snap1 = PortfolioSnapshotModel(

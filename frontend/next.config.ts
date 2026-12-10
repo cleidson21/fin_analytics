@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   distDir: process.env.FIN_E2E_NEXT_DIST ||
     (process.env.NODE_ENV === "development" ? ".next-dev-local" : ".next"),
+  // Keep synthetic visual baselines free from Next's development overlay.
+  devIndicators: process.env.FIN_E2E_NEXT_DIST ? false : undefined,
   async redirects() {
     return [
       {

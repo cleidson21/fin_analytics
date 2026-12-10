@@ -5,5 +5,7 @@ export default defineConfig({
   timeout: 30_000,
   retries: 0,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3100", ...devices["Desktop Chrome"] },
+  outputDir: "./test-results",
+  use: { baseURL: "http://127.0.0.1:3100", ...devices["Desktop Chrome"],
+    headless: true, trace: "retain-on-failure" },
 });

@@ -28,7 +28,7 @@ export default function WealthHome() {
   const currentPatrimonio = growth.summary?.patrimonio_atual_value ?? null;
   const div12m = dividends.average12m;
   const divYield = dividends.yieldOnCost;
-  const alphaVal = alpha.summary?.alpha_vs_ibov || 0;
+  const alphaVal = alpha.summary?.alpha_vs_ibov ?? null;
   
   return (
     <div className="space-y-6">
@@ -64,12 +64,12 @@ export default function WealthHome() {
 
         <Link href="/wealth/evolution" className="block group">
           <WealthKpiCard
-            title="Alpha vs IBOV"
-            value={<span className={colorForValue(alphaVal)}>{isLoading ? "..." : `${alphaVal >= 0 ? "+" : ""}${alphaVal.toFixed(2)}%`}</span>}
+            title="Diferença reportada vs IBOV"
+            value={<span className={alphaVal === null ? "" : colorForValue(alphaVal)}>{isLoading ? "..." : alphaVal === null ? "Sem dado comparável" : `${alphaVal >= 0 ? "+" : ""}${alphaVal.toFixed(2)}%`}</span>}
             icon={Activity}
-            iconBgColor={alphaVal >= 0 ? "bg-[#4ecf98]/10" : "bg-[#e97070]/10"}
-            iconColor={alphaVal >= 0 ? "text-[#4ecf98]" : "text-[#e97070]"}
-            sub={isLoading ? "" : <span className="text-[#7EB8F7]">IBOV: {alpha.summary?.ibov_acumulado_pct.toFixed(2)}%</span>}
+            iconBgColor={alphaVal !== null && alphaVal < 0 ? "bg-[#e97070]/10" : "bg-[#4ecf98]/10"}
+            iconColor={alphaVal !== null && alphaVal < 0 ? "text-[#e97070]" : "text-[#4ecf98]"}
+            sub={isLoading ? "" : <span className="text-[#7EB8F7]">IBOV: {alpha.summary?.ibov_acumulado_pct == null ? "indisponível" : `${alpha.summary.ibov_acumulado_pct.toFixed(2)}%`}</span>}
             subType="text"
             className="group-hover:border-white/20 transition-all"
           />

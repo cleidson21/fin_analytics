@@ -175,11 +175,13 @@ async def get_evolution_summary(
             "current_wealth": None,
             "reference_month": None,
             "accumulated_return_pct": None,
-            "total_dividends": 0,
-            "total_invested": 0,
+            "total_dividends": None,
+            "total_invested": None,
             "yield_on_cost_pct": None,
-            "ibov_acumulado": 0,
-            "cdi_acumulado": 0
+            "ibov_acumulado": None,
+            "cdi_acumulado": None,
+            "alpha_vs_ibov": None,
+            "alpha_vs_cdi": None,
         }
 
     # 2. Somar proventos totais e calcular "total_invested"
@@ -202,13 +204,10 @@ async def get_evolution_summary(
     result_sums = await session.execute(stmt_sums)
     sums = result_sums.fetchone()
     
-    total_dividends = float(sums.total_dividends or 0)
-    total_compras = float(sums.total_compras or 0)
-    total_vendas = float(sums.total_vendas or 0)
-    
-    net_capital_invested = total_compras - total_vendas
-    # Se o capital líquido ficar negativo (ex: sacou mais do que colocou e o lucro rendeu), travamos em 0 para não quebrar a UI
-    total_invested = max(net_capital_invested, 0)
+    total_dividends = (float(sums.total_dividends)
+                       if sums.months == sums.months_with_income else None)
+    total_invested = (float(sums.total_compras - sums.total_vendas)
+                      if sums.months == sums.months_with_purchases == sums.months_with_sales else None)
     yield_on_cost = None
     if sums.months == sums.months_with_purchases == sums.months_with_sales == sums.months_with_income:
         capital = sums.total_compras - sums.total_vendas
@@ -222,14 +221,16 @@ async def get_evolution_summary(
     # Vamos multiplicar os valores pct por 100 para o front.
     
     def to_pct(val):
-        return float(val * 100) if val is not None else 0.0
+        return float(val * 100) if val is not None else None
 
     accumulated_return_pct = to_pct(latest_snapshot.pct_acumulada)
     ibov_acumulado = to_pct(latest_snapshot.ibov_acumulado)
     cdi_acumulado = to_pct(latest_snapshot.cdi_acumulado)
 
-    alpha_vs_ibov = accumulated_return_pct - ibov_acumulado
-    alpha_vs_cdi = accumulated_return_pct - cdi_acumulado
+    alpha_vs_ibov = (accumulated_return_pct - ibov_acumulado
+                     if accumulated_return_pct is not None and ibov_acumulado is not None else None)
+    alpha_vs_cdi = (accumulated_return_pct - cdi_acumulado
+                    if accumulated_return_pct is not None and cdi_acumulado is not None else None)
 
     return {
         "current_wealth": float(latest_snapshot.patrimonio),
@@ -264,7 +265,7 @@ async def get_evolution_history(
     rows = result.scalars().all()
     
     def to_pct(val):
-        return float(val * 100) if val is not None else 0.0
+        return float(val * 100) if val is not None else None
 
     history = []
     for row in rows:
