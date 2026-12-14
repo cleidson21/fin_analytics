@@ -14,10 +14,23 @@ from sqlalchemy.orm import Session
 
 from backend.core.config import settings
 from backend.api.dependencies.auth import get_current_user
-from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+from backend.api.dependencies.wealth import require_wealth_scope
 from backend.api.routers import monitor
 from backend.domains.market.monitor import MonitorFact
 from backend.domain.enums.user_role import UserRole
+
+
+@pytest.mark.parametrize("kind,unit,currency", [
+    ("ASSET_PRICE", "PRICE", "BRL"), ("RSI14", "RSI", None),
+])
+def test_rule_without_operational_evaluator_cannot_be_created(kind, unit, currency):
+    from fastapi import HTTPException
+    body = monitor.RuleInput(kind=kind, entity_key="B3:PETR4", operator="GT",
+                             threshold="10", unit=unit, currency=currency)
+    with pytest.raises(HTTPException) as error:
+        monitor._validate_input(body)
+    assert error.value.status_code == 422
+    assert error.value.detail == {"code": "MONITOR_EVALUATOR_UNAVAILABLE"}
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel
 from backend.infrastructure.persistence.models.user import UserModel
 
@@ -73,7 +86,7 @@ def test_monitor_chain_owner_audit_and_idempotent_occurrence(tmp_path, monkeypat
         app = FastAPI()
         app.include_router(monitor.router, prefix="/api/v1")
         app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=owner)
-        app.dependency_overrides[require_certified_legacy_financial_scope] = lambda: scope
+        app.dependency_overrides[require_wealth_scope] = lambda: scope
         monkeypatch.setattr(monitor, "_fact", lambda *_: MonitorFact(
             "12.5", "PERCENT_PER_DAY", None, "2026-12-03", "BCB_SGS", "AVAILABLE", "observation:1"))
         client = TestClient(app)
@@ -110,7 +123,7 @@ def test_monitor_schema_probe_prevents_real_schema_write(tmp_path):
     app.include_router(monitor.router, prefix="/api/v1")
     app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=uuid4())
     with Session(engine) as db:
-        app.dependency_overrides[require_certified_legacy_financial_scope] = lambda: SimpleNamespace(db=db)
+        app.dependency_overrides[require_wealth_scope] = lambda: SimpleNamespace(db=db)
         response = TestClient(app).get("/api/v1/monitor/rules")
         assert response.status_code == 503
         assert response.json()["detail"]["code"] == "MONITOR_SCHEMA_PENDING"

@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
+
 interface HealthPanelProps {
   title: string;
   action?: ReactNode;
+  help?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -10,20 +13,20 @@ interface HealthPanelProps {
 export function HealthPanel({
   title,
   action,
+  help,
   children,
   className = "",
 }: HealthPanelProps) {
   return (
-    <section
-      className={`rounded-2xl border border-border bg-muted/35 p-4 shadow-xl shadow-black/10 ${className}`}
-    >
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
+    <SurfaceCard as="section" className={`p-5 ${className}`}>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+          {help}
         </div>
         {action}
       </header>
       {children}
-    </section>
+    </SurfaceCard>
   );
 }

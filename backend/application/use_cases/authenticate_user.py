@@ -4,11 +4,14 @@ from backend.application.commands.authenticate_user_command import AuthenticateU
 from backend.application.dtos.auth_token_dto import AuthTokenDTO
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.exceptions.invalid_credentials_error import InvalidCredentialsError
-from backend.application.exceptions.unauthorized_error import UnauthorizedError
 from backend.application.exceptions.user_not_found_error import UserNotFoundError
 from backend.application.ports.i_jwt_service import IJWTService
 from backend.application.ports.i_password_hasher import IPasswordHasher
 from backend.application.ports.i_user_repository import IUserRepository
+
+# Equalize the password-verification path for an unknown account.
+from backend.infrastructure.security.password_hasher import PasswordHasher
+_DUMMY_PASSWORD_HASH = PasswordHasher().hash_password("nonexistent-login-account")
 
 
 class AuthenticateUserUseCase:
@@ -33,18 +36,18 @@ class AuthenticateUserUseCase:
         # Buscar usuário pelo email
         user = await self._user_repository.get_by_email(command.email)
         if not user:
+            self._password_hasher.verify_password(command.password, _DUMMY_PASSWORD_HASH)
             raise UserNotFoundError()
 
         # Verificar se o usuário está ativo
-        if not user.is_active or not user.is_verified:
-            raise UnauthorizedError("Usuário inativo ou não verificado.")
-
         # Validar senha utilizando IPasswordHasher
         is_password_valid = self._password_hasher.verify_password(
             plain_password=command.password,
             hashed_password=user.hashed_password
         )
         if not is_password_valid:
+            raise InvalidCredentialsError()
+        if not user.is_active or not user.is_verified:
             raise InvalidCredentialsError()
 
         # Atualizar last_login através do IUserRepository

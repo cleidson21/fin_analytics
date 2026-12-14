@@ -7,11 +7,14 @@ HTTP concerns and does not alter Planning engine mathematics.
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
+import json
+from enum import Enum
 from typing import Iterable
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session, defer
 
 from backend.application.exceptions.planning_portfolio_source_error import (
     PortfolioSourceFailure,
@@ -27,6 +30,13 @@ from backend.infrastructure.persistence.models.user import UserModel
 from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import (
     PortfolioSnapshotModel,
 )
+from backend.infrastructure.persistence.models.wealth.portfolio_evolution_revision import PortfolioEvolutionRevisionModel
+from backend.application.services.myprofit_import_assessment import EVOLUTION_FIELDS
+
+
+class PortfolioTemporalMode(str, Enum):
+    AS_OF_STRICT = "AS_OF_STRICT"
+    LATEST_KNOWN_FOR_MONTH = "LATEST_KNOWN_FOR_MONTH"
 
 
 class PlanningPortfolioSourceResolver:
@@ -34,8 +44,10 @@ class PlanningPortfolioSourceResolver:
 
     _SOURCE_TYPE = ProviderType.MYPROFIT_EVOLUCAO.value
 
-    def __init__(self, reader: PlanningPortfolioReadQuery | None = None) -> None:
+    def __init__(self, reader: PlanningPortfolioReadQuery | None = None,
+                 temporal_mode: PortfolioTemporalMode = PortfolioTemporalMode.AS_OF_STRICT) -> None:
         self._reader = reader or PlanningPortfolioReadQuery()
+        self._temporal_mode = temporal_mode
 
     def resolve(
         self,
@@ -105,12 +117,56 @@ class PlanningPortfolioSourceResolver:
                 "More than one eligible investment portfolio scope exists."
             )
 
-        return tuple(
-            snapshot
-            for snapshot in snapshots
-            if snapshot.account_id == scopes[0]
-            and self._is_eligible_as_of(snapshot, as_of_date)
-        )
+        eligible = []
+        for snapshot in snapshots:
+            if snapshot.account_id != scopes[0]:
+                continue
+            if self._is_eligible_as_of(snapshot, as_of_date):
+                eligible.append(snapshot)
+            elif (self._temporal_mode == PortfolioTemporalMode.AS_OF_STRICT
+                  and self._reference_month_key(snapshot.reference_month) <=
+                  (as_of_date.year, as_of_date.month)):
+                previous = self._previous_version_as_of(db, snapshot, as_of_date, current_user)
+                if previous is not None:
+                    eligible.append(previous)
+        return tuple(eligible)
+
+    def _previous_version_as_of(self, db: Session, active: PortfolioSnapshotModel,
+                                as_of_date: date, owner: UUID) -> PortfolioSnapshotModel | None:
+        if db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' "
+                           "AND name='portfolio_evolution_revisions'")).first() is None:
+            return None
+        revisions = db.execute(select(PortfolioEvolutionRevisionModel).where(
+            PortfolioEvolutionRevisionModel.owner_id == owner,
+            PortfolioEvolutionRevisionModel.account_id == active.account_id,
+            PortfolioEvolutionRevisionModel.reference_month == active.reference_month,
+        ).order_by(PortfolioEvolutionRevisionModel.known_at,
+                   PortfolioEvolutionRevisionModel.revision)).scalars().all()
+        try:
+            future = [row for row in revisions if date.fromisoformat(row.known_at[:10]) > as_of_date
+                      and row.decision == "ADMIT_SOURCE"]
+        except (TypeError, ValueError) as error:
+            raise PlanningPortfolioSourceInconsistentError(
+                "Historical revision timestamp is malformed.") from error
+        if not future:
+            return None
+        before = json.loads(future[0].before_json)
+        try:
+            known = datetime.fromisoformat(before["updated_at"])
+            if known.date() > as_of_date:
+                return None
+            previous_run = db.get(SyncLogModel, before["run_id"])
+            if (previous_run is None or previous_run.provider != ProviderType.MYPROFIT_EVOLUCAO
+                    or previous_run.status != SyncStatus.SUCCESS
+                    or self._as_uuid(previous_run.user_id, "revision_run_user_id") != owner):
+                raise PlanningPortfolioSourceInconsistentError("Historical revision provenance is not owned.")
+            values = {field: Decimal(before[field]) if before[field] is not None else None
+                      for field in EVOLUTION_FIELDS}
+            return PortfolioSnapshotModel(account_id=active.account_id,
+                reference_month=active.reference_month, run_id=before["run_id"],
+                source_type=self._SOURCE_TYPE, updated_at=known, **values)
+        except (KeyError, TypeError, ValueError, ArithmeticError) as error:
+            raise PlanningPortfolioSourceInconsistentError("Historical revision evidence is malformed.") from error
 
     @staticmethod
     def _as_uuid(value: object, field_name: str) -> UUID:
@@ -149,7 +205,8 @@ class PlanningPortfolioSourceResolver:
         if not run_ids:
             return {}
         runs = db.execute(
-            select(SyncLogModel).where(SyncLogModel.id.in_(run_ids))
+            select(SyncLogModel).options(defer(SyncLogModel.provider_metadata)).where(
+                SyncLogModel.id.in_(run_ids))
         ).scalars()
         return {run.id: run for run in runs}
 
@@ -216,4 +273,5 @@ class PlanningPortfolioSourceResolver:
             raise PlanningPortfolioSourceInconsistentError(
                 "Portfolio snapshot_version_updated_at is required."
             )
-        return snapshot.updated_at.date() <= as_of_date
+        return (self._temporal_mode == PortfolioTemporalMode.LATEST_KNOWN_FOR_MONTH
+                or snapshot.updated_at.date() <= as_of_date)

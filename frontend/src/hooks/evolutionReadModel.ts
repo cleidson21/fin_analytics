@@ -2,6 +2,7 @@ import { fetchFromAPI } from "@/lib/api";
 
 export interface EvolutionSummaryResponse {
   current_wealth: number | null;
+  current_wealth_decimal?: string | null;
   reference_month: string | null;
   accumulated_return_pct: number | null;
   total_dividends: number | null;
@@ -11,6 +12,7 @@ export interface EvolutionSummaryResponse {
   cdi_acumulado: number | null;
   alpha_vs_ibov: number | null;
   alpha_vs_cdi: number | null;
+  observation_basis?: string | null;
 }
 
 export interface PortfolioEvolutionSummary {
@@ -25,6 +27,7 @@ export interface PortfolioEvolutionSummary {
   cdi_acumulado_pct: number | null;
   alpha_vs_ibov: number | null;
   alpha_vs_cdi: number | null;
+  observation_basis?: string | null;
 }
 
 export interface PortfolioEvolutionPoint {
@@ -70,9 +73,17 @@ export const readEvolutionSummary = () => read<EvolutionSummaryResponse>("/inves
 export const readEvolutionHistory = () => read<PortfolioEvolutionPoint[]>("/investments/evolution/history");
 
 export function presentEvolutionSummary(value: EvolutionSummaryResponse): PortfolioEvolutionSummary {
+  const patrimonioDecimal =
+    value.current_wealth_decimal ??
+    (value.current_wealth == null ? null : String(value.current_wealth));
   return {
-    patrimonio_atual: value.current_wealth == null ? null : String(value.current_wealth),
-    patrimonio_atual_value: value.current_wealth,
+    patrimonio_atual: patrimonioDecimal,
+    patrimonio_atual_value:
+      value.current_wealth != null
+        ? value.current_wealth
+        : patrimonioDecimal != null
+          ? Number(patrimonioDecimal)
+          : null,
     reference_month: value.reference_month,
     rentabilidade_acumulada: value.accumulated_return_pct,
     proventos_totais: value.total_dividends,
@@ -84,5 +95,6 @@ export function presentEvolutionSummary(value: EvolutionSummaryResponse): Portfo
       ? null : value.alpha_vs_ibov,
     alpha_vs_cdi: value.accumulated_return_pct == null || value.cdi_acumulado == null
       ? null : value.alpha_vs_cdi,
+    observation_basis: value.observation_basis ?? null,
   };
 }

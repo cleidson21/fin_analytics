@@ -7,13 +7,15 @@ interface AllocationDonutProps {
     name: string;
     value: number;
     color: string;
+    formattedValue?: string;
+    shareLabel?: string;
   }[];
 }
 
 // Custom tooltip inline para o donut (payload vem como entrada pelo Pie)
 const DonutTooltip = ({ active, payload }: Record<string, unknown>) => {
   if (!active || !Array.isArray(payload) || payload.length === 0) return null;
-  const d = payload[0].payload;
+  const d = payload[0].payload as AllocationDonutProps["data"][number];
 
   return (
     <div
@@ -22,7 +24,7 @@ const DonutTooltip = ({ active, payload }: Record<string, unknown>) => {
         border: "1px solid var(--border)",
         borderRadius: "12px",
         padding: "12px 16px",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+        boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
         backdropFilter: "blur(12px)",
       }}
     >
@@ -30,7 +32,14 @@ const DonutTooltip = ({ active, payload }: Record<string, unknown>) => {
         <div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: d.color, boxShadow: `0 0 6px ${d.color}80` }} />
         <span style={{ color: "var(--foreground)", fontSize: "13px", fontWeight: 600 }}>{d.name}</span>
       </div>
-      <p style={{ color: "var(--foreground)", fontSize: "15px", fontWeight: 700, margin: 0 }}>{formatCurrency(d.value)}</p>
+      <p style={{ color: "var(--foreground)", fontSize: "14px", fontWeight: 700, margin: 0 }}>
+        {d.formattedValue ?? formatCurrency(d.value)}
+      </p>
+      {d.shareLabel && (
+        <p style={{ color: "var(--muted-foreground)", fontSize: "11px", margin: "2px 0 0 0" }}>
+          Participação: {d.shareLabel}
+        </p>
+      )}
     </div>
   );
 };
@@ -50,6 +59,7 @@ export function AllocationDonut({ data }: AllocationDonutProps) {
           paddingAngle={2}
           dataKey="value"
           stroke="none"
+          isAnimationActive={false}
         >
           {data.map((entry, index) => (
             <Cell

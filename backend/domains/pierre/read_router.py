@@ -11,12 +11,6 @@ from decimal import Decimal
 
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope
-from backend.domains.pierre.service import (
-    AccountService,
-    TransactionService,
-    CategoryService,
-)
-from backend.database.session import SessionLocal
 from backend.domains.pierre.models import Account, Category, Transaction
 from backend.domains.pierre.customization import CustomizationOut
 from backend.domains.pierre.monetary import IncompatibleCurrency, LedgerMoney, LedgerMoneyResolver
@@ -112,17 +106,14 @@ def list_categories(scope: CertifiedLedgerScope = Depends(require_certified_lega
     from sqlalchemy import func
     # Categories are RAW labels, not account FKs; both historical Pierre writers
     # used the same private label catalog even when their provider casing differed.
-    counts = {name: count for name, count in scope.db.query(
-        Transaction.category, func.count()
-    ).group_by(Transaction.category).all()}
-    own_counts = {(provider, name): count for provider, name, count in scope.db.query(
-        Transaction.custom_category_provider, Transaction.custom_category_name, func.count()
-    ).filter(Transaction.custom_category_provider == OWN_PROVIDER)
-        .group_by(Transaction.custom_category_provider, Transaction.custom_category_name).all()}
-    labels = owned_labels(scope.db, scope.certificate.user_id)
+    effective_provider = func.coalesce(Transaction.custom_category_provider, Transaction.provider)
+    effective_name = func.coalesce(Transaction.custom_category_name, Transaction.category)
+    counts = {(provider, name): count for provider, name, count in scope.db.query(
+        effective_provider, effective_name, func.count()
+    ).group_by(effective_provider, effective_name).all()}
+    labels = scope.db.info.get("owned_category_labels") or owned_labels(scope.db, scope.certificate.user_id)
     return [CategoryOut.model_validate(row).model_copy(update={
-        "transaction_count": own_counts.get((row.provider, row.name), 0) if row.provider == OWN_PROVIDER
-                             else counts.get(row.name, 0),
+        "transaction_count": counts.get((row.provider, row.name), 0),
         "display_name": category_label(row.provider, row.name, labels),
         "origin": "OWNED" if row.provider == OWN_PROVIDER else "EXTERNAL",
         "archived": bool(labels[row.name]["archived"]) if row.provider == OWN_PROVIDER else False,

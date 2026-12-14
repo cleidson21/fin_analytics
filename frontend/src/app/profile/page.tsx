@@ -82,14 +82,14 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]">
-      <div className="flex items-start gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      <div className="flex items-start gap-3 border-b border-border-subtle px-5 py-4 sm:px-6">
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconColor}`}>
           <Icon className="h-4 w-4" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">{title}</h2>
-          <p className="mt-0.5 text-xs leading-5 text-zinc-500">{subtitle}</p>
+          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{subtitle}</p>
         </div>
       </div>
       <div className="p-5 sm:p-6">{children}</div>
@@ -101,7 +101,7 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.Re
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
+      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
     >
       {children}
     </label>
@@ -130,7 +130,7 @@ function TextInput({
   return (
     <div className="relative">
       <Icon
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600"
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -142,10 +142,10 @@ function TextInput({
         placeholder={placeholder}
         readOnly={readOnly}
         aria-describedby={ariaDescribedBy}
-        className={`w-full rounded-xl border py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400/30 ${
+        className={`w-full rounded-lg border py-2 pl-10 pr-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
           readOnly
-            ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-zinc-500"
-            : "border-white/10 bg-white/[0.04] text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/40 focus:bg-white/[0.06]"
+            ? "cursor-not-allowed border-border-subtle bg-surface/50 text-muted-foreground"
+            : "border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-brand/50"
         }`}
       />
     </div>
@@ -184,10 +184,10 @@ function IncomeCandidateCard({
   const state = getCandidatePresentation(candidate);
   const isStale = !state.showCurrentEvidence;
   const stateClassName = {
-    INFO: "bg-sky-500/10 text-sky-300 ring-sky-400/20",
-    SUCCESS: "bg-emerald-500/10 text-emerald-300 ring-emerald-400/20",
-    NEUTRAL: "bg-zinc-500/10 text-zinc-300 ring-white/10",
-    WARNING: "bg-amber-500/10 text-amber-300 ring-amber-400/20",
+    INFO: "border-info/25 bg-info/12 text-info-foreground",
+    SUCCESS: "border-financial-positive/25 bg-financial-positive/10 text-financial-positive",
+    NEUTRAL: "border-border bg-surface text-muted-foreground",
+    WARNING: "border-warning/30 bg-warning/12 text-warning-foreground",
   }[state.tone];
   const typicalAmount = isStale ? null : formatOptionalMoney(candidate.typical_received_amount);
   const latestAmount = isStale ? null : formatOptionalMoney(candidate.latest_amount);
@@ -200,18 +200,18 @@ function IncomeCandidateCard({
   );
 
   return (
-    <article className="rounded-2xl border border-white/[0.07] bg-black/10 p-4 sm:p-5">
+    <article className="rounded-xl border border-border-subtle bg-surface/50 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <span
-            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${stateClassName}`}
+            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${stateClassName}`}
           >
             {state.label}
           </span>
-          <p className="max-w-2xl text-sm leading-6 text-zinc-300">{state.detail}</p>
+          <p className="max-w-2xl text-sm leading-6 text-foreground">{state.detail}</p>
         </div>
         {decisionDate ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
             Decisão em {decisionDate}
           </span>
@@ -219,7 +219,7 @@ function IncomeCandidateCard({
       </div>
 
       {candidate.risk_flags.includes("TRANSFER_AMBIGUITY") ? (
-        <div className="mt-4 flex gap-2 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-3 text-sm text-amber-200">
+        <div className="mt-4 flex gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>Esta movimentação pode representar uma transferência. Revise antes de confirmar.</p>
         </div>
@@ -227,40 +227,40 @@ function IncomeCandidateCard({
 
       {!isStale ? (
         <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Meses observados</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Meses observados</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {candidate.distinct_month_count ?? "Indisponível"}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Ocorrências no período</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Ocorrências no período</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {candidate.occurrence_count ?? "Indisponível"}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Valor típico observado</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Valor típico observado</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {typicalAmount ?? "Indisponível"}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Última ocorrência</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Última ocorrência</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {latestDate ?? "Indisponível"}
               {latestAmount ? ` · ${latestAmount}` : ""}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Primeira ocorrência</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Primeira ocorrência</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {firstDate ?? "Indisponível"}
             </dd>
           </div>
-          <div className="rounded-xl bg-white/[0.025] p-3">
-            <dt className="text-xs text-zinc-500">Faixa observada</dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-200">
+          <div className="rounded-lg border border-border-subtle bg-card p-3">
+            <dt className="text-xs text-muted-foreground">Faixa observada</dt>
+            <dd className="financial-figure mt-1 text-sm font-medium text-foreground">
               {rangeMinimum && rangeMaximum
                 ? `${rangeMinimum} a ${rangeMaximum}`
                 : "Indisponível"}
@@ -268,7 +268,7 @@ function IncomeCandidateCard({
           </div>
         </dl>
       ) : (
-        <div className="mt-4 rounded-xl bg-white/[0.025] p-3 text-sm text-zinc-400">
+        <div className="mt-4 rounded-lg border border-border-subtle bg-card p-3 text-sm text-muted-foreground">
           Valores monetários anteriores não são apresentados como evidência atual.
         </div>
       )}
@@ -278,27 +278,27 @@ function IncomeCandidateCard({
           {candidate.observed_months.map((month) => (
             <span
               key={month}
-              className="rounded-lg bg-white/[0.04] px-2 py-1 text-xs text-zinc-400 ring-1 ring-inset ring-white/[0.06]"
+              className="rounded-md border border-border-subtle bg-card px-2 py-0.5 text-xs text-muted-foreground"
             >
               {formatReferenceMonth(month)}
             </span>
           ))}
           {candidate.current_month_is_partial ? (
-            <span className="rounded-lg bg-amber-500/[0.06] px-2 py-1 text-xs text-amber-300 ring-1 ring-inset ring-amber-400/15">
+            <span className="rounded-md border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs text-warning-foreground">
               Mês atual parcial
             </span>
           ) : null}
         </div>
       ) : null}
 
-      <div className="mt-5 flex flex-col gap-2 border-t border-white/[0.06] pt-4 sm:flex-row sm:flex-wrap">
+      <div className="mt-5 flex flex-col gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:flex-wrap">
         {state.allowDecision ? (
           <>
             <button
               type="button"
               disabled={actionsDisabled || !candidate.evidence_fingerprint}
               onClick={() => onAction(candidate, "confirm")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               Confirmar como renda recorrente
@@ -307,7 +307,7 @@ function IncomeCandidateCard({
               type="button"
               disabled={actionsDisabled || !candidate.evidence_fingerprint}
               onClick={() => onAction(candidate, "reject")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-zinc-300 transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               Não é minha renda recorrente
@@ -319,7 +319,7 @@ function IncomeCandidateCard({
             type="button"
             disabled={actionsDisabled}
             onClick={() => onAction(candidate, "reset")}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-zinc-300 transition-colors hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
             Remover decisão
@@ -332,7 +332,7 @@ function IncomeCandidateCard({
 
 function LoadingBlock({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm text-zinc-400">
+    <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface/50 p-4 text-sm text-muted-foreground">
       <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
       <span>{label}</span>
     </div>
@@ -582,14 +582,14 @@ export default function ProfilePage() {
       subtitle="Identidade, contexto declarado e decisões sobre evidências recorrentes."
     >
       <div className="mx-auto max-w-4xl space-y-6 pb-12">
-        <div className="flex flex-col gap-5 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 sm:flex-row sm:items-center sm:p-6">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 ring-1 ring-inset ring-emerald-400/20">
-            <span className="text-2xl font-bold text-emerald-300">{initials}</span>
+        <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-brand/25 bg-brand/10">
+            <span className="text-xl font-bold text-brand">{initials}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-semibold text-zinc-100">{identityName}</p>
-            <p className="mt-0.5 truncate text-sm text-zinc-500">{identityEmail}</p>
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 ring-1 ring-inset ring-emerald-400/20">
+            <p className="truncate text-lg font-semibold text-foreground">{identityName}</p>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">{identityEmail}</p>
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-financial-positive/25 bg-financial-positive/10 px-2.5 py-0.5 text-xs font-semibold text-financial-positive">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               Identidade autenticada
             </span>
@@ -600,20 +600,20 @@ export default function ProfilePage() {
           title="Contexto financeiro declarado"
           subtitle="O que você informou explicitamente ao FINANALYTICS. Não é renda observada nem capacidade de investir."
           icon={CircleDollarSign}
-          iconColor="bg-emerald-500/15 text-emerald-400"
+          iconColor="bg-brand/12 text-brand"
         >
           {loading && !profileContext && !profileLoadError ? (
             <LoadingBlock label="Carregando o contexto financeiro declarado..." />
           ) : null}
 
           {profileLoadError ? (
-            <div role="alert" className="rounded-xl border border-red-400/20 bg-red-500/[0.06] p-4">
-              <p className="text-sm text-red-200">{profileLoadError}</p>
+            <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/8 p-4">
+              <p className="text-sm text-destructive">{profileLoadError}</p>
               <button
                 type="button"
                 disabled={pendingCandidateId !== null || candidateRetryPending}
                 onClick={() => void retryExperience()}
-                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-red-100 underline decoration-red-300/40 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/40"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Tentar novamente
@@ -624,34 +624,36 @@ export default function ProfilePage() {
           {profileContext ? (
             <div className="space-y-5">
               {profileContext.declared_monthly_gross_income === null ? (
-                <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.015] p-4">
-                  <p className="text-sm font-medium text-zinc-200">
+                <div className="rounded-xl border border-dashed border-border bg-surface/40 p-4">
+                  <p className="text-sm font-medium text-foreground">
                     Nenhuma renda mensal bruta foi informada.
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     Você pode adicionar uma declaração abaixo. Nenhum valor será inferido de transações.
                   </p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.04] p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                <div className="rounded-xl border border-brand/20 bg-brand/6 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brand">
                     Renda mensal bruta declarada
                   </p>
-                  <p className="mt-2 text-2xl font-semibold text-zinc-100">
+                  <p className="financial-figure mt-2 text-2xl font-semibold text-foreground">
                     {formatOptionalMoney(profileContext.declared_monthly_gross_income)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {declarationMetadata.map((item) => (
                       <span
                         key={item}
-                        className="rounded-lg bg-black/10 px-2 py-1 text-xs text-zinc-400 ring-1 ring-inset ring-white/[0.06]"
+                        className="rounded-md border border-border-subtle bg-card px-2 py-0.5 text-xs text-muted-foreground"
                       >
                         {item}
                       </span>
                     ))}
                   </div>
                   {declaredDate ? (
-                    <p className="mt-2 text-xs text-zinc-500">Declaração registrada em {declaredDate}.</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Declaração registrada em {declaredDate}.
+                    </p>
                   ) : null}
                 </div>
               )}
@@ -673,14 +675,14 @@ export default function ProfilePage() {
                     inputMode="decimal"
                     ariaDescribedBy="declared-income-help declared-income-message"
                   />
-                  <p id="declared-income-help" className="mt-1.5 text-xs leading-5 text-zinc-500">
+                  <p id="declared-income-help" className="mt-1.5 text-xs leading-5 text-muted-foreground">
                     Campo declarado, mensal, bruto e em BRL. Salvo somente após sua ação.
                   </p>
                 </div>
                 <div>
                   <FieldLabel htmlFor="income-as-of-date">Data de referência do valor informado</FieldLabel>
                   <div className="relative">
-                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="income-as-of-date"
                       type="date"
@@ -690,35 +692,40 @@ export default function ProfilePage() {
                         setIncomeError(null);
                         setIncomeSuccess(null);
                       }}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-zinc-100 outline-none transition-colors focus:border-emerald-500/40 focus-visible:ring-2 focus-visible:ring-emerald-400/30"
+                      className="w-full rounded-lg border border-input bg-background py-2 pl-10 pr-3.5 text-sm text-foreground outline-none transition-colors focus:border-brand/50 focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
-                  <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                     Opcional. A ausência de data não será substituída pela data atual.
                   </p>
                 </div>
               </div>
 
               {incomeInput.trim() === "" && profileContext.declared_monthly_gross_income !== null ? (
-                <p className="text-xs text-amber-300">
+                <p className="text-xs text-warning-foreground">
                   Para remover a declaração, use a ação explícita “Limpar valor”.
                 </p>
               ) : null}
               {incomeError ? (
-                <p id="declared-income-message" role="alert" className="text-sm text-red-300">
+                <p id="declared-income-message" role="alert" className="text-sm text-destructive">
                   {incomeError}
                 </p>
               ) : null}
               {incomeSuccess ? (
-                <p id="declared-income-message" role="status" aria-live="polite" className="text-sm text-emerald-300">
+                <p
+                  id="declared-income-message"
+                  role="status"
+                  aria-live="polite"
+                  className="text-sm text-financial-positive"
+                >
                   {incomeSuccess}
                 </p>
               ) : null}
 
               {confirmingClear ? (
-                <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.05] p-4">
-                  <p className="text-sm font-medium text-amber-100">Remover a renda declarada?</p>
-                  <p className="mt-1 text-xs leading-5 text-amber-200/70">
+                <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+                  <p className="text-sm font-medium text-foreground">Remover a renda declarada?</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     Isso remove somente esta declaração. Transações e evidências observadas não serão alteradas.
                   </p>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -726,7 +733,7 @@ export default function ProfilePage() {
                       type="button"
                       disabled={savingIncome}
                       onClick={() => void clearDeclaredIncome()}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-warning px-4 py-2 text-sm font-semibold text-zinc-950 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     >
                       {savingIncome ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                       Confirmar limpeza
@@ -735,7 +742,7 @@ export default function ProfilePage() {
                       type="button"
                       disabled={savingIncome}
                       onClick={() => setConfirmingClear(false)}
-                      className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
+                      className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Cancelar
                     </button>
@@ -743,13 +750,13 @@ export default function ProfilePage() {
                 </div>
               ) : null}
 
-              <div className="flex flex-col gap-2 border-t border-white/[0.06] pt-4 sm:flex-row sm:justify-end">
+              <div className="flex flex-col gap-2 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
                 {profileContext.declared_monthly_gross_income !== null && !confirmingClear ? (
                   <button
                     type="button"
                     disabled={savingIncome}
                     onClick={() => setConfirmingClear(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Limpar valor
@@ -759,7 +766,7 @@ export default function ProfilePage() {
                   type="button"
                   disabled={!canSaveIncome}
                   onClick={() => void saveDeclaredIncome()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/10 transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {savingIncome ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   {savingIncome ? "Salvando..." : "Salvar declaração"}
@@ -773,19 +780,19 @@ export default function ProfilePage() {
           title="Fontes de renda recorrente observadas"
           subtitle="Evidências encontradas em transações governadas. Uma detecção só vira renda recorrente após sua decisão."
           icon={Eye}
-          iconColor="bg-sky-500/15 text-sky-400"
+          iconColor="bg-info/12 text-info-foreground"
         >
           {loading && !candidateCollection && !candidateLoadError ? (
             <LoadingBlock label="Carregando evidências recorrentes..." />
           ) : null}
           {candidateLoadError ? (
-            <div role="alert" className="rounded-xl border border-red-400/20 bg-red-500/[0.06] p-4">
-              <p className="text-sm text-red-200">{candidateLoadError}</p>
+            <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/8 p-4">
+              <p className="text-sm text-destructive">{candidateLoadError}</p>
               <button
                 type="button"
                 disabled={pendingCandidateId !== null || candidateRetryPending}
                 onClick={() => void retryCandidates()}
-                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-red-100 underline decoration-red-300/40 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/40"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Recarregar evidências
@@ -796,28 +803,30 @@ export default function ProfilePage() {
             <p
               role={candidateFeedback.tone === "ERROR" ? "alert" : "status"}
               aria-live="polite"
-              className={`mb-4 rounded-xl p-3 text-sm ${
+              className={`mb-4 rounded-xl border p-3 text-sm ${
                 candidateFeedback.tone === "SUCCESS"
-                  ? "bg-emerald-500/[0.06] text-emerald-200"
+                  ? "border-financial-positive/25 bg-financial-positive/10 text-financial-positive"
                   : candidateFeedback.tone === "WARNING"
-                    ? "bg-amber-500/[0.06] text-amber-200"
-                    : "bg-red-500/[0.06] text-red-200"
+                    ? "border-warning/30 bg-warning/10 text-warning-foreground"
+                    : "border-destructive/30 bg-destructive/8 text-destructive"
               }`}
             >
               {candidateFeedback.message}
             </p>
           ) : null}
           {candidateCollection && candidates.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.015] p-4">
-              <p className="text-sm font-medium text-zinc-200">Nenhuma fonte está disponível para revisão.</p>
-              <p className="mt-1 text-xs leading-5 text-zinc-500">
+            <div className="rounded-xl border border-dashed border-border bg-surface/40 p-4">
+              <p className="text-sm font-medium text-foreground">
+                Nenhuma fonte está disponível para revisão.
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 Isso não significa renda zero; apenas não há evidência recorrente elegível agora.
               </p>
             </div>
           ) : null}
           {candidateCollection && candidates.length > 0 ? (
             <div className="space-y-4">
-              <div className="flex flex-col gap-2 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                 <span>Fonte: transações governadas · revisão humana obrigatória</span>
                 <span>Referência da leitura: {formatBRDate(candidateCollection.as_of_date)}</span>
               </div>
@@ -838,7 +847,7 @@ export default function ProfilePage() {
           title="Informações locais do perfil"
           subtitle="Preferências de apresentação e contexto profissional mantidas somente neste navegador. Não participam de cálculos."
           icon={Briefcase}
-          iconColor="bg-violet-500/15 text-violet-400"
+          iconColor="bg-accent text-foreground"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -874,15 +883,15 @@ export default function ProfilePage() {
             <div className="sm:col-span-2">
               <FieldLabel htmlFor="local-tax-regime">Regime tributário</FieldLabel>
               <div className="relative">
-                <FileText className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
+                <FileText className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <select
                   id="local-tax-regime"
                   value={localProfile.tax_regime}
                   onChange={(event) => updateLocalProfile("tax_regime", event.target.value)}
-                  className="w-full appearance-none rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-8 text-sm text-zinc-100 outline-none transition-colors focus:border-emerald-500/40 focus-visible:ring-2 focus-visible:ring-emerald-400/30"
+                  className="w-full appearance-none rounded-lg border border-input bg-background py-2 pl-10 pr-8 text-sm text-foreground outline-none transition-colors focus:border-brand/50 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {TAX_REGIMES.map((option) => (
-                    <option key={option.value} value={option.value} className="bg-zinc-900">
+                    <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
@@ -890,22 +899,22 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
-          <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-5 text-zinc-500">
+          <div className="mt-5 flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-5 text-muted-foreground">
               Estes quatro campos não são enviados para o contexto financeiro do servidor.
             </p>
             <button
               type="button"
               onClick={saveLocalProfile}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {localSaved ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <Save className="h-4 w-4" />}
+              {localSaved ? <CheckCircle2 className="h-4 w-4 text-financial-positive" /> : <Save className="h-4 w-4" />}
               {localSaved ? "Salvo neste navegador" : "Salvar informações locais"}
             </button>
           </div>
         </SectionCard>
 
-        <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.015] p-4 text-xs leading-5 text-zinc-500">
+        <div className="flex items-start gap-2 rounded-xl border border-border-subtle bg-surface/50 p-4 text-xs leading-5 text-muted-foreground">
           <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             Nome e e-mail vêm da identidade autenticada. CPF, telefone, nascimento e vínculo detalhado não são coletados por esta experiência.

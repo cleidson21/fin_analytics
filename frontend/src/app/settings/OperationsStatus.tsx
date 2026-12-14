@@ -1,65 +1,183 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ShieldCheck } from "lucide-react";
+
+import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { type StatusTone } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestFromAPI } from "@/lib/api";
+import { formatBrDate, formatBrDateTime } from "@/lib/formatters";
 
-type Status = { session: string; certificate: { state: string; expires_at: string | null;
-  days_remaining: number | null; expiry_attention?: boolean }; database: { schema_version: string | null;
-  quick_check: string | null; check_kind: string }; services: Record<string, string>;
-  providers: Record<string, string>; backups: { state: string }; evaluated_at: string };
-type BackupInventory = { state: string; verification?: string; items: Array<{
-  id: string; created_at_from_ops_name: string; size_bytes: number | null;
-  sha256: string | null; hash_status?: string; schema_version: string | null; quick_check: string | null;
-  state: string }> };
+export type OperationsStatusData = {
+  session: string;
+  certificate: {
+    state: string;
+    expires_at: string | null;
+    days_remaining: number | null;
+    expiry_attention?: boolean;
+  };
+  wealth_certificate?: {
+    state: string;
+    expires_at: string | null;
+    days_remaining: number | null;
+    expiry_attention?: boolean;
+    enabled?: boolean;
+  } | null;
+  ai_runtime?: {
+    execution_policy?: string | null;
+    deterministic_state?: string | null;
+    ollama_state?: string | null;
+    remote_consent_state?: string | null;
+  } | null;
+  database: {
+    schema_version: string | null;
+    quick_check: string | null;
+    check_kind: string;
+  };
+  services: Record<string, string>;
+  providers: Record<string, string>;
+  backups: { state: string };
+  evaluated_at: string;
+};
 
-export function OperationsStatus() {
+export function useOperationsStatus() {
   const { user, token } = useAuth();
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<OperationsStatusData | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [backups, setBackups] = useState<BackupInventory | null>(null);
-  const [backupError, setBackupError] = useState("");
-  const [checkingBackups, setCheckingBackups] = useState(false);
+
   useEffect(() => {
-    if (!user || !token) { setStatus(null); setBackups(null); return; }
+    if (!user || !token) {
+      setStatus(null);
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
-    requestFromAPI<Status>("/operations/status", { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) { setStatus(data); setError(""); } })
-      .catch(() => { if (!controller.signal.aborted) setError("Diagnóstico local indisponível."); });
+    setLoading(true);
+    requestFromAPI<OperationsStatusData>("/operations/status", { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setStatus(data);
+          setError("");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus(null);
+          setError("Estado operacional indisponível nesta sessão.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [user, token]);
-  async function inspectBackups() {
-    setCheckingBackups(true); setBackupError("");
-    try { setBackups(await requestFromAPI<BackupInventory>("/operations/backups")); }
-    catch { setBackups(null); setBackupError("Inventário privado indisponível neste escopo."); }
-    finally { setCheckingBackups(false); }
+
+  return { status, loading, error };
+}
+
+export function formatCertificateHeadline(
+  certificate: OperationsStatusData["certificate"],
+): { headline: string; badge: string; tone: StatusTone } {
+  const state = certificate.state.toUpperCase();
+  const formattedDate = certificate.expires_at ? formatBrDate(certificate.expires_at) : null;
+  if (state === "VALID" || state === "ACTIVE" || state === "CERTIFIED") {
+    if (certificate.expiry_attention) {
+      return {
+        headline: formattedDate
+          ? `Acesso autorizado até ${formattedDate}`
+          : "Acesso autorizado (vencimento próximo)",
+        badge:
+          certificate.days_remaining !== null
+            ? `Vence em ${certificate.days_remaining} dia${certificate.days_remaining === 1 ? "" : "s"}`
+            : "Vencimento próximo",
+        tone: "warning",
+      };
+    }
+    return {
+      headline: formattedDate ? `Acesso autorizado até ${formattedDate}` : "Acesso autorizado",
+      badge:
+        certificate.days_remaining !== null
+          ? `${certificate.days_remaining} dias restantes`
+          : "Ativo",
+      tone: "positive",
+    };
   }
-  return <section className="rounded-2xl border border-border bg-muted/30 p-5" aria-label="Diagnóstico operacional">
-    <h2 className="font-semibold">Diagnóstico operacional</h2>
-    {!user && <p className="text-sm">Entre na sua conta para consultar o estado local.</p>}
-    {user && !status && !error && <p role="status" className="text-sm">Verificando instalação…</p>}
-    {error && <p role="alert" className="text-sm">{error}</p>}
-    {status && <div className="mt-3 space-y-2 text-sm">
-      <p>Sessão: requisição autenticada. Isso não representa inventário de dispositivos ou revogação adicional.</p>
-      <p>Certificado: {status.certificate.state}; validade {status.certificate.expires_at ?? "indisponível"}
-        {status.certificate.expiry_attention ? " · vencimento próximo" : ""}.</p>
-      <p>Banco: revisão {status.database.schema_version ?? "indisponível"}; quick_check {status.database.quick_check ?? "indisponível"}. Checagem somente leitura, sem auditoria integral.</p>
-      <p>Serviços: backend {status.services.backend}; frontend {status.services.frontend}.</p>
-      <p>Provedores: {Object.entries(status.providers).map(([name, state]) => `${name}: ${state}`).join(" · ")}. Estados sem teste de rede.</p>
-      <p>Backups: {status.backups.state}. Os caminhos privados não são publicados pela API.</p>
-      <button type="button" onClick={() => void inspectBackups()} disabled={checkingBackups}
-        className="rounded border border-border px-3 py-1 text-sm disabled:opacity-50">
-        {checkingBackups ? "Verificando…" : "Verificar backups OPS"}
-      </button>
-      {backupError && <p role="alert">{backupError}</p>}
-      {backups && <div className="space-y-2">
-        <p>Inventário {backups.state}; {backups.items.length} backup(s) reconhecido(s). SHA-256 calculado sem comparação com digest registrado; quick_check não comprova restauração.</p>
-        <ul className="space-y-2">{backups.items.map(item => <li key={item.id} className="break-all rounded border border-border p-2">
-          <p>{item.created_at_from_ops_name} · {item.state} · schema {item.schema_version ?? "indisponível"} · {item.size_bytes ?? "?"} bytes</p>
-          <p>SHA-256: {item.sha256 ?? "indisponível"} ({item.hash_status ?? "sem confronto"}); quick_check: {item.quick_check ?? "indisponível"}.</p>
-        </li>)}</ul>
-      </div>}
-      <p className="text-muted-foreground">Avaliado em {status.evaluated_at}.</p>
-    </div>}
-  </section>;
+  if (state === "EXPIRED") {
+    return {
+      headline: formattedDate
+        ? `Autorização expirada em ${formattedDate}`
+        : "Autorização expirada",
+      badge: "Expirado",
+      tone: "negative",
+    };
+  }
+  return {
+    headline: "Autorização de acesso não confirmada",
+    badge: "Indisponível",
+    tone: "warning",
+  };
+}
+
+export function OperationsStatus() {
+  const { user } = useAuth();
+  const { status, loading, error } = useOperationsStatus();
+
+  if (!user) return null;
+
+  return (
+    <SurfaceCard as="section" aria-label="Resumo operacional" className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-foreground">Resumo operacional</h2>
+          {status && (
+            <ContextualHelp
+              label="Detalhes técnicos do resumo operacional"
+              variant="popover"
+              icon="info"
+              title="Diagnóstico operacional leve"
+              technicalNote={`cert=${status.certificate.state} · db=${status.database.check_kind}`}
+            >
+              <p>
+                Estado consultado localmente sem varredura profunda do banco nem chamadas a
+                provedores externos.
+              </p>
+            </ContextualHelp>
+          )}
+        </div>
+        {status && (
+          <span className="financial-figure text-[11px] text-muted-foreground">
+            Avaliado em {formatBrDateTime(status.evaluated_at)}
+          </span>
+        )}
+      </div>
+
+      {loading && !status && (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+          Verificando estado operacional…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+      {status && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {formatCertificateHeadline(status.certificate).headline} · Schema{" "}
+          <span className="font-mono text-foreground">
+            {status.database.schema_version ?? "indisponível"}
+          </span>{" "}
+          · Integridade:{" "}
+          <span className="text-foreground">
+            {status.database.quick_check ?? "não executada (diagnóstico leve)"}
+          </span>
+          .
+        </p>
+      )}
+    </SurfaceCard>
+  );
 }

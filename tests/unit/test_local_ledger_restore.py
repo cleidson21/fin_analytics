@@ -215,7 +215,9 @@ def test_fin02_customization_patch_with_migrated_legacy_audit_check(ledger):
     saved = ledger.client.patch(route, headers=ledger.headers, json=patch)
     assert saved.status_code == 200, saved.text
     current = detail()
-    assert current["raw"] == before["raw"]
+    assert {key: value for key, value in current["raw"].items() if key != "account_name"} == {
+        key: value for key, value in before["raw"].items() if key != "account_name"}
+    assert current["raw"]["account_name"] == "Reviewed A"
     assert current["governance"] == before["governance"]
     assert current["raw"]["status"] == "PENDING"
     assert current["customization"]["custom_category"] is None
@@ -260,14 +262,16 @@ def test_fin02_b_customization_survives_import_fin01_and_read_models(ledger, mon
     assert original["raw"]["monetary"]["status"] == "PROVISIONAL"
     edit = patch(customize, expected_revision=0, custom_description="  Café de teste  ",
                  custom_category={"provider": "PIERRE", "name": "Alimentação"})
-    assert edit["raw"] == original["raw"] and edit["governance"] == original["governance"]
+    assert {k: v for k, v in edit["raw"].items() if k != "account_name"} == {
+        k: v for k, v in original["raw"].items() if k != "account_name"}
+    assert edit["governance"] == original["governance"]
     assert edit["customization"] == {
         "revision": 1, "custom_description": "Café de teste", "custom_category": {"provider": "PIERRE", "name": "Alimentação"},
         "effective_description": "Café de teste", "effective_category": "Alimentação",
         "description_source": "USER_OVERRIDE", "category_source": "USER_OVERRIDE",
     }
     event_data = get("governance/transactions/pierre/international/history")[0]
-    assert event_data["before_json"] == {"revision": 0, "source": "USER_OVERRIDE", "custom_description": None, "custom_category": None}
+    assert event_data["before_json"] == {"revision": 0, "source": "RAW", "custom_description": None, "custom_category": None}
     assert (event_data["after_json"]["revision"], event_data["action"], event_data["changed_by"]) == (1, "UPDATE_CUSTOMIZATION", str(OWNER))
     assert ledger.client.post(f"{root}/rollback/{event_data['id']}", headers=ledger.headers).status_code == 404
 
@@ -375,6 +379,7 @@ def test_fin02_b_history_and_writes_require_their_own_capabilities(ledger):
     assert ledger.client.get(root + "/history", headers=ledger.headers).status_code == 403
     detail = ledger.client.get(root, headers=ledger.headers)
     assert detail.status_code == 200 and detail.json()["customization"]["custom_description"] == "Texto sintético"
+    assert detail.json()["history_available"] is False
     assert all(entry["action"] != "UPDATE_CUSTOMIZATION" for entry in detail.json()["history"])
     assert ledger.snapshot() == before
     ledger.save_cert()
@@ -408,7 +413,11 @@ def test_fin02_b_homonyms_group_by_label_and_search_pages_with_one_account_query
     assert ledger.client.get(query_path, headers=ledger.headers,
                              params={"effective_category": "Alimentação", "category": "Outros"}).status_code == 422
     groups = ledger.client.get("/api/v1/dashboard/categories", headers=ledger.headers, params={"month": "2026-01"})
-    assert groups.json() == [{"category": "Alimentação", "total": 4.0, "provisional": False}]
+    assert groups.json() == [
+        {"category": "Alimentação", "category_provider": provider,
+         "category_name": "Alimentação", "total": 2.0, "provisional": False}
+        for provider in ("PIERRE", "pierre")
+    ]
 
     account_lookups = []
 
@@ -425,6 +434,34 @@ def test_fin02_b_homonyms_group_by_label_and_search_pages_with_one_account_query
     assert response.status_code == 200
     assert response.json()["total"] == 2 and len(response.json()["items"]) == 2
     assert len(account_lookups) == 1
+
+    compact = ledger.client.get(query_path, headers=ledger.headers,
+                                params={"q": "agrupamento sintetico", "page_size": 100,
+                                        "view": "operational"})
+    assert compact.status_code == 200
+    assert compact.json()["total"] == response.json()["total"]
+    assert len(compact.content) < len(response.content)
+    assert {(row["provider"], row["external_id"]) for row in compact.json()["items"]} == {
+        (row["raw"]["provider"], row["raw"]["external_id"]) for row in response.json()["items"]
+    }
+    for row in compact.json()["items"]:
+        assert row["description"] == "Agrupamento sintético"
+        assert row["description_source"] == "USER_OVERRIDE"
+        assert (row["category_provider"], row["category_name"]) in {
+            ("pierre", "Alimentação"), ("PIERRE", "Alimentação")
+        }
+        assert row["original_amount"] == "2.00" and row["brl_amount"] == "2.00"
+        assert row["money_status"] == "REPORTED"
+        assert "raw" not in row and "customization" not in row and "history" not in row
+    assert ledger.client.get(query_path, params={"view": "operational"}).status_code == 401
+    unknown_view = ledger.client.get(query_path, headers=ledger.headers, params={"view": "unknown"})
+    assert unknown_view.status_code == 422, unknown_view.status_code
+    with ledger.sessions() as db:
+        db.add(user(OTHER))
+        db.commit()
+    other_token = JWTService(SECRET, 60, 7).create_access_token(str(OTHER))
+    assert ledger.client.get(query_path, headers={"Authorization": f"Bearer {other_token}"},
+                             params={"view": "operational"}).status_code == 403
 
 
 def activate_synthetic_account_currency(ledger, account="account-a", currency="BRL"):
@@ -632,13 +669,19 @@ def test_fin01_native_currency_and_brl_dashboard_aggregates(ledger, currency, ot
     assert raw_rows["native"]["currency"] == currency
     raw_governance = get("governance/transactions/pierre/native").json()["raw"]
     assert raw_governance["currency"] == (currency or None)
+    operational = get("governance/transactions", view="operational").json()
+    native_row = next(row for row in operational["items"] if row["external_id"] == "native")
+    assert native_row["original_amount"] == "10.25"
+    assert native_row["original_currency"] == (currency or None)
+    assert native_row["brl_amount"] == ("10.25" if currency == "BRL" else None)
+    assert native_row["money_status"] == ("REPORTED" if currency == "BRL" else "UNAVAILABLE")
 
     kpis = get("dashboard/summary-v2", month="2026-01").json()
     assert kpis["receitas"]["current"] == 30.75
     assert kpis["despesas"]["current"] == expected_expenses
     assert kpis["saldo_liquido"]["current"] == (0 if currency == "BRL" else None)
     assert kpis["patrimonio"] == {"current": None, "previous": None, "delta_pct": None, "provisional": False}
-    assert kpis["despesas"]["delta_pct"] == (100 if currency == "BRL" else None)
+    assert kpis["despesas"]["delta_pct"] is None  # zero comparison base has no percentage
     assert kpis["currency_status"] == ("BRL" if currency == "BRL" else "INCOMPATIBLE_CURRENCY")
 
     pacing = get("dashboard/pacing-v2", month="2026-01").json()
@@ -677,7 +720,7 @@ def test_fin01_native_currency_and_brl_dashboard_aggregates(ledger, currency, ot
     assert get("governance/summary", **month, economic_classification="ENTRADA").json()["resultado"] == 30.75
     empty = get("governance/summary", start_date="2026-02-01", end_date="2026-02-28").json()
     assert empty["resultado"] == 0 and empty["classified_count"] == 0
-    assert get("dashboard/summary-v2", month="2026-02").json()["despesas"]["current"] == 0
+    assert get("dashboard/summary-v2", month="2026-02").json()["despesas"]["current"] is None
     assert ledger.snapshot() == before
 
 
@@ -910,6 +953,13 @@ def test_governance_and_history_are_scoped_and_actor_is_recorded(ledger):
         assert last.changed_by == str(OWNER)
     response = ledger.client.post(path + f"/rollback/{audit_id}", headers=ledger.headers)
     assert response.status_code == 200, response.text
+    detail = ledger.client.get(path, headers=ledger.headers)
+    assert detail.status_code == 200 and detail.json()["history_available"] is True
+    audit_page = ledger.client.get("/api/v1/governance/audit-log",
+                                   params={"limit": 1, "offset": 1, "external_id": "existing"},
+                                   headers=ledger.headers)
+    assert audit_page.status_code == 200 and len(audit_page.json()) == 1
+    assert audit_page.json()[0]["transaction_description"] is not None
     assert ledger.client.get("/api/v1/governance/transactions/other/outside", headers=ledger.headers).status_code == 404
     with ledger.sessions() as db:
         assert db.get(Transaction, ("pierre", "existing")).economic_classification == "IGNORAR"
@@ -921,9 +971,14 @@ def test_pierre_run_history_has_no_bypass_and_no_fake_rollback(ledger):
     with ledger.sessions() as db:
         run_id = db.query(SyncLogModel).one().id
     paths = ["/api/v1/governance/dashboard", "/api/v1/governance/imports",
+             "/api/v1/governance/reconciliation/diagnostics",
              f"/api/v1/governance/imports/{run_id}", f"/api/v1/governance/imports/{run_id}/staging-items"]
     for path in paths:
         assert ledger.client.get(path, headers=ledger.headers).status_code == 200
+    ledger.save_cert(ledger.cert.model_copy(update={"capabilities": frozenset({"read"})}))
+    assert ledger.client.get("/api/v1/governance/reconciliation/diagnostics",
+                             headers=ledger.headers).status_code == 403
+    ledger.save_cert()
     assert ledger.client.post(f"/api/v1/governance/imports/{run_id}/rollback", headers=ledger.headers).status_code == 409
     ledger.cert_path.unlink()
     before = ledger.snapshot()
@@ -956,6 +1011,128 @@ def test_proxy_stays_closed_without_provider_scope_contract(ledger):
     assert refused.status_code == 403 and refused.json() != response.json()
     assert ledger.client.get("/api/v1/pierre/installments").status_code == 401
     assert ledger.state.calls == []
+
+
+@pytest.mark.parametrize("ledger", ["legacy_audit"], indirect=True)
+def test_observed_installments_expose_only_certified_transaction_facts(ledger):
+    with ledger.sessions() as db:
+        db.add_all([
+            Transaction(provider="pierre", external_id="part-2", account_provider="pierre",
+                        account_external_id="account-a", description="Synthetic purchase",
+                        category="Existing category", amount=Decimal("31.25"),
+                        currency="BRL", date=datetime(2026, 2, 12),
+                        status="POSTED", type="DEBIT", installment_number=2,
+                        total_installments=4, manual_transaction=False),
+            Transaction(provider="pierre", external_id="part-missing", account_provider="pierre",
+                        account_external_id="account-b", description="Incomplete metadata",
+                        amount=Decimal("12.34"), currency="USD", date=datetime(2026, 3, 12),
+                        status="PENDING", type="DEBIT", installment_number=1,
+                        manual_transaction=False),
+        ])
+        db.commit()
+    response = ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["source"] == "GOVERNED_PIERRE_TRANSACTIONS"
+    assert body["coverage"] == "OBSERVED_ONLY"
+    assert body["state"] == "OBSERVED"
+    assert body["purchase_grouping_available"] is False
+    assert body["purchase_grouping_reason"] == "ORIGINAL_PURCHASE_ID_NOT_PRESERVED"
+    assert body["future_obligations_available"] is False
+    assert body["total"] == 2
+    assert body["items"][0]["metadata_status"] == "INCOMPLETE"
+    assert body["items"][0]["brl_amount"] is None
+    assert body["items"][0]["money_status"] == "UNAVAILABLE"
+    assert body["items"][1]["original_amount"] == "31.25"
+    assert body["items"][1]["account_name"] == "Reviewed A"
+    assert (body["items"][1]["category_provider"], body["items"][1]["category_name"],
+            body["items"][1]["category_display_name"]) == (
+                "pierre", "Existing category", "Existing category")
+    assert body["items"][1]["installment_number"] == 2
+    assert body["items"][1]["total_installments"] == 4
+    assert not any("remaining" in row or "purchase_id" in row or "due_date" in row
+                   for row in body["items"])
+    assert ledger.state.calls == []
+
+    filtered = ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers,
+                                 params={"account_provider": "pierre", "account_external_id": "account-a",
+                                         "start_date": "2026-02-01", "end_date": "2026-02-28",
+                                         "page_size": 1})
+    assert filtered.status_code == 200 and filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["account_external_id"] == "account-a"
+    assert ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers,
+                             params={"account_external_id": "account-a"}).status_code == 422
+    assert ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers,
+                             params={"account_provider": "pierre", "account_external_id": "unknown"}).status_code == 403
+    assert ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers,
+                             params={"start_date": "2026-04-01", "end_date": "2026-03-01"}).status_code == 422
+    empty = ledger.client.get("/api/v1/pierre/installments/observed", headers=ledger.headers,
+                              params={"start_date": "2020-01-01", "end_date": "2020-12-31"})
+    assert empty.json()["state"] == "NO_OBSERVATIONS" and empty.json()["total"] == 0
+    assert ledger.client.get("/api/v1/pierre/installments/observed").status_code == 401
+    assert ledger.client.get("/api/v1/pierre/installments", headers=ledger.headers).status_code == 403
+    with ledger.sessions() as db:
+        db.add(user(OTHER))
+        db.commit()
+    other_token = JWTService(SECRET, 60, 7).create_access_token(str(OTHER))
+    assert ledger.client.get("/api/v1/pierre/installments/observed", headers={
+        "Authorization": f"Bearer {other_token}"}).status_code == 403
+
+
+@pytest.mark.parametrize("ledger", ["legacy_audit"], indirect=True)
+def test_observed_installment_filters_and_coverage_use_full_filtered_set(ledger):
+    with ledger.sessions() as db:
+        db.add_all([
+            Transaction(provider="pierre", external_id="complete", account_provider="pierre",
+                        account_external_id="account-a", description="Synthetic 100%_literal",
+                        amount=Decimal("10.00"), currency="BRL", date=datetime(2026, 2, 1),
+                        status="POSTED", type="DEBIT", installment_number=1,
+                        total_installments=3, manual_transaction=False),
+            Transaction(provider="pierre", external_id="incomplete", account_provider="pierre",
+                        account_external_id="account-b", description="Synthetic other",
+                        amount=Decimal("20.00"), currency="USD", date=datetime(2026, 2, 2),
+                        status="POSTED", type="DEBIT", installment_number=2,
+                        manual_transaction=False),
+            Transaction(provider="pierre", external_id="inconsistent", account_provider="pierre",
+                        account_external_id="account-a", description="Synthetic other",
+                        amount=Decimal("30.00"), currency="BRL", date=datetime(2026, 2, 3),
+                        status="POSTED", type="DEBIT", installment_number=0,
+                        total_installments=3, manual_transaction=False),
+        ])
+        db.commit()
+    base = "/api/v1/pierre/installments/observed"
+    response = ledger.client.get(base, headers=ledger.headers, params={"page_size": 1})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["total"] == 3 and len(body["items"]) == 1
+    assert body["items"][0]["external_id"] == "inconsistent"
+    summary = body["filtered_summary"]
+    assert summary["complete_metadata_count"] == 1
+    assert summary["insufficient_brl_evidence_count"] == 1
+    assert summary["metadata_coverage"] == {"numerator": 1, "denominator": 3, "percent": "33.33"}
+    assert summary["brl_evidence_coverage"] == {"numerator": 2, "denominator": 3, "percent": "66.67"}
+    assert summary["filters_applied"] == []
+    second = ledger.client.get(base, headers=ledger.headers, params={"page": 2, "page_size": 1}).json()
+    assert second["total"] == 3 and second["items"][0]["external_id"] == "incomplete"
+    assert second["filtered_summary"] == summary
+    for empty in ("", "   "):
+        assert ledger.client.get(base, headers=ledger.headers, params={"q": empty}).json()["total"] == 3
+    literal = ledger.client.get(base, headers=ledger.headers, params={"q": "%_literal"}).json()
+    assert literal["total"] == 1 and literal["items"][0]["external_id"] == "complete"
+    assert literal["filtered_summary"]["filters_applied"] == ["q"]
+    for status in ("COMPLETE", "INCOMPLETE", "INCONSISTENT"):
+        filtered = ledger.client.get(base, headers=ledger.headers,
+                                     params={"metadata_status": status}).json()
+        assert filtered["total"] == 1
+        assert filtered["items"][0]["metadata_status"] == status
+        assert filtered["filtered_summary"]["complete_metadata_count"] == (status == "COMPLETE")
+    empty = ledger.client.get(base, headers=ledger.headers, params={"q": "not found"}).json()
+    assert empty["state"] == "NO_OBSERVATIONS" and empty["total"] == 0
+    assert empty["filtered_summary"]["metadata_coverage"]["percent"] is None
+    assert ledger.client.get(base, headers=ledger.headers,
+                             params={"q": "x" * 121}).status_code == 422
+    assert ledger.client.get(base, headers=ledger.headers,
+                             params={"metadata_status": "UNKNOWN"}).status_code == 422
 
 
 def test_second_authenticated_user_cannot_use_certificate_or_import_history(ledger):

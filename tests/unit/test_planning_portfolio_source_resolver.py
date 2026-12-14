@@ -129,6 +129,21 @@ def test_resolves_one_authorized_scope_with_exact_decimal_and_no_observed_at(por
     assert fact.provenance.updated_at == datetime(2026, 9, 3, 10, 0, 0)
 
 
+def test_latest_known_month_does_not_weaken_strict_planning_as_of(portfolio_db):
+    from backend.application.services.planning_portfolio_source_resolver import PortfolioTemporalMode
+    owner = uuid4()
+    _persist(portfolio_db, owner,
+             runs=[_run("late-run", owner)],
+             snapshots=[_snapshot("scope", "2026-11", "125.00", "late-run", datetime(2026, 12, 4))])
+    as_of = date(2026, 11, 30)
+    with pytest.raises(PlanningPortfolioSourceUnavailableError):
+        PlanningPortfolioSourceResolver().resolve(portfolio_db, owner, as_of)
+    descriptive = PlanningPortfolioSourceResolver(
+        temporal_mode=PortfolioTemporalMode.LATEST_KNOWN_FOR_MONTH).resolve(portfolio_db, owner, as_of)
+    assert descriptive.amount == Decimal("125.00")
+    assert descriptive.provenance.updated_at.date() > as_of
+
+
 def test_rejects_zero_and_multiple_authorized_scopes(portfolio_db):
     owner = uuid4()
     _persist(portfolio_db, owner)

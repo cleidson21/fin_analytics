@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { requestFromAPI } from "@/lib/api";
+import { APIRequestError, requestFromAPI } from "@/lib/api";
 
 export interface AssetAllocation {
   asset_class: string;
@@ -45,6 +45,7 @@ export function useAllocationData() {
   const [positions, setPositions] = useState<PositionDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
+  const [isUncertified, setIsUncertified] = useState(false);
   const [marketAttempt, setMarketAttempt] = useState(0);
   const [marketLoading, setMarketLoading] = useState(false);
   const [marketUnavailable, setMarketUnavailable] = useState(false);
@@ -92,8 +93,16 @@ export function useAllocationData() {
         if (includeMarket) setMarketUnavailable(posMapped.some(position => !position.has_market_value));
       } catch (error) {
         if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
-        if (includeMarket) setMarketUnavailable(true);
-        else setIsError(true);
+        if (error instanceof APIRequestError && (error.status === 409 || error.code === "LEGACY_ALLOCATION_UNCERTIFIED")) {
+          setIsUncertified(true);
+          setAllocation([]);
+          setPositions([]);
+          setIsError(false);
+        } else if (includeMarket) {
+          setMarketUnavailable(true);
+        } else {
+          setIsError(true);
+        }
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -155,6 +164,7 @@ export function useAllocationData() {
       setMarketAttempt(value => value + 1);
     },
     isLoading,
-    isError
+    isError,
+    isUncertified
   };
 }

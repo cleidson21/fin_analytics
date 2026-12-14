@@ -1,18 +1,22 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import {
   CalendarDays,
   ChevronDown,
   CircleDollarSign,
+  Flame,
   Pencil,
   Target,
   Trash2,
 } from "lucide-react";
 
-import { GOAL_STATUS_LABELS, GOAL_TYPE_LABELS, type Goal } from "./types";
+import { Button } from "@/components/ui/button";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { goalFireContextFor } from "../wealth-intelligence/goalFireContext";
 import { useGoalFireEntry } from "../wealth-intelligence/TransientAnalysisContext";
+import { GOAL_STATUS_LABELS, GOAL_TYPE_LABELS, type Goal } from "./types";
 
 const BRL = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -25,11 +29,11 @@ const PERCENT = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-const STATUS_CONFIG: Record<Goal["status"], { className: string }> = {
-  ACTIVE: { className: "border-emerald-400/20 bg-emerald-400/10 text-success-foreground" },
-  PAUSED: { className: "border-amber-400/20 bg-amber-400/10 text-warning-foreground" },
-  ACHIEVED: { className: "border-sky-400/20 bg-sky-400/10 text-sky-700 dark:text-sky-300" },
-  CANCELLED: { className: "border-border bg-unavailable/10 text-muted-foreground" },
+const STATUS_TONE: Record<Goal["status"], StatusTone> = {
+  ACTIVE: "positive",
+  PAUSED: "warning",
+  ACHIEVED: "info",
+  CANCELLED: "neutral",
 };
 
 const PRIORITY_LABELS: Record<number, string> = {
@@ -48,12 +52,11 @@ interface GoalCardProps {
 
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const fireEntry = useGoalFireEntry();
-  const canContinueInFire = fireEntry?.goalFireOwnerId && goalFireContextFor(goal, fireEntry.goalFireOwnerId);
-  const status = STATUS_CONFIG[goal.status];
+  const canContinueInFire =
+    fireEntry?.goalFireOwnerId && goalFireContextFor(goal, fireEntry.goalFireOwnerId);
   const hasCurrentAmount = goal.current_amount !== null && goal.current_amount !== undefined;
-  const hasGovernedProgress = hasCurrentAmount
-    && goal.progress_pct !== null
-    && goal.progress_pct !== undefined;
+  const hasGovernedProgress =
+    hasCurrentAmount && goal.progress_pct !== null && goal.progress_pct !== undefined;
   const visualProgress = hasGovernedProgress
     ? Math.min(100, Math.max(0, goal.progress_pct as number))
     : null;
@@ -62,34 +65,35 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
     : null;
 
   return (
-    <article className="flex min-w-0 flex-col rounded-2xl border border-border bg-muted/30 p-4 transition hover:border-border hover:bg-muted/40 sm:p-5">
+    <SurfaceCard as="article" className="flex min-w-0 flex-col p-5">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
             {GOAL_TYPE_LABELS[goal.goal_type]}
           </p>
-          <h2 className="mt-1 truncate text-base font-semibold text-foreground" title={goal.name}>
+          <h2 className="mt-0.5 truncate text-base font-semibold text-foreground" title={goal.name}>
             {goal.name}
           </h2>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
           {goal.priority ? (
-            <span className="rounded-full border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-              {PRIORITY_LABELS[goal.priority]}
-            </span>
+            <StatusBadge tone="neutral">{PRIORITY_LABELS[goal.priority]}</StatusBadge>
           ) : null}
-          <span className={`rounded-full border px-2 py-1 text-[10px] font-semibold ${status.className}`}>
+          <StatusBadge tone={STATUS_TONE[goal.status]}>
             {GOAL_STATUS_LABELS[goal.status]}
-          </span>
+          </StatusBadge>
         </div>
       </header>
 
-      <div className="mt-5 min-h-11">
+      {/* Governed Progress Bar */}
+      <div className="mt-4 min-h-10">
         {hasGovernedProgress && visualProgress !== null && progressLabel ? (
           <div>
-            <div className="mb-2 flex items-end justify-between gap-3">
-              <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Progresso</span>
-              <span className="text-sm font-semibold tabular-nums text-success-foreground">{progressLabel}</span>
+            <div className="mb-1.5 flex items-end justify-between gap-3">
+              <span className="text-[11px] font-medium text-muted-foreground">Progresso</span>
+              <span className="financial-figure text-sm font-semibold text-brand">
+                {progressLabel}
+              </span>
             </div>
             <div
               role="progressbar"
@@ -98,93 +102,130 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
               aria-valuemax={100}
               aria-valuenow={visualProgress}
               aria-valuetext={progressLabel}
-              className="h-2.5 overflow-hidden rounded-full bg-muted/55"
+              className="h-2 overflow-hidden rounded-full bg-muted"
             >
               <div
-                className={`h-full rounded-full transition-[width] motion-reduce:transition-none ${visualProgress >= 100 ? "bg-emerald-400" : "bg-gradient-to-r from-sky-400 to-emerald-400"}`}
+                className="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none"
                 style={{ width: `${visualProgress}%` }}
               />
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-            <Target aria-hidden="true" className="size-3.5" />
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-surface/50 px-3 py-2 text-xs text-muted-foreground">
+            <Target aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             Progresso ainda não disponível
           </div>
         )}
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4 text-xs sm:grid-cols-4">
-        <div className="min-w-0 rounded-lg bg-muted/30 px-3 py-2.5">
-          <dt className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Valor atual</dt>
-          <dd className="mt-1 truncate font-medium tabular-nums text-foreground" title={hasCurrentAmount ? BRL.format(goal.current_amount as number) : "Não informado"}>
+      {/* Compact 4-metric strip (2x2 avoids truncation in 2-column desktop grids) */}
+      <dl className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-4 text-xs">
+        <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/60 px-2.5 py-2">
+          <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Valor atual
+          </dt>
+          <dd
+            className="financial-figure mt-0.5 truncate font-semibold text-foreground"
+            title={hasCurrentAmount ? BRL.format(goal.current_amount as number) : "Não informado"}
+          >
             {hasCurrentAmount ? BRL.format(goal.current_amount as number) : "Não informado"}
           </dd>
         </div>
-        <div className="min-w-0 rounded-lg bg-muted/30 px-3 py-2.5">
-          <dt className="flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground"><CircleDollarSign aria-hidden="true" className="size-3" />Aporte</dt>
-          <dd className="mt-1 truncate font-medium tabular-nums text-foreground/90" title={goal.monthly_contribution !== null && goal.monthly_contribution !== undefined ? `${BRL.format(goal.monthly_contribution)}/mês` : "Não informado"}>
-            {goal.monthly_contribution !== null && goal.monthly_contribution !== undefined ? `${BRL.format(goal.monthly_contribution)}/mês` : "Não informado"}
+        <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/60 px-2.5 py-2">
+          <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            <CircleDollarSign aria-hidden="true" className="h-3 w-3" />
+            Aporte
+          </dt>
+          <dd
+            className="financial-figure mt-0.5 truncate font-semibold text-foreground"
+            title={
+              goal.monthly_contribution !== null && goal.monthly_contribution !== undefined
+                ? `${BRL.format(goal.monthly_contribution)}/mês`
+                : "Não informado"
+            }
+          >
+            {goal.monthly_contribution !== null && goal.monthly_contribution !== undefined
+              ? `${BRL.format(goal.monthly_contribution)}/mês`
+              : "Não informado"}
           </dd>
         </div>
-        <div className="min-w-0 rounded-lg bg-muted/30 px-3 py-2.5">
-          <dt className="flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3" />Data-alvo</dt>
-          <dd className="mt-1 truncate font-medium tabular-nums text-foreground/90">
-            {goal.target_date ? new Date(`${goal.target_date}T00:00:00`).toLocaleDateString("pt-BR") : "Não informada"}
+        <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/60 px-2.5 py-2">
+          <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            <CalendarDays aria-hidden="true" className="h-3 w-3" />
+            Data-alvo
+          </dt>
+          <dd className="financial-figure mt-0.5 truncate font-semibold text-foreground">
+            {goal.target_date
+              ? new Date(`${goal.target_date}T00:00:00`).toLocaleDateString("pt-BR")
+              : "Não informada"}
           </dd>
         </div>
-        <div className="min-w-0 rounded-lg border border-sky-300/15 bg-sky-300/[0.07] px-3 py-2.5">
-          <dt className="text-[10px] uppercase tracking-[0.1em] text-sky-700 dark:text-sky-300">Objetivo</dt>
-          <dd className="mt-1 truncate font-semibold tabular-nums text-sky-700 dark:text-sky-300" title={BRL.format(goal.target_amount)}>{BRL.format(goal.target_amount)}</dd>
+        <div className="min-w-0 rounded-lg border border-brand/25 bg-brand-subtle/60 px-2.5 py-2">
+          <dt className="text-[10px] font-medium uppercase tracking-wider text-brand">Objetivo</dt>
+          <dd
+            className="financial-figure mt-0.5 truncate font-semibold text-foreground"
+            title={BRL.format(goal.target_amount)}
+          >
+            {BRL.format(goal.target_amount)}
+          </dd>
         </div>
       </dl>
 
       {goal.description ? (
-        <details className="group mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+        <details className="group mt-3 border-t border-border-subtle pt-3 text-xs text-muted-foreground">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-muted-foreground hover:text-foreground">
             Detalhes da meta
-            <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+            <ChevronDown
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform group-open:rotate-180"
+            />
           </summary>
           <p className="mt-2 leading-5 text-muted-foreground">{goal.description}</p>
         </details>
       ) : null}
 
-      <footer className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-        <Link
-          href={`/wealth-intelligence/planning?intent=objective&task=goals&goal=${encodeURIComponent(goal.id)}`}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[0.07] px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 dark:text-violet-300"
-        >
-          <Target aria-hidden="true" className="size-3.5" />
-          Simular esta meta
-        </Link>
-        {canContinueInFire ? (
-          <Link
-            href="/wealth-intelligence/fire"
-            onNavigate={(event) => {
-              if (!fireEntry.startGoalFire(goal)) event.preventDefault();
-            }}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-violet-300/20 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 dark:text-violet-300"
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3.5 mt-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href={`/wealth-intelligence/planning?intent=objective&task=goals&goal=${encodeURIComponent(goal.id)}`}
+            >
+              <Target aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+              Simular esta meta
+            </Link>
+          </Button>
+          {canContinueInFire ? (
+            <Button asChild variant="ghost" size="sm">
+              <Link
+                href="/wealth-intelligence/fire"
+                onNavigate={(event) => {
+                  if (!fireEntry.startGoalFire(goal)) event.preventDefault();
+                }}
+              >
+                <Flame aria-hidden="true" className="h-3.5 w-3.5 text-warning-foreground" />
+                Continuar no FIRE
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(goal)}>
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+            Editar
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDelete(goal)}
           >
-            Continuar no FIRE
-          </Link>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => onEdit(goal)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-sky-300/20 bg-sky-300/[0.06] px-3 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 transition hover:bg-sky-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/50"
-        >
-          <Pencil aria-hidden="true" className="size-3.5" />
-          Editar
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelete(goal)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-300/15 bg-rose-300/[0.04] px-3 py-2 text-xs font-semibold text-destructive transition hover:bg-rose-300/[0.10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300/50"
-        >
-          <Trash2 aria-hidden="true" className="size-3.5" />
-          Excluir
-        </button>
+            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+            Excluir
+          </Button>
+        </div>
       </footer>
-    </article>
+    </SurfaceCard>
   );
 }

@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
@@ -42,7 +42,21 @@ def _source_key(ticker: str, event_type: str, payment_date: str,
     return (ticker, event_type, payment_date, ex_date, amount)
 
 
-def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogModel) -> str | None:
+def _staging_index(run: SyncLogModel) -> dict[tuple, list[dict]]:
+    """Index evidence once per run; retain multiplicity to reject ambiguity."""
+    indexed: dict[tuple, list[dict]] = defaultdict(list)
+    for row in (run.provider_metadata or {}).get("staging_rows", []):
+        try:
+            key = _source_key(row.get("ativo"), row.get("tipo"), row.get("data_pgto"),
+                              row.get("data_com"), Decimal(str(row.get("recebido"))))
+        except (AttributeError, TypeError, ValueError, InvalidOperation):
+            continue
+        indexed[key].append(row)
+    return indexed
+
+
+def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogModel,
+                            source_index: dict[tuple, list[dict]] | None = None) -> str | None:
     """Return the source's presentation currency, never payment/native currency."""
     metadata = run.provider_metadata or {}
     digest = metadata.get("source_sha256")
@@ -51,15 +65,7 @@ def source_matched_currency(event: IncomeEventModel, ticker: str, run: SyncLogMo
         return None
     key = _source_key(ticker, event.event_type, event.payment_date.isoformat(),
                       event.ex_date.isoformat() if event.ex_date else None, event.gross_amount)
-    matches = []
-    for row in metadata.get("staging_rows", []):
-        try:
-            source_key = _source_key(row.get("ativo"), row.get("tipo"), row.get("data_pgto"),
-                                     row.get("data_com"), Decimal(str(row.get("recebido"))))
-        except (TypeError, ValueError, InvalidOperation):
-            continue
-        if source_key == key:
-            matches.append(row)
+    matches = (source_index if source_index is not None else _staging_index(run)).get(key, [])
     if len(matches) != 1:
         return None
     # Recheck the original symbol even for staging produced before the
@@ -162,8 +168,8 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
         .order_by(IncomeEventModel.payment_date, IncomeEventModel.id)).all()
     # Every imported income row must belong to the one guarded investment scope.
     # An orphan run or additional account makes the complete read unavailable.
-    count = db.execute(select(IncomeEventModel.id)).all()
-    if len(rows) != len(count):
+    count = db.execute(select(func.count(IncomeEventModel.id))).scalar_one()
+    if len(rows) != count:
         raise ValueError("INCOME_PROVENANCE_INCOMPLETE")
     # A new, SHA-backed upload may document an old event without rewriting its
     # original run_id. The link lives in the confirming run's metadata.
@@ -192,6 +198,11 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
                 if link.get("status") == "EXISTING_LIMITED_EVIDENCE":
                     auxiliary_limited_ids.add(str(link["record_id"]))
     payments = []
+    indexes: dict[str, dict[tuple, list[dict]]] = {}
+    def index_for(run: SyncLogModel) -> dict[tuple, list[dict]]:
+        if run.id not in indexes:
+            indexes[run.id] = _staging_index(run)
+        return indexes[run.id]
     for event, asset, run in rows:
         provider = run.provider.value if hasattr(run.provider, "value") else str(run.provider)
         status = run.status.value if hasattr(run.status, "value") else str(run.status)
@@ -201,7 +212,8 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
                 not isinstance(event.gross_amount, Decimal) or not event.gross_amount.is_finite()):
             raise ValueError("INCOME_SCOPE_OR_PROVENANCE_INCONSISTENT")
         currencies = {currency for evidence_run in (run, *linked_runs.get(str(event.id), []))
-                      if (currency := source_matched_currency(event, asset.ticker, evidence_run))}
+                      if (currency := source_matched_currency(event, asset.ticker, evidence_run,
+                                                             index_for(evidence_run)))}
         payments.append(IncomePayment(
             id=event.id, payment_date=event.payment_date, asset_id=asset.id,
             ticker=asset.ticker, asset_class=asset.asset_class,
@@ -227,8 +239,16 @@ def read_income(db: Session, current_user_id: UUID, today: date) -> dict:
          "currency": row.currency, "presentation_currency": row.currency,
          "payment_currency": None, "instrument_native_currency": None,
          "amount_basis": row.amount_basis,
-         "source": row.source, "run_id": row.run_id}
+         "source": row.source, "run_id": row.run_id,
+         "event_state": "MYPROFIT_RECORDED_PAST"}
         for row in payments if row.payment_date <= today
+    ]
+    summary["future_events"] = [
+        {"id": row.id, "payment_date": row.payment_date.isoformat(),
+         "asset_id": row.asset_id, "ticker": row.ticker,
+         "source": row.source, "run_id": row.run_id,
+         "event_state": "FUTURE_DATED_NOT_OFFICIAL_ANNOUNCEMENT"}
+        for row in payments if row.payment_date > today
     ]
     summary["limitations"] = ["MYPROFIT_PAYMENT_CURRENCY_UNVERIFIED",
                               "RECEIVED_GROSS_VS_NET_UNVERIFIED",

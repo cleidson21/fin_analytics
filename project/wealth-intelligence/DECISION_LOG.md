@@ -1,5 +1,27 @@
 # Architecture Decision Records — Lote 10.0
 
+## INV D1–D4 — aprovadas pelo proprietário, 13/12/2026
+
+D1 autoriza bootstrap MyProfit sob titular e identidade explícitos e revisão
+individual, auditada e concorrente de competências de Evolução. A aprovação
+não autoriza retificação silenciosa de fatos já confirmados. D2 distingue
+`SOURCE_OBSERVED`, `EXPLICIT_ESTIMATE`, `INTERNAL_DERIVED` e
+`RECONCILED_CERTIFIED`; composição de valores de fonte homogêneos fica separada
+do patrimônio agregado e do gate conciliado 10.5-B. D3 autoriza escopo Wealth
+próprio para dados sem Pierre, preservando instalação, titularidade e revogação;
+operações híbridas continuam exigindo o certificado Pierre. D4 admite
+`LATEST_KNOWN_FOR_MONTH` apenas em leituras descritivas com instante de
+conhecimento explícito; Planning/FIRE e replay permanecem `AS_OF_STRICT`.
+
+Implementação é verificada por recorte: bootstrap inicial de Evolução,
+composição observada e leitura temporal descritiva foram ensaiados em SQLite
+sintético. A revisão durável de Evolução de D1 usa a migration isolada
+`c28e7b51d492`, ainda não aplicada ao banco real. D3 possui autorização Wealth
+independente e revogável, desligada por padrão até provisionamento privado;
+Monitor híbrido permanece sob Pierre. D5 ainda exige contrato de retificação
+de Proventos/Ativos. Nenhuma migration ou escrita financeira real decorre desta
+aprovação. D6 não aprova nova metodologia de score.
+
 ## Aplicação funcional do Bloco B — 08/12/2026
 
 A autorização do proprietário cobre simulação manual transitória e

@@ -91,7 +91,7 @@ class YFinanceProvider(MarketDataProvider):
             return MarketQuote(
                 provider="YFINANCE",
                 source_ticker=symbol,
-                price=(price * rate).quantize(Decimal("0.01")),
+                price=price * rate,
                 price_date=price_date,
                 timestamp=datetime.now(timezone.utc),
                 fx_source_ticker="BRL=X" if self._is_usd(ticker, asset_class) else None,

@@ -21,6 +21,7 @@ AssetKey = tuple[str, str]
 
 
 class MarketDataService:
+    MAX_CACHE_ENTRIES = 128
     def __init__(
         self,
         provider: MarketDataProvider,
@@ -79,6 +80,9 @@ class MarketDataService:
                 value = future.result()
                 with self._lock:
                     self._cache[key] = {"value": value, "expires_at": self._clock() + (ttl if value else retry)}
+                    if len(self._cache) > self.MAX_CACHE_ENTRIES:
+                        oldest = min(self._cache, key=lambda candidate: self._cache[candidate]["expires_at"])
+                        self._cache.pop(oldest, None)
                     del self._pending[key]
 
             future = self._executor.submit(refresh)
@@ -145,7 +149,11 @@ class MarketDataService:
             lambda: self._bounded_brapi_history(market, symbol, period),
             unavailable, timedelta(minutes=60), timedelta(minutes=5),
         )
-        return self._result(future, unavailable)
+        # A brapi acquisition performs two serial requests under one lock.
+        try:
+            return future.result(timeout=max(self.wait_seconds, 12.0))
+        except TimeoutError:
+            return unavailable
 
     def _bounded_brapi_history(self, market: str, symbol: str, period: str) -> BrapiHistory:
         with self._brapi_io_lock:

@@ -18,7 +18,7 @@ export function WealthKpiCard({
   title,
   value,
   icon: Icon,
-  iconBgColor = "bg-muted/40",
+  iconBgColor = "bg-surface",
   iconColor = "text-foreground",
   sub,
   subType = "text",
@@ -35,29 +35,37 @@ export function WealthKpiCard({
 
   return (
     <div
-      className={cn("group relative rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-colors duration-200 hover:bg-accent/25 motion-reduce:transition-none", className)}
+      className={cn(
+        "group relative flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xs transition-colors duration-150 hover:border-foreground/20 motion-reduce:transition-none sm:p-5",
+        className,
+      )}
     >
-      {/* Icon Box */}
-      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3 flex-shrink-0", iconBgColor)}>
-        <Icon size={20} className={iconColor} />
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+          {title}
+        </h3>
+        <div
+          className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle",
+            iconBgColor,
+          )}
+        >
+          <Icon size={16} className={iconColor} />
+        </div>
       </div>
 
-      {/* Label */}
-      <h3 className="mb-1 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-        {title}
-      </h3>
-
-      {/* Value */}
-      <div className="text-[20px] font-medium text-foreground tracking-tight leading-snug mb-1">
+      <div className="financial-figure mb-1.5 text-xl font-semibold leading-snug tracking-tight text-foreground">
         {value}
       </div>
 
-      {/* Sub */}
       {sub && (
         <div>
           {subType === "badge" ? (
             <span
-              className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium", badge)}
+              className={cn(
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                badge,
+              )}
             >
               {sub}
             </span>

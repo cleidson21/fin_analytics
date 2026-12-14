@@ -5,6 +5,48 @@ It can direct a human to evidence, but cannot certify an announced payment.
 """
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlparse
+
+
+def structure_reviewed_distribution_terms(*, document_url: str, announced_on: str,
+                                          com_date: str | None, ex_date: str | None,
+                                          planned_payment_dates: tuple[str, ...],
+                                          amount_per_unit: str | None, currency: str | None,
+                                          instrument_classes: tuple[str, ...],
+                                          limitations: tuple[str, ...]) -> dict:
+    """Structure human-reviewed terms without admitting a payable Income event.
+
+    This pure model has no database, provider call, or operational registration.
+    The caller must supply each term from documentary evidence.
+    """
+    parsed = urlparse(document_url)
+    if parsed.scheme != "https" or parsed.hostname != "www.rad.cvm.gov.br":
+        raise ValueError("OFFICIAL_DOCUMENT_URL_REQUIRED")
+    try:
+        for value in (announced_on, com_date, ex_date, *planned_payment_dates):
+            if value is not None:
+                date.fromisoformat(value)
+        amount = Decimal(amount_per_unit) if amount_per_unit is not None else None
+    except (TypeError, ValueError, InvalidOperation):
+        raise ValueError("DOCUMENT_TERM_INVALID") from None
+    if amount is not None and (not amount.is_finite() or amount < 0 or currency is None):
+        raise ValueError("DOCUMENT_AMOUNT_OR_CURRENCY_INVALID")
+    if currency is not None and currency not in {"BRL", "USD", "EUR"}:
+        raise ValueError("DOCUMENT_CURRENCY_INVALID")
+    return {
+        "state": "DOCUMENT_REVIEW", "payment_state": "NOT_OBSERVED",
+        "document_source": "CVM_OFFICIAL_NOTICE",
+        "instrument_mapping": "UNVERIFIED", "distribution_form": None,
+        "document_url": document_url, "announced_on": announced_on,
+        "com_date": com_date, "ex_date": ex_date,
+        "planned_payment_dates": list(planned_payment_dates),
+        "amount_per_unit": format(amount, "f") if amount is not None else None,
+        "currency": currency, "instrument_classes": list(instrument_classes),
+        "limitations": list(limitations),
+    }
+
 
 def read_announced_income_agenda(index: dict) -> dict:
     if index.get("state") != "AVAILABLE":

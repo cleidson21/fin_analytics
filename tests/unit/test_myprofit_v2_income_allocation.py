@@ -65,13 +65,13 @@ async def test_upload_binds_original_bytes_digest_declarations_and_staging_to_ru
         def add(self, log):
             self.log = log
         async def commit(self):
-            self.log.id = "synthetic-run"
+            pass
     session = SyntheticSession()
     result = await UploadImportUseCase(session).execute(
         "synthetic-user", "MYPROFIT_PROVENTOS", content, "synthetic.csv",
         {"effective_date": "2026-01-01", "export_scope": "Synthetic partial scope"})
     metadata = session.log.provider_metadata
-    assert result["run_id"] == "synthetic-run"
+    assert result["run_id"] == session.log.id
     assert result["source_sha256"] == hashlib.sha256(content).hexdigest()
     assert metadata["source_sha256"] == result["source_sha256"]
     assert metadata["staging_rows"][0]["staging_ordinal"] == 1

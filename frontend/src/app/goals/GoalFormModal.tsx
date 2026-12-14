@@ -157,70 +157,81 @@ export function GoalFormModal({ mode, goal, onSave, onClose, saving }: GoalFormM
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor={`${titleId}-name`} className={labelClassName}>Nome *</label>
-            <input
-              ref={firstInputRef}
-              id={`${titleId}-name`}
-              className={fieldClassName}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Reserva de emergência"
-              maxLength={100}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor={`${titleId}-type`} className={labelClassName}>Tipo de meta *</label>
-            <select id={`${titleId}-type`} className={fieldClassName} value={goalType} onChange={(event) => setGoalType(event.target.value as GoalType)} required>
-              {GOAL_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Essenciais do objetivo
+            </p>
             <div>
-              <label htmlFor={`${titleId}-target`} className={labelClassName}>Valor alvo (R$) *</label>
-              <input id={`${titleId}-target`} className={fieldClassName} type="number" inputMode="decimal" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} placeholder="30000,00" min="0.01" step="0.01" required />
+              <label htmlFor={`${titleId}-name`} className={labelClassName}>Nome *</label>
+              <input
+                ref={firstInputRef}
+                id={`${titleId}-name`}
+                className={fieldClassName}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Ex.: Reserva de emergência"
+                maxLength={100}
+                required
+              />
             </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${titleId}-type`} className={labelClassName}>Tipo de meta *</label>
+                <select id={`${titleId}-type`} className={fieldClassName} value={goalType} onChange={(event) => setGoalType(event.target.value as GoalType)} required>
+                  {GOAL_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={`${titleId}-target`} className={labelClassName}>Valor alvo (R$) *</label>
+                <input id={`${titleId}-target`} className={fieldClassName} type="number" inputMode="decimal" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} placeholder="30000,00" min="0.01" step="0.01" required />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${titleId}-date`} className={labelClassName}>Prazo</label>
+                <input id={`${titleId}-date`} className={fieldClassName} type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+              </div>
+              <div>
+                <label htmlFor={`${titleId}-priority`} className={labelClassName}>Prioridade</label>
+                <select id={`${titleId}-priority`} className={fieldClassName} value={priority} onChange={(event) => setPriority(event.target.value)}>
+                  <option value="">Nenhuma</option>
+                  <option value="1">1 — Muito alta</option>
+                  <option value="2">2 — Alta</option>
+                  <option value="3">3 — Média</option>
+                  <option value="4">4 — Baixa</option>
+                  <option value="5">5 — Muito baixa</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-border-subtle pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Premissas declaradas (opcionais)
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${titleId}-current`} className={labelClassName}>Valor atual (R$) <span className="font-normal">· opcional</span></label>
+                <input id={`${titleId}-current`} className={fieldClassName} type="number" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} placeholder="0,00" min="0" step="0.01" />
+              </div>
+              <div>
+                <label htmlFor={`${titleId}-contribution`} className={labelClassName}>Aporte mensal planejado (R$)</label>
+                <input id={`${titleId}-contribution`} className={fieldClassName} type="number" inputMode="decimal" value={monthlyContribution} onChange={(event) => setMonthlyContribution(event.target.value)} placeholder="0,00" min="0" step="0.01" />
+              </div>
+            </div>
+
             <div>
-              <label htmlFor={`${titleId}-current`} className={labelClassName}>Valor atual (R$) <span className="font-normal">· opcional</span></label>
-              <input id={`${titleId}-current`} className={fieldClassName} type="number" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} placeholder="0,00" min="0" step="0.01" />
+              <label htmlFor={`${titleId}-account`} className={labelClassName}>Conta ou carteira (referência)</label>
+              <input id={`${titleId}-account`} className={fieldClassName} value={linkedAccountId} onChange={(event) => setLinkedAccountId(event.target.value)} placeholder="Ex.: NuInvest, XP, Corretora" maxLength={255} />
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${titleId}-date`} className={labelClassName}>Prazo</label>
-              <input id={`${titleId}-date`} className={fieldClassName} type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+              <label htmlFor={`${titleId}-description`} className={labelClassName}>Descrição</label>
+              <textarea id={`${titleId}-description`} className={`${fieldClassName} min-h-20 resize-y`} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detalhes sobre esta meta" maxLength={500} />
             </div>
-            <div>
-              <label htmlFor={`${titleId}-priority`} className={labelClassName}>Prioridade</label>
-              <select id={`${titleId}-priority`} className={fieldClassName} value={priority} onChange={(event) => setPriority(event.target.value)}>
-                <option value="">Nenhuma</option>
-                <option value="1">1 — Muito alta</option>
-                <option value="2">2 — Alta</option>
-                <option value="3">3 — Média</option>
-                <option value="4">4 — Baixa</option>
-                <option value="5">5 — Muito baixa</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor={`${titleId}-contribution`} className={labelClassName}>Aporte mensal planejado (R$)</label>
-            <input id={`${titleId}-contribution`} className={fieldClassName} type="number" inputMode="decimal" value={monthlyContribution} onChange={(event) => setMonthlyContribution(event.target.value)} placeholder="0,00" min="0" step="0.01" />
-          </div>
-
-          <div>
-            <label htmlFor={`${titleId}-account`} className={labelClassName}>Conta ou carteira (referência)</label>
-            <input id={`${titleId}-account`} className={fieldClassName} value={linkedAccountId} onChange={(event) => setLinkedAccountId(event.target.value)} placeholder="Ex.: NuInvest, XP, Corretora" maxLength={255} />
-          </div>
-
-          <div>
-            <label htmlFor={`${titleId}-description`} className={labelClassName}>Descrição</label>
-            <textarea id={`${titleId}-description`} className={`${fieldClassName} min-h-20 resize-y`} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detalhes sobre esta meta" maxLength={500} />
           </div>
 
           {mode === "edit" ? (

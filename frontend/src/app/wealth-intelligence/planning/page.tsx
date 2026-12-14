@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -14,6 +14,8 @@ import {
 
 import type { Goal } from "@/app/goals/types";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthError, requestFromAPI } from "@/lib/api";
 
@@ -235,8 +237,30 @@ function PlanningPageContent() {
       <div className="space-y-4">
         <h1 className="sr-only">Planejamento Financeiro</h1>
 
-        <section aria-label="Modo de planejamento" className="space-y-3 border-b border-border pb-4">
-          <div role="tablist" aria-label="Intenções de planejamento" className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/35 p-1">
+        <section aria-label="Modo de planejamento" className="space-y-3 border-b border-border-subtle pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Simulações determinísticas sobre premissas declaradas ou carteira elegível
+              </span>
+              <ContextualHelp
+                variant="popover"
+                icon="info"
+                label="Sobre o simulador de planejamento"
+                title="Cenários declarados vs. carteira real"
+              >
+                <p>
+                  Todas as projeções são calculadas pelo motor backend sob demanda. Alterar
+                  premissas aqui nunca modifica saldos, posições ou metas cadastradas.
+                </p>
+              </ContextualHelp>
+            </div>
+            <StatusBadge tone="info" dot>
+              Simulação sob demanda
+            </StatusBadge>
+          </div>
+
+          <div role="tablist" aria-label="Intenções de planejamento" className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface p-1">
           {intentionOptions.map((option, index) => {
             const isActive = activeIntention === option.value;
             const Icon = option.icon;
@@ -252,13 +276,13 @@ function PlanningPageContent() {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => selectIntention(option.value)}
                 onKeyDown={(event) => moveTabFocus(event, index, intentionOptions, intentionRefs, (next) => selectIntention(next.value))}
-                className={`group flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
+                className={`group flex min-h-10 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
                   isActive
-                    ? "border-border bg-background text-foreground shadow-sm"
+                    ? "border-brand/30 bg-card text-foreground shadow-sm"
                     : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 }`}
               >
-                <Icon aria-hidden="true" className={`size-4 shrink-0 ${isActive ? "text-violet-600 dark:text-violet-300" : "text-muted-foreground"}`} />
+                <Icon aria-hidden="true" className={`size-4 shrink-0 ${isActive ? "text-brand" : "text-muted-foreground"}`} />
                 <span className="truncate">{option.label}</span>
               </button>
             );
@@ -266,7 +290,7 @@ function PlanningPageContent() {
           </div>
 
           {activeIntention === "objective" ? (
-            <div className="mx-auto flex w-full max-w-3xl gap-1 overflow-x-auto rounded-xl border border-border bg-background p-1" role="tablist" aria-label="Tipo de objetivo">
+            <div className="mx-auto flex w-full max-w-3xl gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" role="tablist" aria-label="Tipo de objetivo">
               {objectiveOptions.map((option, index) => {
                 const isActive = objectiveMode === option.value;
                 const Icon = option.icon;
@@ -282,10 +306,10 @@ function PlanningPageContent() {
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => selectObjectiveMode(option.value)}
                     onKeyDown={(event) => moveTabFocus(event, index, objectiveOptions, objectiveRefs, (next) => selectObjectiveMode(next.value))}
-                    className={`inline-flex min-h-11 min-w-40 flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 motion-reduce:transition-none sm:text-sm ${
+                    className={`inline-flex min-h-10 min-w-40 flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:text-sm ${
                       isActive
-                        ? "border-violet-300/40 bg-violet-300/12 text-foreground shadow-sm"
-                        : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground"
+                        ? "border-brand/35 bg-brand-subtle text-brand shadow-sm"
+                        : "border-transparent text-muted-foreground hover:border-border hover:bg-accent hover:text-foreground"
                     }`}
                   >
                     <Icon aria-hidden="true" className="size-3.5" />

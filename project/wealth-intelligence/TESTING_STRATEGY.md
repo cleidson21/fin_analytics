@@ -1,4 +1,62 @@
 # Testing Strategy — Wealth Intelligence
+
+## Retomada MyProfit em FastAPI descartável — 11/12/2026
+
+`tests/e2e/test_myprofit_resume_fastapi.py` usa FastAPI efetivo, migrações
+oficiais apenas no SQLite sintético e arquivos sintéticos de Proventos/Evolução.
+Cobre descarte, bloqueio da prévia, hash e reconhecimento, retomada idempotente,
+confirmação explícita, bloqueio de descarte posterior e nova prévia sem fatos
+duplicados. A spec dedicada de navegador verifica a volta à revisão após a
+retomada. Nesta rodada, 30 testes Python direcionados e cinco jornadas de
+navegador integradas passaram. Nenhum teste recupera ou confirma os runs reais.
+
+## Leitura pública e pendências em ambiente sintético — 11/12/2026
+
+O FastAPI E2E registra posição sintética sem ticker, run MyProfit pendente e
+observações brapi inteiramente simuladas antes do app iniciar; a auditoria de
+rede continua bloqueando conexões externas. O navegador cobre o detalhe por
+`asset_id` via API, leitura pública independente e fila de Governança, além das
+jornadas anteriores. O upload MyProfit sintético cobre prévia, divergência,
+confirmação parcial explícita, idempotência e decisão obsoleta. Em 11/12/2026,
+quatro testes Playwright integrados e 34 testes Python direcionados passaram.
+A fixture não demonstra admissão de KNCR11, disponibilidade real do fornecedor
+ou homologação autenticada.
+
+## Proteção de coleta pytest — 10/12/2026
+
+`conftest.py` desabilita dotenv antes da importação dos módulos de teste, fixa
+um segredo JWT sintético no processo pytest e remove credenciais de provedores
+do ambiente desse processo. Assim, `python -m pytest` na raiz não abre `.env`
+privado durante a coleta. O banco continua sob a raiz SQLite descartável
+verificada por `backend.database.disposable`. O runner de navegador mantém sua
+própria proteção anterior à importação do FastAPI.
+
+## Navegador integrado e isolado — 10/12/2026
+
+Da raiz, executar `node tests/e2e/run_financial_browser.mjs`. Portas padrão:
+FastAPI `38991` e Next `31991`; ajustar `FIN_E2E_API_PORT`, `FIN_E2E_WEB_PORT`
+e `FIN_E2E_PYTHON` somente para a invocação sintética, sem editar `.env`.
+O runner exige portas livres, usa cópia temporária de `src/public` e cache Next
+próprio, sem arquivos `.env`, liga FastAPI descartável pela cadeia Alembic
+oficial e executa a spec dedicada em Chromium headless. Saídas do Playwright
+ficam em diretório temporário fora do Git; nenhum storage state é salvo. O
+runner encerra apenas os processos que iniciou. Conexões externas são
+bloqueadas no FastAPI, Next e contexto do navegador. Falha de isolamento aborta
+o ensaio. O runner visual do Neon e `playwright.config.ts` não são alterados.
+O teste comprova jornada sintética de navegador; não homologa dados reais.
+
+## FastAPI sintético para integração de Controle Financeiro — 10/12/2026
+
+Da raiz, executar `python -m pytest tests/e2e/test_financial_control_fastapi.py -q`.
+O teste inicia somente seu processo filho em porta loopback livre e o encerra
+ao terminar. O servidor reutilizável é
+`python -m tests.e2e.financial_control_fastapi --port 38991 --frontend-port 3100`.
+Ele monta FastAPI real, aplica a cadeia Alembic oficial exclusivamente no SQLite
+descartável, cria usuário/JWT/certificado sintéticos, não lê `.env` privado e
+bloqueia transporte externo. O frontend Playwright pode apontar sua API para
+essa porta em rodada coordenada; o runner visual compartilhado não é modificado.
+Passagem HTTP sintética não equivale à homologação do titular nem à evidência
+de cobertura financeira real.
 **Status:** ACTIVE; 10.R2 implemented, validated, independently approved, and closed;
 10.R3-B contract approved/locked; R3-B.2 approved/locked/versioned; R3-C
 implemented/validated/independently approved/closed; R3-D.1 contract

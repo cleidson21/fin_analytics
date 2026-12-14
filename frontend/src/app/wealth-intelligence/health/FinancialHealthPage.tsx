@@ -1,10 +1,15 @@
-﻿"use client";
+"use client";
 
 import { Suspense, type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
+import { Button } from "@/components/ui/button";
+import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { Input } from "@/components/ui/Field";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { fetchFromAPI } from "@/lib/api";
 import { INCOMPATIBLE_MONEY_NOTICE, PROVISIONAL_MONEY_NOTICE } from "@/lib/ledgerMoney";
 import { getCurrentReferenceMonth, resolveReferenceMonth } from "@/lib/wealthHome";
@@ -13,8 +18,8 @@ import { CategoryExpenseSection } from "./components/CategoryExpenseSection";
 import { CategoryTrendSection } from "./components/CategoryTrendSection";
 import { HealthHistorySection } from "./components/HealthHistorySection";
 import { HealthSummaryCards } from "./components/HealthSummaryCards";
-import { SustainableCapacitySection } from "./components/SustainableCapacitySection";
 import { SpendingAnomalySection } from "./components/SpendingAnomalySection";
+import { SustainableCapacitySection } from "./components/SustainableCapacitySection";
 import type {
   CashflowSummary,
   CategoryExpenseSummary,
@@ -65,18 +70,18 @@ function HealthLoadingState() {
   return (
     <div aria-label="Carregando Saúde Financeira" aria-live="polite" className="space-y-5">
       <span className="sr-only">Carregando dados de Saúde Financeira.</span>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className="h-[154px] animate-pulse rounded-2xl border border-border bg-muted/30"
+            className="h-[138px] animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none"
           />
         ))}
       </div>
-      <div className="h-[440px] animate-pulse rounded-2xl border border-border bg-muted/30" />
+      <div className="h-[360px] animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
       <div className="grid gap-5 xl:grid-cols-2">
-        <div className="h-[360px] animate-pulse rounded-2xl border border-border bg-muted/30" />
-        <div className="h-[360px] animate-pulse rounded-2xl border border-border bg-muted/30" />
+        <div className="h-[320px] animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
+        <div className="h-[320px] animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
       </div>
     </div>
   );
@@ -141,60 +146,100 @@ export function FinancialHealthExperience() {
     };
   }, [loadHealth]);
 
+  const hasProvisional =
+    data !== null &&
+    Boolean(
+      data.cashflow.provisional ||
+        data.cashflow.baseline_provisional ||
+        data.trends.provisional ||
+        data.anomalies.provisional ||
+        data.categories.provisional,
+    );
+
+  const hasIncompatibleMoney =
+    data !== null &&
+    Boolean(
+      data.cashflow.net_cashflow === null ||
+        data.cashflow.baseline_unavailable ||
+        data.trends.unavailable_categories?.length ||
+        data.anomalies.unavailable_categories?.length,
+    );
+
   return (
-    <PageLayout hideTitle>
+    <PageLayout title="Saúde Financeira" hideTitle>
       <div className="space-y-5">
-        <header className="flex items-center justify-between gap-3 border-b border-border pb-3">
-          <h1 className="sr-only">Saúde Financeira</h1>
-          <p className="text-sm font-semibold text-foreground">Saúde Financeira</p>
-          <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-muted-foreground sm:w-auto">
-            Mês de referência
-            <input
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="sr-only">Saúde Financeira</h1>
+            <span className="text-xs text-muted-foreground">
+              Diagnóstico mensal de receitas, despesas, poupança e capacidade de aporte
+            </span>
+            <ContextualHelp
+              variant="popover"
+              icon="info"
+              label="Sobre a leitura de Saúde Financeira"
+              title="Base de cálculo da Saúde Financeira"
+            >
+              <p>
+                Os indicadores consideram apenas lançamentos classificados na competência
+                selecionada. Ausência de dados ou moeda indisponível nunca são convertidos em zero.
+              </p>
+            </ContextualHelp>
+          </div>
+
+          <label className="flex w-full items-center gap-2 text-xs font-medium text-muted-foreground sm:w-auto">
+            <span className="whitespace-nowrap">Competência</span>
+            <Input
               aria-label="Mês de referência"
               type="month"
               value={referenceMonth}
               max={currentMonth}
               onChange={changeReferenceMonth}
-              className="min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-sky-400/50 focus:ring-2 focus:ring-sky-400/10 sm:w-[190px]"
+              className="h-9 w-full sm:w-44"
             />
           </label>
         </header>
 
         {error ? (
-          <section
-            role="alert"
-            className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-rose-400/20 bg-rose-400/[0.055] p-5 sm:flex-row sm:items-center"
-          >
-            <div>
-              <p className="text-sm font-medium text-destructive">Dados indisponíveis</p>
-              <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadHealth()}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-rose-300/20 bg-rose-300/[0.07] px-4 text-xs font-semibold text-destructive transition hover:bg-rose-300/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300/40"
-            >
-              <RefreshCw aria-hidden="true" size={14} />
-              Tentar novamente
-            </button>
-          </section>
+          <StatePanel
+            kind="error"
+            title="Dados indisponíveis"
+            description={error}
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadHealth()}>
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                Tentar novamente
+              </Button>
+            }
+          />
         ) : null}
 
         {loading ? <HealthLoadingState /> : null}
 
         {!loading && !error && data ? (
           <main className="space-y-5">
-            {(data.cashflow.provisional || data.cashflow.baseline_provisional || data.trends.provisional
-              || data.anomalies.provisional || data.categories.provisional) && (
-              <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
+            {(hasProvisional || hasIncompatibleMoney || data.cashflow.has_contributions === false) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {hasProvisional && (
+                  <StatusBadge tone="info">
+                    <span role="status">{PROVISIONAL_MONEY_NOTICE}</span>
+                  </StatusBadge>
+                )}
+                {hasIncompatibleMoney && (
+                  <StatusBadge tone="warning">
+                    <span role="status">
+                      {INCOMPATIBLE_MONEY_NOTICE} Indicadores dependentes estão indisponíveis.
+                    </span>
+                  </StatusBadge>
+                )}
+                {data.cashflow.has_contributions === false && (
+                  <StatusBadge tone="neutral">
+                    Sem lançamentos classificados nesta competência.
+                  </StatusBadge>
+                )}
+              </div>
             )}
-            {(data.cashflow.net_cashflow === null || data.cashflow.baseline_unavailable
-              || !!data.trends.unavailable_categories?.length || !!data.anomalies.unavailable_categories?.length) && (
-              <p role="status" className="text-sm text-muted-foreground">{INCOMPATIBLE_MONEY_NOTICE} Indicadores dependentes estão indisponíveis.</p>
-            )}
-            {data.cashflow.has_contributions === false && (
-              <p className="text-sm text-muted-foreground">Sem lançamentos classificados nesta competência.</p>
-            )}
+
             <HealthSummaryCards cashflow={data.cashflow} trends={data.trends} />
             <HealthHistorySection key={data.cashflow.reference_month} history={data.history} />
             <SustainableCapacitySection />

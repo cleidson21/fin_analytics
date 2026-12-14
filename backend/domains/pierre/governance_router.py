@@ -12,13 +12,13 @@ Endpoints:
 """
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional, List, Any, Dict, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
-from sqlalchemy import tuple_
+from sqlalchemy import and_, tuple_
 
 from backend.database.session import SessionLocal
 from backend.domains.pierre.repository import (
@@ -32,7 +32,7 @@ from backend.domains.pierre.customization import CustomizationOut, Customization
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied, PIERRE_NAMESPACES
-from backend.domains.pierre.owned_categories import OWN_PROVIDER, owned_labels
+from backend.domains.pierre.owned_categories import OWN_PROVIDER, category_label, owned_labels
 from backend.domains.pierre.monetary import LedgerMoney, LedgerMoneyResolver
 from backend.application.dtos.user_response_dto import UserResponseDTO
 
@@ -88,6 +88,7 @@ class AuditEventOut(BaseModel):
     changed_at: str
     changed_by: Optional[str] = None
     reason: Optional[str] = None
+    transaction_description: Optional[str] = None
 
 
 class TransactionGovernanceOut(BaseModel):
@@ -100,6 +101,33 @@ class TransactionGovernanceOut(BaseModel):
 class TransactionDetailOut(TransactionGovernanceOut):
     """Detalhe completo: RAW + governança + histórico de eventos."""
     history: List[AuditEventOut]
+    history_available: bool
+
+
+class OperationalTransactionOut(BaseModel):
+    """Compact list fact; RAW, editing fields and audit stay in the detail route."""
+    provider: str
+    external_id: str
+    account_provider: str
+    account_external_id: str
+    account_name: str | None
+    date: str
+    description: str
+    description_source: Literal["OBSERVED", "USER_OVERRIDE"]
+    category_provider: str | None
+    category_name: str | None
+    category_display_name: str | None
+    category_source: Literal["OBSERVED", "USER_OVERRIDE"]
+    governance_status: str
+    economic_classification: str | None
+    transaction_status: str
+    transaction_type: str
+    original_amount: str
+    original_currency: str | None
+    brl_amount: str | None
+    money_status: Literal["REPORTED", "PROVISIONAL", "UNAVAILABLE"]
+    money_source: str | None
+    money_reason: str | None
 
 
 class ClassifyRequest(BaseModel):
@@ -163,6 +191,30 @@ def _tx_to_raw(tx: Transaction, money: LedgerMoneyResolver, account_name: Option
     )
 
 
+def _tx_to_operational(tx: Transaction, money: LedgerMoneyResolver,
+                       account_name: str | None, labels: dict[str, dict]) -> OperationalTransactionOut:
+    resolved = money.resolve(tx)
+    provider = tx.custom_category_provider or (tx.provider if tx.category else None)
+    name = tx.custom_category_name or tx.category
+    return OperationalTransactionOut(
+        provider=tx.provider, external_id=tx.external_id,
+        account_provider=tx.account_provider, account_external_id=tx.account_external_id,
+        account_name=account_name, date=tx.date.isoformat() if tx.date else "",
+        description=tx.effective_description,
+        description_source="USER_OVERRIDE" if tx.custom_description is not None else "OBSERVED",
+        category_provider=provider, category_name=name,
+        category_display_name=category_label(provider, name, labels) if provider else None,
+        category_source="USER_OVERRIDE" if tx.custom_category_provider is not None else "OBSERVED",
+        governance_status=tx.governance_status or "PENDING",
+        economic_classification=tx.economic_classification,
+        transaction_status=tx.status or "", transaction_type=tx.type or "",
+        original_amount=format(resolved.original_amount, "f"),
+        original_currency=resolved.original_currency or None,
+        brl_amount=format(resolved.brl_amount, "f") if resolved.brl_amount is not None else None,
+        money_status=resolved.status, money_source=resolved.source, money_reason=resolved.reason,
+    )
+
+
 def _tx_to_gov(tx: Transaction) -> GovernanceDataOut:
     return GovernanceDataOut(
         governance_status=tx.governance_status or "PENDING",
@@ -200,20 +252,24 @@ def list_transactions(
     category: Optional[str] = Query(None),
     effective_category: Optional[str] = Query(None),
     q: Optional[str] = Query(None, max_length=200),
-    start_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
-    end_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
+    start_date: Optional[date] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
+    end_date: Optional[date] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     sort_dir: str = Query("desc", description="asc | desc"),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    view: Literal["full", "operational"] = Query("full"),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
     """
-    Lista transações com dados RAW + governança.
+    A visão full mantém o contrato existente. A visão operational entrega apenas
+    fatos de listagem; o detalhe RAW/auditoria continua na rota individual.
     Filtro de período usa transactions.date (data da API), não governed_at.
     """
     tx_repo = TransactionRepository()
     db = scope.db
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(status_code=422, detail="Intervalo de datas inválido")
     try:
         items, total = tx_repo.list_with_governance(
             db,
@@ -224,8 +280,8 @@ def list_transactions(
             category=category,
             effective_category=effective_category,
             search=q,
-            start_date=start_date,
-            end_date=end_date,
+            start_date=start_date.isoformat() if start_date else None,
+            end_date=end_date.isoformat() if end_date else None,
             sort_dir=sort_dir,
             page=page,
             page_size=page_size,
@@ -240,13 +296,19 @@ def list_transactions(
         } if account_ids else {}
 
         money = LedgerMoneyResolver(scope.certificate.accounts)
-        result = [
-            TransactionGovernanceOut(
-                raw=_tx_to_raw(tx, money, account_names.get((tx.account_provider, tx.account_external_id))),
-                governance=_tx_to_gov(tx), customization=CustomizationOut.from_transaction(tx),
-            )
-            for tx in items
-        ]
+        if view == "operational":
+            labels = owned_labels(db, current_user.id)
+            result = [_tx_to_operational(
+                tx, money, account_names.get((tx.account_provider, tx.account_external_id)), labels)
+                for tx in items]
+        else:
+            result = [
+                TransactionGovernanceOut(
+                    raw=_tx_to_raw(tx, money, account_names.get((tx.account_provider, tx.account_external_id))),
+                    governance=_tx_to_gov(tx), customization=CustomizationOut.from_transaction(tx),
+                )
+                for tx in items
+            ]
         db.expunge_all()
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
@@ -280,9 +342,13 @@ def get_transaction_detail(
         if not tx:
             raise HTTPException(status_code=404, detail="Transação não encontrada")
 
-        history = gov_repo.get_audit_log(db, provider, external_id,
-                                         include_customizations="history" in scope.certificate.capabilities)
-        raw = _tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts))
+        can_read_history = "history" in scope.certificate.capabilities
+        history = (gov_repo.get_audit_log(db, provider, external_id, include_customizations=True)
+                   if can_read_history else [])
+        account_name = next((account.name for account in scope.certificate.accounts
+                             if (account.provider, account.external_id) ==
+                             (tx.account_provider, tx.account_external_id)), None)
+        raw = _tx_to_raw(tx, LedgerMoneyResolver(scope.certificate.accounts), account_name)
         gov = _tx_to_gov(tx)
         customization = CustomizationOut.from_transaction(tx)
         hist_out = [_audit_to_out(ev) for ev in history]
@@ -290,7 +356,8 @@ def get_transaction_detail(
     finally:
         db.close()
 
-    return TransactionDetailOut(raw=raw, governance=gov, customization=customization, history=hist_out)
+    return TransactionDetailOut(raw=raw, governance=gov, customization=customization,
+                                history=hist_out, history_available=can_read_history)
 
 
 @router.patch("/transactions/{provider}/{external_id}/customization", response_model=TransactionGovernanceOut)
@@ -476,8 +543,8 @@ def rollback_to_event(
 
 @router.get("/summary", response_model=SummaryOut)
 def get_financial_summary(
-    start_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
-    end_date: Optional[str] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
+    start_date: Optional[date] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
+    end_date: Optional[date] = Query(None, description="YYYY-MM-DD — usa transactions.date"),
     economic_classification: Optional[str] = Query(None, description="ENTRADA | SAIDA | IGNORAR — filtra os totais"),
     category: Optional[str] = Query(None, description="Nome da categoria RAW"),
     effective_category: Optional[str] = Query(None),
@@ -497,11 +564,13 @@ def get_financial_summary(
     """
     query = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))
     db = scope.db
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(status_code=422, detail="Intervalo de datas inválido")
     try:
         summary = query.get_summary(
             db,
-            start_date=start_date,
-            end_date=end_date,
+            start_date=start_date.isoformat() if start_date else None,
+            end_date=end_date.isoformat() if end_date else None,
             economic_classification=economic_classification,
             category=category,
             effective_category=effective_category,
@@ -520,8 +589,10 @@ def get_financial_summary(
 @router.get("/audit-log", response_model=List[AuditEventOut])
 def get_global_audit_log(
     limit: int = Query(100, ge=1, le=500, description="Máximo de eventos a retornar"),
+    offset: int = Query(0, ge=0),
     action: Optional[str] = Query(None, description="Filtrar por ação: CREATE_CLASSIFICATION, UPDATE_CLASSIFICATION, ROLLBACK"),
     provider: Optional[str] = Query(None, description="Filtrar por provedor"),
+    external_id: Optional[str] = Query(None),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
@@ -537,13 +608,19 @@ def get_global_audit_log(
     """
     db = scope.db
     try:
-        q = db.query(GovernanceAuditLog)
+        q = db.query(GovernanceAuditLog, Transaction.description).outerjoin(
+            Transaction, and_(GovernanceAuditLog.provider == Transaction.provider,
+                              GovernanceAuditLog.external_id == Transaction.external_id))
         if action:
             q = q.filter(GovernanceAuditLog.action == action.upper())
         if provider:
             q = q.filter(GovernanceAuditLog.provider == provider)
-        events = q.order_by(GovernanceAuditLog.changed_at.desc()).limit(limit).all()
-        result = [_audit_to_out(ev) for ev in events]
+        if external_id:
+            q = q.filter(GovernanceAuditLog.external_id == external_id)
+        events = q.order_by(GovernanceAuditLog.changed_at.desc(),
+                            GovernanceAuditLog.id.desc()).offset(offset).limit(limit).all()
+        result = [_audit_to_out(ev).model_copy(update={"transaction_description": description})
+                  for ev, description in events]
         db.expunge_all()
     finally:
         db.close()

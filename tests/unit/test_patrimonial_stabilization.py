@@ -66,18 +66,29 @@ def test_position_history_and_import_reference_keep_distinct_identities(ledger):
     seed_patrimonial_history(ledger)
     path = "/api/v1/governance/positions"
     ids = []
-    for offset in range(3):
+    for offset in range(2):
         response = ledger.client.get(path, params={"limit": 1, "offset": offset}, headers=ledger.headers)
         assert response.status_code == 200, response.text
         page = response.json()
-        assert page["total"] == 3
+        assert page["total"] == 2
         ids.append(page["data"][0]["id"])
-    assert ids == ["a-current", "b-current", "a-previous"]
+    assert ids == ["a-current", "a-previous"]
     response = ledger.client.get(path, params={"snapshot_date": "2026-03-31"}, headers=ledger.headers)
     assert response.status_code == 200, response.text
     date_slice = response.json()
-    assert date_slice["total"] == 2
-    assert {item["account_id"] for item in date_slice["data"]} == {"escopo-a", "escopo-b"}
+    assert date_slice["total"] == 1
+    assert {item["account_id"] for item in date_slice["data"]} == {"escopo-a"}
+    assert ledger.client.get(path, params={"account_id": "escopo-b"}, headers=ledger.headers).status_code == 403
+    for resource in ("/api/v1/governance/data/evolution", "/api/v1/governance/dividends"):
+        assert ledger.client.get(resource, params={"account_id": "escopo-b"},
+                                 headers=ledger.headers).status_code == 403
+    blocked_write = ledger.client.put("/api/v1/governance/positions/TSTE11/2026-03-31",
+                                      params={"account_id": "escopo-a"},
+                                      json={"quantidade": "NaN"}, headers=ledger.headers)
+    assert blocked_write.status_code == 403
+    assert blocked_write.json()["detail"]["code"] == "POSITION_WRITE_NOT_GOVERNED"
+    with ledger.sessions() as db:
+        assert db.get(PositionSnapshotModel, "a-current").quantity == Decimal("0.00000023")
     assert date_slice["data"][0]["preco_medio"] is None
     assert date_slice["data"][0]["quantidade"] == 0.00000023
     evidence = ledger.client.get("/api/v1/governance/imports/snapshot-run", headers=ledger.headers)

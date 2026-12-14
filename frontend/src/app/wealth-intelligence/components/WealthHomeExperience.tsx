@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -734,13 +734,13 @@ function InvestmentWealthChart() {
 
 function GovernedInvestmentVisualizationsUnavailable() {
   return (
-    <details className="group rounded-2xl border border-sky-400/15 bg-sky-400/[0.035]">
+    <details className="group rounded-xl border border-border bg-card">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-300/10 text-sky-700 dark:text-sky-300"><BarChart3 className="h-4 w-4" aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">Evolução e alocação indisponíveis</span><span className="block text-xs text-muted-foreground">Sem série certificada para o modo autenticado</span></span>
-        <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-warning-foreground">Indisponível</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted-foreground"><BarChart3 className="h-4 w-4" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-foreground">Evolução e alocação indisponíveis</span><span className="block text-xs text-muted-foreground">Sem série certificada para o modo autenticado</span></span>
+        <span className="rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning-foreground">Indisponível</span>
       </summary>
-      <p className="border-t border-border px-4 py-3 text-xs leading-5 text-muted-foreground">
+      <p className="border-t border-border-subtle px-4 py-3 text-xs leading-5 text-muted-foreground">
         O contrato atual certifica apenas o snapshot mensal. Evolução, alocação, concentração e performance continuam bloqueadas; os gráficos sintéticos aparecem somente em Demonstração.
       </p>
     </details>
@@ -794,11 +794,11 @@ function AllocationView() {
 
 function AdvisorPreview() {
   return (
-    <details className="group overflow-hidden rounded-2xl border border-violet-400/15 bg-violet-500/[0.035]">
+    <details className="group overflow-hidden rounded-xl border border-border bg-card">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-300/10 text-violet-700 dark:text-violet-300"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">Advisor experimental</span><span className="block text-xs text-muted-foreground">Prévia sintética, sem modelo conectado</span></span>
-        <span className="rounded-full border border-border bg-card px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Inferência desativada</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted-foreground"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-foreground">Advisor experimental</span><span className="block text-xs text-muted-foreground">Prévia sintética, sem modelo conectado</span></span>
+        <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Inferência desativada</span>
       </summary>
       <section aria-labelledby="advisor-title" className="grid gap-4 border-t border-border p-4 lg:grid-cols-2">
         <div>
@@ -882,24 +882,24 @@ export function WealthHomeExperience() {
   const authenticatedData = loadState.status === "success" ? loadState.data : undefined;
   return (
     <div className="space-y-6 pb-8">
-      <header className="rounded-2xl border border-border bg-gradient-to-r from-emerald-500/[0.07] via-white/[0.015] to-sky-500/[0.05] p-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Inteligência Patrimonial</h1>
-            <SourceBadge mode={mode} />
-            {mode === "demo" ? <span className="text-[10px] text-muted-foreground">Fixture: {fixture.fixtureId}</span> : null}
-          </div>
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center xl:w-auto">
-            <MonthSelector
-              value={referenceMonth}
-              maximum={currentMonth}
-              onChange={changeReferenceMonth}
-            />
-            <ModeSelector value={mode} onChange={setMode} />
-            {mode === "demo" ? (
-              <PreviewStateSelector value={previewState} onChange={setPreviewState} />
-            ) : null}
-          </div>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="sr-only">Inteligência Patrimonial</h1>
+          <SourceBadge mode={mode} />
+          {mode === "demo" ? (
+            <span className="text-[11px] text-muted-foreground">Fixture: {fixture.fixtureId}</span>
+          ) : null}
+        </div>
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <MonthSelector
+            value={referenceMonth}
+            maximum={currentMonth}
+            onChange={changeReferenceMonth}
+          />
+          <ModeSelector value={mode} onChange={setMode} />
+          {mode === "demo" ? (
+            <PreviewStateSelector value={previewState} onChange={setPreviewState} />
+          ) : null}
         </div>
       </header>
 

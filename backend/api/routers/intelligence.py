@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
@@ -15,6 +15,9 @@ from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.services.deterministic_intelligence import (
     build_insights, render_briefing, answer_intent, BRIEFING_TYPES, INTENTS)
 from backend.application.services.income_read import read_income
+from backend.application.exceptions.planning_portfolio_source_error import (
+    PlanningPortfolioSourceError, PortfolioSourceFailure,
+)
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.application.services.market_read import market_registry, read_market_series
 from backend.application.services.monthly_completeness import read_monthly_completeness
@@ -28,6 +31,28 @@ from backend.infrastructure.persistence.models.sync_log import SyncLogModel, Syn
 
 
 router = APIRouter(prefix="/intelligence", tags=["Deterministic Intelligence"])
+
+
+def _pending_myprofit_imports(db, user_id):
+    owner = str(user_id).lower()
+    return db.execute(select(SyncLogModel).where(
+        func.lower(SyncLogModel.user_id).in_((owner, owner.replace("-", ""))),
+        SyncLogModel.provider.in_((ProviderType.MYPROFIT_ATIVOS,
+                                   ProviderType.MYPROFIT_EVOLUCAO,
+                                   ProviderType.MYPROFIT_PROVENTOS)),
+        SyncLogModel.status == SyncStatus.RUNNING
+    ).order_by(SyncLogModel.start_time.desc()).limit(10)).scalars().all()
+
+
+def _optional_portfolio_fact(read):
+    try:
+        return read()
+    except PlanningPortfolioSourceError as error:
+        if error.reason in {PortfolioSourceFailure.NO_DATA, PortfolioSourceFailure.NO_ELIGIBLE_AS_OF}:
+            return None
+        if error.reason == PortfolioSourceFailure.FORBIDDEN:
+            raise HTTPException(403, detail={"code": "PORTFOLIO_SCOPE_UNAUTHORIZED"}) from None
+        raise HTTPException(503, detail={"code": "PORTFOLIO_EVIDENCE_INCONSISTENT"}) from None
 
 
 def _snapshot(month: str, user: UserResponseDTO, scope: CertifiedLedgerScope) -> dict:
@@ -53,7 +78,7 @@ def _snapshot(month: str, user: UserResponseDTO, scope: CertifiedLedgerScope) ->
     except (ValueError, KeyError):
         completeness = None
     try:
-        income = read_income(scope.db, user.id, date.today())
+        income = _optional_portfolio_fact(lambda: read_income(scope.db, user.id, date.today()))
     except (ValueError, TypeError):
         income = None
     market = []
@@ -63,12 +88,10 @@ def _snapshot(month: str, user: UserResponseDTO, scope: CertifiedLedgerScope) ->
         except ValueError:
             market = None
             break
-    pending = scope.db.execute(select(SyncLogModel).where(
-        SyncLogModel.user_id == str(user.id), SyncLogModel.provider == ProviderType.MYPROFIT_PROVENTOS,
-        SyncLogModel.status == SyncStatus.RUNNING).order_by(SyncLogModel.start_time.desc()).limit(10)).scalars().all()
+    pending = _pending_myprofit_imports(scope.db, user.id)
     try:
-        wealth_home = map_wealth_home(WealthHomeReadService().read(
-            scope.db, user.id, reference_month=month)).model_dump(mode="json")
+        wealth_home = _optional_portfolio_fact(lambda: map_wealth_home(WealthHomeReadService().read(
+            scope.db, user.id, reference_month=month)).model_dump(mode="json"))
     except (ValueError, RuntimeError, TypeError):
         wealth_home = None
     return build_insights(month=month, budget=budget, cashflow=cashflow,

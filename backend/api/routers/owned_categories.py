@@ -96,7 +96,7 @@ def create_owned_category(body: CategoryCreate, current_user: UserResponseDTO = 
     return _public(_row(db, owner, key))
 
 
-def _update(key, revision, *, label, normalized, archived, action, scope, owner):
+def _update(key, revision, *, label=None, normalized=None, archived=None, action, scope, owner):
     _ready(scope)
     scope.begin_write("governance.write")
     db = scope.db
@@ -105,6 +105,9 @@ def _update(key, revision, *, label, normalized, archived, action, scope, owner)
         raise HTTPException(404, detail="Categoria não encontrada")
     if prior["revision"] != revision:
         raise HTTPException(409, detail="Categoria alterada em outra sessão")
+    label = prior["display_name"] if label is None else label
+    normalized = prior["normalized_name"] if normalized is None else normalized
+    archived = prior["archived"] if archived is None else archived
     try:
         result = db.execute(text("UPDATE owned_categories SET display_name=:label, normalized_name=:normalized, "
                                  "archived=:archived, revision=:next WHERE user_id=:owner AND category_name=:key "
@@ -133,24 +136,15 @@ def rename_owned_category(key: str, body: CategoryChange,
         label, normalized = normalize_name(body.display_name)
     except ValueError:
         raise HTTPException(422, detail="Nome de categoria inválido") from None
-    _ready(scope)
-    prior = _row(scope.db, current_user.id.hex, key)
-    if prior is None:
-        raise HTTPException(404, detail="Categoria não encontrada")
     return _update(key, body.expected_revision, label=label, normalized=normalized,
-                   archived=prior["archived"], action="RENAME", scope=scope, owner=current_user.id.hex)
+                   action="RENAME", scope=scope, owner=current_user.id.hex)
 
 
 @router.put("/{key}/archive", name="archive_owned_category")
 def archive_owned_category(key: str, body: CategoryArchive,
                            current_user: UserResponseDTO = Depends(get_current_user),
                            scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
-    _ready(scope)
-    prior = _row(scope.db, current_user.id.hex, key)
-    if prior is None:
-        raise HTTPException(404, detail="Categoria não encontrada")
-    return _update(key, body.expected_revision, label=prior["display_name"],
-                   normalized=prior["normalized_name"], archived=body.archived,
+    return _update(key, body.expected_revision, archived=body.archived,
                    action="ARCHIVE" if body.archived else "REACTIVATE", scope=scope, owner=current_user.id.hex)
 
 

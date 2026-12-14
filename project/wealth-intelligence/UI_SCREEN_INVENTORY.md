@@ -503,6 +503,7 @@ Next, em Controle Financeiro, sem alterar a navegação global além da aba.
 
 - **Hierarquia.** Quatro KPIs mostram compras em andamento, valor total estimado, já pago e restante. Barra de progresso geral e última parcela antecedem abas Em andamento/Finalizadas, lista detalhada e ordenação por restantes, maior ou menor parcela. A densidade varia de uma a quatro colunas. Avisos usam tokens de estado, e a vista disponível mantém superfícies escuras legadas.
 - **Dados e estados.** `GET /pierre/installments` retorna resumo e itens somente quando a autoridade permitir. O frontend distingue loading, erro, recusa autorizativa, ausência de fonte e lista disponível vazia. FIN-07 aceito pelo tratamento da indisponibilidade, sem inferência de saldo em aberto. Evidência histórica em [Mercado e disponibilidade](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
+- **Integração pendente com fatos locais.** O backend agora oferece `GET /api/v1/pierre/installments/observed` com paginação, filtros de data/conta e metadados por transação observada. A tela atual ainda não o consome. Os cards de total, pago, restante e término projetado não podem ser preenchidos por esse contrato; a apresentação de lista observada deve distingui-la de compras e obrigações futuras.
 
 ### `/cashflow` — Redirecionamento legado
 

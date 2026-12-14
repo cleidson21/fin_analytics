@@ -23,6 +23,8 @@ export interface DividendBreakdown {
 interface DividendHistoryResponse {
   data_pagamento: string | null;
   valor: number | string | null;
+  recorded_amount?: string | null;
+  currency?: string | null;
   tipo_evento: string | null;
   ticker: string | null;
   cotas?: number | string | null;
@@ -33,6 +35,7 @@ interface DividendHistoryResponse {
 
 interface DividendSummaryResponse {
   current_wealth: number | string | null;
+  current_wealth_decimal?: string | null;
   accumulated_return_pct: number | string | null;
   total_dividends: number | string | null;
   total_invested: number | string | null;
@@ -42,6 +45,9 @@ interface DividendSummaryResponse {
 interface DividendBreakdownResponse {
   ticker: string;
   total_received: number | string | null;
+  event_count?: number;
+  currency?: string | null;
+  reason?: string | null;
 }
 
 // Per-asset detail for a given month
@@ -68,6 +74,8 @@ export function useDividendsData() {
   const [yieldOnCost, setYieldOnCost] = useState<number | null>(null);
   const [monthlyAssets, setMonthlyAssets] = useState<MonthlyAssets>({});
   const [monthlyAssetDetails, setMonthlyAssetDetails] = useState<MonthlyAssetDetails>({});
+  const [recordedEventCount, setRecordedEventCount] = useState(0);
+  const [hasCertifiedAmounts, setHasCertifiedAmounts] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
@@ -88,12 +96,18 @@ export function useDividendsData() {
           // month -> ticker -> accumulated detail
           const detailsByMonth: Record<string, Record<string, AssetMonthDetail>> = {};
 
+          let certifiedCount = 0;
           if (historyRes) {
+            setRecordedEventCount(historyRes.length);
             historyRes.forEach(d => {
               if (!d.data_pagamento) return;
+              if (d.valor === null || d.valor === undefined || d.currency === null) return;
+              const val = Number(d.valor);
+              if (!Number.isFinite(val)) return;
+              certifiedCount += 1;
               const month = d.data_pagamento.substring(0, 7);
 
-              // Aggregate monthly totals
+              // Aggregate monthly totals only when value & currency are explicitly verified
               if (!aggregated[month]) {
                 aggregated[month] = {
                   month,
@@ -104,7 +118,6 @@ export function useDividendsData() {
                   amount_rendimento_value: 0
                 };
               }
-              const val = Number(d.valor || 0);
               aggregated[month].amount_received_value += val;
 
               if (d.tipo_evento === "DIVIDENDO") aggregated[month].amount_dividend_value! += val;
@@ -138,6 +151,7 @@ export function useDividendsData() {
               }
             });
           }
+          setHasCertifiedAmounts(certifiedCount > 0);
 
           const sortedHistory = Object.values(aggregated).sort((a, b) => a.month.localeCompare(b.month));
           setHistory(sortedHistory);
@@ -152,17 +166,20 @@ export function useDividendsData() {
 
           setBreakdown((breakdownRes || []).map(b => ({
             ticker: b.ticker,
-            total_recebido: String(b.total_received),
-            total_recebido_value: Number(b.total_received || 0),
-            quantidade_eventos: 1,
+            total_recebido: b.total_received == null ? "" : String(b.total_received),
+            total_recebido_value: b.total_received == null ? 0 : Number(b.total_received),
+            quantidade_eventos: b.event_count ?? 1,
             primeiro_recebimento: "",
             ultimo_recebimento: ""
           })));
 
           setYieldOnCost(summaryRes.yield_on_cost_pct ?? null);
+          const wealthDecimal =
+            summaryRes.current_wealth_decimal ??
+            (summaryRes.current_wealth == null ? null : String(summaryRes.current_wealth));
           setSummary({
-            patrimonio_atual: summaryRes.current_wealth == null ? null : String(summaryRes.current_wealth),
-            patrimonio_atual_value: summaryRes.current_wealth == null ? null : Number(summaryRes.current_wealth),
+            patrimonio_atual: wealthDecimal,
+            patrimonio_atual_value: wealthDecimal == null ? null : Number(wealthDecimal),
             reference_month: null,
             rentabilidade_acumulada: summaryRes.accumulated_return_pct == null ? null : Number(summaryRes.accumulated_return_pct),
             proventos_totais: summaryRes.total_dividends == null ? null : Number(summaryRes.total_dividends),
@@ -186,19 +203,21 @@ export function useDividendsData() {
     return () => { mounted = false; };
   }, []);
 
-  const totalDividends = summary?.proventos_totais || 0;
+  const totalDividends = summary?.proventos_totais ?? null;
 
-  let average12m = 0;
-  if (history.length > 0) {
+  let average12m: number | null = null;
+  if (hasCertifiedAmounts && history.length > 0) {
     const last12 = history.slice(Math.max(history.length - 12, 0));
     const sum12m = last12.reduce((acc, curr) => acc + (curr.amount_received_value || 0), 0);
     average12m = sum12m / (last12.length || 1);
   }
 
   const currentYear = new Date().getFullYear().toString();
-  const ytdReceived = history
-    .filter((h) => h.month?.startsWith(currentYear))
-    .reduce((acc, h) => acc + (h.amount_received_value || 0), 0);
+  const ytdReceived = hasCertifiedAmounts
+    ? history
+        .filter((h) => h.month?.startsWith(currentYear))
+        .reduce((acc, h) => acc + (h.amount_received_value || 0), 0)
+    : null;
 
   const yoyData: Record<string, Record<string, number | string>> = {};
   const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -231,6 +250,8 @@ export function useDividendsData() {
     average12m,
     yieldOnCost,
     ytdReceived,
+    recordedEventCount,
+    hasCertifiedAmounts,
     isLoading,
     isError
   };

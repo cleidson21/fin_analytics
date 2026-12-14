@@ -1,8 +1,9 @@
 import time
+from threading import Lock
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -22,6 +23,33 @@ from backend.application.exceptions.user_not_found_error import UserNotFoundErro
 from backend.application.exceptions.unauthorized_error import UnauthorizedError
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+_login_attempts: dict[str, tuple[float, int]] = {}
+_login_attempts_lock = Lock()
+_LOGIN_WINDOW_SECONDS = 300
+_LOGIN_MAX_FAILURES = 10
+
+
+def _login_limit(client_key: str, *, failed: bool = False, success: bool = False) -> None:
+    """Bounded, per-process throttle; stores no email or password."""
+    now = time.monotonic()
+    with _login_attempts_lock:
+        if len(_login_attempts) > 2048:
+            for key, (started, _) in list(_login_attempts.items()):
+                if now - started >= _LOGIN_WINDOW_SECONDS:
+                    _login_attempts.pop(key, None)
+        started, count = _login_attempts.get(client_key, (now, 0))
+        if now - started >= _LOGIN_WINDOW_SECONDS:
+            started, count = now, 0
+        if success:
+            _login_attempts.pop(client_key, None)
+        elif failed:
+            if client_key not in _login_attempts and len(_login_attempts) >= 2048:
+                raise HTTPException(status_code=429, detail="Tente novamente mais tarde",
+                                    headers={"Cache-Control": "no-store", "Retry-After": "300"})
+            _login_attempts[client_key] = (started, count + 1)
+        elif count >= _LOGIN_MAX_FAILURES:
+            raise HTTPException(status_code=429, detail="Tente novamente mais tarde",
+                                headers={"Cache-Control": "no-store", "Retry-After": "300"})
 
 class LoginRequest(BaseModel):
     email: str
@@ -30,26 +58,34 @@ class LoginRequest(BaseModel):
 @router.post("/login")
 async def login(
     request: LoginRequest,
+    response: Response,
+    http_request: Request,
     use_case: AuthenticateUserUseCase = Depends(resolve_authenticate_user)
 ):
+    response.headers["Cache-Control"] = "no-store"
+    client_key = http_request.client.host if http_request.client else "unknown"
+    _login_limit(client_key)
     command = AuthenticateUserCommand(email=request.email, password=request.password)
     try:
         result = await use_case.execute(command)
+        _login_limit(client_key, success=True)
         return result
     except (InvalidCredentialsError, UserNotFoundError):
+        _login_limit(client_key, failed=True)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas"
+            detail="Credenciais inválidas", headers={"Cache-Control": "no-store"}
         )
     except UnauthorizedError as e:
+        _login_limit(client_key, failed=True)
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e)
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciais inválidas", headers={"Cache-Control": "no-store"}
         )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erro interno do servidor"
+            detail="Erro interno do servidor", headers={"Cache-Control": "no-store"}
         )
 
 

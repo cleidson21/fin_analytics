@@ -1,18 +1,79 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Line, LineChart } from "recharts";
+import dynamic from "next/dynamic";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  RefreshCw,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
-import { requestLedgerFromAPI as fetchFromAPI, isLedgerAuthorizationError, LEDGER_AUTHORIZATION_PENDING } from "@/lib/ledgerApi";
+import {
+  requestLedgerFromAPI as fetchFromAPI,
+  isLedgerAuthorizationError,
+  LEDGER_AUTHORIZATION_PENDING,
+} from "@/lib/ledgerApi";
 import { getCategoryColor } from "@/lib/colors";
-import { addMonths, getCurrentMonth, getMonthBounds } from "@/lib/period";
-import { formatCurrency, colorForValue } from "@/lib/utils";
-import { formatBrlTotal, formatLedgerTransaction, INCOMPATIBLE_MONEY_NOTICE, isIncompatibleCurrency, PROVISIONAL_MONEY_NOTICE, type LedgerMoney } from "@/lib/ledgerMoney";
+import {
+  addMonths,
+  formatMonthLabel,
+  getMonthBounds,
+  resolveMonth,
+} from "@/lib/period";
+import { formatCurrency, colorForValue, cn } from "@/lib/utils";
+import {
+  formatBrlTotal,
+  formatLedgerTransaction,
+  INCOMPATIBLE_MONEY_NOTICE,
+  isIncompatibleCurrency,
+  PROVISIONAL_MONEY_NOTICE,
+} from "@/lib/ledgerMoney";
+import {
+  mapTransactionWireItem,
+  type MappedTransactionRow,
+  type TransactionListWireItem,
+} from "@/lib/operationalTransaction";
+import { Button } from "@/components/ui/button";
 import { DeltaBadge } from "@/components/ui/DeltaBadge";
-import { PatrimonialComposition, type PatrimonialCompositionData } from "@/components/wealth/PatrimonialComposition";
-import type { GovernedTransaction } from "@/components/governance/TransactionGovernanceModal";
+import { FinancialKpiCard } from "@/components/ui/FinancialKpiCard";
+import { MonthStepper } from "@/components/ui/MonthStepper";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import {
+  SurfaceCard,
+  SurfaceCardContent,
+  SurfaceCardEyebrow,
+  SurfaceCardHeader,
+} from "@/components/ui/SurfaceCard";
+import {
+  PatrimonialComposition,
+  type PatrimonialCompositionData,
+} from "@/components/wealth/PatrimonialComposition";
+import type { DailyPacingPoint } from "@/components/dashboard/DashboardPacingChart";
+
+const DashboardPacingChart = dynamic(
+  () =>
+    import("@/components/dashboard/DashboardPacingChart").then(
+      (mod) => mod.DashboardPacingChart,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="mt-3 h-32 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+    ),
+  },
+);
 
 interface PierreImportResponse {
   success: boolean;
@@ -30,18 +91,29 @@ interface KpiItem {
   provisional?: boolean;
 }
 
+type DashboardCoverageState =
+  | "OBSERVED_PARTIAL"
+  | "OBSERVED_WITH_PENDING"
+  | "CLASSIFICATION_PENDING"
+  | "NO_CLASSIFIED_RECORDS"
+  | "NO_ELIGIBLE_CASHFLOW";
+
+interface PeriodCoverage {
+  state: DashboardCoverageState;
+  classified_count: number;
+  pending_count: number;
+}
+
 interface DashboardSummaryV2 {
   currency_status?: "BRL" | "INCOMPATIBLE_CURRENCY";
+  coverage?: {
+    current: PeriodCoverage;
+    previous: PeriodCoverage;
+  };
   month: string;
   receitas: KpiItem;
   despesas: KpiItem;
   saldo_liquido: KpiItem;
-}
-
-interface DailyDataPoint {
-  date: string;
-  current_amount: number | null;
-  previous_amount: number | null;
 }
 
 interface PacingV2 {
@@ -52,10 +124,10 @@ interface PacingV2 {
   current_expenses: number | null;
   previous_expenses: number | null;
   delta_percentage: number | null;
-  trend: string;
-  severity: string;
-  message: string;
-  daily_data: DailyDataPoint[];
+  trend: string | null;
+  severity: string | null;
+  message: string | null;
+  daily_data: DailyPacingPoint[];
 }
 
 interface HeatmapDay {
@@ -68,20 +140,51 @@ interface HeatmapDay {
 interface CategoryBreakdown {
   provisional?: boolean;
   category: string;
+  category_provider?: string;
+  category_name?: string | null;
   total: number;
 }
 
-interface TransactionItem {
-  id: string;
-  date: string;
-  description: string;
-  category: string;
-  natureza: string;
-  subnatureza: string;
-  account: string;
-  amount: number | string | null;
-  currency: string | null;
-  monetary?: LedgerMoney;
+function getCoverageDisplay(
+  coverage: PeriodCoverage | undefined,
+  currencyStatus: DashboardSummaryV2["currency_status"],
+): { emptyLabel: string; note: string } {
+  if (currencyStatus === "INCOMPATIBLE_CURRENCY") {
+    return {
+      emptyLabel: "Moeda indisponível",
+      note: "Há lançamentos sem conversão confirmada em BRL",
+    };
+  }
+  switch (coverage?.state) {
+    case "CLASSIFICATION_PENDING":
+      return {
+        emptyLabel: "Classificação pendente",
+        note: `${coverage.pending_count} transação${coverage.pending_count === 1 ? "" : "ões"} aguardando classificação`,
+      };
+    case "NO_CLASSIFIED_RECORDS":
+      return {
+        emptyLabel: "Sem registros",
+        note: "Nenhuma transação classificada na competência",
+      };
+    case "NO_ELIGIBLE_CASHFLOW":
+      return {
+        emptyLabel: "Sem fluxo elegível",
+        note: "Apenas transações ignoradas na competência",
+      };
+    default:
+      return {
+        emptyLabel: "Indisponível",
+        note: "Sem dados disponíveis nesta competência",
+      };
+  }
+}
+
+function isNoCashflowState(state: DashboardCoverageState | undefined): boolean {
+  return (
+    state === "CLASSIFICATION_PENDING" ||
+    state === "NO_CLASSIFIED_RECORDS" ||
+    state === "NO_ELIGIBLE_CASHFLOW"
+  );
 }
 
 type LoadState = {
@@ -107,9 +210,13 @@ function formatDelta(delta: number | null) {
   return `${prefix}${delta.toFixed(1)}%`;
 }
 
-
 function categoryLabel(category: string) {
   return category.toLowerCase().replace(/_/g, " ");
+}
+
+function capitalizeFirst(value: string) {
+  if (!value) return value;
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function formatTxDate(value: string) {
@@ -121,36 +228,80 @@ function formatTxDate(value: string) {
   return dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
-function getTxVisual(tx: TransactionItem) {
+function getTxVisual(tx: MappedTransactionRow) {
   const ec = tx.natureza?.toUpperCase();
   if (ec === "ENTRADA") {
-    return { icon: "↗", box: "bg-green-500/15 text-green-300", value: "text-green-400" };
+    return {
+      Icon: ArrowUpRight,
+      box: "border-financial-positive/25 bg-financial-positive/10 text-financial-positive",
+      value: "text-financial-positive",
+    };
   }
 
   if (ec === "SAIDA") {
-    return { icon: "↘", box: "bg-red-500/15 text-red-300", value: "text-red-400" };
+    return {
+      Icon: ArrowDownRight,
+      box: "border-financial-negative/25 bg-financial-negative/10 text-financial-negative",
+      value: "text-financial-negative",
+    };
   }
 
   if (ec === "IGNORAR") {
-    return { icon: "→", box: "bg-white/[0.06] text-neutral-400", value: "text-neutral-400" };
+    return {
+      Icon: ArrowRight,
+      box: "border-border bg-muted text-muted-foreground",
+      value: "text-muted-foreground",
+    };
   }
 
-  // PENDING ou desconhecido
-  return { icon: "↔", box: "bg-amber-500/10 text-amber-300", value: "text-amber-300" };
+  return {
+    Icon: ArrowLeftRight,
+    box: "border-warning/30 bg-warning/12 text-warning-foreground",
+    value: "text-warning-foreground",
+  };
 }
 
-function LoadingBar({ width = "w-32" }: { width?: string }) {
-  return <div className={`h-6 ${width} animate-pulse rounded bg-white/[0.04]`} />;
+function getHeatmapCellStyle(intensity: number): {
+  bg: string;
+  textClass: string;
+} {
+  if (intensity >= 0.75) {
+    return { bg: "rgba(194, 65, 36, 0.92)", textClass: "text-white font-semibold" };
+  }
+  if (intensity >= 0.5) {
+    return { bg: "rgba(210, 82, 46, 0.74)", textClass: "text-white font-semibold" };
+  }
+  if (intensity >= 0.3) {
+    return { bg: "rgba(216, 98, 56, 0.45)", textClass: "text-foreground font-medium" };
+  }
+  return { bg: "rgba(216, 98, 56, 0.22)", textClass: "text-foreground font-medium" };
+}
+
+function LoadingBar({ width = "w-32", height = "h-5" }: { width?: string; height?: string }) {
+  return <div className={`${height} ${width} animate-pulse rounded-md bg-muted motion-reduce:animate-none`} />;
 }
 
 export function DashboardPage() {
   const router = useRouter();
-  const chartWrapRef = useRef<HTMLDivElement | null>(null);
-  const [chartWidth, setChartWidth] = useState<number>(0);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const currentMonth = useMemo(() => getCurrentMonth(), []);
+  const [currentMonth, setCurrentMonth] = useState<string>(() =>
+    resolveMonth(searchParams?.get("month")),
+  );
   const prevMonth = useMemo(() => addMonths(currentMonth, -1), [currentMonth]);
   const monthBounds = useMemo(() => getMonthBounds(currentMonth), [currentMonth]);
+  const monthLabel = useMemo(() => formatMonthLabel(currentMonth), [currentMonth]);
+
+  const handleMonthChange = useCallback(
+    (nextMonth: string) => {
+      setCurrentMonth(nextMonth);
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
+      params.set("month", nextMonth);
+      router.replace?.(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   const [summary, setSummary] = useState<DashboardSummaryV2 | null>(null);
   const [wealth, setWealth] = useState<PatrimonialCompositionData | null>();
@@ -158,7 +309,7 @@ export function DashboardPage() {
   const [heatmap, setHeatmap] = useState<HeatmapDay[] | null>(null);
   const [catsCurrent, setCatsCurrent] = useState<CategoryBreakdown[] | null>(null);
   const [catsPrev, setCatsPrev] = useState<CategoryBreakdown[] | null>(null);
-  const [recentTxs, setRecentTxs] = useState<TransactionItem[] | null>(null);
+  const [recentTxs, setRecentTxs] = useState<MappedTransactionRow[] | null>(null);
 
   const [loading, setLoading] = useState<LoadState>({
     summary: true,
@@ -168,9 +319,6 @@ export function DashboardPage() {
     transactions: true,
   });
 
-  // ------------------------------------------------------------------ //
-  //  Pierre import state
-  // ------------------------------------------------------------------ //
   type ImportStatus = "idle" | "loading" | "success" | "error";
   interface ImportResult {
     status: string;
@@ -206,18 +354,26 @@ export function DashboardPage() {
         body: JSON.stringify({ start_date: null, end_date: null }),
       });
       if (!result) throw new Error("Sem resposta do servidor");
-      
-      const success = result.success === true && (result.errors ?? 0) === 0
-        && Number.isSafeInteger(result.transactions) && result.transactions >= 0
-        && result.status !== "partial" && result.status !== "failed";
+
+      const success =
+        result.success === true &&
+        (result.errors ?? 0) === 0 &&
+        Number.isSafeInteger(result.transactions) &&
+        result.transactions >= 0 &&
+        result.status !== "partial" &&
+        result.status !== "failed";
       const mappedResult: ImportResult = {
         status: success ? "success" : "failed",
         imported: result.transactions || 0,
         skipped: result.skipped ?? 0,
         errors: success ? 0 : 1,
-        error_message: result.error_message || (success ? undefined : "Importação não concluída; confirme o resultado antes de tentar novamente")
+        error_message:
+          result.error_message ||
+          (success
+            ? undefined
+            : "Importação não concluída; confirme o resultado antes de tentar novamente"),
       };
-      
+
       setImportResult(mappedResult);
       setImportStatus(success ? "success" : "error");
       if (success) {
@@ -232,7 +388,13 @@ export function DashboardPage() {
         setAuthorizationError(LEDGER_AUTHORIZATION_PENDING);
         setLastSyncAt(null);
       }
-      setImportResult({ status: "failed", imported: 0, skipped: 0, errors: 1, error_message: err instanceof Error ? err.message : "Importação não concluída" });
+      setImportResult({
+        status: "failed",
+        imported: 0,
+        skipped: 0,
+        errors: 1,
+        error_message: err instanceof Error ? err.message : "Importação não concluída",
+      });
       setImportStatus("error");
     } finally {
       importBusy.current = false;
@@ -240,51 +402,77 @@ export function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const resize = () => {
-      if (!chartWrapRef.current) {
-        return;
-      }
-      setChartWidth(Math.max(0, Math.floor(chartWrapRef.current.clientWidth)));
-    };
-
-    resize();
-
-    const observer = new ResizeObserver(() => resize());
-    if (chartWrapRef.current) {
-      observer.observe(chartWrapRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
     let active = true;
 
     async function loadDashboardData() {
-      const [summaryData, pacingData, heatmapData, categoriesCurrent, categoriesPrev, recentTransactions] = await Promise.allSettled([
+      setLoading({
+        summary: true,
+        pacing: true,
+        heatmap: true,
+        categories: true,
+        transactions: true,
+      });
+
+      const [
+        summaryData,
+        pacingData,
+        heatmapData,
+        categoriesCurrent,
+        categoriesPrev,
+        recentTransactions,
+      ] = await Promise.allSettled([
         fetchFromAPI<DashboardSummaryV2>(`/dashboard/summary-v2?month=${currentMonth}`),
         fetchFromAPI<PacingV2>(`/dashboard/pacing-v2?month=${currentMonth}`),
         fetchFromAPI<HeatmapDay[]>(`/dashboard/heatmap?month=${currentMonth}`),
         fetchFromAPI<CategoryBreakdown[]>(`/dashboard/categories?month=${currentMonth}`),
         fetchFromAPI<CategoryBreakdown[]>(`/dashboard/categories?month=${prevMonth}`),
-        // Usa governance/transactions para ter dados reais com nome de conta e data correta
-        fetchFromAPI<{ items: GovernedTransaction[]; total: number }>("/governance/transactions?page_size=5"),
+        fetchFromAPI<{ items: TransactionListWireItem[]; total: number }>(
+          "/governance/transactions?page_size=5&view=operational",
+        ),
       ]);
 
       if (!active) {
         return;
       }
 
-      const denied = [summaryData, pacingData, heatmapData, categoriesCurrent, categoriesPrev, recentTransactions]
-        .some((result) => result.status === "rejected" && isLedgerAuthorizationError(result.reason));
-      const failed = [summaryData, pacingData, heatmapData, categoriesCurrent, categoriesPrev, recentTransactions]
-        .some((result) => result.status === "rejected" && !isIncompatibleCurrency(result.reason));
-      setAuthorizationError(denied ? LEDGER_AUTHORIZATION_PENDING : failed ? "Dados financeiros indisponíveis. Tente novamente." : null);
+      const denied = [
+        summaryData,
+        pacingData,
+        heatmapData,
+        categoriesCurrent,
+        categoriesPrev,
+        recentTransactions,
+      ].some((result) => result.status === "rejected" && isLedgerAuthorizationError(result.reason));
+      const failed = [
+        summaryData,
+        pacingData,
+        heatmapData,
+        categoriesCurrent,
+        categoriesPrev,
+        recentTransactions,
+      ].some((result) => result.status === "rejected" && !isIncompatibleCurrency(result.reason));
+      setAuthorizationError(
+        denied
+          ? LEDGER_AUTHORIZATION_PENDING
+          : failed
+            ? "Dados financeiros indisponíveis. Tente novamente."
+            : null,
+      );
       if (failed) {
-        setSummary(null); setPacing(null); setHeatmap(null);
-        setCatsCurrent(null); setCatsPrev(null); setRecentTxs(null);
+        setSummary(null);
+        setPacing(null);
+        setHeatmap(null);
+        setCatsCurrent(null);
+        setCatsPrev(null);
+        setRecentTxs(null);
         setLastSyncAt(null);
-        setLoading({ summary: false, pacing: false, heatmap: false, categories: false, transactions: false });
+        setLoading({
+          summary: false,
+          pacing: false,
+          heatmap: false,
+          categories: false,
+          transactions: false,
+        });
         return;
       }
 
@@ -297,21 +485,8 @@ export function DashboardPage() {
       setCatsCurrent(getValue(categoriesCurrent));
       setCatsPrev(getValue(categoriesPrev));
 
-      // Mapeia do formato governance {raw, governance} para TransactionItem
       const rawTxs = getValue(recentTransactions)?.items ?? [];
-      const mappedTxs: TransactionItem[] = rawTxs.map((t) => ({
-        id: `${t.raw?.provider}::${t.raw?.external_id}`,
-        date: (t.raw?.date ?? "").slice(0, 10),
-        description: t.customization?.effective_description ?? t.raw.description,
-        category: t.customization ? t.customization.effective_category ?? "" : t.raw.category ?? "",
-        natureza: t.governance?.economic_classification ?? "",
-        subnatureza: t.raw?.type ?? "",
-        account: t.raw?.account_name || t.raw?.account_external_id || "",
-        amount: t.raw?.amount ?? null,
-        currency: t.raw?.currency ?? null,
-        monetary: t.raw?.monetary,
-      }));
-      setRecentTxs(mappedTxs);
+      setRecentTxs(rawTxs.map(mapTransactionWireItem));
 
       setLoading({
         summary: false,
@@ -331,9 +506,15 @@ export function DashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchFromAPI<PatrimonialCompositionData>(`/dashboard/wealth?month=${currentMonth}`, { signal: controller.signal })
-      .then((result) => { if (!controller.signal.aborted) setWealth(result); })
-      .catch(() => { if (!controller.signal.aborted) setWealth(null); });
+    void fetchFromAPI<PatrimonialCompositionData>(`/dashboard/wealth?month=${currentMonth}`, {
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted) setWealth(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setWealth(null);
+      });
     return () => controller.abort();
   }, [currentMonth, refreshKey]);
 
@@ -344,20 +525,31 @@ export function DashboardPage() {
   };
 
   const categoryStats = useMemo(() => {
+    const keyOf = (item: CategoryBreakdown) =>
+      `${item.category_provider ?? ""}:${item.category_name ?? item.category}`;
     const current = (catsCurrent ?? []).slice().sort((a, b) => b.total - a.total);
-    const prevMap = new Map((catsPrev ?? []).map((item) => [item.category, item.total]));
+    const prevMap = new Map((catsPrev ?? []).map((item) => [keyOf(item), item.total]));
+    const maxCurrent = current[0]?.total ?? 0;
 
     const ranked = current.map((item) => {
-      const previous = prevMap.get(item.category);
+      const key = keyOf(item);
+      const previous = prevMap.get(key);
       const hasPrevious = typeof previous === "number";
-      const delta = hasPrevious && previous !== 0 ? ((item.total - previous) / Math.abs(previous)) * 100 : null;
+      const delta =
+        hasPrevious && previous !== 0
+          ? ((item.total - previous) / Math.abs(previous)) * 100
+          : null;
 
       return {
+        key,
         category: item.category,
+        category_provider: item.category_provider,
+        category_name: item.category_name,
         current: item.total,
-        previous: catsPrev ? previous ?? 0 : null,
+        previous: catsPrev ? (previous ?? null) : null,
         delta,
         isNew: catsPrev !== null && !hasPrevious,
+        sharePct: maxCurrent > 0 ? Math.min(100, (item.total / maxCurrent) * 100) : 0,
       };
     });
 
@@ -369,28 +561,38 @@ export function DashboardPage() {
     return { top5, highestPositive };
   }, [catsCurrent, catsPrev]);
 
-  const { insightsTitle, titleColor } = useMemo(() => {
-    if (categoryStats.highestPositive?.delta !== null && categoryStats.highestPositive?.delta !== undefined) {
+  const { insightsTitle, titleColor, accentBorder } = useMemo(() => {
+    if (
+      categoryStats.highestPositive?.delta !== null &&
+      categoryStats.highestPositive?.delta !== undefined
+    ) {
       return {
-        insightsTitle: `${categoryLabel(categoryStats.highestPositive.category)} subiu ${categoryStats.highestPositive.delta.toFixed(0)}%. Bora revisar?`,
-        titleColor: "text-[#f5a623]"
+        insightsTitle: `${capitalizeFirst(categoryLabel(categoryStats.highestPositive.category))} subiu ${categoryStats.highestPositive.delta.toFixed(0)}%. Vale revisar.`,
+        titleColor: "text-warning-foreground",
+        accentBorder: "border-l-warning",
       };
     }
 
     const receitaDelta = summary?.receitas?.delta_pct;
     if (receitaDelta == null) {
-      return { insightsTitle: "Variação de receitas indisponível", titleColor: "text-neutral-400" };
+      return {
+        insightsTitle: "Variação de receitas indisponível",
+        titleColor: "text-muted-foreground",
+        accentBorder: "border-l-border",
+      };
     }
     const insightsTitle =
       receitaDelta > 0
-        ? "Receitas a subir"
+        ? "Receitas em alta no mês"
         : receitaDelta < 0
-          ? "Receitas a recuar"
-          : "Receitas estáveis";
+          ? "Receitas em recuo no mês"
+          : "Receitas estáveis no mês";
 
-    const titleColor = receitaDelta >= 0 ? "text-[#4ecf98]" : "text-[#f5a623]";
-
-    return { insightsTitle, titleColor };
+    return {
+      insightsTitle,
+      titleColor: receitaDelta >= 0 ? "text-financial-positive" : "text-warning-foreground",
+      accentBorder: receitaDelta >= 0 ? "border-l-brand" : "border-l-warning",
+    };
   }, [categoryStats.highestPositive, summary?.receitas?.delta_pct]);
 
   const heatmapGrid = useMemo(() => {
@@ -410,413 +612,722 @@ export function DashboardPage() {
     return { total, average };
   }, [heatmap]);
 
-  const resolvedChartWidth = chartWidth > 0 ? chartWidth : 320;
-
   if (authorizationError) {
+    const isBlocked = authorizationError === LEDGER_AUTHORIZATION_PENDING;
     return (
-      <PageLayout title="Visão Geral" subtitle={`Dados do mês: ${currentMonth}`} hideTitle={true}>
-        <div role="alert" className="rounded-xl border border-white/10 p-4 text-sm text-neutral-300">
-          <p>{authorizationError}</p>
-          <button type="button" onClick={handleImportPierre} disabled={importStatus === "loading"} className="mt-3 rounded-lg border border-white/10 px-3 py-2">
-            {importStatus === "loading" ? "Importando…" : "Importar Dados"}
-          </button>
-          {importStatus === "error" && importResult && <p className="mt-2">{importResult.error_message ?? "Importação não concluída"}</p>}
+      <PageLayout title="Visão Geral" subtitle={`Competência: ${monthLabel}`} hideTitle={true}>
+        <div className="space-y-4">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                Controle Financeiro
+              </h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">{monthLabel}</p>
+            </div>
+          </header>
+
+          <StatePanel
+            kind={isBlocked ? "blocked" : "error"}
+            title={isBlocked ? "Autorização financeira pendente" : "Leitura financeira indisponível"}
+            description={authorizationError}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={handleImportPierre}
+                disabled={importStatus === "loading"}
+              >
+                {importStatus === "loading" ? (
+                  <>
+                    <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                    Importando…
+                  </>
+                ) : (
+                  <>
+                    <Download aria-hidden="true" className="h-3.5 w-3.5" />
+                    Importar Dados
+                  </>
+                )}
+              </Button>
+            }
+            footer={
+              importStatus === "error" && importResult
+                ? (importResult.error_message ?? "Importação não concluída")
+                : undefined
+            }
+          />
         </div>
       </PageLayout>
     );
   }
 
-  return (
-    <PageLayout title="Visão Geral" subtitle={`Dados do mês: ${currentMonth}`} hideTitle={true}>
-      <div className="space-y-6 text-white">
+  const hasProvisional =
+    summary?.receitas.provisional ||
+    summary?.despesas.provisional ||
+    pacing?.provisional ||
+    heatmap?.some((day) => day.provisional) ||
+    catsCurrent?.some((item) => item.provisional) ||
+    catsPrev?.some((item) => item.provisional);
 
-        {/* Pierre import bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#111] px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4ecf98]/10">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-[#4ecf98]">
-                <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
-                <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-neutral-300">Sincronizar Pierre Finance</p>
-              {lastSyncAt && (
-                <p className="text-[10px] text-neutral-500">Última sync: {lastSyncAt}</p>
-              )}
-            </div>
+  const currentCoverage = summary?.coverage?.current;
+  const coverageDisplay = getCoverageDisplay(currentCoverage, summary?.currency_status);
+  const noCurrentCashflow = isNoCashflowState(currentCoverage?.state);
+
+  const hasPacingIncompatibleCurrency = Boolean(
+    pacing &&
+      pacing.currency_status === "INCOMPATIBLE_CURRENCY" &&
+      (pacing.current_expenses === null || pacing.previous_expenses === null),
+  );
+
+  const hasIncompatibleCurrency =
+    summary?.currency_status === "INCOMPATIBLE_CURRENCY" ||
+    hasPacingIncompatibleCurrency ||
+    (!loading.heatmap && heatmap === null) ||
+    (!loading.categories && (catsCurrent === null || catsPrev === null));
+
+  return (
+    <PageLayout title="Visão Geral" subtitle={`Competência: ${monthLabel}`} hideTitle={true}>
+      <div className="min-w-0 space-y-5 text-foreground">
+        {/* Slim Command Bar: Month Stepper + Pierre Sync */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="sr-only">Visão Geral</h1>
+            <MonthStepper month={currentMonth} onChange={handleMonthChange} />
+            {lastSyncAt && (
+              <span className="text-xs text-muted-foreground">Última sync: {lastSyncAt}</span>
+            )}
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {importStatus === "success" && importResult && (
-              <span className="text-xs text-[#4ecf98]">
-                ✓ {importResult.imported} importadas, {importResult.skipped} ignoradas
-              </span>
+              <StatusBadge tone="positive">
+                <CheckCircle2 aria-hidden="true" className="h-3 w-3" />
+                {importResult.imported} importadas, {importResult.skipped} ignoradas
+              </StatusBadge>
             )}
             {importStatus === "error" && importResult && (
-              <span className="text-xs text-[#e97070]">
-                ✗ {importResult.error_message ?? "Erro na importação"}
-              </span>
+              <StatusBadge tone="negative">
+                <XCircle aria-hidden="true" className="h-3 w-3" />
+                {importResult.error_message ?? "Erro na importação"}
+              </StatusBadge>
             )}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="default"
               onClick={handleImportPierre}
               disabled={importStatus === "loading"}
-              className="flex items-center gap-2 rounded-lg bg-[#4ecf98]/10 px-3 py-1.5 text-xs font-medium text-[#4ecf98] transition hover:bg-[#4ecf98]/20 disabled:cursor-not-allowed disabled:opacity-50"
+              className="border-brand/30 bg-brand-subtle text-brand-subtle-foreground hover:bg-brand-subtle/80"
             >
               {importStatus === "loading" ? (
                 <>
-                  <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                  </svg>
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
                   Importando…
                 </>
               ) : (
-                "Importar Dados"
+                <>
+                  <Download aria-hidden="true" className="h-3.5 w-3.5" />
+                  Importar Dados
+                </>
               )}
-            </button>
+            </Button>
           </div>
-        </div>
+        </header>
 
-        {(summary?.receitas.provisional || summary?.despesas.provisional || pacing?.provisional
-          || heatmap?.some((day) => day.provisional) || catsCurrent?.some((item) => item.provisional)
-          || catsPrev?.some((item) => item.provisional)) && (
-          <p role="status" className="text-sm text-muted-foreground">{PROVISIONAL_MONEY_NOTICE}</p>
+        {/* Governance & currency status notices */}
+        {(hasProvisional ||
+          hasIncompatibleCurrency ||
+          (currentCoverage && currentCoverage.pending_count > 0)) && (
+          <div className="space-y-2">
+            {currentCoverage && currentCoverage.pending_count > 0 && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/[0.08] px-3.5 py-2 text-xs text-warning-foreground"
+              >
+                <span>
+                  <strong className="financial-figure">{currentCoverage.pending_count}</strong>{" "}
+                  {currentCoverage.pending_count === 1
+                    ? "transação aguarda classificação nesta competência"
+                    : "transações aguardam classificação nesta competência"}
+                  {currentCoverage.state === "CLASSIFICATION_PENDING"
+                    ? " — os totais ficam indisponíveis até a classificação."
+                    : " — os totais refletem apenas as transações já classificadas."}
+                </span>
+                <Link
+                  href="/governance/classify"
+                  className="font-semibold underline underline-offset-2 hover:opacity-80"
+                >
+                  Classificar agora
+                </Link>
+              </div>
+            )}
+            {hasProvisional && (
+              <p
+                role="status"
+                className="rounded-lg border border-warning/30 bg-warning/[0.08] px-3.5 py-2 text-xs font-medium text-warning-foreground"
+              >
+                {PROVISIONAL_MONEY_NOTICE}
+              </p>
+            )}
+            {hasIncompatibleCurrency && (
+              <p
+                role="status"
+                className="rounded-lg border border-border bg-surface px-3.5 py-2 text-xs text-muted-foreground"
+              >
+                {INCOMPATIBLE_MONEY_NOTICE}
+              </p>
+            )}
+          </div>
         )}
-        {(summary?.currency_status === "INCOMPATIBLE_CURRENCY" || pacing?.currency_status === "INCOMPATIBLE_CURRENCY"
-          || (!loading.heatmap && heatmap === null) || (!loading.categories && (catsCurrent === null || catsPrev === null))) && (
-          <p role="status" className="text-sm text-neutral-400">{INCOMPATIBLE_MONEY_NOTICE}</p>
-        )}
-        <PatrimonialComposition data={wealth} />
-        <section className="grid gap-4 md:grid-cols-3">
+
+        {/* Row 1 — Monthly Cashflow KPIs */}
+        <section aria-label="Indicadores do mês" className="grid gap-4 md:grid-cols-3">
           {loading.summary || !summary ? (
             Array.from({ length: 3 }).map((_, index) => (
-              <article key={`kpi-loading-${index}`} className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <LoadingBar width="w-24" />
-                <div className="mt-3">
-                  <LoadingBar width="w-36" />
-                </div>
-              </article>
+              <FinancialKpiCard key={`kpi-loading-${index}`} label="" value="" loading />
             ))
           ) : (
-            [
-              { label: "Receitas", value: summary.receitas, color: "text-[#4ecf98]", isExpense: false },
-              { label: "Despesas", value: summary.despesas, color: "text-[#e97070]", isExpense: true },
-              { label: "Resultado do Período", value: summary.saldo_liquido, color: summary.saldo_liquido.current === null ? "text-neutral-400" : colorForValue(summary.saldo_liquido.current), isExpense: false, note: "Receitas menos despesas." },
-            ].map((item) => (
-              <article key={item.label} className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-                <p className="text-xs uppercase tracking-widest text-neutral-500">{item.label}</p>
-                <p className={`mt-3 text-xl font-medium ${item.color}`}>{formatBrlTotal(item.value.current)}</p>
-                {item.note && <p className="mt-1 text-xs text-neutral-400">{item.note}</p>}
-                <div className="mt-3">
-                  {item.value.delta_pct !== null && <DeltaBadge value={item.value.delta_pct} invertido={item.isExpense} />}
-                </div>
-              </article>
-            ))
+            <>
+              <FinancialKpiCard
+                label="Receitas"
+                value={
+                  summary.receitas.current !== null
+                    ? formatBrlTotal(summary.receitas.current)
+                    : coverageDisplay.emptyLabel
+                }
+                unavailable={summary.receitas.current === null}
+                valueClassName={
+                  summary.receitas.current === null ? undefined : "text-financial-positive"
+                }
+                icon={TrendingUp}
+                iconClassName="border-financial-positive/20 bg-financial-positive/10 text-financial-positive"
+                badge={
+                  summary.receitas.delta_pct !== null ? (
+                    <DeltaBadge value={summary.receitas.delta_pct} invertido={false} />
+                  ) : undefined
+                }
+                note={
+                  summary.receitas.current === null
+                    ? coverageDisplay.note
+                    : summary.receitas.delta_pct === null
+                      ? "Variação indisponível sem base anterior"
+                      : "vs. mês anterior"
+                }
+              />
+
+              <FinancialKpiCard
+                label="Despesas"
+                value={
+                  summary.despesas.current !== null
+                    ? formatBrlTotal(summary.despesas.current)
+                    : coverageDisplay.emptyLabel
+                }
+                unavailable={summary.despesas.current === null}
+                valueClassName={
+                  summary.despesas.current === null ? undefined : "text-financial-negative"
+                }
+                icon={TrendingDown}
+                iconClassName="border-financial-negative/20 bg-financial-negative/10 text-financial-negative"
+                badge={
+                  summary.despesas.delta_pct !== null ? (
+                    <DeltaBadge value={summary.despesas.delta_pct} invertido={true} />
+                  ) : undefined
+                }
+                note={
+                  summary.despesas.current === null
+                    ? coverageDisplay.note
+                    : summary.despesas.delta_pct === null
+                      ? "Variação indisponível sem base anterior"
+                      : "vs. mês anterior"
+                }
+              />
+
+              <FinancialKpiCard
+                label="Resultado do Período"
+                value={
+                  summary.saldo_liquido.current !== null
+                    ? formatBrlTotal(summary.saldo_liquido.current)
+                    : coverageDisplay.emptyLabel
+                }
+                unavailable={summary.saldo_liquido.current === null}
+                valueClassName={
+                  summary.saldo_liquido.current === null
+                    ? undefined
+                    : colorForValue(summary.saldo_liquido.current)
+                }
+                icon={Wallet}
+                badge={
+                  summary.saldo_liquido.delta_pct !== null ? (
+                    <DeltaBadge value={summary.saldo_liquido.delta_pct} invertido={false} />
+                  ) : undefined
+                }
+                note={
+                  summary.saldo_liquido.current === null
+                    ? coverageDisplay.note
+                    : summary.saldo_liquido.delta_pct === null
+                      ? "Receitas menos despesas · variação indisponível"
+                      : "Receitas menos despesas."
+                }
+              />
+            </>
           )}
         </section>
 
-        <section className="grid gap-6 xl:grid-cols-2">
-          <article
-            className="cursor-pointer rounded-xl border border-white/[0.07] border-l-2 border-l-[#4ecf98] bg-gradient-to-br from-[#1a2620] to-[#1a1a1a] p-4"
-            onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
+        {/* Row 2 — Compact Patrimonial Summary with Progressive Disclosure */}
+        <PatrimonialComposition data={wealth} variant="compact" />
+
+        {/* Row 3 — Monthly Insight + Lazy-Loaded Expense Pacing Chart */}
+        <section className="grid min-w-0 gap-4 xl:grid-cols-12">
+          <SurfaceCard
+            as="article"
+            interactive
+            className={cn("border-l-2 xl:col-span-5", accentBorder)}
           >
-            {loading.summary || !summary ? (
-              <div className="space-y-3">
-                <LoadingBar width="w-60" />
-                <LoadingBar width="w-44" />
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <LoadingBar width="w-full" />
-                  <LoadingBar width="w-full" />
-                  <LoadingBar width="w-full" />
-                </div>
-              </div>
-            ) : (
-              <>
-                <h3 className={`text-3xl font-semibold leading-tight ${titleColor}`}>{insightsTitle}</h3>
-                <p className="mt-2 text-sm text-neutral-400">Gerado para o mês atual.</p>
-
-                <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                  <div className="rounded-lg border border-white/[0.05] bg-white/[0.03] p-3">
-                    <p className="text-xs text-neutral-500">Gasto Mai.</p>
-                    <p className="mt-1 text-lg font-medium text-white">{formatBrlTotal(summary.despesas.current)}</p>
-                  </div>
-                  <div className="rounded-lg border border-white/[0.05] bg-white/[0.03] p-3">
-                    <p className="text-xs text-neutral-500">Variação %</p>
-                    <p className="mt-1 text-lg font-medium text-white">{formatDelta(summary.despesas.delta_pct)}</p>
-                  </div>
-                  <div className="rounded-lg border border-white/[0.05] bg-white/[0.03] p-3">
-                    <p className="text-xs text-neutral-500">Maior categoria</p>
-                    <p className="mt-1 text-lg font-medium capitalize text-white">
-                      {categoryStats.top5[0] ? categoryLabel(categoryStats.top5[0].category) : "-"}
-                    </p>
-                  </div>
-                </div>
-              </>
-            )}
-          </article>
-
-          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs uppercase tracking-widest text-neutral-500">Ritmo de Gastos</p>
+            <SurfaceCardHeader>
+              <SurfaceCardEyebrow>Leitura do mês</SurfaceCardEyebrow>
               <button
                 type="button"
                 onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
-                className="cursor-pointer text-xs text-neutral-600 transition hover:text-neutral-400"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                ver todas ↗
+                ver transações
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
-            </div>
+            </SurfaceCardHeader>
 
-            {loading.pacing || !pacing ? (
-              <div className="mt-4 space-y-3">
-                <LoadingBar width="w-36" />
-                <LoadingBar width="w-24" />
-                <LoadingBar width="w-full" />
-              </div>
-            ) : (
-              <>
-                <div className="mt-4 flex items-end justify-between gap-4">
-                  <p className="text-3xl font-semibold text-white">{formatBrlTotal(pacing.current_expenses)}</p>
-                  {pacing.delta_percentage !== null && <DeltaBadge value={pacing.delta_percentage} invertido={true} />}
+            <SurfaceCardContent>
+              {loading.summary || !summary ? (
+                <div className="space-y-3">
+                  <LoadingBar width="w-60" height="h-7" />
+                  <LoadingBar width="w-40" height="h-4" />
+                  <div className="grid gap-2.5 pt-2 sm:grid-cols-3">
+                    <LoadingBar width="w-full" height="h-14" />
+                    <LoadingBar width="w-full" height="h-14" />
+                    <LoadingBar width="w-full" height="h-14" />
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <h3 className={cn("text-xl font-semibold leading-snug tracking-tight sm:text-2xl", titleColor)}>
+                    {insightsTitle}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    Despesas classificadas da competência {monthLabel}.
+                  </p>
 
-                {(pacing.current_expenses !== null || pacing.previous_expenses !== null) && (
-                <div ref={chartWrapRef} className="mt-4" style={{ width: "100%" }}>
-                  <LineChart width={resolvedChartWidth} height={70} data={pacing.daily_data}>
-                    {pacing.current_expenses !== null && <Line dataKey="current_amount" stroke="#4ecf98" dot={false} strokeWidth={2} />}
-                    {pacing.previous_expenses !== null && <Line
-                      dataKey="previous_amount"
-                      stroke="#444"
-                      dot={false}
-                      strokeWidth={1.5}
-                      strokeDasharray="4 4"
-                    />}
-                  </LineChart>
-                </div>
-                )}
+                  <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/80 p-3">
+                      <p className="text-[11px] font-medium text-muted-foreground">Média diária</p>
+                      <p className="financial-figure mt-1 truncate text-sm font-semibold text-foreground">
+                        {!heatmap || noCurrentCashflow
+                          ? coverageDisplay.emptyLabel
+                          : formatCurrency(heatmapTotals.average)}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/80 p-3">
+                      <p className="text-[11px] font-medium text-muted-foreground">Variação %</p>
+                      <p className="financial-figure mt-1 truncate text-sm font-semibold text-foreground">
+                        {formatDelta(summary.despesas.delta_pct)}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-lg border border-border-subtle bg-surface/80 p-3">
+                      <p className="text-[11px] font-medium text-muted-foreground">Maior categoria</p>
+                      <p className="mt-1 truncate text-sm font-semibold capitalize text-foreground">
+                        {categoryStats.top5[0]
+                          ? categoryLabel(categoryStats.top5[0].category)
+                          : "Indisponível"}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </SurfaceCardContent>
+          </SurfaceCard>
 
-                <div className="mt-3 flex items-center gap-4 text-xs text-neutral-500">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-[2px] w-4 bg-[#4ecf98]" />
-                    Este mês{pacing.current_expenses === null && " · Indisponível"}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-[2px] w-4 bg-[#444]" />
-                    Mês passado{pacing.previous_expenses === null && " · Indisponível"}
-                  </span>
+          <SurfaceCard as="article" className="xl:col-span-7">
+            <SurfaceCardHeader>
+              <SurfaceCardEyebrow>Ritmo de gastos</SurfaceCardEyebrow>
+              <button
+                type="button"
+                onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                ver todas
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            </SurfaceCardHeader>
+
+            <SurfaceCardContent>
+              {loading.pacing || !pacing ? (
+                <div className="space-y-3">
+                  <LoadingBar width="w-36" height="h-7" />
+                  <LoadingBar width="w-full" height="h-28" />
                 </div>
-              </>
-            )}
-          </article>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <p
+                      className={cn(
+                        "financial-figure text-2xl font-semibold tracking-tight",
+                        pacing.current_expenses === null || noCurrentCashflow
+                          ? "text-lg font-medium text-unavailable-foreground"
+                          : "text-foreground",
+                      )}
+                    >
+                      {noCurrentCashflow
+                        ? coverageDisplay.emptyLabel
+                        : formatBrlTotal(pacing.current_expenses)}
+                    </p>
+                    {pacing.delta_percentage !== null && !noCurrentCashflow ? (
+                      <DeltaBadge value={pacing.delta_percentage} invertido={true} />
+                    ) : (
+                      !noCurrentCashflow &&
+                      pacing.current_expenses !== null && (
+                        <span className="text-xs text-muted-foreground">
+                          Variação indisponível
+                        </span>
+                      )
+                    )}
+                  </div>
+
+                  {(pacing.current_expenses !== null || pacing.previous_expenses !== null) && (
+                    <DashboardPacingChart
+                      data={pacing.daily_data}
+                      showCurrent={pacing.current_expenses !== null}
+                      showPrevious={pacing.previous_expenses !== null}
+                    />
+                  )}
+
+                  <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-border-subtle pt-2.5 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-[2px] w-4 rounded-full bg-financial-positive" />
+                      Este mês{pacing.current_expenses === null && " · Indisponível"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-0 w-4 border-t border-dashed border-muted-foreground" />
+                      Mês passado{pacing.previous_expenses === null && " · Indisponível"}
+                    </span>
+                  </div>
+                </>
+              )}
+            </SurfaceCardContent>
+          </SurfaceCard>
         </section>
 
-        <section className="grid gap-6 xl:grid-cols-2">
-          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-            <div className="flex items-start justify-between gap-3">
+        {/* Row 4 — Daily Heatmap + Top Categories */}
+        <section className="grid min-w-0 gap-4 xl:grid-cols-12">
+          <SurfaceCard as="article" className="xl:col-span-5">
+            <SurfaceCardHeader>
               <div>
-                <p className="text-xs uppercase tracking-widest text-neutral-500">Mapa de Calor</p>
+                <SurfaceCardEyebrow>Mapa de calor diário</SurfaceCardEyebrow>
                 {loading.heatmap ? (
-                  <div className="mt-2 space-y-2">
-                    <LoadingBar width="w-32" />
-                    <LoadingBar width="w-28" />
+                  <div className="mt-2 space-y-1.5">
+                    <LoadingBar width="w-32" height="h-6" />
+                    <LoadingBar width="w-24" height="h-4" />
                   </div>
-                ) : !heatmap ? <p className="mt-2 text-neutral-400">Indisponível</p> : (
-                  <>
-                    <p className="mt-2 text-3xl font-semibold text-white">{formatCurrency(heatmapTotals.total)}</p>
-                    <p className="text-sm text-neutral-500">Média diária: {formatCurrency(heatmapTotals.average)}</p>
-                  </>
+                ) : !heatmap || noCurrentCashflow ? (
+                  <p className="mt-2 text-sm font-medium text-unavailable-foreground">
+                    {!heatmap ? "Moeda indisponível" : coverageDisplay.emptyLabel}
+                  </p>
+                ) : (
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <p className="financial-figure text-2xl font-semibold tracking-tight text-foreground">
+                      {formatCurrency(heatmapTotals.total)}
+                    </p>
+                    <p className="financial-figure text-xs text-muted-foreground">
+                      Média diária: {formatCurrency(heatmapTotals.average)}
+                    </p>
+                  </div>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
-                className="cursor-pointer text-xs text-neutral-600 transition hover:text-neutral-400"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                ver mais ↗
+                ver mais
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
-            </div>
+            </SurfaceCardHeader>
 
-            {loading.heatmap ? (
-              <div className="mt-4 grid grid-cols-7 gap-1">
-                {Array.from({ length: 35 }).map((_, index) => (
-                  <div key={`heat-loading-${index}`} className="h-[22px] animate-pulse rounded-[3px] bg-white/[0.04]" />
-                ))}
-              </div>
-            ) : heatmap && (
-              <>
-                <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-neutral-600">
-                  {"DSTQQSS".split("").map((day, index) => (
-                    <span key={`${day}-${index}`}>{day}</span>
-                  ))}
-                </div>
-
-                <div className="mt-2 grid grid-cols-7 gap-1">
-                  {heatmapGrid.map((day, index) => {
-                    if (!day) {
-                      return <div key={`empty-${index}`} className="h-[22px] rounded-[3px] bg-transparent" />;
-                    }
-
-                    const dayNumber = new Date(`${day.date}T00:00:00`).getDate();
-
-                    if (day.intensity <= 0) {
-                      return (
-                        <div
-                          key={day.date}
-                          className="flex h-[22px] cursor-default items-center justify-center rounded-[3px] bg-[#1e1e1e] text-[10px] font-medium text-white"
-                        >
-                          {dayNumber}
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <button
-                        type="button"
-                        key={day.date}
-                        className="flex h-[22px] cursor-pointer items-center justify-center rounded-[3px] text-[10px] font-medium text-white transition-all hover:brightness-125"
-                        style={{ background: `rgba(216,90,48,${Math.max(0.08, day.intensity)})` }}
-                        onClick={() => pushTransactionsRange(day.date, day.date)}
-                        aria-label={`Abrir transações do dia ${day.date}`}
-                      >
-                        {dayNumber}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 flex items-center justify-end gap-2 text-xs text-neutral-600">
-                  <span>Menos</span>
-                  {[0.12, 0.3, 0.5, 0.7, 0.95].map((alpha, index) => (
-                    <span
-                      key={`legend-${index}`}
-                      className="h-3 w-3 rounded-[2px]"
-                      style={{ background: `rgba(216,90,48,${alpha})` }}
+            <SurfaceCardContent>
+              {loading.heatmap ? (
+                <div className="grid grid-cols-7 gap-1.5">
+                  {Array.from({ length: 35 }).map((_, index) => (
+                    <div
+                      key={`heat-loading-${index}`}
+                      className="h-7 animate-pulse rounded-md bg-muted motion-reduce:animate-none"
                     />
                   ))}
-                  <span>Mais</span>
                 </div>
-              </>
-            )}
-          </article>
+              ) : (
+                heatmap && (
+                  <>
+                    <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-muted-foreground">
+                      {"DSTQQSS".split("").map((day, index) => (
+                        <span key={`${day}-${index}`}>{day}</span>
+                      ))}
+                    </div>
 
-          <article className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs uppercase tracking-widest text-neutral-500">Principais Categorias</p>
+                    <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+                      {heatmapGrid.map((day, index) => {
+                        if (!day) {
+                          return <div key={`empty-${index}`} className="h-7 rounded-md bg-transparent" />;
+                        }
+
+                        const dayNumber = new Date(`${day.date}T00:00:00`).getDate();
+
+                        if (day.intensity <= 0) {
+                          return (
+                            <div
+                              key={day.date}
+                              className="financial-figure flex h-7 cursor-default items-center justify-center rounded-md bg-[var(--heatmap-empty)] text-[11px] font-medium text-[var(--heatmap-empty-foreground)]"
+                            >
+                              {dayNumber}
+                            </div>
+                          );
+                        }
+
+                        const cell = getHeatmapCellStyle(day.intensity);
+                        return (
+                          <button
+                            type="button"
+                            key={day.date}
+                            title={`${day.date} · ${formatCurrency(toNumber(day.amount))}`}
+                            className={cn(
+                              "financial-figure flex h-7 cursor-pointer items-center justify-center rounded-md text-[11px] transition-all hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              cell.textClass,
+                            )}
+                            style={{ backgroundColor: cell.bg }}
+                            onClick={() => pushTransactionsRange(day.date, day.date)}
+                            aria-label={`Abrir transações do dia ${day.date}`}
+                          >
+                            {dayNumber}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
+                      <span>Menos</span>
+                      {[0.22, 0.45, 0.74, 0.92].map((alpha, index) => (
+                        <span
+                          key={`legend-${index}`}
+                          className="h-3 w-3 rounded-[3px]"
+                          style={{ backgroundColor: `rgba(210, 82, 46, ${alpha})` }}
+                        />
+                      ))}
+                      <span>Mais</span>
+                    </div>
+                  </>
+                )
+              )}
+            </SurfaceCardContent>
+          </SurfaceCard>
+
+          <SurfaceCard as="article" className="xl:col-span-7">
+            <SurfaceCardHeader>
+              <SurfaceCardEyebrow>Principais categorias</SurfaceCardEyebrow>
               <button
                 type="button"
-                onClick={() => router.push("/categories")}
-                className="cursor-pointer text-xs text-neutral-600 transition hover:text-neutral-400"
+                onClick={() => router.push(`/categories?month=${encodeURIComponent(currentMonth)}`)}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                ver mais ↗
+                ver mais
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
-            </div>
+            </SurfaceCardHeader>
 
-            <div className="mt-3 grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-2 text-xs text-neutral-600">
-              <span>Categoria</span>
-              <span className="text-right">Atual</span>
-              <span className="text-right">Variação</span>
-              <span className="text-right">Anterior</span>
-            </div>
+            <SurfaceCardContent>
+              {loading.categories ? (
+                <div className="space-y-2.5">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <LoadingBar key={`cat-loading-${index}`} width="w-full" height="h-9" />
+                  ))}
+                </div>
+              ) : !catsCurrent ? (
+                <p className="text-sm font-medium text-unavailable-foreground">Indisponível</p>
+              ) : categoryStats.top5.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhuma despesa categorizada no período.</p>
+              ) : (
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-border-subtle text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                        <th className="pb-2 pr-2 font-semibold">Categoria</th>
+                        <th className="pb-2 px-2 text-right font-semibold">Atual</th>
+                        <th className="pb-2 px-2 text-right font-semibold">Variação</th>
+                        <th className="hidden pb-2 pl-2 text-right font-semibold sm:table-cell">
+                          Anterior
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-subtle">
+                      {categoryStats.top5.map((item, index) => {
+                        const tone =
+                          item.delta === null
+                            ? "neutral"
+                            : item.delta < 0
+                              ? "positive"
+                              : item.delta > 0
+                                ? "negative"
+                                : "neutral";
+                        const color = getCategoryColor(item.category, index);
 
-            {loading.categories ? (
-              <div className="mt-3 space-y-2">
+                        return (
+                          <tr
+                            key={item.key}
+                            onClick={() =>
+                              pushTransactionsRange(
+                                monthBounds.startDate,
+                                monthBounds.endDate,
+                                item.category_name ?? item.category,
+                              )
+                            }
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                pushTransactionsRange(
+                                  monthBounds.startDate,
+                                  monthBounds.endDate,
+                                  item.category_name ?? item.category,
+                                );
+                              }
+                            }}
+                            tabIndex={0}
+                            role="button"
+                            className="group cursor-pointer transition-colors hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          >
+                            <td className="py-2.5 pr-2">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <span className="truncate text-sm font-medium capitalize text-foreground">
+                                  {categoryLabel(item.category)}
+                                </span>
+                                {item.category_provider === "finanalytics" && (
+                                  <span className="shrink-0 rounded bg-brand-subtle px-1 py-0.5 text-[10px] font-medium text-brand-subtle-foreground">
+                                    Própria
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-1.5 h-1 w-full max-w-[140px] overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${item.sharePct}%`,
+                                    backgroundColor: color,
+                                  }}
+                                />
+                              </div>
+                            </td>
+                            <td className="financial-figure whitespace-nowrap px-2 py-2.5 text-right text-sm font-semibold text-foreground">
+                              {formatCurrency(item.current)}
+                            </td>
+                            <td className="whitespace-nowrap px-2 py-2.5 text-right">
+                              <StatusBadge tone={tone} className="financial-figure">
+                                {item.isNew
+                                  ? "novo"
+                                  : item.previous === null || item.delta === null
+                                    ? "Indisponível"
+                                    : formatDelta(item.delta)}
+                              </StatusBadge>
+                            </td>
+                            <td className="financial-figure hidden whitespace-nowrap py-2.5 pl-2 text-right text-sm text-muted-foreground sm:table-cell">
+                              {item.isNew ? "Sem gasto" : formatBrlTotal(item.previous)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </SurfaceCardContent>
+          </SurfaceCard>
+        </section>
+
+        {/* Row 5 — Recent Transactions */}
+        <SurfaceCard as="section" aria-label="Transações recentes">
+          <SurfaceCardHeader>
+            <SurfaceCardEyebrow>Transações recentes</SurfaceCardEyebrow>
+            <button
+              type="button"
+              onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              ver todas
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          </SurfaceCardHeader>
+
+          <SurfaceCardContent>
+            {loading.transactions || !recentTxs ? (
+              <div className="space-y-2.5">
                 {Array.from({ length: 5 }).map((_, index) => (
-                  <LoadingBar key={`cat-loading-${index}`} width="w-full" />
+                  <LoadingBar key={`tx-loading-${index}`} width="w-full" height="h-10" />
                 ))}
               </div>
-            ) : !catsCurrent ? <p className="mt-2 text-neutral-400">Indisponível</p> : (
-              <div className="mt-2">
-                {categoryStats.top5.map((item, index) => {
-                  const badgeClass = item.delta === null
-                    ? "bg-white/[0.06] text-neutral-500"
-                    : item.delta < 0
-                      ? "bg-green-500/10 text-green-400"
-                      : item.delta > 0
-                        ? "bg-red-500/10 text-red-400"
-                        : "bg-white/[0.06] text-neutral-500";
+            ) : recentTxs.length === 0 ? (
+              <p className="py-4 text-sm text-muted-foreground">
+                Nenhuma transação classificada encontrada recentemente.
+              </p>
+            ) : (
+              <div className="divide-y divide-border-subtle">
+                {recentTxs.slice(0, 5).map((tx) => {
+                  const { Icon, box, value } = getTxVisual(tx);
 
                   return (
-                    <button
-                      type="button"
-                      key={item.category}
-                      onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate, item.category)}
-                      className="grid w-full grid-cols-[1.6fr_1fr_1fr_1fr] items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/[0.03]"
+                    <article
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                     >
-                      <span className="inline-flex items-center gap-2 text-sm text-white">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: getCategoryColor(item.category, index) }}
-                        />
-                        <span className="capitalize">{categoryLabel(item.category)}</span>
-                      </span>
-                      <span className="text-right text-sm text-white">{formatCurrency(item.current)}</span>
-                      <span className="text-right">
-                        <span className={`inline-flex rounded-full px-2 py-1 text-[11px] ${badgeClass}`}>
-                          {item.previous === null ? "Indisponível" : item.isNew || item.delta === null ? "novo" : formatDelta(item.delta)}
-                        </span>
-                      </span>
-                      <span className="text-right text-sm text-neutral-400">{formatBrlTotal(item.previous)}</span>
-                    </button>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          aria-hidden="true"
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
+                            box,
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {tx.description}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            {tx.categoryDisplayName && (
+                              <span className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-[11px] font-medium capitalize text-foreground/80">
+                                {categoryLabel(tx.categoryDisplayName)}
+                              </span>
+                            )}
+                            {tx.account && <span className="truncate">{tx.account}</span>}
+                            <span className="financial-figure">{formatTxDate(tx.date)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p
+                        className={cn(
+                          "financial-figure shrink-0 whitespace-nowrap text-sm font-semibold sm:text-[15px]",
+                          value,
+                        )}
+                      >
+                        {formatLedgerTransaction(tx.amount, tx.currency, tx.monetary)}
+                      </p>
+                    </article>
                   );
                 })}
               </div>
             )}
-          </article>
-        </section>
-
-        <section className="rounded-xl border border-white/[0.07] bg-[#1a1a1a] p-4">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-xs uppercase tracking-widest text-neutral-500">Transações Recentes</p>
-            <button
-              type="button"
-              onClick={() => pushTransactionsRange(monthBounds.startDate, monthBounds.endDate)}
-              className="cursor-pointer text-xs text-neutral-600 transition hover:text-neutral-400"
-            >
-              ver todas ↗
-            </button>
-          </div>
-
-          {loading.transactions || !recentTxs ? (
-            <div className="mt-4 space-y-3">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <LoadingBar key={`tx-loading-${index}`} width="w-full" />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4">
-              {recentTxs.slice(0, 5).map((tx, index, list) => {
-                const visual = getTxVisual(tx);
-
-                return (
-                  <article
-                    key={tx.id}
-                    className={`flex items-center justify-between gap-3 py-3 ${index < list.length - 1 ? "border-b border-white/[0.05]" : ""}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className={`flex h-5 w-5 items-center justify-center rounded ${visual.box}`}>
-                        <span className="text-[10px] leading-none">{visual.icon}</span>
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-white">{tx.description}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{categoryLabel(tx.category)}</span>
-                          <span>{tx.account}</span>
-                          <span>{formatTxDate(tx.date)}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className={`whitespace-nowrap text-base font-medium ${visual.value}`}>
-                      {formatLedgerTransaction(tx.amount, tx.currency, tx.monetary)}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+          </SurfaceCardContent>
+        </SurfaceCard>
       </div>
     </PageLayout>
   );

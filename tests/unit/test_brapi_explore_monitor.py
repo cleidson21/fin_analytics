@@ -43,6 +43,23 @@ def test_brapi_parses_decimal_and_binds_identity_currency_and_period():
     assert all(request.url.host == "brapi.dev" and "PETR4" in str(request.url) for request in requests)
 
 
+def test_brapi_gap_follows_chronological_source_order():
+    def handler(request):
+        identity = {"symbol": "PETR4", "requestedSymbol": "PETR4"}
+        if request.url.path.endswith("/quote"):
+            return httpx.Response(200, json={"results": [{**identity, "data": {"currency": "BRL"}}]})
+        # Reverse order on the wire; the missing middle session precedes the latest.
+        points = [{"date": 1780272000, "adjustedClose": 3},
+                  {"date": 1780185600, "adjustedClose": None},
+                  {"date": 1780099200, "adjustedClose": 1}]
+        return httpx.Response(200, json={"results": [{**identity, "data": {
+            "usedRange": "3mo", "usedInterval": "1d", "historicalDataPrice": points}}]})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = BrapiProvider(client).get_adjusted_history("B3", "PETR4")
+    assert result.state == "AVAILABLE"
+    assert [point.known_session_gap_before for point in result.observations] == [False, True]
+
+
 @pytest.mark.parametrize("currency,status,adjusted,changed,expected", [
     ("USD", 200, True, False, "INELIGIBLE"),
     ("BRL", 429, True, False, "QUOTA_LIMITED"),

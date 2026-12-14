@@ -22,11 +22,19 @@ from backend.database.session import SessionLocal
 router = APIRouter(prefix="/operations", tags=["Local Operations"])
 
 
-def database_diagnostic(db, owner_id: str) -> dict:
+def ai_runtime_status() -> dict:
+    """Report policy and non-probed states; never contact a model or provider."""
+    return {"execution_policy": "LIVE_GATED",
+            "deterministic_state": "IMPLEMENTED_NOT_PROBED",
+            "ollama_state": "SUSPENDED_NOT_PROBED",
+            "remote_consent_state": "NOT_EVALUATED"}
+
+
+def database_diagnostic(db, owner_id: str, *, deep: bool = False) -> dict:
     """Bounded read-only SQLite diagnostics; never return private paths or rows."""
     version = db.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-    quick_check = db.execute(text("PRAGMA quick_check(1)")).scalar_one_or_none()
-    foreign_key_issues = len(db.execute(text("PRAGMA foreign_key_check")).all())
+    quick_check = db.execute(text("PRAGMA quick_check(1)")).scalar_one_or_none() if deep else None
+    foreign_key_issues = len(db.execute(text("PRAGMA foreign_key_check")).all()) if deep else None
     journal_mode = db.execute(text("PRAGMA journal_mode")).scalar_one()
     database_path = next((Path(row[2]) for row in db.execute(text("PRAGMA database_list"))
                           if row[1] == "main" and row[2]), None)
@@ -42,19 +50,20 @@ def database_diagnostic(db, owner_id: str) -> dict:
     return {"schema_version": version, "available_revisions": available,
             "database_file_bytes": file_size, "wal_file_bytes": wal_bytes,
             "journal_mode": journal_mode, "quick_check": quick_check,
-            "check_kind": "READ_ONLY_QUICK_CHECK_NOT_FULL_AUDIT",
+            "check_kind": "READ_ONLY_QUICK_CHECK_AND_FOREIGN_KEYS" if deep else "NOT_RUN_LIGHT_DIAGNOSTIC",
             "foreign_key_issues": foreign_key_issues,
             "owned_import_runs": owned_runs,
-            "backups": {"state": "NO_CENTRAL_INVENTORY", "paths_disclosed": False},
+            "backups": {"state": "MANUAL_INVENTORY_AVAILABLE_ON_REQUEST", "paths_disclosed": False},
             "evaluated_at": datetime.now(timezone.utc).isoformat()}
 
 
 @router.get("/database")
 def local_database_diagnostic(
+    deep: bool = False,
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
-    return database_diagnostic(scope.db, str(current_user.id))
+    return database_diagnostic(scope.db, str(current_user.id), deep=deep)
 
 
 @router.get("/backups")
@@ -87,13 +96,13 @@ def local_operations_status(current_user: UserResponseDTO = Depends(get_current_
         except LedgerScopeDenied:
             pass
         version = db.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        integrity = db.execute(text("PRAGMA quick_check(1)")).scalar_one_or_none()
         return {"session": "AUTHENTICATED_REQUEST", "certificate": certificate,
-                "database": {"schema_version": version, "quick_check": integrity,
-                             "check_kind": "READ_ONLY_QUICK_CHECK_NOT_FULL_AUDIT"},
+                "database": {"schema_version": version, "quick_check": None,
+                             "check_kind": "NOT_RUN_LIGHT_STATUS"},
                 "services": {"backend": "RESPONDING", "frontend": "NOT_PROBED_BY_BACKEND"},
                 "providers": {"brapi": market_data_service.brapi_provider.credential_state,
                               "BCB_SGS": "ADMITTED_NOT_PROBED", "CVM": "ADMITTED_NOT_PROBED",
                               "yfinance": "LEGACY_NOT_PROBED"},
-                "backups": {"state": "NO_CENTRAL_INVENTORY", "paths_disclosed": False},
+                "ai_runtime": ai_runtime_status(),
+                "backups": {"state": "MANUAL_INVENTORY_AVAILABLE_ON_REQUEST", "paths_disclosed": False},
                 "evaluated_at": datetime.now(timezone.utc).isoformat()}

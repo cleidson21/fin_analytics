@@ -1,5 +1,363 @@
 # Current Repository State
 
+## 2026-12-14 — consolidação delimitada D1–D4
+
+D1 foi reensaiada no runtime Python 3.14.0/SQLite 3.54.1 contra cópia SQLite
+descartável da revisão `9f3c7d21a6b4`: cadeia direta, backup, restauração,
+upgrade exato `c28e7b51d492`, comparação lógica de todas as tabelas anteriores,
+integrity_check e foreign_key_check. O teste de downgrade vazio e o bloqueio de
+downgrade com revisões preservadas continuam no contrato. A revisão operacional
+não foi aplicada; a execução de subprocesso OPS que depende do `.env` privado
+não foi usada no sandbox de testes.
+
+D3 separa explicitamente consultas de Monitor `?domain=MACRO` (certificado
+Wealth quando ativado) de orçamento (`?domain=BUDGET` ou `ALL`, certificado
+Pierre também requerido). Criação, edição, avaliação e reconhecimento de
+ocorrências BUDGET_PERCENT exigem os dois domínios. A lista de importações
+aceita `source_domain=MYPROFIT|PIERRE|ALL`; no modo Wealth, MYPROFIT não depende
+do histórico Pierre, enquanto PIERRE/ALL preservam essa capability. A flag
+Wealth permanece desligada e nenhum certificado privado foi emitido.
+
+Composição observada expõe `top5_concentration_percent` sobre o subtotal de
+posições cobertas da mesma observação e moeda, inclusive quando há menos de
+cinco posições; não representa concentração integral se a cobertura é parcial.
+Importações aceitam filtros opcionais `status` e `q` antes da paginação, com
+pesquisa apenas no nome de arquivo divulgado. `/operations/status` informa
+`ai_runtime` como política e estados não sondados, sem ligar inferência.
+FIRE já transmite a trajetória mensal no resultado do Engine em
+`projection.projection_result.periods`; teste de integração do serviço e
+mapper confirmou premissas, horizonte e valor final iguais ao mesmo cálculo.
+Planning/FIRE não consomem composição observada parcial.
+
+D5 permanece sem política de retificação: o detalhe de Ativos/Proventos
+agrega um inventário de impacto somente leitura por run, conta, fatos diretos,
+evidências vinculadas e runs dependentes do mesmo titular. Identidades
+persistidas não comprovam custódia de Ativos nem reversibilidade de efeitos;
+nenhuma substituição ou invalidação foi ativada.
+Validação desta rodada: preflight Python 3.14.0/SQLite 3.54.1, 57 testes Python
+direcionados e cinco jornadas Playwright com Next.js/FastAPI efetivos e dados
+sintéticos, incluindo login após hidratação sem credenciais na URL. Isso não
+equivale a homologação autenticada do banco operacional.
+
+
+## 2026-12-13 — Revisão de Evolução e escopo Wealth (ensaio sintético)
+
+A regressão Pierre completa passou no Python 3.14.0/SQLite 3.54.1: 246/246.
+Os 17 casos antes bloqueados por 403 decorriam da comparação do nome RAW da
+conta com o certificado. A chave certificada permanece `(provider, external_id)`;
+nomes não ampliam o universo de contas. Não houve importação Pierre real.
+
+D1 tem revisão individual de competências divergentes de Evolução na prévia e
+confirmação: `KEEP_EXISTING` ou `ADMIT_SOURCE`, motivo, fingerprint, revisão e
+recálculo dentro de `BEGIN IMMEDIATE`. A migration sintética
+`c28e7b51d492` acrescenta histórico append-only; uma versão admitida atualiza
+todos os campos da competência e a anterior permanece no histórico. Sem essa
+migration no banco operacional, a revisão retorna
+`EVOLUTION_REVISION_SCHEMA_PENDING`; o schema real reportado permanece
+`9f3c7d21a6b4`. A leitura `AS_OF_STRICT` recupera uma versão anterior somente
+se o histórico de revisão comprová-la; `LATEST_KNOWN_FOR_MONTH` lê a ativa.
+
+D3 possui certificado Wealth privado, assinado, com titular, instalação, banco,
+conta, capabilities, prazo e revogação. `WEALTH_SCOPE_ENABLED` permanece falso
+por padrão; a ativação exige provisionamento explícito, sem alterar o certificado
+Pierre. Com D3 ativada, Owned Assets, Portfolio Readiness, Observed Composition,
+Income, alocação desejada, upload, prévia, confirmação, retomada e leitura por
+run MyProfit usam a autorização Wealth. A lista geral de runs mantém seu
+filtro de titularidade e requer separação por domínio em etapa posterior.
+As leituras legadas de Evolução, Dividendos e detalhe por ticker também exigem
+o certificado Wealth quando D3 estiver ativada.
+Monitor macro ainda usa a autorização Pierre até a separação segura das regras
+híbridas. Em D2, `total_atual` das novas importações permanece no staging
+confirmado com SHA e alimenta apenas a composição observada; não há backfill
+histórico nem promoção à valoração conciliada 10.5-B.
+
+Validação final dirigida no runtime aprovado: 290 testes Python passaram,
+incluindo os 246 cenários Pierre; cinco jornadas de navegador passaram com
+Next.js e FastAPI sobre banco e credenciais sintéticos. TypeScript e ESLint dos
+arquivos frontend tocados passaram; `git diff --check` passou. O Vitest do
+login não iniciou nesta sessão porque o sandbox negou a leitura do diretório
+necessária ao carregamento de `vitest.config.ts`. O formulário de login agora
+aguarda hidratação antes de habilitar envio e declara `method="post"`, impedindo
+que uma submissão nativa precoce coloque credenciais na URL. Não houve teste
+autenticado no banco operacional nem ativação do novo certificado Wealth.
+
+Após acrescentar a guarda D3 às seis leituras legadas de Investimentos,
+16 testes dirigidos de D1/D3/isolamento SQLite passaram e `git diff --check`
+continuou limpo.
+
+
+## 2026-12-13 — Governança P0 e decisões INV D1–D4
+
+O proprietário aprovou D1–D4; a seção histórica de 12/12 abaixo registra o
+estado anterior à aprovação. Nesta execução, recuperação MyProfit compara o
+staging com `valid_rows` (rodapés e avisos não invalidam linhas legítimas), e
+retentativa de confirmação parcial exige mesma identidade, hash e decisão.
+Prévia e listas de importações expõem contadores com ausência preservada,
+paginação e nome de arquivo sem caminho privado. Proventos agora reverte a
+transação inteira quando um vínculo intermediário falha. Governança Pierre
+preserva estado e proveniência no rollback e não cria auditoria para no-op.
+Diagnósticos Pierre respeitam `history`; verificações profundas de banco e
+backup permanecem sob demanda.
+
+O bootstrap inicial de Evolução foi validado de upload a confirmação em SQLite
+descartável sob titular único. A leitura descritiva usa
+`LATEST_KNOWN_FOR_MONTH` e expõe o conhecimento da observação; Planning/FIRE
+continua estrito. `/investments/observed-composition` calcula subtotal e
+concentração de linhas homogêneas do mesmo arquivo confirmado com cobertura e
+autoridade `SOURCE_OBSERVED`, sem escrever valores por posição nem liberar
+10.5-B. Essa rota ainda exige o certificado Pierre; D3 e revisão auditada de
+competências alteradas de D1 não estão operacionais. D5 permanece contrato de
+correção durável a preparar. Não houve migration ou alteração financeira real.
+
+Validação sintética desta execução: 15 testes do ciclo MyProfit, 38 de
+Governança/prontidão/recuperação, 3 de qualidade/composição, 2 regressões
+adicionais de titularidade/bootstrap, 2 testes FastAPI de integração e cinco
+jornadas Playwright passaram. O arquivo completo de regressão Pierre teve
+229 aprovações e 17 falhas em cenários de importação com `403` de certificação;
+essa divergência entre fixture e certificado exige análise delimitada antes de
+ser declarada regressão operacional. `git diff --check` passou. O runtime
+`.venv` usa SQLite 3.50.4; o runtime aprovado do launcher usa 3.54.1 e
+aprovou um teste OPS de upgrade/downgrade exclusivamente sintético. A leitura dos
+runs operacionais para elegibilidade de retomada não foi executada porque o
+ambiente desta sessão negou acesso à configuração privada; os runs reais
+permaneceram intocados.
+
+## 2026-12-12 — revisão delimitada INV-01–14 (backend de Investimentos)
+
+As leituras legadas de Evolução, Dividendos e ativo por ticker agora exigem
+escopo MyProfit único, conta canônica e runs concluídos do titular. Dividendos
+legados excluem pagamentos futuros e não atribuem moeda ou total comparável
+sem evidência; o detalhe separa `reported_current_value` de valoração
+certificada. A antiga `/investments/dashboard/allocation` retorna 409
+`LEGACY_ALLOCATION_UNCERTIFIED`, pois misturava custo e mercado. O PUT direto
+de posição continua bloqueado. O frontend que ainda consome esses contratos
+precisa tratar `null` e o 409, sem apresentar zero ou peso fictício.
+
+`owned-assets/{id}` filtra a identidade no SQL e reutiliza o escopo já
+verificado por readiness; teste SQL sintético confirmou uma resolução de
+histórico por detalhe. `PatrimonialRegister` aceita universos vazios apenas após declaração explícita
+de cobertura. Intelligence trata ausência de patrimônio como ausência, e
+proveniência inconsistente como 503. O parser MyProfit preserva quantidades e
+percentuais Decimal no staging, reconhece rodapé estrito, rejeita mês com ano
+de dois dígitos e números ambíguos; upload tem teto de 5 MiB. Income indexa
+linhas de evidência por run sem perder detecção de duplicidade. Leituras de
+prontidão e Governança evitam carregar JSON de staging quando não usado.
+brapi associa lacunas à ordem cronológica, yfinance preserva preço unitário
+pequeno e o cache local é limitado. Novas regras Monitor sem avaliador de
+preço/RSI retornam 422; regras existentes explicitam `evaluation_state`.
+
+D1–D4 do parecer de Investimentos **não foram aprovadas operacionalmente**:
+bootstrap/revisões MyProfit, composição observada, escopo Wealth independente
+de Pierre e modo temporal descritivo continuam propostas isoladas. Nenhuma
+migration ou escrita financeira real ocorreu. A rota de asset legada e o
+registro patrimonial foram verificados em SQLite descartável; homologação
+autenticada no banco operacional segue pendente.
+Validação delimitada: 110 testes Python passaram, um teste OPS dependente da
+versão SQLite 3.54.1 foi excluído por runtime local 3.50.4; cinco jornadas
+Playwright integradas passaram com FastAPI/Next e dados sintéticos. O teste
+de navegador não constitui homologação autenticada no banco operacional.
+
+## 2026-12-12 — correções delimitadas do backend financeiro
+
+O parecer independente F-01–F-20 foi confrontado com código e testes. As
+correções desta rodada cobrem autorização de leituras patrimoniais legadas e
+histórico, bloqueio do PUT de posição sem revisão/auditoria, autenticação,
+datas-limite, categoria efetiva, recorrências negativas, ausência versus zero
+e leituras repetidas. O certificado local continua verificado por chamada;
+a verificação runtime evita construir o digest offline descartado, preservando
+as contas certificadas, namespaces, órfãos e colisões. Em SQLite sintético com
+500 linhas, cinco verificações runtime levaram aproximadamente 0,007 s contra
+0,020 s do inventário offline; isso não mede latência operacional.
+Em 12 mil transações sintéticas, `EXPLAIN QUERY PLAN` mudou de `SCAN
+transactions` para `SEARCH ... USING COVERING INDEX` após índices candidatos
+para classificação/data e data. O ganho de latência e o custo de escrita não
+foram medidos; nenhuma migration foi criada ou aplicada nesta rodada.
+
+`dashboard/summary-v2` inclui `coverage.current/previous` e retorna `null`
+para KPIs sem fatos classificados; `budget/monthly/{month}` retorna
+`realized_brl=null` quando a cobertura de despesa é ausente. A interface deve
+exibir indisponibilidade, sem converter `null` em zero. A limitação cambial
+e a valoração 10.5-B permanecem bloqueadas conforme seus contratos.
+
+Os dois conflitos de Evolução do run pendente foram examinados em leitura:
+competências 2026-11 e 2026-12 divergem em conjuntos distintos de campos.
+A prévia agora apresenta valores anterior/novo e origens em ambiente privado;
+causa e política de revisão mensal não estão comprovadas. Nenhuma confirmação,
+retomada, migration ou escrita financeira real foi executada.
+
+Validação: 337 testes Python direcionados passaram antes dos ajustes finais
+de nomes de conta e filtro de tipo; 10 testes focados passaram após eles. O
+runner isolado de navegador aprovou cinco jornadas Next.js/FastAPI com SQLite
+sintético. O seletor E2E da revisão MyProfit foi alinhado ao rótulo atual da
+interface, sem alterar seus componentes. Não houve homologação autenticada
+no banco operacional.
+
+## 2026-12-11 — retomada explícita de staging MyProfit
+
+Dois runs operacionais recentes (Proventos e Evolução) foram inspecionados
+somente em leitura: ambos estão `FAILED`, com staging integral, SHA-256 dos
+originais conhecidos conferido, sem erro de parser ou confirmação registrado
+e sem fatos financeiros ligados às respectivas execuções. O código anterior
+usava `FAILED` também para o botão de descarte e não registrava a causa; a
+requisição HTTP histórica de descarte não estava disponível para atribuição.
+A reavaliação somente leitura encontrou em Proventos uma divergência
+`PAYMENT_AMOUNT_DIFFERS`; em Evolução, duas `MONTHLY_VALUES_DIFFER`.
+Retomar o staging não decide essas divergências nem autoriza confirmação.
+O código atual oferece `POST /api/v1/governance/imports/{run_id}/resume` somente
+após reconhecimento explícito, hash esperado, titularidade, staging íntegro e
+ausência de escrita financeira do run. A ação volta à revisão, não confirma
+nem reprocessa o arquivo. O descarte agora registra auditoria mínima e rejeita
+run concluído. Nenhuma retomada real foi executada; a instância em 8080 ainda
+não expõe a rota nova e precisa de reinício controlado fora desta execução.
+
+## 2026-12-11 — ativo público admitido e pendências operacionais
+
+Validação desta rodada: 34 testes Python direcionados e quatro jornadas
+Playwright com Next.js/FastAPI/SQLite descartáveis passaram. A suíte integrada
+incluiu consulta pública sem posição, detalhe por `asset_id`, fila de pendências,
+upload MyProfit sintético, conflito, decisão individual, idempotência e rejeição
+de decisão obsoleta. Isso não comprova disponibilidade dos fornecedores nem
+homologação autenticada no banco real. Nenhum serviço operacional foi reiniciado.
+
+`GET /api/v1/market/assets/B3/{symbol}` usa exclusivamente os cinco símbolos
+admitidos pelo contrato brapi R3-G, sem exigir Watchlist ou posição. O retorno
+separa identidade pública, histórico de fechamento ajustado, cotação corrente
+não admitida, fundamentos sem vínculo temporal certificado e posição privada
+não incluída. `freshness=UNKNOWN` conserva a lacuna de calendário de pregão;
+data efetiva e aquisição não são confundidas. Uma lacuna conhecida antes da
+última sessão suprime a variação entre as duas observações. KNCR11 permanece
+fora da admissão. A rota antiga Radar e `owned-assets` foram preservadas.
+
+`GET /api/v1/governance/pending-actions` lista, por titular e com paginação,
+revisões de runs MyProfit com staging presente, falhas de importação e divergências já
+excluídas da confirmação. Retorna referências e ações de consulta aos fluxos
+existentes, não RAW, motivo livre do titular nem correção financeira. A mesma
+divergência documental não é contada duas vezes. O frontend ainda não consome
+este contrato; AGG real não foi confirmado ou alterado.
+
+Consulta pública delimitada: o [exemplo PETR4 da brapi](https://brapi.dev/api/v2/stocks/quote?symbols=PETR4)
+respondeu com identidade e moeda BRL no endpoint de demonstração; o adapter local de histórico retornou
+`PROVIDER_UNAVAILABLE/RESPONSE_OR_NETWORK`, logo não há prova de aquisição
+operacional nesta execução. O adapter yfinance retornou indisponível por erro
+local de cache ao consultar PETR4.SA; não houve repetição. O [portal oficial FCA
+da CVM](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca)
+respondeu e publicou o conjunto estruturado, mas o adapter de ZIP não
+foi acionado nesta rodada. Nenhuma dessas observações libera campo, instrumento
+ou valoração adicionais.
+
+## 2026-12-10 — detalhe governado por ativo e E2E patrimonial
+
+`GET /api/v1/investments/owned-assets` e `/{asset_id}` leem a última posição
+observada por identidade estável `assets.id` no único escopo MyProfit admitido
+pela ADR-023 e com a fronteira local certificada. Retornam quantidade e valores
+legados como observações com semântica ainda não certificada. O nome importado
+de RDB é rótulo da fonte, não ticker; KNCR11 em classe FII permanece código
+reportado, sem vínculo público/temporal automaticamente confirmado. Custódia,
+moeda nativa e apresentação permanecem nulas sem evidência. A rota legada
+`/investments/asset/{ticker}` continua usada pelo frontend, mas mistura leituras
+de posição e mercado e não é autoridade de 10.5-B. O frontend ainda precisa
+consumir o novo contrato de identidade por ID.
+
+O cliente Pierre local chama `get-installments` apenas com intervalo de datas.
+Não há neste contrato evidência de identidade por compra, campos de conta nem
+filtro por conta certificado para o agregado. A documentação pública oficial
+localizável não comprovou essa semântica; nenhuma consulta autenticada foi
+executada. O 403 da ADR-031 permanece. A menor evidência necessária é uma
+especificação oficial ou resposta sanitizada, com identidade original de compra,
+conta/cartão verificável contra o certificado, proveniência dos valores pagos e
+projetados e cronograma. A autorização anterior de consultas Pierre para
+cobertura mensal não se estende a esta consulta de parcelas.
+
+O SQLite operacional lido diretamente segue em `9f3c7d21a6b4`, `quick_check`
+`ok` e sem violações de chave estrangeira. O OpenAPI da instância local em 8080
+respondeu, mas ainda não contém `portfolio-readiness` ou `owned-assets`; não
+foi possível confirmar seu `DATABASE_URL`, e os serviços do outro agente não
+foram reiniciados.
+
+O navegador integrado em ambiente descartável passou também por filtros e
+paginação de parcelas, prontidão patrimonial, detalhe legado por ticker,
+alocação desejada (gravação sintética comprovada), Monitor e Income. A nova
+identidade estável foi verificada por API na mesma sessão; sua ligação à página
+individual fica para o frontend. Um Playwright passou; 49 testes Python
+pertinentes passaram, sem consulta de fornecedor externo.
+
+## 2026-12-10 — filtros de parcelas, migrations verificadas e navegador isolado
+
+`/api/v1/pierre/installments/observed` aceita `q` literal sobre descrição
+efetiva e `metadata_status` (`COMPLETE`, `INCOMPLETE`, `INCONSISTENT`).
+`filtered_summary` conta metadados completos, ausência de BRL elegível e
+cobertura sobre **todas** as linhas após filtros de data, conta, busca e estado,
+antes da paginação; denominador zero produz percentual `null`. O catálogo
+`/accounts` segue necessário para oferecer todas as contas elegíveis como
+filtro. Compras agrupadas e obrigações futuras permanecem indisponíveis.
+
+Leitura do SQLite operacional: revisão `9f3c7d21a6b4`, tabelas
+`monitor_rules` e `desired_allocations` presentes, `quick_check=ok`, nenhuma
+violação de chave estrangeira. O mock visual em `synthetic-api.mjs` responde
+deliberadamente `PENDING_MIGRATION`; isso não descreve o banco real. O backend
+que respondia em 8080 tinha rotas de Monitor e alocação, mas ainda não expunha
+`portfolio-readiness`: processo desatualizado é provável. A linha de comando
+do processo e seu `DATABASE_URL` não puderam ser verificados por acesso negado;
+não foi reiniciado nem se afirmou qual banco ele usa.
+
+`tests/e2e/run_financial_browser.mjs` executou Playwright headless contra
+Next efetivo em cópia temporária sem `.env` e FastAPI efetivo com SQLite
+descartável, migrations oficiais, titular/JWT/certificado sintéticos e portas
+separadas. Um teste de navegador passou cobrindo login, detalhe de transação,
+criação de categoria própria e leitura visual de orçamento, recorrências e
+parcelas. A gravação do orçamento, prontidão, alocação, Monitor e Income foram
+verificados por requisições HTTP sintéticas na mesma sessão de teste. A cópia
+temporária de Next
+usa webpack por incompatibilidade do Turbopack com o link de `node_modules`
+fora da raiz. Artefatos ficam no diretório temporário; o segundo ensaio passou
+e encerrou a cópia e os listeners de teste sem aviso de limpeza.
+
+`IsolatedBriefingRuns` ensaia briefings determinísticos diários, semanais e
+mensais com chave de período, idempotência, bloqueio de sobreposição, falha
+minimizada e histórico apenas em memória. Não há scheduler, endpoint,
+persistência, entrega externa ou ativação operacional.
+
+## 2026-12-10 — leituras governadas e integração FastAPI sintética
+
+`GET /api/v1/pierre/installments/observed` mantém uma linha por transação
+observada e agora expõe nome da conta certificada e categoria efetiva com
+proveniência. Em leitura, 204 transações locais tinham metadados de parcela, mas
+nenhuma tinha identificador original de compra preservado. `bill_id` identifica
+fatura, não compra. Agrupamento de compras e previsão de dívida continuam
+indisponíveis; o agregado legado permanece 403 por ADR-031. A consulta Pierre
+existente não oferece filtro contratual por conta, portanto sua abertura requer
+evidência de escopo certificado ou decisão específica.
+
+`GET /api/v1/investments/portfolio-readiness` expõe apenas inventário de
+evidências por titular e motivos estruturados. Valor agregado observado e
+contagem de posições com valor legado não certificam 10.5-B, composição nem
+concentração. Nova exportação precisa comprovar data efetiva por posição,
+instrumento, custódia, moeda de apresentação e nativa, universo da carteira e
+reconciliação com Evolução no mesmo escopo/período. Income distingue eventos
+realizados de futuros ainda não anunciados oficialmente; o comunicado CVM já
+verificado foi estruturado somente em teste documental, sem registro operacional.
+
+Para a próxima exportação, o titular deve gerar Ativos e Evolução da mesma
+carteira e mesma data de corte, preservar os arquivos originais e informar no
+upload o escopo efetivo e a data de referência somente se conhecidos. Ativos
+precisa discriminar quantidade, `Total atual` observado, moeda de apresentação,
+corretora/custódia e identidade por instrumento; a evidência complementar deve
+esclarecer moeda nativa e significado econômico de `Total atual`. Evolução deve
+identificar o patrimônio agregado e seu universo na mesma referência. Se a
+plataforma não exportar esses metadados, uma declaração explícita do titular
+pode preencher apenas o campo que ele conhece; não certifica automaticamente
+completude, reconciliação ou valoração.
+
+`tests/e2e/financial_control_fastapi.py` sobe FastAPI real sobre SQLite
+descartável migrado até `9f3c7d21a6b4`, titular/JWT/certificado sintéticos,
+sem `.env` privado e com bloqueio de conexões externas. O teste HTTP cobre login,
+transações, orçamento, recorrências, parcelas observadas, 403 legado e prontidão
+patrimonial. Nenhum runner ou arquivo frontend compartilhado foi alterado nesta
+entrega. O schema real não foi migrado nem recebeu escrita.
+Validação direcionada: 27 testes Python aprovados, incluindo a jornada HTTP
+isolada; `git diff --check` passou. Leitura do banco real:
+`9f3c7d21a6b4`, `quick_check=ok`, zero violações de chave estrangeira.
+
 ## 2026-12-09 — estabilização financeira e catálogo visual sintético
 
 O endpoint de Evolução preserva `null` para retornos, benchmarks e agregados
@@ -1073,6 +1431,14 @@ com cache compartilhado, concorrência limitada e observações datadas. O
 403 de parcelamentos permanece protegido e explicado na tela. O Planning
 consulta os gates antes de montar as operações de laboratório.
 [Correções e pendência patrimonial](DEFERRED_ISSUES_AND_UX_REVIEW.md#mercado-integrações-e-disponibilidade--2026-11-26).
+
+Em 10/12/2026, `GET /api/v1/pierre/installments/observed` foi implementado
+para transações locais certificadas com metadados de parcelas, sem acessar o
+agregado remoto ou projetar dívida. Leitura SQLite do schema
+`9f3c7d21a6b4` encontrou 204 transações com par completo, em uma conta;
+isso não comprova identidade da compra ou cronograma futuro. A página
+`/installments` ainda consulta o agregado bloqueado; integração com o novo
+read model depende do frontend e não equivale a restauração integral de FIN-07.
 
 **FIN-07 e FIN-10 — CLOSED / ACCEPTED BY OWNER — 2026-11-26.**
 **FIN-05 — CLOSED / ACCEPTED BY OWNER WITH EXTERNAL PROVIDER LIMITATION.**

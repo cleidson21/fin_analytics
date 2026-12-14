@@ -13,6 +13,7 @@ from backend.application.services.fire_analysis_service import (
     PortfolioInitialWealthSelection,
     UserProvidedInitialWealthSelection,
 )
+from backend.api.fire_mapping import map_fire_analysis_result
 from backend.domains.fire import FireSummaryCalculator
 from backend.domains.planning.assumptions import OutputMode, ProjectionAssumptions, ReturnType
 from backend.domains.planning.facts import (
@@ -262,6 +263,23 @@ def test_projected_real_resolves_one_fact_once_and_preserves_it_across_compositi
     assert assumptions.inflation_rate is None
     assert result.output_mode is OutputMode.REAL
     assert result.target_value_basis is TargetValueBasis.REAL
+
+
+def test_manual_fire_trajectory_is_the_same_certified_engine_result():
+    command = _projected_command(
+        initial_wealth=UserProvidedInitialWealthSelection(
+            amount=Decimal("250000.00"), observed_at=OBSERVED_AT),
+        horizon_months=12,
+    )
+    result = FireAnalysisService().analyze(command, db=object(), current_user_id=USER_ID)
+    mapped = map_fire_analysis_result(result)
+    assert mapped.projection is not None
+    trajectory = mapped.projection.projection_result
+    assert trajectory is not None and len(trajectory.periods) == 12
+    assert trajectory.horizon_months == mapped.assumptions.horizon_months == 12
+    assert trajectory.periods[-1].ending_wealth == trajectory.final_wealth
+    assert mapped.projection.target_amount == mapped.summary.fire_target
+    assert mapped.provenance.initial_wealth_fact.amount == "250000.00"
 
 
 def test_projected_nominal_delegates_explicit_inflation_to_planning_without_fisher_math():

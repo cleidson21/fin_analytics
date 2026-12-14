@@ -1,5 +1,14 @@
 # Reconciliação funcional — FinAnalytics V3
 
+**Checkpoint backend 10/12/2026:** leitura de parcelas observadas ganhou
+filtros e cobertura integral do recorte, mantendo agrupamento/previsão
+`BLOQUEADOS POR EVIDÊNCIA`. Prontidão 10.5-B permanece diagnóstica. A integração
+Next+FastAPI+SQLite migrou apenas banco sintético e passou em navegador
+headless; não equivale à homologação autenticada do titular. Monitor e
+alocação têm tabelas reais presentes; estados `PENDING_MIGRATION` da fixture
+visual não representam o schema operacional. Ensaio de execução periódica de
+briefings ficou `IMPLEMENTADO EM ISOLAMENTO`, sem scheduler ou histórico durável.
+
 **Checkpoint Bloco E, 09/12/2026:** composição/Top N, retorno simples, CAGR,
 TWR, XIRR, volatilidade, drawdown e benchmark estão `IMPLEMENTADOS EM ISOLAMENTO`
 como funções sintéticas; nenhuma métrica de carteira real está operacional.
@@ -285,7 +294,7 @@ As correspondências históricas aparecem na coluna de ID. “V3.1” distingue 
 | D6–D12 / D20–D24 | Saldos bancários automáticos, obrigações reconhecidas e reconciliação de cobertura | Patrimônio | Dados / Backlog | Parcial | Registro manual e contrato de composição; automação de saldo/obrigação sem fonte provada; totais só com cobertura | Saldos/as-of confiáveis, passivo quitado/aberto, IDs e sem dupla contagem | Integrar fonte só com evidência, titularidade e política financeira |
 | FIN-01 | Normalização BRL, provisoriedade, IOF independente e valores nativos | Dados | Backlog / Dados | Ativa | monetary.py, certificado com declaração monetária e aceite FIN-01 | Certificado, escopo, decimal e auditoria | Preservar decisões, sem criar RAW artificial |
 | FIN-06 / FIN-08 | Observação de snapshots e identidade composta de posições | Dados/Portfolio | Backlog / Dados | Ativa | Lista admin esclarece escopo, fonte e data; deduplicação indevida evitada; aceites concedidos | Sem usar data da importação como competência; sem reconstrução implícita | Preservar cobertura e snapshots |
-| FIN-07 | Acesso a dados de parcelamentos e transparência de indisponibilidade | Controle Financeiro | Backlog / Dados | Parcial | Rota protegida e UI distingue recusa/cobertura. Correção aceita; série de saldo em aberto não comprovada | Fonte, escopo, cobertura, contrato de fatura | Não inferir dívida ou ampliar permissão |
+| FIN-07 | Acesso a dados de parcelamentos e transparência de indisponibilidade | Controle Financeiro | Backlog / Dados | Parcial | Agregado remoto segue 403; read model local `/pierre/installments/observed` expõe somente parcelas transacionais observadas sob certificado. UI ainda não consome a leitura local | Integração frontend e evidência de compra, conta, cobertura e cronograma para saldo futuro | Não inferir dívida ou ampliar permissão |
 | FIN-09 / FIN-11 / FIN-12 | Cancelamento de Planning, identidade de contas e dimensões de charts | Experiência | Backlog | Ativa | Correções e aceite dirigido; regressões de Lab habilitado cobertas isoladamente | Tema/consumo e fontes preservados | Verificar somente quando o componente mudar |
 | FIN-10 | Disponibilidade operacional do laboratório e gate LAB_DISABLED | Plan/IA | Backlog / IA | Ativa | PlanningLabAvailability exibe estado fechado e diferencia falhas; aceite definitivo | Habilitação real tem gate R4 separado | Preservar bloqueio e feedback |
 | FIN-02 backlog | Categorias próprias e regras de administração | Governança/Settings | Backlog / Dados / CAT-01–16 | Ativa tecnicamente; homologação funcional pendente | Chave opaca no catálogo composto, titularidade, CRUD sem exclusão, arquivo, revisão e eventos; interface em `/categories`; schema real `21b6d8a0e4c9` | Escrita e vínculos reais reservados ao titular; merge fora do escopo | Homologar criação, renomeação, arquivo e vínculos reais |

@@ -23,31 +23,25 @@ export function AdminTable<T>({
   keyExtractor,
 }: AdminTableProps<T>) {
   return (
-    <div className="rounded-md border border-slate-800 bg-slate-900/50">
-      <div className="relative w-full overflow-auto">
-        <table className="w-full caption-bottom text-sm">
-          <thead className="[&_tr]:border-b border-slate-800">
-            <tr className="border-b transition-colors hover:bg-slate-800/50">
+    <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xs">
+      <div className="relative w-full overflow-x-auto">
+        <table className="w-full caption-bottom text-xs">
+          <thead className="border-b border-border bg-surface/70 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <tr>
               {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="h-12 px-4 text-left align-middle font-medium text-zinc-400"
-                >
+                <th key={col.key} className="px-4 py-3 text-left font-semibold">
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="[&_tr:last-child]:border-0">
+          <tbody className="divide-y divide-border-subtle">
             {isLoading ? (
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="h-24 text-center align-middle"
-                >
-                  <div className="flex items-center justify-center space-x-2 text-zinc-400">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>Carregando dados...</span>
+                <td colSpan={columns.length} className="h-24 text-center align-middle">
+                  <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Carregando dados…</span>
                   </div>
                 </td>
               </tr>
@@ -55,7 +49,7 @@ export function AdminTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="h-24 text-center align-middle text-zinc-500"
+                  className="h-24 text-center align-middle text-muted-foreground"
                 >
                   {emptyMessage}
                 </td>
@@ -64,13 +58,13 @@ export function AdminTable<T>({
               data.map((row) => (
                 <tr
                   key={keyExtractor(row)}
-                  className="border-b border-slate-800 transition-colors hover:bg-slate-800/50 data-[state=selected]:bg-slate-800"
+                  className="transition-colors hover:bg-surface/60"
                 >
                   {columns.map((col) => (
-                    <td key={col.key} className="p-4 align-middle text-zinc-300">
+                    <td key={col.key} className="px-4 py-3 align-middle text-foreground">
                       {col.renderCell
                         ? col.renderCell(row)
-                        : (row as Record<string, unknown>)[col.key] as React.ReactNode}
+                        : ((row as Record<string, unknown>)[col.key] as React.ReactNode)}
                     </td>
                   ))}
                 </tr>

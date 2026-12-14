@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timezone
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,15 +13,34 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.api.dependencies.auth import get_current_user
-from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
+from backend.api.dependencies.wealth import require_wealth_scope
 from backend.application.dtos.user_response_dto import UserResponseDTO
-from backend.application.services.local_ledger_scope import CertifiedLedgerScope
+from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied, resolve_scope
+from backend.application.services.wealth_scope import CertifiedWealthScope
 from backend.application.services.market_read import read_market_series
 from backend.domains.external_context import RegistryKey, resolve_series_by_key
 from backend.domains.market.monitor import MonitorFact, evaluate_rule, validate_rule
-from backend.integrations.brapi.provider import DEMO_SYMBOLS
 
 router = APIRouter(prefix="/monitor", tags=["Monitor V1"])
+MonitorScope = CertifiedLedgerScope | CertifiedWealthScope
+
+
+def _require_budget_scope(scope: MonitorScope, user: UserResponseDTO, capability: str) -> None:
+    if isinstance(scope, CertifiedWealthScope):
+        try:
+            resolve_scope(scope.db, user.id, capability)
+        except LedgerScopeDenied:
+            raise HTTPException(403, detail={"code": "MONITOR_PIERRE_SCOPE_UNAVAILABLE"}) from None
+
+
+def _begin_write(scope: MonitorScope, user: UserResponseDTO, *, budget: bool) -> None:
+    scope.begin_write("wealth.write" if isinstance(scope, CertifiedWealthScope) else "governance.write")
+    if budget:
+        try:
+            _require_budget_scope(scope, user, "governance.write")
+        except HTTPException:
+            scope.db.rollback()
+            raise
 
 
 class RuleInput(BaseModel):
@@ -35,7 +55,7 @@ class RuleInput(BaseModel):
     expected_revision: int = Field(default=0, ge=0)
 
 
-def _ready(scope: CertifiedLedgerScope) -> None:
+def _ready(scope: MonitorScope) -> None:
     if scope.db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='monitor_rules'"))\
             .scalar_one_or_none() is None:
         raise HTTPException(503, detail={"code": "MONITOR_SCHEMA_PENDING"})
@@ -49,10 +69,7 @@ def _validate_input(body: RuleInput) -> None:
     if body.state not in {"ENABLED", "DISABLED", "ARCHIVED"}:
         raise HTTPException(422, detail={"code": "MONITOR_STATE_INVALID"})
     if body.kind in {"ASSET_PRICE", "RSI14"}:
-        if not body.entity_key.startswith("B3:") or body.entity_key[3:] not in DEMO_SYMBOLS:
-            raise HTTPException(422, detail={"code": "MONITOR_ASSET_NOT_ADMITTED"})
-        if body.kind == "ASSET_PRICE" and body.currency != "BRL":
-            raise HTTPException(422, detail={"code": "MONITOR_CURRENCY_INVALID"})
+        raise HTTPException(422, detail={"code": "MONITOR_EVALUATOR_UNAVAILABLE"})
     elif body.kind == "MACRO":
         try:
             definition = resolve_series_by_key(RegistryKey(body.entity_key))
@@ -70,7 +87,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
-def _rule(scope: CertifiedLedgerScope, user: UserResponseDTO, rule_id: str):
+def _rule(scope: MonitorScope, user: UserResponseDTO, rule_id: str):
     row = scope.db.execute(text("SELECT * FROM monitor_rules WHERE id=:id AND user_id=:owner"),
                            {"id": rule_id, "owner": user.id.hex}).mappings().first()
     if row is None:
@@ -80,23 +97,31 @@ def _rule(scope: CertifiedLedgerScope, user: UserResponseDTO, rule_id: str):
 
 @router.get("/rules")
 def list_monitor_rules(current_user: UserResponseDTO = Depends(get_current_user),
-                       scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                       scope: MonitorScope = Depends(require_wealth_scope),
+                       domain: Literal["ALL", "MACRO", "BUDGET"] = "ALL"):
     _ready(scope)
-    rows = scope.db.execute(text("SELECT * FROM monitor_rules WHERE user_id=:owner ORDER BY created_at DESC"),
+    if domain != "MACRO":
+        _require_budget_scope(scope, current_user, "read")
+    kind_filter = " AND kind='MACRO'" if domain == "MACRO" else (
+        " AND kind='BUDGET_PERCENT'" if domain == "BUDGET" else "")
+    rows = scope.db.execute(text("SELECT * FROM monitor_rules WHERE user_id=:owner" +
+                                 kind_filter + " ORDER BY created_at DESC"),
                             {"owner": current_user.id.hex}).mappings().all()
-    return {"state": "AVAILABLE", "rules": [dict(row) for row in rows]}
+    return {"state": "AVAILABLE", "rules": [
+        {**dict(row), "evaluation_state": "UNAVAILABLE" if row["kind"] in {"ASSET_PRICE", "RSI14"}
+         else "SUPPORTED"} for row in rows]}
 
 
 @router.post("/rules", name="create_monitor_rule")
 def create_monitor_rule(body: RuleInput, current_user: UserResponseDTO = Depends(get_current_user),
-                        scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                        scope: MonitorScope = Depends(require_wealth_scope)):
     _ready(scope)
     _validate_input(body)
     if body.expected_revision != 0:
         raise HTTPException(409, detail={"code": "MONITOR_REVISION_CONFLICT"})
     if body.state == "ARCHIVED":
         raise HTTPException(422, detail={"code": "MONITOR_INITIAL_STATE_INVALID"})
-    scope.begin_write("governance.write")
+    _begin_write(scope, current_user, budget=body.kind == "BUDGET_PERCENT")
     rule_id, changed = uuid4().hex, _now()
     values = {"id": rule_id, "owner": current_user.id.hex, "kind": body.kind,
               "entity": body.entity_key, "operator": body.operator, "threshold": body.threshold,
@@ -118,13 +143,14 @@ def create_monitor_rule(body: RuleInput, current_user: UserResponseDTO = Depends
 @router.put("/rules/{rule_id}", name="update_monitor_rule")
 def update_monitor_rule(rule_id: str, body: RuleInput,
                         current_user: UserResponseDTO = Depends(get_current_user),
-                        scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                        scope: MonitorScope = Depends(require_wealth_scope)):
     _ready(scope)
     _validate_input(body)
     previous = _rule(scope, current_user, rule_id)
     if previous["revision"] != body.expected_revision or previous["state"] == "ARCHIVED":
         raise HTTPException(409, detail={"code": "MONITOR_REVISION_CONFLICT"})
-    scope.begin_write("governance.write")
+    _begin_write(scope, current_user, budget=(body.kind == "BUDGET_PERCENT" or
+                                             previous["kind"] == "BUDGET_PERCENT"))
     values = {"id": rule_id, "owner": current_user.id.hex, "kind": body.kind,
               "entity": body.entity_key, "operator": body.operator, "threshold": body.threshold,
               "unit": body.unit, "currency": body.currency, "state": body.state,
@@ -150,7 +176,7 @@ def update_monitor_rule(rule_id: str, body: RuleInput,
     return {"id": rule_id, "revision": values["revision"]}
 
 
-def _fact(scope: CertifiedLedgerScope, user: UserResponseDTO, rule: dict) -> MonitorFact:
+def _fact(scope: MonitorScope, user: UserResponseDTO, rule: dict) -> MonitorFact:
     kind, entity = rule["kind"], rule["entity_key"]
     unavailable = MonitorFact(None, None, None, None, None, "UNAVAILABLE", None)
     if kind == "MACRO":
@@ -180,9 +206,11 @@ def _fact(scope: CertifiedLedgerScope, user: UserResponseDTO, rule: dict) -> Mon
 
 @router.post("/rules/{rule_id}/evaluate", name="evaluate_monitor_rule")
 def evaluate_monitor_rule(rule_id: str, current_user: UserResponseDTO = Depends(get_current_user),
-                          scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                          scope: MonitorScope = Depends(require_wealth_scope)):
     _ready(scope)
     rule = _rule(scope, current_user, rule_id)
+    if rule["kind"] == "BUDGET_PERCENT":
+        _require_budget_scope(scope, current_user, "read")
     if rule["state"] != "ENABLED":
         return {"state": "DISABLED", "fact": None, "occurrence_id": None}
     fact = _fact(scope, current_user, rule)
@@ -191,7 +219,7 @@ def evaluate_monitor_rule(rule_id: str, current_user: UserResponseDTO = Depends(
                            enabled=rule["state"] == "ENABLED", fact=fact)
     if result["state"] != "SATISFIED":
         return {**result, "occurrence_id": None}
-    scope.begin_write("governance.write")
+    _begin_write(scope, current_user, budget=rule["kind"] == "BUDGET_PERCENT")
     # Re-read under the writer lock so a concurrent rule edit cannot produce an
     # occurrence for an obsolete revision.
     current = _rule(scope, current_user, rule_id)
@@ -217,20 +245,37 @@ def evaluate_monitor_rule(rule_id: str, current_user: UserResponseDTO = Depends(
 
 @router.get("/occurrences")
 def list_monitor_occurrences(current_user: UserResponseDTO = Depends(get_current_user),
-                             scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                             scope: MonitorScope = Depends(require_wealth_scope),
+                             domain: Literal["ALL", "MACRO", "BUDGET"] = "ALL"):
     _ready(scope)
+    if domain != "MACRO":
+        _require_budget_scope(scope, current_user, "read")
+    kind_filter = " AND r.kind='MACRO'" if domain == "MACRO" else (
+        " AND r.kind='BUDGET_PERCENT'" if domain == "BUDGET" else "")
     rows = scope.db.execute(text("SELECT o.*,r.kind,r.entity_key FROM monitor_occurrences o "
                                  "JOIN monitor_rules r ON r.id=o.rule_id WHERE o.user_id=:owner "
-                                 "ORDER BY o.observed_at DESC"), {"owner": current_user.id.hex}).mappings().all()
+                                 + kind_filter + " ORDER BY o.observed_at DESC"),
+                            {"owner": current_user.id.hex}).mappings().all()
     return [{**dict(row), "fact": json.loads(row["fact_json"])} for row in rows]
 
 
 @router.post("/occurrences/{occurrence_id}/ack", name="acknowledge_monitor_occurrence")
 def acknowledge_monitor_occurrence(occurrence_id: str,
                                    current_user: UserResponseDTO = Depends(get_current_user),
-                                   scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+                                   scope: MonitorScope = Depends(require_wealth_scope)):
     _ready(scope)
-    scope.begin_write("governance.write")
+    kind = scope.db.execute(text("SELECT r.kind FROM monitor_occurrences o JOIN monitor_rules r "
+        "ON r.id=o.rule_id WHERE o.id=:id AND o.user_id=:owner"),
+        {"id": occurrence_id, "owner": current_user.id.hex}).scalar_one_or_none()
+    if kind is None:
+        raise HTTPException(404, detail={"code": "MONITOR_OCCURRENCE_NOT_FOUND"})
+    _begin_write(scope, current_user, budget=kind == "BUDGET_PERCENT")
+    current_kind = scope.db.execute(text("SELECT r.kind FROM monitor_occurrences o JOIN monitor_rules r "
+        "ON r.id=o.rule_id WHERE o.id=:id AND o.user_id=:owner"),
+        {"id": occurrence_id, "owner": current_user.id.hex}).scalar_one_or_none()
+    if current_kind != kind:
+        scope.db.rollback()
+        raise HTTPException(409, detail={"code": "MONITOR_RULE_CHANGED"})
     values = {"id": occurrence_id, "owner": current_user.id.hex, "changed": _now()}
     try:
         result = scope.db.execute(text("UPDATE monitor_occurrences SET acknowledged_at=:changed WHERE id=:id "

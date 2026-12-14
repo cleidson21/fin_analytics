@@ -138,12 +138,19 @@ class PierreImportPipeline:
             accounts, categories, transactions = AccountRepository(), CategoryRepository(), TransactionRepository()
             from backend.domains.pierre.models import Category, Transaction
             existing_transactions = {}
+            source_ids = list(prepared)
+            for start_at in range(0, len(source_ids), 500):
+                batch = source_ids[start_at:start_at + 500]
+                for existing in db.query(Transaction).filter(
+                    Transaction.external_id.in_(batch),
+                    Transaction.provider.in_(PIERRE_NAMESPACES),
+                ).all():
+                    if existing.external_id in existing_transactions:
+                        raise LedgerScopeDenied(DENIED)
+                    existing_transactions[existing.external_id] = existing
             # Validate the complete existing-to-destination relation before writes.
             for _, transaction, _ in prepared.values():
-                existing = db.query(Transaction).filter(
-                    Transaction.external_id == transaction["external_id"],
-                    Transaction.provider.in_(PIERRE_NAMESPACES),
-                ).one_or_none()
+                existing = existing_transactions.get(transaction["external_id"])
                 existing_transactions[transaction["external_id"]] = existing
                 if existing and (existing.account_provider, existing.account_external_id) not in allowed:
                     raise LedgerScopeDenied(DENIED)
@@ -160,6 +167,13 @@ class PierreImportPipeline:
             prepared = {key: row for key, row in prepared.items()
                         if start <= row[1]["date"].date() <= end}
             out_of_range = validated_count - len(prepared)
+            known_categories = set(db.query(Category.provider, Category.name).all())
+            for _, transaction, category in prepared.values():
+                if transaction.get("category") is not None:
+                    key = (category["provider"], category["name"])
+                    if key not in known_categories:
+                        categories.insert_if_not_exists(db, category)
+                        known_categories.add(key)
             inserted = updated = skipped = 0
             effects = []
             account_updates = {}
@@ -206,12 +220,7 @@ class PierreImportPipeline:
                     continue
                 else:
                     updated += 1
-                if transaction.get("category") is not None and not db.query(Category).filter(
-                    Category.name == category["name"]
-                ).count():
-                    categories.insert_if_not_exists(db, category)
-                transactions.upsert(db, transaction)
-                db.flush()
+                transactions.upsert(db, transaction, preloaded=existing)
             for account_key, account in account_updates.items():
                 current_account = accounts.get_by_external_id(db, *account_key)
                 if any(getattr(current_account, field) != value for field, value in account.items()):
@@ -228,7 +237,9 @@ class PierreImportPipeline:
                 end_time=datetime.now(timezone.utc).replace(tzinfo=None),
                 duration_seconds=duration, accounts_synced=len({(r[1]["account_provider"], r[1]["account_external_id"])
                                                                for r in prepared.values()}),
-                transactions_synced=len(prepared), categories_synced=len({r[2]["name"] for r in prepared.values()}),
+                transactions_synced=len(prepared), categories_synced=len({
+                    (r[2]["provider"], r[2]["name"]) for r in prepared.values()
+                    if r[1].get("category") is not None}),
                 inserted=inserted, updated=updated, ignored=skipped,
                 provider_metadata={
                     "certificate_id": str(self.scope.certificate.certificate_id), "certificate_version": 1,

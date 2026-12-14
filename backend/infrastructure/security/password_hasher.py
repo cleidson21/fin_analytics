@@ -13,13 +13,19 @@ class PasswordHasher(IPasswordHasher):
         """
         Gera o hash de uma senha em texto plano.
         """
-        return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        encoded = password.encode("utf-8")
+        if len(encoded) > 72:
+            raise ValueError("Password exceeds bcrypt's UTF-8 byte limit")
+        return bcrypt.hashpw(encoded, bcrypt.gensalt()).decode("utf-8")
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """
         Verifica se a senha plana corresponde ao hash armazenado.
         """
+        encoded = plain_password.encode("utf-8")
+        if len(encoded) > 72:
+            return False
         return bcrypt.checkpw(
-            plain_password.encode("utf-8"),
+            encoded,
             hashed_password.encode("utf-8")
         )

@@ -19,8 +19,10 @@ from backend.api.routers.governance import (ConfirmImportRequest, confirm_import
                                             preview_import_destination, upload_import,
                                             ConflictExclusion)
 from backend.application.services.income_read import read_income
-from backend.application.services.myprofit_import_assessment import _stored_match
+from backend.application.services.myprofit_import_assessment import _stored_match, assess_myprofit_run
 from backend.application.services.myprofit_import_assessment import resolve_proventos_exclusions
+from backend.application.use_cases.confirm_myprofit_proventos import ConfirmMyProfitProventosSyncUseCase
+from backend.application.use_cases.governance import UploadImportUseCase
 from backend.core.config import settings
 from backend.domain.enums.provider_type import ProviderType
 from backend.domain.enums.user_role import UserRole
@@ -29,6 +31,114 @@ from backend.infrastructure.persistence.models.user import UserModel
 from backend.infrastructure.persistence.models.wealth.asset import AssetModel
 from backend.infrastructure.persistence.models.wealth.income_event import IncomeEventModel
 from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
+from backend.infrastructure.persistence.models.wealth.position_snapshot import PositionSnapshotModel
+
+
+@pytest.mark.asyncio
+async def test_bootstrap_without_explicit_evolution_provider_stays_blocked(tmp_path, monkeypatch):
+    from backend.api.routers.governance import _require_canonical_myprofit_account
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    sync_engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with sync_engine.begin() as connection:
+        connection.execute(sa.delete(PortfolioSnapshotModel))
+    sync_engine.dispose()
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    try:
+        async with async_sessionmaker(engine)() as session:
+            with pytest.raises(HTTPException) as error:
+                await _require_canonical_myprofit_account(session, owner, "synthetic-portfolio")
+            assert error.value.status_code == 409
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_first_evolution_bootstrap_requires_empty_entire_wealth_scope(tmp_path, monkeypatch):
+    from backend.api.routers.governance import _require_canonical_myprofit_account
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    try:
+        async with async_sessionmaker(engine)() as session:
+            with pytest.raises(HTTPException):
+                await _require_canonical_myprofit_account(session, owner, "synthetic-first",
+                                                            ProviderType.MYPROFIT_EVOLUCAO)
+        sync = sa.create_engine(f"sqlite:///{path.as_posix()}")
+        with Session(sync) as db:
+            db.execute(sa.delete(IncomeEventModel))
+            db.execute(sa.delete(PositionSnapshotModel))
+            db.execute(sa.delete(PortfolioSnapshotModel))
+            db.execute(sa.delete(SyncLogModel))
+            db.commit()
+        sync.dispose()
+        async with async_sessionmaker(engine)() as session:
+            await _require_canonical_myprofit_account(session, owner, "synthetic-first",
+                                                       ProviderType.MYPROFIT_EVOLUCAO)
+            with pytest.raises(HTTPException):
+                await _require_canonical_myprofit_account(session, owner, "synthetic-first",
+                                                            ProviderType.MYPROFIT_ATIVOS)
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_first_evolution_upload_preview_confirm_bootstraps_only_explicit_owner(tmp_path, monkeypatch):
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    sync = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with Session(sync) as db:
+        db.execute(sa.delete(IncomeEventModel))
+        db.execute(sa.delete(PositionSnapshotModel))
+        db.execute(sa.delete(PortfolioSnapshotModel))
+        db.execute(sa.delete(SyncLogModel))
+        db.commit()
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    try:
+        async with async_sessionmaker(engine)() as session:
+            uploaded = await UploadImportUseCase(session).execute(
+                str(owner), "MYPROFIT_EVOLUCAO",
+                b"Data;Patrim\xc3\xb4nio\nJan-2024;R$ 100,00\n", "synthetic-evolution.csv")
+            run_id = uploaded["run_id"]
+            request = ConfirmImportRequest(account_id="explicit-synthetic-portfolio")
+            preview = await preview_import_destination(run_id, request,
+                current_user=SimpleNamespace(id=owner), session=session)
+            assert preview["state"] == "READY" and preview["new"] == 1
+            await session.rollback()
+            confirmed = await confirm_import(run_id, request,
+                current_user=SimpleNamespace(id=owner), session=session)
+            assert confirmed["success"] is True
+        with Session(sync) as db:
+            snapshot = db.query(PortfolioSnapshotModel).one()
+            assert snapshot.account_id == "explicit-synthetic-portfolio"
+            assert snapshot.patrimonio == Decimal("100.00")
+            assert db.get(SyncLogModel, run_id).status == SyncStatus.SUCCESS
+    finally:
+        await engine.dispose()
+        sync.dispose()
+
+
+@pytest.mark.asyncio
+async def test_proventos_commit_true_rolls_back_every_financial_row_on_late_error(tmp_path, monkeypatch):
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    run_id = str(uuid4())
+    valid = {"ativo": "SYN3", "tipo": "DIVIDENDO", "data_pgto": "2024-03-15",
+             "data_com": "2024-03-10", "recebido": "12.34", "cotas": "2",
+             "valor_por_cota": "6.17", "source_line_no": 2}
+    try:
+        async with async_sessionmaker(engine)() as session:
+            session.add(SyncLogModel(id=run_id, user_id=str(owner),
+                                     provider=ProviderType.MYPROFIT_PROVENTOS,
+                                     status=SyncStatus.RUNNING,
+                                     provider_metadata={"staging_rows": [valid, {**valid, "ativo": ""}]}))
+            await session.commit()
+            with pytest.raises(ValueError, match="Ativo ausente"):
+                await ConfirmMyProfitProventosSyncUseCase(session).execute(
+                    run_id, "synthetic-portfolio", commit=True)
+        async with async_sessionmaker(engine)() as session:
+            assert (await session.execute(sa.select(sa.func.count()).select_from(IncomeEventModel).where(
+                IncomeEventModel.run_id == run_id))).scalar_one() == 0
+            assert (await session.get(SyncLogModel, run_id)).status == SyncStatus.RUNNING
+    finally:
+        await engine.dispose()
 
 
 def _migrated_synthetic_db(tmp_path, monkeypatch):
@@ -79,6 +189,52 @@ def _migrated_synthetic_db(tmp_path, monkeypatch):
         old_id, event_id = old_income.id, event.id
     engine.dispose()
     return path, owner, old_id, event_id
+
+
+def test_future_myprofit_row_is_not_an_official_announcement(tmp_path, monkeypatch):
+    path, owner, run_id, event_id = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with Session(engine) as db:
+        event = db.get(IncomeEventModel, event_id)
+        event.payment_date = date(2024, 3, 15)
+        db.commit()
+        result = read_income(db, owner, date(2024, 2, 1))
+        assert result["events"] == []
+        assert result["recorded_myprofit"]["excluded_future_count"] == 1
+        assert result["future_events"] == [{
+            "id": event_id, "payment_date": "2024-03-15", "asset_id": event.asset_id,
+            "ticker": "SYN3", "source": "MYPROFIT_PROVENTOS", "run_id": run_id,
+            "event_state": "FUTURE_DATED_NOT_OFFICIAL_ANNOUNCEMENT",
+        }]
+    engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_evolution_preview_explains_each_conflicting_field_without_mutation(tmp_path, monkeypatch):
+    path, owner, _, _ = _migrated_synthetic_db(tmp_path, monkeypatch)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}")
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            log = SyncLogModel(id=str(uuid4()), user_id=str(owner),
+                               provider=ProviderType.MYPROFIT_EVOLUCAO,
+                               status=SyncStatus.RUNNING,
+                               provider_metadata={"source_type": "MYPROFIT_EVOLUCAO",
+                                                  "source_sha256": "a" * 64,
+                                                  "staging_rows": [{"source_line_no": 2,
+                                                                    "reference_month": "2024-01",
+                                                                    "patrimonio": "1200.00",
+                                                                    "pct_mensal": "0.0500"}]})
+            result = await assess_myprofit_run(session, log, "synthetic-portfolio")
+            assert result["state"] == "BLOCKED" and result["conflicts"] == 1
+            assert result["source_sha256"] == "a" * 64
+            item = result["items"][0]
+            assert item["comparison"]["reference_month"] == "2024-01"
+            assert item["comparison"]["source_run_id"] == log.id
+            assert item["comparison"]["fields"]["patrimonio"] == {
+                "existing": "1000.00", "source": "1200.00", "match": "DIFFERENT"}
+            assert item["comparison"]["fields"]["pct_mensal"]["match"] == "MISSING_SIDE"
+    finally:
+        await engine.dispose()
 
 
 @pytest.mark.asyncio

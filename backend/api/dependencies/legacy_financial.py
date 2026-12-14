@@ -25,7 +25,8 @@ def requested_capability(request: Request) -> str:
                      "archive_owned_category", "create_monitor_rule", "update_monitor_rule",
                      "evaluate_monitor_rule", "acknowledge_monitor_occurrence", "set_desired_allocation"}:
         return "governance.write"
-    if operation in {"get_history", "get_global_audit_log"}:
+    if operation in {"get_history", "get_global_audit_log", "owned_category_history",
+                     "recurring_expense_history"}:
         return "history"
     if request.method == "GET":
         return "read"
@@ -44,6 +45,8 @@ def require_certified_legacy_financial_scope(
             db.execute(text("BEGIN"))
             cert = resolve_scope(db, current_user.id, requested_capability(request))
             db.info["owned_category_labels"] = owned_labels(db, current_user.id)
+            db.info["certified_account_names"] = tuple(
+                (account.provider, account.external_id, account.name) for account in cert.accounts)
             yield CertifiedLedgerScope(db, cert)
         except (LedgerScopeDenied, OSError):
             db.rollback()

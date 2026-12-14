@@ -11,7 +11,16 @@ from sqlalchemy.pool import StaticPool
 from backend.main import app
 from backend.api.dependencies.auth import get_current_user
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
-from backend.api.routers.operations_status import database_diagnostic
+from backend.api.routers.operations_status import database_diagnostic, ai_runtime_status
+
+
+def test_ai_status_is_explicitly_unprobed_and_does_not_imply_consent():
+    assert ai_runtime_status() == {
+        "execution_policy": "LIVE_GATED",
+        "deterministic_state": "IMPLEMENTED_NOT_PROBED",
+        "ollama_state": "SUSPENDED_NOT_PROBED",
+        "remote_consent_state": "NOT_EVALUATED",
+    }
 from backend.domain.enums.provider_type import ProviderType
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 
@@ -26,7 +35,7 @@ def test_database_diagnostic_reports_owned_runs_without_paths():
         db.execute(text("INSERT INTO sync_logs VALUES ('a', :owner), ('b', :other)"),
                    {"owner": str(owner), "other": str(other)})
     with Session(engine) as db:
-        result = database_diagnostic(db, str(owner))
+        result = database_diagnostic(db, str(owner), deep=True)
     assert result["schema_version"] == "9f3c7d21a6b4"
     assert result["owned_import_runs"] == 1
     assert result["quick_check"] == "ok"
@@ -36,6 +45,10 @@ def test_database_diagnostic_reports_owned_runs_without_paths():
     assert "9f3c7d21a6b4" in result["available_revisions"]
     assert "database_path" not in result
     assert "backup_path" not in result
+    with Session(engine) as db:
+        light = database_diagnostic(db, str(owner))
+    assert light["check_kind"] == "NOT_RUN_LIGHT_DIAGNOSTIC"
+    assert light["quick_check"] is None and light["foreign_key_issues"] is None
 
 
 def test_reconciliation_diagnostic_is_owner_scoped_and_keeps_unknown_distinct_from_zero():
@@ -60,7 +73,7 @@ def test_reconciliation_diagnostic_is_owner_scoped_and_keeps_unknown_distinct_fr
             body = response.json()
             assert len(body["items"]) == 1
             assert body["items"][0]["documentary_divergence_count"] is None
-            assert body["items"][0]["has_source_hash"] is True
+            assert body["items"][0]["has_source_hash"] is False
             assert body["cross_source_matching"] == "NOT_CONTRACTED"
         finally:
             app.dependency_overrides.clear()

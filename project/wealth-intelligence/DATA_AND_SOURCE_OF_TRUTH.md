@@ -1,5 +1,139 @@
 # Data Lineage & Source of Truth Matrix
 
+## 14/12/2026 — leitura D5 de impacto, sem política de retificação
+
+O detalhe de run Ativos ou Proventos expõe `correction_impact` somente leitura.
+Conta confirmada ausente deixa contagens de fatos como `null`; uma contagem
+`0` requer conta conhecida e consulta efetiva. O inventário distingue fatos
+criados pelo run, fatos existentes que receberam evidência, e runs posteriores
+do mesmo titular e conta que referenciam o run. Identidade persistida de Ativos
+é conta, ativo e data de referência, sem custódia na chave; em Proventos inclui
+tipo, pagamento, data COM e valor, com limitação de unicidade quando a data COM
+é nula. Essas chaves não autorizam retificação automática. Dependências de
+Income e composição observada exigem nova análise antes de corrigir fatos.
+`financial_correction_enabled=false` e reversibilidade permanece indeterminada
+até contrato D5 específico aprovado. Nenhum fato anterior foi alterado.
+
+## Limites corrigidos do backend financeiro — 12/12/2026
+
+Uma despesa classificada como `SAIDA` pode ter sinal negativo; recorrências
+usam a classificação econômica e excluem tipos de estorno/transferência, sem
+descartar o sinal negativo. Filtros civis sobre as datas RAW usam intervalo
+semiaberto e aceitam armazenamento com data pura ou timestamp ISO.
+Categoria efetiva usa a identidade composta de provedor e nome; customização
+substitui a categoria RAW na contagem. Mês sem fatos classificados não prova
+zero financeiro, e percentual comparativo com base zero é indisponível.
+
+Leituras patrimoniais legadas exigem conta MyProfit canônica e runs elegíveis
+do titular. A antiga edição direta de posição fica bloqueada até existir
+contrato de escrita com revisão e auditoria. Divergências de Evolução entre
+observações mensais não autorizam substituição automática: preservar ambos os
+valores, run, linha, hash e competência para decisão material posterior.
+
+## Retomada de staging MyProfit — 11/12/2026
+
+`FAILED` legado não distingue erro de descarte: o estado sozinho não é
+autoridade para retomar. A leitura de elegibilidade exige titular do run,
+Proventos/Evolução, hash de origem registrado, staging e parse íntegros,
+identidades de linha e fato não ambíguas e ausência de linhas financeiras,
+evidências de confirmação ou erro da execução. A retomada explícita registra
+ator, momento, hash e estado anterior no próprio run; não altera RAW, fatos,
+certificados ou decisões financeiras. Prévia e confirmação continuam a usar
+as validações e a transação originais. O hash do arquivo prova os bytes quando
+o original ainda está disponível, mas não certifica o destino financeiro.
+
+## Ativo público admitido e fila de revisão — 11/12/2026
+
+`/api/v1/market/assets/B3/{symbol}` é uma leitura externa factual restrita ao
+adapter brapi e ao seu conjunto admitido. O último fechamento ajustado é
+observação histórica, não cotação corrente, retorno total nem valor de posição.
+`freshness=UNKNOWN` enquanto o calendário esperado não for certificado. A
+aquisição falha sem converter ausência em zero ou recorrer a yfinance. Fundamentos
+CVM exigem vínculo IDT point-in-time; nenhuma junção por ticker é inferida.
+
+`/api/v1/governance/pending-actions` sintetiza apenas metadados de runs MyProfit
+do titular. Um conflito excluído da confirmação permanece divergência financeira
+sem correção. A listagem usa referência de detalhe governado e não publica RAW,
+staging ou justificativa livre da decisão.
+
+## Identidade observada de ativos — 10/12/2026
+
+`/api/v1/investments/owned-assets` e `/{asset_id}` utilizam `assets.id` como
+identidade estável de navegação e o escopo MyProfit único autorizado por
+ADR-023, além da leitura local certificada. A posição é observação da fonte;
+`reported_current_value` e `average_purchase_price` são strings Decimal ou
+`null`, sem certificar 10.5-B, retorno ou peso patrimonial. `source_label` é o
+texto importado; `reported_symbol` só aparece para classes negociadas e ainda
+tem `public_identity_state=UNVERIFIED`. Em renda fixa sem ticker, o nome do
+produto não se torna código de negociação. `market`, `issuer`, `custody`,
+`native_currency` e `presentation_currency` são `null` quando não comprovados.
+`reference_date` vem do snapshot, acompanhado de
+`DECLARED_OR_IMPORTED_NOT_CERTIFIED`. O vínculo entidade CVM ↔ instrumento
+continua condicionado a evidência exata e temporal no resolvedor IDT.
+
+O agregado `get-installments` do Pierre continua 403. O contrato do cliente
+existente só especifica `startDate` e `endDate`; a capacidade visual do produto
+Pierre e um espelho público de OpenAPI não demonstram pertencimento por conta
+certificada, identidade de compra nem autoridade financeira de pagos/futuros.
+`/observed` permanece o único recorte autorizado, sem agrupar por descrição ou
+inferir dívida. Nenhuma consulta autenticada ao agregado foi feita nesta tarefa.
+
+## Contratos operacionais de leitura — 10/12/2026
+
+Parcelas observadas: `filtered_summary.metadata_coverage` usa numerador de
+metadados `COMPLETE` e denominador de transações observadas após **todos** os
+filtros aplicados, antes de `page/page_size`. `brl_evidence_coverage` usa
+numerador com `brl_amount` não nulo, mesmo que `money_status=PROVISIONAL`;
+isso é cobertura de evidência monetária, não valor realizado certificado.
+Percentuais são strings Decimal com duas casas; sem denominador, `null`.
+`insufficient_brl_evidence_count` conta ausência de BRL elegível, nunca a
+converte em zero. Busca `q` é literal, sobre descrição efetiva governada.
+
+Prontidão patrimonial: estado de negócio `BLOCKED` indica ausência/invalidade
+de agregado ou proveniência de posição; `EVIDENCE_REQUIRED` preserva agregado
+observado e contagens parciais, mas `certified_position_total_brl=null`.
+Motivos possíveis: `NO_ELIGIBLE_AGGREGATE`, `MULTIPLE_PORTFOLIO_SCOPES`,
+`AGGREGATE_PROVENANCE_INVALID`, `POSITION_DATE_INVALID`,
+`POSITION_PROVENANCE_INVALID`, `NO_POSITION_OBSERVATIONS`,
+`POSITION_VALUES_MISSING`, `AGGREGATE_POSITION_PERIOD_MISMATCH`,
+`SOURCE_EFFECTIVE_DATE_NOT_CERTIFIED`, `CUSTODY_NOT_CERTIFIED`,
+`NATIVE_AND_PRESENTATION_CURRENCY_NOT_RECONCILED`,
+`POSITION_VALUE_SEMANTICS_NOT_CERTIFIED`, `UNIVERSE_NOT_RECONCILED`.
+`aggregate_observation.value_brl` é string Decimal BRL, com competência mensal;
+`positions.coverage` é `NO_POSITIONS` ou `PARTIAL_EVIDENCE_NOT_CERTIFIED`.
+401/403/422 e falhas de transporte são erros de acesso/requisição, não estados
+de evidência.
+
+Income: `events[].event_state=MYPROFIT_RECORDED_PAST` mantém valores apresentados
+pela fonte e pagamento/moeda nativa sem certificação; `future_events[]` usa
+`FUTURE_DATED_NOT_OFFICIAL_ANNOUNCEMENT` e não entra nos agregados. O estado
+`DOCUMENT_REVIEW` do comunicado oficial é somente estrutura isolada, sem
+registro financeiro ou anúncio operacional. A medida `recorded_myprofit`
+mantém `SOURCE_PRESENTATION; PAYMENT_CURRENCY_UNVERIFIED`, natureza
+`RECEIVED_UNSPECIFIED_GROSS_OR_NET` e cobertura de eventos vinculados à fonte.
+
+## Parcelas observadas, prontidão patrimonial e agenda — 10/12/2026
+
+Uma transação Pierre com `installment_number` ou `total_installments` prova
+somente o lançamento observado e seus metadados. O `bill_id` pertence à fatura;
+sem identificador original de compra e relação documental inequívoca, parcelas
+não formam uma compra agrupada nem dívida futura. Nome da conta deriva apenas da
+conta no certificado local; categoria efetiva preserva a origem observada ou a
+personalização governada. Valores BRL ausentes permanecem `null`.
+
+Prontidão 10.5-B é inventário de evidência, não valoração. `aggregate_observation`
+reutiliza o resolvedor MyProfit de Evolução; `positions.value_present_count`
+conta apenas campos legados presentes. `certified_position_total_brl` permanece
+`null` enquanto data, custódia, moeda, escopo, semântica e reconciliação não
+forem comprovados. Nenhum subtotal parcial vira patrimônio total.
+
+Income `events` contém pagamentos registrados até a referência; `future_events`
+contém datas futuras MyProfit sem promover anúncio oficial. A medida monetária
+usa moeda de apresentação comprovada pela linha original, separada da moeda do
+pagamento e da natureza bruta/líquida. Termos de documento oficial são revisão
+documental isolada até comprovação e admissão de evento; não entram nos agregados
+realizados.
+
 ## Portabilidade sintética e alocação declarada — 08/12/2026
 
 `portable_export.render_portable_export` serializa apenas linhas de Read Models
@@ -508,6 +642,20 @@ a versão utilizada e a consolidação exige nova confirmação da cobertura.
 O FIN-01 continua usando o valor certificado informado na moeda da conta.
 A carteira MyProfit observada em BRL fica fora da conversão.
 [Contrato de contexto externo](EXTERNAL_CONTEXT_CONTRACT.md#emenda-patrimonial-d25d36--2026-11-26).
+
+## FIN-07 — Parcelas observadas no ledger Pierre
+
+`GET /api/v1/pierre/installments` continua recusado: o agregado remoto
+`get-installments` não comprova escopo por conta certificada (ADR-031). O
+read model separado `GET /api/v1/pierre/installments/observed` expõe somente
+transações locais com `installment_number` ou `total_installments`, sob o mesmo
+certificado de leitura. Cada item mantém identidade composta da transação e
+conta, data, status, par de metadados, valor observado e resolução monetária
+FIN-01. Paginação e filtros de conta/data não ampliam o escopo certificado.
+`OBSERVED_ONLY` não certifica compra agrupada, parcela futura, saldo devedor,
+total de compra, data de vencimento ou quitação. `NO_OBSERVATIONS` não prova
+ausência de obrigações. Campos futuros dependem de contrato da fonte com
+identidade da compra, conta, cobertura, pagamento e cronograma verificáveis.
 
 ## FIN-01 — Normalização monetária do ledger Pierre
 
@@ -1098,3 +1246,26 @@ The validated 10.3.6-B comparison engine applies the locked 10.3.6-A boundary: a
 
 If no reliable explanation is available, the system must state:
 > "The available sources do not provide enough evidence to attribute this movement."
+
+## MyProfit Evolution monthly revisions — D1
+
+The active month is one complete `portfolio_snapshots` row. A changed,
+comparable month requires one explicit `KEEP_EXISTING` or `ADMIT_SOURCE`
+decision with a reason. Preview supplies a run/account/line fingerprint and
+revision; confirmation rechecks both under `BEGIN IMMEDIATE`. The append-only
+`portfolio_evolution_revisions` record stores before/after whole-month values,
+both run identities, available SHA-256 values, scope, presentation currency,
+actor and knowledge time. A source SHA is required for the new observation;
+historically absent SHA values are never invented. Incompatible owner, month,
+scope, currency or source identity stays blocked. No Proventos or Ativos
+rectification is implied by this contract.
+
+`LATEST_KNOWN_FOR_MONTH` presents the active monthly observation and its
+knowledge time. `AS_OF_STRICT` can use an older version only when the
+append-only revision evidence proves it; otherwise the historical read remains
+unavailable. The un-applied migration is `c28e7b51d492`.
+
+For D2, `total_atual` is retained in the confirmed MyProfit Ativos staging
+with the run SHA. `observed-composition` sums only comparable source values
+and reports its own coverage and denominator. It does not set missing
+`current_value`, create FX, or certify 10.5-B reconciliation.

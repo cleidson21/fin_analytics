@@ -139,13 +139,24 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
         elif kind == "MYPROFIT_EVOLUCAO":
             matches = existing[row.get("reference_month")]
             if len(matches) == 1:
-                comparisons = [_stored_match(getattr(matches[0], field), row.get(field),
+                record = matches[0]
+                comparisons = [_stored_match(getattr(record, field), row.get(field),
                                              2 if field in {"patrimonio", "compras", "vendas", "op_finalizadas", "proventos"} else 4)
                                for field in EVOLUTION_FIELDS]
+                differing = {field: {"existing": str(getattr(record, field)) if getattr(record, field) is not None else None,
+                                     "source": str(row.get(field)) if row.get(field) is not None else None,
+                                     "match": match}
+                             for field, match in zip(EVOLUTION_FIELDS, comparisons) if match != "EXACT"}
                 if "DIFFERENT" in comparisons:
-                    result.update(status="CONFLICT", reason="MONTHLY_VALUES_DIFFER")
+                    result.update(status="CONFLICT", reason="MONTHLY_VALUES_DIFFER",
+                                  comparison={"reference_month": row.get("reference_month"),
+                                              "fields": differing, "existing_run_id": record.run_id,
+                                              "source_run_id": log.id})
                 elif any(value != "EXACT" for value in comparisons):
-                    result.update(status="EXISTING_LIMITED_EVIDENCE", reason="SOURCE_ABSENCE_OR_LEGACY_STORAGE_SCALE")
+                    result.update(status="EXISTING_LIMITED_EVIDENCE", reason="SOURCE_ABSENCE_OR_LEGACY_STORAGE_SCALE",
+                                  comparison={"reference_month": row.get("reference_month"),
+                                              "fields": differing, "existing_run_id": record.run_id,
+                                              "source_run_id": log.id})
         else:
             candidates = assets[label]
             if len(candidates) > 1:
@@ -203,8 +214,8 @@ async def assess_myprofit_run(session: AsyncSession, log, account_id: str,
         items.append(result)
     assessment = _result(items)
     source_hash = (log.provider_metadata or {}).get("source_sha256")
+    assessment["source_sha256"] = source_hash
     if kind == "MYPROFIT_PROVENTOS":
-        assessment["source_sha256"] = source_hash
         revision_source = {"contract": "CONF-01", "run_id": log.id,
             "source_sha256": source_hash, "account_id": account_id,
             "staging_rows": rows, "destination": sorted(destination_rows, key=lambda record: str(record[0]))}

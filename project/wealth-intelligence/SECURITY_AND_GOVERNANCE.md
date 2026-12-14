@@ -1,5 +1,44 @@
 # Security, Privacy & AI Governance
 
+## 14/12/2026 — D3 por domínio e implantação futura de D1
+
+Com `WEALTH_SCOPE_ENABLED=true`, Monitor MACRO usa Wealth e pode ser consultado
+por `domain=MACRO` sem certificado Pierre. Monitor BUDGET_PERCENT e consultas
+`domain=BUDGET|ALL` mantêm `read` Pierre; mutações e avaliação que possam
+produzir ocorrências de orçamento exigem `governance.write` Pierre após a
+trava de escrita, além de Wealth. Mudança de tipo de regra exige os dois
+domínios quando um deles é orçamento. Importações `source_domain=MYPROFIT`
+exigem Wealth, enquanto `PIERRE` exige `history` Pierre; `ALL` combina ambas.
+Sem filtro, `ALL` é explícito para evitar ocultar runs bancários em silêncio.
+No detalhe e no staging, a autorização é resolvida após identificar o run do
+titular: MyProfit usa `wealth.read` quando ativado; Pierre continua a exigir
+`history` Pierre e não herda autorização Wealth.
+Com a flag desligada, o contrato Pierre anterior continua vigente.
+
+O certificado Wealth deve ser emitido apenas por
+`scripts/certify_wealth_scope.py` com banco, titular, conta e evidência
+explicitamente revisados, arquivos privados novos fora do Git, prazo e
+capabilities mínimas. A emissão não ativa a flag. Antes de qualquer implantação
+da revisão `c28e7b51d492`, o operador deve usar exclusivamente
+`scripts/Invoke-GuardedMigration.ps1`: diagnóstico, escritores suspensos e
+identificados, backup SQLite consistente com SHA-256, restauração e ensaio em
+cópia, cadeia direta desde `9f3c7d21a6b4`, comparação lógica anterior/posterior,
+integridade e FKs. Falha incerta conserva marcador e backup para recuperação
+manual, sem sobrescrever a origem automaticamente. Nenhuma dessas operações
+foi executada no banco real nesta tarefa.
+
+
+**12/12/2026 — correções do escopo financeiro.** As rotas patrimoniais legadas
+validam titularidade e conta efetiva, e a edição direta de posição está
+bloqueada porque não tem contrato de revisão e auditoria. Histórico de
+transações, categorias próprias e recorrências exige capability `history`;
+leitura sem ela retorna histórico vazio no detalhe. Login devolve erro genérico
+para credenciais inválidas, inclusive usuário inativo/não verificado, rejeita
+senhas acima do limite bcrypt em bytes UTF-8, usa `no-store` e limitação local
+por IP. Esse limitador é por processo, não constitui política distribuída.
+Certificados continuam lidos e verificados a cada chamada; não há cache por
+mtime/tamanho/inode. Nenhum segredo ou certificado foi alterado.
+
 **Bloco C, 08/12/2026 — correções locais delimitadas.** O backend principal
 permite CORS credenciado apenas a `localhost:3000` e `127.0.0.1:3000`;
 produção e origens adicionais exigem contrato/configuração próprios. A API
@@ -3729,3 +3768,29 @@ For each new external-context, Settings, Profile, or AI capability validate:
 
 Production CORS, browser-token hardening, and a general multi-user account model
 remain separate explicit work; R1 does not implement them.
+
+## Escopo Wealth independente — D3 (ensaio de 13/12/2026)
+
+O certificado Wealth V1 é uma autorização local privada e assinada, distinta
+da certificação Pierre. Vincula titular único, banco, instalação, geração,
+`account_id`, evidência explícita, capabilities (`wealth.read`,
+`wealth.import`, `wealth.write`), emissão e expiração. Cada leitura revalida
+assinatura, revogação, identidade do banco e universo das contas patrimoniais;
+escritas revalidam sob `BEGIN IMMEDIATE`. A ausência de fatos não cria uma
+conta automaticamente. JWT sozinho não autoriza dados patrimoniais legados.
+
+`WEALTH_SCOPE_ENABLED` fica falso por padrão. O provisionamento é uma operação
+manual do titular, com arquivos fora do Git, via
+`python -m scripts.certify_wealth_scope --help`; o operador fornece conta,
+titular, evidência e capabilities revisados. Definir os caminhos privados em
+`WEALTH_SCOPE_INSTALLATION_FILE` e `WEALTH_SCOPE_CERTIFICATE_FILE` e ativar
+explicitamente a chave só depois da conferência. Remover o certificado ou
+rotacionar a geração da instalação revoga o acesso. Nenhum arquivo privado foi
+emitido nesta implementação. Rotas híbridas de orçamento e Monitor continuam
+exigindo Pierre; a separação de Monitor macro permanece pendente.
+O HMAC V1 reutiliza a chave local de assinatura existente; sua rotação invalida
+o certificado Wealth e exige novo provisionamento revisado.
+
+O login client-side mantém o botão desabilitado até a hidratação e declara
+`method="post"` no formulário. Isso impede que um envio HTML prematuro use GET
+e coloque a senha na URL antes de o handler autenticado estar ativo.

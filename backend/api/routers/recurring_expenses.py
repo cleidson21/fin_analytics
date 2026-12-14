@@ -1,5 +1,5 @@
 """Owner reviewed recurring-expense evidence over the certified Pierre ledger."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import json
@@ -14,7 +14,7 @@ from backend.api.dependencies.legacy_financial import require_certified_legacy_f
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope
 from backend.domains.pierre.monetary import LedgerMoneyResolver
-from backend.domains.pierre.repository import GovernedFinancialQuery
+from backend.domains.pierre.models import Transaction
 from backend.domains.recurring_expenses import ExpenseObservation, detect_expenses
 from backend.domains.recurring_estimates import estimate_candidates
 from backend.domains.smart_context.recurring_income import normalize_recurring_description
@@ -41,6 +41,13 @@ def _ready(scope: CertifiedLedgerScope) -> None:
         raise HTTPException(503, detail={"code": "RECURRING_EXPENSE_SCHEMA_PENDING"})
 
 
+def _reference_date(as_of: date | None) -> date:
+    reference = as_of or date.today()
+    if reference > date.today() or reference.year < 2000:
+        raise HTTPException(422, detail="Data de referência inválida")
+    return reference
+
+
 def _opaque(*parts: str) -> str:
     value = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(value.encode()).hexdigest()
@@ -55,36 +62,44 @@ def _payment_of_invoice(value: str | None) -> bool:
 
 def _observations(scope: CertifiedLedgerScope, as_of: date) -> tuple[ExpenseObservation, ...]:
     money = LedgerMoneyResolver(scope.certificate.accounts)
-    query = GovernedFinancialQuery(money)
     month_index = as_of.year * 12 + as_of.month - 1
     observations = []
-    for index in range(month_index - 11, month_index + 1):
-        month = f"{index // 12}-{index % 12 + 1:02d}"
-        for tx in query._expenses(scope.db, month):
-            if (tx.date.date() > as_of or tx.amount <= Decimal(0)
-                    or tx.type.upper() in {"REFUND", "CREDIT", "BILL_PAYMENT", "CREDIT_CARD_PAYMENT"}
-                    or (tx.total_installments or 0) > 1
-                    or tx.installment_number is not None
-                    or _payment_of_invoice(tx.effective_category)
-                    or _payment_of_invoice(tx.effective_description)
-                    or not (tx.effective_description or "").strip()):
-                continue
-            resolved = money.resolve(tx)
-            observations.append(ExpenseObservation(
-                source_key=_opaque("transaction", tx.provider, tx.external_id),
-                provider=tx.provider,
-                account_scope=_opaque("account", tx.account_provider, tx.account_external_id),
-                merchant=tx.merchant_name or "",
-                description=tx.effective_description,
-                category_provider=tx.custom_category_provider or tx.provider,
-                category_name=tx.custom_category_name or tx.category or "Sem categoria",
-                occurred_on=tx.date.date(),
-                original_amount=tx.amount,
-                original_currency=tx.currency,
-                amount_brl=abs(resolved.brl_amount) if resolved.brl_amount is not None else None,
-                money_source=resolved.source,
-                provisional=resolved.status == "PROVISIONAL",
-            ))
+    start_index = month_index - 11
+    window_start = f"{start_index // 12}-{start_index % 12 + 1:02d}-01"
+    window_end = (as_of + timedelta(days=1)).isoformat()
+    rows = scope.db.query(Transaction).filter(
+        Transaction.governance_status == "CLASSIFIED",
+        Transaction.economic_classification == "SAIDA",
+        Transaction.date >= window_start,
+        Transaction.date < window_end,
+    ).all()
+    for tx in rows:
+        if (tx.date.date() > as_of or tx.amount == Decimal(0)
+                or tx.type.upper() in {"REFUND", "REVERSAL", "ESTORNO", "CREDIT",
+                                       "BILL_PAYMENT", "CREDIT_CARD_PAYMENT", "TRANSFER",
+                                       "TED", "INTERNAL_TRANSFER", "INVESTMENT_TRANSFER"}
+                or (tx.total_installments or 0) > 1
+                or tx.installment_number is not None
+                or _payment_of_invoice(tx.effective_category)
+                or _payment_of_invoice(tx.effective_description)
+                or not (tx.effective_description or "").strip()):
+            continue
+        resolved = money.resolve(tx)
+        observations.append(ExpenseObservation(
+            source_key=_opaque("transaction", tx.provider, tx.external_id),
+            provider=tx.provider,
+            account_scope=_opaque("account", tx.account_provider, tx.account_external_id),
+            merchant=tx.merchant_name or "",
+            description=tx.effective_description,
+            category_provider=tx.custom_category_provider or tx.provider,
+            category_name=tx.custom_category_name or tx.category or "Sem categoria",
+            occurred_on=tx.date.date(),
+            original_amount=tx.amount,
+            original_currency=tx.currency,
+            amount_brl=abs(resolved.brl_amount) if resolved.brl_amount is not None else None,
+            money_source=resolved.source,
+            provisional=resolved.status == "PROVISIONAL",
+        ))
     return tuple(observations)
 
 
@@ -134,31 +149,61 @@ def _candidates(scope: CertifiedLedgerScope, owner_id, as_of: date) -> list[dict
 @router.get("")
 def list_recurring_expenses(
     as_of: date | None = Query(default=None),
+    include_occurrences: bool = Query(
+        default=True, description="Compatibilidade: false omite ocorrências da lista; consulte-as sob demanda."),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
     _ready(scope)
-    reference = as_of or date.today()
-    if reference > date.today() or reference.year < 2000:
-        raise HTTPException(422, detail="Data de referência inválida")
+    reference = _reference_date(as_of)
     candidates, estimate_summary = estimate_candidates(_candidates(scope, current_user.id, reference))
+    if not include_occurrences:
+        candidates = [{key: value for key, value in item.items() if key != "occurrences"}
+                      for item in candidates]
     return {"as_of": reference.isoformat(), "source": "GOVERNED_PIERRE_EXPENSES",
             "candidates": candidates, "estimate_summary": estimate_summary}
+
+
+@router.get("/{candidate_id}/occurrences")
+def recurring_expense_occurrences(
+    candidate_id: str,
+    as_of: date | None = Query(default=None),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
+):
+    """Read current evidence on demand; never copies transactions or decisions."""
+    _ready(scope)
+    reference = _reference_date(as_of)
+    item = next((candidate for candidate in _candidates(scope, current_user.id, reference)
+                 if candidate["candidate_id"] == candidate_id), None)
+    if item is None:
+        raise HTTPException(404, detail="Candidato indisponível")
+    return {
+        "candidate_id": candidate_id,
+        "as_of": reference.isoformat(),
+        "evidence_fingerprint": item["evidence_fingerprint"],
+        "state": item["state"],
+        "occurrence_count": item["occurrence_count"],
+        "money_coverage": item["money_coverage"],
+        "occurrences": item["occurrences"],
+    }
 
 
 @router.put("/{candidate_id}/decision", name="set_recurring_expense_decision")
 def set_recurring_expense_decision(
     candidate_id: str,
     body: DecisionRequest,
+    as_of: date | None = Query(default=None),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
     _ready(scope)
     if body.decision not in DECISIONS:
         raise HTTPException(422, detail="Decisão inválida")
+    reference = _reference_date(as_of)
     scope.begin_write("governance.write")
     db = scope.db
-    item = next((value for value in detect_expenses(_observations(scope, date.today()), as_of=date.today())
+    item = next((value for value in detect_expenses(_observations(scope, reference), as_of=reference)
                  if value["candidate_id"] == candidate_id), None)
     if item is None:
         raise HTTPException(404, detail="Candidato indisponível")

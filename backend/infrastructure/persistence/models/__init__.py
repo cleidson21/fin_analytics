@@ -8,6 +8,7 @@ from .sync_log import SyncLogModel
 from .wealth.asset import AssetModel
 from .wealth.position_snapshot import PositionSnapshotModel
 from .wealth.portfolio_snapshot import PortfolioSnapshotModel
+from .wealth.portfolio_evolution_revision import PortfolioEvolutionRevisionModel
 from .wealth.income_event import IncomeEventModel
 from .goal import GoalModel
 from .smart_context import DeclaredFinancialContextModel, RecurringIncomeDecisionModel
@@ -26,6 +27,7 @@ __all__ = [
     "AssetModel",
     "PositionSnapshotModel",
     "PortfolioSnapshotModel",
+    "PortfolioEvolutionRevisionModel",
     "IncomeEventModel",
     "GoalModel",
     "DeclaredFinancialContextModel",

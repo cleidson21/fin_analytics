@@ -55,7 +55,8 @@ class HealthFinancialQuery:
         from backend.domains.pierre.owned_categories import category_label
         by_category = defaultdict(BrlTotal)
         for tx in self._rows(db, start_date, end_date, expenses_only=True):
-            key = (tx.custom_category_provider or tx.provider, tx.custom_category_name or tx.category)
+            key = ((tx.custom_category_provider or tx.provider, tx.custom_category_name or tx.category)
+                   if self._include_customizations else (tx.provider, tx.category))
             by_category[key].add(self._money.resolve(tx))
         ordered = sorted(by_category.items(), key=lambda item: (
             item[1].value is None, -(item[1].value or 0), item[0][0], item[0][1] or "",

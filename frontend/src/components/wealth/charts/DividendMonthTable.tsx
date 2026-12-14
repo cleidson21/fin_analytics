@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AssetMonthDetail, MonthlyAssetDetails } from "@/hooks/useDividendsData";
 import { formatCurrency } from "@/lib/utils";
+import { translateEventType } from "@/lib/formatters";
 import Link from "next/link";
 
 interface DividendMonthTableProps {
@@ -110,19 +111,20 @@ export function DividendMonthTable({ monthlyAssetDetails, availableMonths }: Div
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <Link
-                          href={`/wealth/asset/${row.ticker}`}
-                          className="text-[#4ecf98] font-semibold hover:underline text-sm"
+                          href={`/wealth/asset/${encodeURIComponent(row.ticker)}`}
+                          className="text-sm font-semibold text-brand hover:underline"
                         >
                           {row.ticker}
                         </Link>
                         {row.tipo_evento && (
-                          <span className="rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
+                          <span
+                            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide"
                             style={{
                               background: row.tipo_evento === "DIVIDENDO" ? "#f5a62318" : row.tipo_evento === "JCP" ? "#e9707018" : "#4ecf9818",
                               color: row.tipo_evento === "DIVIDENDO" ? "#f5a623" : row.tipo_evento === "JCP" ? "#e97070" : "#4ecf98",
                             }}
                           >
-                            {row.tipo_evento}
+                            {translateEventType(row.tipo_evento)}
                           </span>
                         )}
                       </div>

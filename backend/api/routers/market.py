@@ -19,6 +19,7 @@ from backend.application.services.governed_external_ingestion import (
 from backend.application.services.manual_external_refresh import ManualExternalRefreshService, ManualRefreshRequest
 from backend.application.services.market_read import market_registry, read_market_series
 from backend.application.services.market_radar_read import read_market_radar
+from backend.application.services.public_asset_read import read_public_asset
 from backend.application.services.market_explore_read import compare_assets
 from backend.application.services.market_data_service import market_data_service
 from backend.application.services.announced_income_agenda import read_announced_income_agenda
@@ -136,6 +137,22 @@ def explore_compare(body: ExploreRequest, current_user: UserResponseDTO = Depend
         return {"state": "UNAVAILABLE", "reason": "SOURCE_OR_COVERAGE_UNAVAILABLE", "sources": failures,
                 "period": body.period, "assets": []}
     return compare_assets({key: result.observations for key, result in results.items()}, period=body.period)
+
+
+@router.get("/assets/{market}/{symbol}")
+def public_asset(market: str = Path(pattern=r"^B3$"),
+                 symbol: str = Path(pattern=r"^[A-Z0-9]{4,8}$"),
+                 period: str = Query("3mo", pattern=r"^(1mo|3mo)$"),
+                 refresh: bool = Query(False),
+                 current_user: UserResponseDTO = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
+    """Admitted public facts; no Watchlist, position, or portfolio join."""
+    _owner(db, current_user)
+    if symbol not in ADMITTED_SYMBOLS:
+        raise HTTPException(404, detail={"code": "PUBLIC_INSTRUMENT_NOT_ADMITTED"})
+    db.rollback()
+    result = market_data_service.get_brapi_adjusted_history(market, symbol, period, force=refresh)
+    return read_public_asset(market, symbol, result)
 
 
 @router.get("/radar/{market}/{symbol}")

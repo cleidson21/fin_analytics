@@ -12,7 +12,7 @@ from backend.database.session import SessionLocal
 from backend.api.dependencies.database import get_db_session
 from backend.application.dtos.user_response_dto import UserResponseDTO
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 def resolve_authenticate_user(session=Depends(get_db_session)) -> AuthenticateUserUseCase:
     """Resolve a injeção do caso de uso de autenticação para o FastAPI."""

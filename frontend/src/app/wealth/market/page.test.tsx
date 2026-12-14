@@ -42,7 +42,7 @@ afterEach(() => { cleanup(); request.mockClear(); });
 
 it("shows last-known source data and refreshes only after an explicit click", async () => {
   render(<MarketPage />);
-  await waitFor(() => expect(screen.getByText("15.00 PERCENT_PER_YEAR")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("15,00% a.a.")).toBeTruthy());
   expect(screen.getByText(/Não representa cotação atual/)).toBeTruthy();
   expect(request.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Atualizar pelo BCB" }));

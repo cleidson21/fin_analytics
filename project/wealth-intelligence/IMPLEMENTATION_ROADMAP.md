@@ -1,5 +1,26 @@
 # Implementation Roadmap — Wealth OS
 
+**Fila após aprovação D1–D4 e correções GOV, 13/12/2026:** (1) concluir
+persistência append-only, revisão concorrente e testes de retificação de
+Evolução antes de ativar atualizações de competência; (2) estabelecer escopo
+Wealth revogável com identidade de instalação, sem certificado Pierre para
+leituras puramente patrimoniais, mantendo proteção híbrida; (3) testar
+composição observada em E2E autenticado sintético e alinhar seu consumidor;
+(4) preparar migrations necessárias somente em SQLite descartável, com OPS
+para eventual aplicação real; (5) verificar elegibilidade dos runs pendentes
+em leitura operacional autorizada. 10.5-B, Planning/FIRE e IA continuam nos
+gates vigentes. D5 requer contrato próprio de correção pós-confirmação; D6
+não possui definição no pedido recebido.
+
+**Fila INV após correções independentes, 12/12/2026:** (1) alinhar consumidores
+frontend dos contratos legados de alocação, dividendos e resumo de Evolução;
+(2) deliberar D1–D4 com casos sintéticos de bootstrap, revisão mensal,
+composição observada e leitura temporal; (3) reduzir leituras duplicadas e N+1
+nas confirmações MyProfit, medindo queries e lock em SQLite descartável;
+(4) avaliar índices e unicidade nullable com EXPLAIN/colisões antes de uma
+migration OPS; (5) homologar fluxos autenticados após ativação controlada.
+10.5-B, Planning/FIRE e os gates de IA permanecem fechados.
+
 **Fila curta de refinamento, 09/12/2026:** (1) corrigir ausência versus zero e
 rótulos de desempenho em `/wealth/evolution` e na rota direta legada
 `/wealth/performance`, com contrato de API, tipos e testes de regressão;

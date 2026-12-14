@@ -16,12 +16,12 @@ Regras:
 import calendar
 import json
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
 import unicodedata
 
-from sqlalchemy import String, cast, func, or_, select, update
+from sqlalchemy import String, and_, cast, func, or_, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.sqlite import insert
 
@@ -61,25 +61,34 @@ def _filter_transaction_labels(db, query, category, effective_category, search):
     if category:
         query = query.filter(Transaction.category == category)
     if effective_category is not None:
-        query = query.filter(Transaction.effective_category == effective_category)
+        matching_owned = [key for key, row in db.info.get("owned_category_labels", {}).items()
+                          if row["display_name"] == effective_category]
+        predicate = Transaction.effective_category == effective_category
+        if matching_owned:
+            predicate = or_(predicate, Transaction.custom_category_name.in_(matching_owned))
+        query = query.filter(predicate)
     if search and (term := _search_text(search)):
         connection = db.connection().connection.driver_connection
         connection.create_function('pierre_search_text', 1, _search_text, deterministic=True)
-        account_name = select(Account.name).where(
-            Account.provider == Transaction.account_provider,
-            Account.external_id == Transaction.account_external_id,
-        ).scalar_subquery()
         combined = func.concat_ws(
             ' ', Transaction.effective_description, Transaction.effective_category,
             Transaction.economic_classification, Transaction.type,
-            func.coalesce(func.nullif(account_name, ''), Transaction.account_external_id),
             func.substr(cast(Transaction.date, String), 1, 10),
         )
+        names = db.info.get("certified_account_names")
+        if names is None:
+            names = db.query(Account.provider, Account.external_id, Account.name).all()
+        matching_accounts = [and_(Transaction.account_provider == provider,
+                                  Transaction.account_external_id == external_id)
+                             for provider, external_id, name in names
+                             if term in _search_text(name or external_id)]
         matching_owned = [key for key, row in db.info.get("owned_category_labels", {}).items()
                           if term in _search_text(row["display_name"])]
         predicate = func.instr(func.pierre_search_text(combined), term) > 0
         if matching_owned:
             predicate = or_(predicate, Transaction.custom_category_name.in_(matching_owned))
+        if matching_accounts:
+            predicate = or_(predicate, *matching_accounts)
         query = query.filter(predicate)
     return query
 
@@ -97,7 +106,7 @@ def _monthly_delta(current: Decimal | None, previous: Decimal | None) -> Decimal
     if current is None or previous is None:
         return None
     if previous == 0:
-        return Decimal("100") if current > 0 else Decimal("0")
+        return None if current != 0 else Decimal("0")
     return round((current - previous) / abs(previous) * 100, 1)
 
 
@@ -205,11 +214,15 @@ class TransactionRepository:
       → PRESERVA governance_status, economic_classification e todos os campos de governança
     """
 
-    def upsert(self, db: Session, transaction_data: dict) -> Transaction:
+    _NOT_LOADED = object()
+
+    def upsert(self, db: Session, transaction_data: dict,
+               *, preloaded: Transaction | None | object = _NOT_LOADED) -> Transaction:
         provider = transaction_data['provider']
         external_id = transaction_data['external_id']
 
-        existing = self.get_by_external_id(db, provider, external_id)
+        existing = (self.get_by_external_id(db, provider, external_id)
+                    if preloaded is self._NOT_LOADED else preloaded)
 
         if existing:
             # Transação existente: atualizar somente campos RAW permitidos
@@ -271,6 +284,14 @@ class TransactionRepository:
 
         # Capturar estado anterior para o audit log
         before = _governance_snapshot(tx)
+        if before == {
+            "governance_status": "CLASSIFIED",
+            "economic_classification": economic_classification,
+            "investment_name": investment_name,
+            "notes": notes,
+            "governed_at": before.get("governed_at"),
+        }:
+            return tx
 
         # Determinar tipo de ação
         if tx.governance_status == 'PENDING':
@@ -331,11 +352,9 @@ class TransactionRepository:
         q = _filter_account(db, q, account_external_id, account_provider)
         q = _filter_transaction_labels(db, q, category, effective_category, search)
         if start_date:
-            s_date = f"{start_date} 00:00:00" if len(start_date) == 10 else start_date
-            q = q.filter(Transaction.date >= s_date)
-        if end_date:
-            e_date = f"{end_date} 23:59:59.999999" if len(end_date) == 10 else end_date
-            q = q.filter(Transaction.date <= e_date)
+            q = q.filter(Transaction.date >= start_date)
+        if end_date and end_date != date.max.isoformat():
+            q = q.filter(Transaction.date < (date.fromisoformat(end_date) + timedelta(days=1)).isoformat())
 
         total = q.count()
         date_order = Transaction.date.asc() if sort_dir.lower() == "asc" else Transaction.date.desc()
@@ -352,7 +371,8 @@ class TransactionRepository:
             return
 
         def snapshot(fields, revision):
-            state = {"revision": revision, "source": "USER_OVERRIDE"}
+            state = {"revision": revision,
+                     "source": "USER_OVERRIDE" if any(value is not None for value in fields.values()) else "RAW"}
             if "custom_description" in changes:
                 state["custom_description"] = fields["custom_description"]
             if {"custom_category_provider", "custom_category_name"} & changes.keys():
@@ -463,7 +483,9 @@ class GovernanceRepository:
         tx.economic_classification = restore_state.get('economic_classification')
         tx.investment_name = restore_state.get('investment_name')
         tx.notes = restore_state.get('notes')
-        tx.governed_at = datetime.utcnow()  # timestamp do rollback, não do estado original
+        restored_at = restore_state.get('governed_at')
+        tx.governed_at = datetime.fromisoformat(restored_at) if restored_at else None
+        persisted_state = _governance_snapshot(tx)
 
         # Registrar o rollback no audit log (INSERT-only — rastreabilidade completa)
         rollback_audit = GovernanceAuditLog(
@@ -471,7 +493,7 @@ class GovernanceRepository:
             external_id=external_id,
             action='ROLLBACK',
             before_json=json.dumps(current_state, ensure_ascii=False),
-            after_json=json.dumps(restore_state, ensure_ascii=False),
+            after_json=json.dumps(persisted_state, ensure_ascii=False),
             changed_at=datetime.utcnow(),
             changed_by=changed_by,
             reason=reason or f"Rollback do evento #{audit_id}",
@@ -546,11 +568,9 @@ class GovernedFinancialQuery:
         """
         base_q = _filter_account(db, db.query(Transaction), account_external_id, account_provider)
         if start_date:
-            s_date = f"{start_date} 00:00:00" if len(start_date) == 10 else start_date
-            base_q = base_q.filter(Transaction.date >= s_date)
-        if end_date:
-            e_date = f"{end_date} 23:59:59.999999" if len(end_date) == 10 else end_date
-            base_q = base_q.filter(Transaction.date <= e_date)
+            base_q = base_q.filter(Transaction.date >= start_date)
+        if end_date and end_date != date.max.isoformat():
+            base_q = base_q.filter(Transaction.date < (date.fromisoformat(end_date) + timedelta(days=1)).isoformat())
 
         # pending_count: sem filtro de tipo para o aviso global do período
         pending_count = base_q.filter(Transaction.governance_status == 'PENDING').count()
@@ -579,9 +599,22 @@ class GovernedFinancialQuery:
 
     def get_monthly_kpis(self, db: Session, month: str) -> Dict[str, Any]:
         def totals(ym: str):
-            income, expense = self._cashflow(self._classified_month(db, ym).all())
+            rows = self._classified_month(db, ym).all()
+            next_index = int(ym[:4]) * 12 + int(ym[5:7])
+            next_month = f"{next_index // 12}-{next_index % 12 + 1:02d}"
+            pending_count = db.query(Transaction).filter(
+                Transaction.governance_status == "PENDING",
+                Transaction.date >= f"{ym}-01", Transaction.date < f"{next_month}-01",
+            ).count()
+            has_flow = any(row.economic_classification in {"ENTRADA", "SAIDA"} for row in rows)
+            income, expense = self._cashflow(rows) if has_flow else (BrlTotal(None), BrlTotal(None))
             balance = _balance(income.value, expense.value)
-            return income, expense, BrlTotal(balance, balance is not None and (income.provisional or expense.provisional))
+            state = ("CLASSIFICATION_PENDING" if not has_flow and pending_count else
+                     "NO_CLASSIFIED_RECORDS" if not rows else
+                     "NO_ELIGIBLE_CASHFLOW" if not has_flow else
+                     "OBSERVED_WITH_PENDING" if pending_count else "OBSERVED_PARTIAL")
+            return (income, expense, BrlTotal(balance, balance is not None and (income.provisional or expense.provisional)),
+                    {"state": state, "classified_count": len(rows), "pending_count": pending_count})
 
         current = totals(month)
         previous = totals(self._previous_month(month))
@@ -597,7 +630,10 @@ class GovernedFinancialQuery:
         balance = kpi(current[2], previous[2])
         return {
             "month": month,
-            "currency_status": IncompatibleCurrency.code if any(x.value is None for x in (*current, *previous)) else "BRL",
+            "currency_status": IncompatibleCurrency.code if any(
+                value.value is None for period in (current, previous) if period[3]["state"] in
+                {"OBSERVED_PARTIAL", "OBSERVED_WITH_PENDING"} for value in period[:3]) else "BRL",
+            "coverage": {"current": current[3], "previous": previous[3]},
             "receitas": kpi(current[0], previous[0]),
             "despesas": kpi(current[1], previous[1]),
             "saldo_liquido": balance,
@@ -651,7 +687,9 @@ class GovernedFinancialQuery:
             "delta_percentage": _legacy_number(delta),
             "trend": None if delta is None else "up" if delta > 0 else "down" if delta < 0 else "stable",
             "severity": None if delta is None else "high" if delta > 20 else "medium" if delta > 5 else "low",
-            "message": None if delta is None else f"Gastos {'acima' if delta > 0 else 'abaixo'} do mês anterior",
+            "message": None if delta is None else ("Gastos acima do mês anterior" if delta > 0 else
+                                                       "Gastos abaixo do mês anterior" if delta < 0 else
+                                                       "Gastos iguais ao mês anterior"),
             "daily_data": [
                 {
                     "date": f"{month}-{day:02d}",

@@ -45,6 +45,16 @@ class ConfirmMyProfitProventosSyncUseCase:
         """
         Executa a confirmação da importação.
         """
+        try:
+            return await self._execute_atomic(run_id, account_id, commit, excluded_source_lines)
+        except Exception:
+            # A failed flush leaves the Session unusable. Never commit earlier
+            # events or an artificial FAILED status from a partial confirmation.
+            await self.session.rollback()
+            raise
+
+    async def _execute_atomic(self, run_id: str, account_id: str, commit: bool,
+                              excluded_source_lines: frozenset[int]) -> Dict[str, Any]:
 
         result = await self.session.execute(
             select(SyncLogModel).where(SyncLogModel.id == run_id)
@@ -119,8 +129,7 @@ class ConfirmMyProfitProventosSyncUseCase:
                         await self.session.flush()
                         asset_cache[ticker] = new_asset_id
                     except Exception as e:
-                        errors.append(f"Erro ao criar ativo histórico '{ticker}': {str(e)}")
-                        continue
+                        raise ValueError(f"Erro ao criar ativo histórico '{ticker}'") from e
                 else:
                     asset_cache[ticker] = asset_obj.id
 
@@ -204,14 +213,6 @@ class ConfirmMyProfitProventosSyncUseCase:
                 errors.append(f"Erro ao inserir/atualizar provento de {ticker}: {str(e)}")
 
         if errors:
-            sync_log.status = SyncStatus.FAILED
-            sync_log.error_message = f"Encontrados {len(errors)} erros na confirmação."
-            sync_log.end_time = datetime.utcnow()
-            metadata["confirmation_errors"] = errors
-            sync_log.provider_metadata = metadata
-            if commit:
-                await self.session.commit()
-            
             error_details = "; ".join(errors[:5])
             if len(errors) > 5:
                 error_details += f" ... e mais {len(errors)-5} erros."

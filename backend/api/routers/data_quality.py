@@ -1,6 +1,5 @@
 """Monthly, source-scoped quality facts over the certified governed ledger."""
 from datetime import date
-import calendar
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, text
@@ -46,7 +45,7 @@ def monthly_data_quality(
             or not month[5:].isdigit() or not 1 <= int(month[5:]) <= 12):
         raise HTTPException(422, detail="Competência inválida")
     year, number = int(month[:4]), int(month[5:])
-    if year < 2000 or year > date.today().year:
+    if year < 2000 or month > date.today().strftime("%Y-%m"):
         raise HTTPException(422, detail="Competência inválida")
     if source is not None and source not in PIERRE_NAMESPACES:
         raise HTTPException(422, detail="Origem inválida")
@@ -71,11 +70,11 @@ def monthly_data_quality(
     summary = summarize(rows, month=month, source=source)
     summary["available_sources"] = sorted({row["provider"] for row in rows})
     summary["available_types"] = sorted({row["type"] for row in rows})
-    summary["current_month_partial"] = (year == date.today().year and number == date.today().month
-                                          and date.today().day < calendar.monthrange(year, number)[1])
+    summary["current_month_partial"] = month == date.today().strftime("%Y-%m")
     filtered = [row for row in rows if
                 (transaction_type is None or row["type"] == transaction_type)
-                and (rule_id is None or (result is None or row["rules"][rule_id]["state"] == result))
+                and (rule_id is None or result == "NOT_APPLICABLE"
+                     or row["rules"][rule_id]["state"] != "NOT_APPLICABLE")
                 and (result is None or (row["rules"][rule_id]["state"] == result if rule_id else
                                          any(value["state"] == result for value in row["rules"].values())))]
     summary["filtered_transactions"] = len(filtered)

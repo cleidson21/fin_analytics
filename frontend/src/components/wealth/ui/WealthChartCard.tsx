@@ -30,33 +30,33 @@ export function WealthChartCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-colors duration-200 hover:bg-accent/25 motion-reduce:transition-none",
+        "flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xs transition-colors duration-150 motion-reduce:transition-none sm:p-5",
         flexMode ? "overflow-visible" : "",
-        className
+        className,
       )}
     >
       {/* Header */}
-      <div className="flex justify-between items-center mb-5 flex-shrink-0">
-        <h3 className="text-sm font-medium text-foreground/90">
+      <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h3>
-        {action && <div>{action}</div>}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
 
       {/* Content */}
       {tableMode ? (
-        // Modo tabela: sem altura mínima fixa, o card cresce com o conteúdo
-        <div className="w-full">
+        <div className="w-full min-w-0">
           {isLoading ? (
-            <div className="h-32 w-full animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+            <div className="h-32 w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
           ) : isError ? (
             <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted-foreground">
-              <AlertCircle size={28} style={{ opacity: 0.5 }} />
+              <AlertCircle size={24} className="opacity-60" />
               <p className="text-sm">Dados indisponíveis no momento.</p>
               {onRetry && (
                 <button
+                  type="button"
                   onClick={onRetry}
-                  className="flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <RefreshCw size={12} />
                   Tentar novamente
@@ -64,38 +64,37 @@ export function WealthChartCard({
               )}
             </div>
           ) : (
-            <div className="animate-in fade-in duration-300">{children}</div>
+            <div className="animate-in fade-in duration-200">{children}</div>
           )}
         </div>
       ) : flexMode ? (
-        // Modo flex: filho controla seu próprio layout, sem absolute, overflow visível para popups
-        <div className="flex-1 w-full flex flex-col overflow-visible" style={{ minHeight: 200 }}>
+        <div className="flex w-full min-w-0 flex-1 flex-col overflow-visible" style={{ minHeight: 200 }}>
           {isLoading ? (
-            <div className="h-full min-h-[200px] w-full animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+            <div className="h-full min-h-[200px] w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
           ) : isError ? (
             <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted-foreground">
-              <AlertCircle size={28} style={{ opacity: 0.5 }} />
+              <AlertCircle size={24} className="opacity-60" />
               <p className="text-sm">Dados indisponíveis no momento.</p>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col overflow-visible animate-in fade-in duration-300">{children}</div>
+            <div className="flex flex-1 flex-col overflow-visible animate-in fade-in duration-200">{children}</div>
           )}
         </div>
       ) : (
-        // Modo gráfico: conteúdo posicionado de forma absoluta para Recharts funcionar
-        <div className="flex-1 relative min-h-[200px] w-full h-full flex flex-col">
+        <div className="relative flex h-full min-h-[200px] w-full flex-1 flex-col">
           {isLoading ? (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="h-full w-full animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+              <div className="h-full w-full animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
             </div>
           ) : isError ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-              <AlertCircle size={28} style={{ opacity: 0.5 }} />
+              <AlertCircle size={24} className="opacity-60" />
               <p className="text-sm">Dados indisponíveis no momento.</p>
               {onRetry && (
                 <button
+                  type="button"
                   onClick={onRetry}
-                  className="flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <RefreshCw size={12} />
                   Tentar novamente
@@ -103,7 +102,7 @@ export function WealthChartCard({
               )}
             </div>
           ) : (
-            <div className="absolute inset-0 w-full h-full animate-in fade-in duration-300">{children}</div>
+            <div className="absolute inset-0 h-full w-full animate-in fade-in duration-200">{children}</div>
           )}
         </div>
       )}

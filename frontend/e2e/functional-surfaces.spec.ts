@@ -14,7 +14,7 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
   await expect(page.getByRole("heading", { name: "Criar regra" })).toBeVisible();
 
   await page.goto("/wealth/market");
-  await expect(page.getByRole("heading", { name: "Market", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mercado", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Consultar índice CVM" }).click();
   await expect(page.getByText("Documento sintético")).toBeVisible();
   await page.getByRole("button", { name: "Consultar avisos oficiais" }).click();
@@ -69,12 +69,13 @@ test("synthetic owner can inspect Monitor, Market, Explore, Income and CVM state
 
   await page.goto("/governance/database");
   await expect(page.getByText(/Schema instalado/)).toBeVisible();
-  await expect(page.getByText(/Violações de chaves estrangeiras detectadas: 0/)).toBeVisible();
+  await expect(page.getByText(/Chaves estrangeiras/)).toBeVisible();
+  await expect(page.getByText(/Sem violações detectadas/)).toBeVisible();
   await expect(page.getByRole("button", { name: /VACUUM|ANALYZE/ })).toHaveCount(0);
 
   await page.goto("/governance/reconciliation");
-  await expect(page.getByText(/Correspondência Pierre–MyProfit: NOT_CONTRACTED/)).toBeVisible();
-  await expect(page.getByText(/divergências documentadas: não avaliadas/)).toBeVisible();
+  await expect(page.getByText(/Fontes avaliadas separadamente/)).toBeVisible();
+  await expect(page.getByText(/Divergências:\s*não avaliadas/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Confirmar Match/ })).toHaveCount(0);
 
   await page.goto("/wealth/dividends");

@@ -176,6 +176,57 @@ def inventory(db: Session) -> dict:
     }
 
 
+def verify_runtime_scope(db: Session, cert: LedgerCertificate) -> None:
+    """Recheck the certified universe in SQL without constructing the offline digest.
+
+    This runs in the caller's read transaction (or under BEGIN IMMEDIATE for a
+    mutation). Certificate expiry, revocation, signature and database identity
+    remain checked by ``read_certificate`` and ``resolve_scope`` on every call.
+    """
+    # ADR-031 certifies the composite account identity. Provider-supplied RAW
+    # display metadata may change during an otherwise authorized import.
+    stored = db.execute(select(Account.provider, Account.external_id)).all()
+    accounts = set(stored)
+    if (not accounts or len(accounts) != len(stored)
+            or accounts != {(account.provider, account.external_id)
+                            for account in cert.accounts}):
+        raise LedgerScopeDenied(DENIED)
+    own_table = db.execute(text(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='owned_categories'"
+    )).first() is not None
+    invalid = db.execute(text("""
+        SELECT 1 WHERE
+        EXISTS (SELECT 1 FROM transactions t WHERE
+          t.provider NOT IN ('pierre','PIERRE') OR t.external_id IS NULL OR t.external_id = ''
+          OR NOT EXISTS (SELECT 1 FROM accounts a WHERE a.provider=t.account_provider
+                         AND a.external_id=t.account_external_id))
+        OR EXISTS (SELECT 1 FROM transactions t GROUP BY t.external_id
+                   HAVING COUNT(DISTINCT t.provider) > 1)
+        OR EXISTS (SELECT 1 FROM categories c WHERE c.provider NOT IN
+                   ('pierre','PIERRE','finanalytics'))
+        OR EXISTS (SELECT 1 FROM governance_audit_log g WHERE NOT EXISTS
+                   (SELECT 1 FROM transactions t WHERE t.provider=g.provider
+                    AND t.external_id=g.external_id))
+    """)).first()
+    if invalid is not None:
+        raise LedgerScopeDenied(DENIED)
+    if not own_table:
+        if db.execute(text("SELECT 1 FROM categories WHERE provider='finanalytics' LIMIT 1")).first():
+            raise LedgerScopeDenied(DENIED)
+        return
+    own_mismatch = db.execute(text("""
+        SELECT 1 WHERE
+        EXISTS (SELECT 1 FROM categories c WHERE c.provider='finanalytics'
+                AND NOT EXISTS (SELECT 1 FROM owned_categories o WHERE
+                                o.category_provider='finanalytics' AND o.category_name=c.name))
+        OR EXISTS (SELECT 1 FROM owned_categories o WHERE o.category_provider='finanalytics'
+                AND NOT EXISTS (SELECT 1 FROM categories c WHERE
+                                c.provider='finanalytics' AND c.name=o.category_name))
+    """)).first()
+    if own_mismatch is not None:
+        raise LedgerScopeDenied(DENIED)
+
+
 def read_certificate(capability: str | None = None) -> LedgerCertificate:
     try:
         if capability is not None and capability not in CAPABILITIES:
@@ -248,11 +299,7 @@ def resolve_scope(db: Session, user_id: UUID, capability: str) -> LedgerCertific
         raise LedgerScopeDenied(DENIED)
     if cert.database_identity != database_identity(db):
         raise LedgerScopeDenied(DENIED)
-    current = inventory(db)
-    if {(a["provider"], a["external_id"]) for a in current["accounts"]} != {
-        (a.provider, a.external_id) for a in cert.accounts
-    }:
-        raise LedgerScopeDenied(DENIED)
+    verify_runtime_scope(db, cert)
     return cert
 
 

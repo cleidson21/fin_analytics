@@ -244,7 +244,7 @@ def test_monthly_budget_uses_governed_expenses_and_revision(watchlist_db):
         mercado = next(row for row in own["categories"] if row["category_name"] == "Mercado")
         assert mercado["realized_brl"] == "60.00"
         assert mercado["exceeded_brl"] == "10.00"
-        assert mercado["used_percent"] == "120.0"
+        assert mercado["used_percent"] == "120.00"
         assert monthly_budget("2026-11", other, scope)["planned_brl"] is None
         request.limit_brl = "0.00"
         request.expected_revision = 1
@@ -257,7 +257,7 @@ def test_monthly_budget_uses_governed_expenses_and_revision(watchlist_db):
         db.commit()
         recategorized = monthly_budget("2026-11", owner, scope)
         assert next(row for row in recategorized["categories"] if row["category_name"] == "Alimentos")["category_provider"] == "manual"
-        assert next(row for row in recategorized["categories"] if row["category_name"] == "Mercado")["realized_brl"] == "0.00"
+        assert next(row for row in recategorized["categories"] if row["category_name"] == "Mercado")["realized_brl"] is None
         db.execute(sa.text("INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
                            "description,category,amount,currency,date,status,type,manual_transaction,"
                            "governance_status,economic_classification) VALUES('pierre','uncovered','pierre','a',"
@@ -407,10 +407,12 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
                   for offset in (3, 2, 1)]
         for index, month in enumerate(months):
             for kind, description, category, amount, tx_type, installment in (
-                ("service", "Digital service", "Servicos", str(10 + index) + ".00", "DEBIT", None),
+                ("service", "Digital service", "Servicos",
+                 "-11.00" if index == 1 else str(10 + index) + ".00", "DEBIT", None),
                 ("invoice", "Pagamento de fatura", "Pagamento de Fatura", "100.00", "DEBIT", None),
                 ("installment", "Monthly purchase", "Servicos", "20.00", "DEBIT", 3),
                 ("refund", "Estorno", "Servicos", "5.00", "REFUND", None),
+                ("transfer", "Own transfer", "Servicos", "8.00", "TRANSFER", None),
             ):
                 connection.exec_driver_sql(
                     "INSERT INTO transactions(provider,external_id,account_provider,account_external_id,"
@@ -438,14 +440,42 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
         assert client.get(resource).status_code == 401
         assert client.get(resource, headers=other).status_code == 403
         assert client.get(resource, headers=auth).status_code == 503
+        assert client.get(f"{resource}/missing/occurrences", headers=auth).status_code == 503
         command.upgrade(config, "7c8e2f19a4b6")
-        data = client.get(resource, headers=auth).json()
+        statements = []
+        def capture_recurring_sql(_conn, _cursor, statement, _parameters, _context, _executemany):
+            if "FROM transactions" in statement:
+                statements.append(statement)
+        sa.event.listen(engine, "before_cursor_execute", capture_recurring_sql)
+        try:
+            full_response = client.get(resource, headers=auth)
+        finally:
+            sa.event.remove(engine, "before_cursor_execute", capture_recurring_sql)
+        assert len(statements) == 1
+        data = full_response.json()
         assert len(data["candidates"]) == 1
         candidate = data["candidates"][0]
         assert candidate["state"] == "CANDIDATE"
         assert candidate["category_name"] == "Digital"
         assert candidate["observed_total_brl"] == "33.00"
         assert candidate["occurrence_count"] == 3
+        compact = client.get(resource, headers=auth, params={"include_occurrences": "false"})
+        assert compact.status_code == 200
+        assert compact.json()["estimate_summary"] == data["estimate_summary"]
+        assert len(compact.content) < len(full_response.content)
+        compact_candidate = compact.json()["candidates"][0]
+        assert "occurrences" not in compact_candidate
+        assert compact_candidate["evidence_fingerprint"] == candidate["evidence_fingerprint"]
+        assert compact_candidate["occurrence_count"] == len(candidate["occurrences"])
+        occurrences_url = f"{resource}/{candidate['candidate_id']}/occurrences"
+        evidence = client.get(occurrences_url, headers=auth)
+        assert evidence.status_code == 200
+        assert evidence.json()["occurrences"] == candidate["occurrences"]
+        assert evidence.json()["money_coverage"] == candidate["money_coverage"]
+        assert client.get(occurrences_url).status_code == 401
+        assert client.get(occurrences_url, headers=other).status_code == 403
+        assert client.get(f"{resource}/missing/occurrences", headers=auth).status_code == 404
+        assert client.get(occurrences_url, headers=auth, params={"as_of": "1999-01-01"}).status_code == 422
         endpoint = f"{resource}/{candidate['candidate_id']}/decision"
         body = {"decision": "CONFIRMED", "evidence_fingerprint": candidate["evidence_fingerprint"],
                 "expected_revision": 0}
@@ -481,6 +511,10 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
         changed = next(row for row in client.get(resource, headers=auth).json()["candidates"]
                        if row["candidate_id"] == candidate["candidate_id"])
         assert changed["state"] == "REVIEW_REQUIRED" and changed["occurrence_count"] == 4
+        updated_evidence = client.get(occurrences_url, headers=auth).json()
+        assert updated_evidence["state"] == "REVIEW_REQUIRED"
+        assert updated_evidence["evidence_fingerprint"] == changed["evidence_fingerprint"]
+        assert updated_evidence["occurrence_count"] == 4
         with engine.begin() as connection:
             connection.exec_driver_sql("UPDATE transactions SET custom_description='Digital service revised' "
                                        "WHERE external_id IN ('service-0','service-1')")
@@ -490,7 +524,7 @@ def test_recurring_expense_api_human_decisions_and_stale_evidence(watchlist_db):
         assert restarted.get(resource, headers=auth).json()["candidates"][0]["state"] == "STALE"
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT COUNT(*) FROM recurring_expense_events").scalar_one() == 3
-        assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 13
+        assert connection.exec_driver_sql("SELECT COUNT(*) FROM transactions").scalar_one() == 16
 
 
 def test_data_quality_api_certified_month_and_owner(watchlist_db):

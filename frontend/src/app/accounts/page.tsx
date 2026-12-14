@@ -1,66 +1,67 @@
 "use client";
 
-import { PageLayout } from "@/components/layout/PageLayout";
-import { useAccounts } from "@/hooks/useAccounts";
-import { AccountDTO } from "@/types/entities";
+import Link from "next/link";
 import {
+  ArrowUpRight,
   Building2,
+  CircleDollarSign,
   CreditCard,
+  HandCoins,
+  RefreshCw,
   TrendingUp,
   Wallet,
-  HandCoins,
-  CircleDollarSign,
-  RefreshCw,
-  AlertCircle,
 } from "lucide-react";
+
+import { PageLayout } from "@/components/layout/PageLayout";
+import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { FinancialKpiCard } from "@/components/ui/FinancialKpiCard";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { useAccounts } from "@/hooks/useAccounts";
+import { AccountDTO } from "@/types/entities";
 
 const ACCOUNT_TYPE_CONFIG: Record<
   string,
-  { label: string; icon: React.ElementType; color: string; ring: string; bg: string }
+  { label: string; icon: React.ElementType; tone: StatusTone; iconClass: string }
 > = {
   BANK: {
     label: "Conta Bancária",
     icon: Building2,
-    color: "text-sky-400",
-    ring: "ring-sky-400/20",
-    bg: "bg-sky-400/10",
+    tone: "info",
+    iconClass: "border-info/25 bg-info/12 text-info-foreground",
   },
   CREDIT: {
     label: "Cartão de Crédito",
     icon: CreditCard,
-    color: "text-rose-400",
-    ring: "ring-rose-400/20",
-    bg: "bg-rose-400/10",
+    tone: "warning",
+    iconClass: "border-warning/30 bg-warning/12 text-warning-foreground",
   },
   INVESTMENT: {
     label: "Investimento",
     icon: TrendingUp,
-    color: "text-emerald-400",
-    ring: "ring-emerald-400/20",
-    bg: "bg-emerald-400/10",
+    tone: "positive",
+    iconClass: "border-financial-positive/25 bg-financial-positive/10 text-financial-positive",
   },
   LOAN: {
     label: "Empréstimo",
     icon: HandCoins,
-    color: "text-amber-400",
-    ring: "ring-amber-400/20",
-    bg: "bg-amber-400/10",
+    tone: "negative",
+    iconClass: "border-financial-negative/25 bg-financial-negative/10 text-financial-negative",
   },
   WALLET: {
     label: "Carteira Digital",
     icon: Wallet,
-    color: "text-violet-400",
-    ring: "ring-violet-400/20",
-    bg: "bg-violet-400/10",
+    tone: "neutral",
+    iconClass: "border-border bg-surface text-foreground",
   },
 };
 
 const DEFAULT_CONFIG = {
   label: "Conta",
   icon: CircleDollarSign,
-  color: "text-zinc-400",
-  ring: "ring-zinc-400/20",
-  bg: "bg-zinc-400/10",
+  tone: "neutral" as StatusTone,
+  iconClass: "border-border bg-surface text-muted-foreground",
 };
 
 function AccountCard({ account }: { account: AccountDTO }) {
@@ -68,55 +69,43 @@ function AccountCard({ account }: { account: AccountDTO }) {
   const Icon = config.icon;
 
   return (
-    <div className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 transition-all duration-200 hover:border-white/[0.12] hover:bg-white/[0.04]">
-      {/* Watermark icon */}
-      <div className="pointer-events-none absolute -right-3 -top-3 opacity-[0.04] group-hover:opacity-[0.07] transition-opacity">
-        <Icon className="w-24 h-24" />
-      </div>
-
-      {/* Header */}
-      <div className="flex items-start justify-between relative z-10">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${config.bg} ${config.ring}`}>
-          <Icon className={`w-5 h-5 ${config.color}`} />
+    <SurfaceCard className="group flex flex-col gap-3.5 p-5 transition-colors hover:border-border">
+      <div className="flex items-start justify-between gap-2">
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${config.iconClass}`}
+        >
+          <Icon className="h-4.5 w-4.5" aria-hidden="true" />
         </div>
+        <StatusBadge tone={config.tone}>{config.label}</StatusBadge>
       </div>
 
-      {/* Info */}
-      <div className="relative z-10 flex-1 min-w-0">
-        <p className="text-sm font-semibold text-zinc-100 truncate">{account.name}</p>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-foreground">{account.name}</p>
         {account.bank && (
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">{account.bank}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{account.bank}</p>
         )}
-        <div className="flex items-center gap-2 mt-1">
-          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md ${config.bg} ${config.color}`}>
-            {config.label}
-          </span>
-          {account.provider && (
-            <span className="text-[10px] text-zinc-600 uppercase tracking-wider">{account.provider}</span>
-          )}
-        </div>
+        {account.provider && (
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            {account.provider}
+          </p>
+        )}
       </div>
-
-    </div>
+    </SurfaceCard>
   );
 }
 
 function SkeletonCard() {
   return (
-    <div className="rounded-2xl border border-white/[0.05] bg-white/[0.02] p-5 space-y-4 animate-pulse">
+    <SurfaceCard className="space-y-4 p-5 animate-pulse motion-reduce:animate-none">
       <div className="flex justify-between">
-        <div className="h-10 w-10 rounded-xl bg-white/[0.05]" />
-        <div className="h-5 w-16 rounded-full bg-white/[0.05]" />
+        <div className="h-10 w-10 rounded-xl bg-muted" />
+        <div className="h-5 w-20 rounded-full bg-muted" />
       </div>
       <div className="space-y-2">
-        <div className="h-4 w-3/4 rounded bg-white/[0.05]" />
-        <div className="h-3 w-1/2 rounded bg-white/[0.04]" />
+        <div className="h-4 w-3/4 rounded bg-muted" />
+        <div className="h-3 w-1/2 rounded bg-muted" />
       </div>
-      <div className="flex justify-between border-t border-white/[0.05] pt-3">
-        <div className="h-3 w-10 rounded bg-white/[0.04]" />
-        <div className="h-5 w-24 rounded bg-white/[0.05]" />
-      </div>
-    </div>
+    </SurfaceCard>
   );
 }
 
@@ -124,68 +113,93 @@ export default function AccountsPage() {
   const { data: accounts, isLoading, error } = useAccounts();
 
   return (
-    <PageLayout title="Contas">
-      <div className="space-y-6 pb-12">
+    <PageLayout title="Contas" hideTitle>
+      <h1 className="sr-only">Contas</h1>
 
-        {/* Summary bar */}
+      <div className="space-y-5 pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Contas e cartões sincronizados para leitura de transações
+            </span>
+            <ContextualHelp
+              label="Sobre saldos bancários conciliados"
+              variant="popover"
+              icon="info"
+              title="Saldos de disponibilidades"
+            >
+              <p>
+                Esta lista exibe as contas e cartões vinculados ao histórico de movimentações.
+                Saldos bancários consolidados só são exibidos quando conciliados pela fonte.
+              </p>
+            </ContextualHelp>
+          </div>
+          <Link
+            href="/settings?tab=integrations"
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>Ver integrações</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* Summary KPIs */}
         {!isLoading && !error && accounts.length > 0 && (
-          <div className="flex flex-wrap gap-4">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-3">
-              <Building2 className="w-4 h-4 text-zinc-500" />
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-600">Contas</p>
-                <p className="text-sm font-semibold text-zinc-200">{accounts.length} cadastradas</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-3">
-              <CircleDollarSign className="w-4 h-4 text-emerald-500" />
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Disponibilidades bancárias</p>
-                <p className="text-sm font-semibold text-muted-foreground">Sem saldo conciliado</p>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FinancialKpiCard
+              label="Contas"
+              value={`${accounts.length} cadastradas`}
+              note="Vinculadas ao histórico de transações"
+              icon={Building2}
+            />
+            <FinancialKpiCard
+              label="Disponibilidades bancárias"
+              value="Sem saldo conciliado"
+              note="Aguardando fonte de saldos conciliada"
+              unavailable
+              icon={CircleDollarSign}
+            />
           </div>
         )}
 
         {/* Loading */}
         {isLoading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <SkeletonCard key={i} />
+            ))}
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.05] p-4">
-            <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
-            <p className="text-sm text-red-400">{error}</p>
-          </div>
+          <StatePanel kind="error" title="Contas indisponíveis" description={error} />
         )}
 
         {/* Empty */}
         {!isLoading && !error && accounts.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/[0.08] py-16 text-center">
-            <Building2 className="w-8 h-8 text-zinc-700" />
-            <div>
-              <p className="text-sm font-medium text-zinc-400">Nenhuma conta encontrada</p>
-              <p className="text-xs text-zinc-600 mt-1">
-                Conecte um Provider para sincronizar suas contas financeiras.
-              </p>
-            </div>
-          </div>
+          <StatePanel
+            kind="empty"
+            title="Nenhuma conta encontrada"
+            description="Conecte um provedor autorizado para sincronizar suas contas financeiras."
+          />
         )}
 
         {/* Grid */}
         {!isLoading && !error && accounts.length > 0 && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {accounts.map((account) => (
-                <AccountCard key={JSON.stringify([account.provider, account.external_id])} account={account} />
+                <AccountCard
+                  key={JSON.stringify([account.provider, account.external_id])}
+                  account={account}
+                />
               ))}
             </div>
-            <p className="flex items-center gap-1.5 text-xs text-zinc-600">
-              <RefreshCw className="w-3 h-3" />
-              {accounts.length} conta{accounts.length !== 1 ? "s" : ""} sincronizada{accounts.length !== 1 ? "s" : ""} via Open Finance
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              {accounts.length} conta{accounts.length !== 1 ? "s" : ""} sincronizada
+              {accounts.length !== 1 ? "s" : ""} via Open Finance
             </p>
           </>
         )}

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 
 import { useTheme } from "@/contexts/ThemeContext";
+import { useHydrated } from "@/hooks/useHydrated";
 import { cn } from "@/lib/utils";
 import type { ThemePreference } from "@/lib/theme";
 
@@ -20,6 +21,8 @@ const OPTIONS: Array<{
 
 export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const { preference, setPreference } = useTheme();
+  const hydrated = useHydrated();
+  const effectivePreference = hydrated ? preference : "system";
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function selectByKeyboard(index: number, event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -40,10 +43,10 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
     <div
       role="radiogroup"
       aria-label="Tema da interface"
-      className="inline-flex rounded-xl border border-border bg-muted/35 p-1"
+      className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5"
     >
       {OPTIONS.map(({ value, label, shortLabel, icon: Icon }, index) => {
-        const selected = preference === value;
+        const selected = effectivePreference === value;
         return (
           <button
             key={value}
@@ -57,10 +60,11 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
             onClick={() => setPreference(value)}
             onKeyDown={(event) => selectByKeyboard(index, event)}
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background motion-reduce:transition-none",
+              compact ? "h-8 w-8" : "h-8 px-2.5 text-xs",
               selected
-                ? "bg-background text-foreground shadow-sm ring-1 ring-border"
-                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon aria-hidden="true" className="size-3.5" />

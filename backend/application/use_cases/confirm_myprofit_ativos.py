@@ -90,7 +90,7 @@ def normalize_myprofit_position(row: Dict[str, Any]) -> Dict[str, Any]:
         else:
             normalized["asset_class"] = "STOCK"
 
-    if sector == "RDB":
+    if sec_upper == "RDB":
         normalized["quantity"] = Decimal("1")
         normalized["avg_price"] = total_investido
         normalized["current_value"] = total_atual

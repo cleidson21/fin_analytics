@@ -2,9 +2,12 @@ from typing import List, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc, func
+from sqlalchemy.orm import defer
 
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
-from uuid import UUID
+from backend.domain.enums.provider_type import ProviderType
+from uuid import UUID, uuid4
+import re
 
 def _owner_values(user_id):
     owner = UUID(str(user_id))
@@ -15,15 +18,22 @@ class GetGovernanceDashboardUseCase:
         self.session = session
 
     async def execute(self, user_id) -> Dict[str, Any]:
-        result = await self.session.execute(select(SyncLogModel).where(func.lower(SyncLogModel.user_id).in_(_owner_values(user_id))))
-        logs = list(result.scalars().all())
+        result = await self.session.execute(select(
+            SyncLogModel,
+            func.json_extract(SyncLogModel.provider_metadata, '$.parse_report.invalid_rows'),
+        ).options(defer(SyncLogModel.provider_metadata)).where(
+            func.lower(SyncLogModel.user_id).in_(_owner_values(user_id))))
+        rows = list(result.all())
+        logs = [log for log, _ in rows]
         
         total_runs = len(logs)
         confirmed_runs = sum(1 for log in logs if log.status == SyncStatus.SUCCESS)
         pending_runs = sum(1 for log in logs if log.status == SyncStatus.RUNNING)
         lines_inserted = sum(log.inserted for log in logs if log.inserted)
         lines_updated = sum(log.updated for log in logs if log.updated)
-        lines_failed = sum(1 for log in logs if log.status == SyncStatus.FAILED)
+        failed_runs = sum(log.status == SyncStatus.FAILED for log in logs)
+        lines_failed = (sum(value for _, value in rows if value is not None)
+                        if all(value is not None for _, value in rows) else None)
         
         last_import = None
         if logs:
@@ -37,6 +47,7 @@ class GetGovernanceDashboardUseCase:
             "lines_inserted": lines_inserted,
             "lines_updated": lines_updated,
             "lines_failed": lines_failed,
+            "failed_runs": failed_runs,
             "last_import": last_import
         }
 
@@ -44,31 +55,55 @@ class GetGovernanceImportsUseCase:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def execute(self, user_id, limit: int = 10) -> Dict[str, Any]:
-        result = await self.session.execute(
-            select(SyncLogModel).where(func.lower(SyncLogModel.user_id).in_(_owner_values(user_id))).order_by(desc(SyncLogModel.start_time)).limit(limit)
-        )
-        logs = list(result.scalars().all())
-        
-        count_result = await self.session.execute(select(func.count(SyncLogModel.id)).where(func.lower(SyncLogModel.user_id).in_(_owner_values(user_id))))
-        total = count_result.scalar() or 0
+    async def execute(self, user_id, limit: int = 10, offset: int = 0,
+                      status: SyncStatus | None = None, q: str | None = None,
+                      source_domain: str = "ALL") -> Dict[str, Any]:
+        filters = [func.lower(SyncLogModel.user_id).in_(_owner_values(user_id))]
+        if status is not None:
+            filters.append(SyncLogModel.status == status)
+        if source_domain == "PIERRE":
+            filters.append(SyncLogModel.provider == ProviderType.PIERRE)
+        elif source_domain == "MYPROFIT":
+            filters.append(SyncLogModel.provider.in_((ProviderType.MYPROFIT_ATIVOS,
+                ProviderType.MYPROFIT_EVOLUCAO, ProviderType.MYPROFIT_PROVENTOS)))
+        statement = (select(SyncLogModel, func.json_extract(SyncLogModel.provider_metadata, '$.filename'),
+                   func.json_extract(SyncLogModel.provider_metadata, '$.parse_report.total_rows'),
+                   func.json_extract(SyncLogModel.provider_metadata, '$.parse_report.invalid_rows'))
+            .options(defer(SyncLogModel.provider_metadata))
+            .where(*filters).order_by(desc(SyncLogModel.start_time), desc(SyncLogModel.id)))
+        needle = (q or "").strip().casefold()
+        if needle:
+            # Match only the disclosed basename. A private directory component
+            # must not be searchable through the public list response.
+            all_rows = list((await self.session.execute(statement)).all())
+            matched = [row for row in all_rows if needle in
+                ("API Pierre" if row[0].provider == ProviderType.PIERRE else
+                 re.split(r"[/\\]", str(row[1]))[-1]).casefold()]
+            total = len(matched)
+            logs = matched[offset:offset + limit]
+        else:
+            logs = list((await self.session.execute(statement.limit(limit).offset(offset))).all())
+            total = (await self.session.execute(select(func.count(SyncLogModel.id)).where(*filters))).scalar_one()
         
         items = []
-        for log in logs:
+        for log, filename, rows_read, rows_invalid in logs:
             items.append({
                 "id": log.id,
                 "source_type": log.provider.value,
-                "file_name": "API Pierre" if log.provider.value == "PIERRE" else "Upload",
+                "file_name": "API Pierre" if log.provider.value == "PIERRE" else
+                             (re.split(r"[/\\]", str(filename))[-1] if filename else ""),
                 "started_at": log.start_time.isoformat() if log.start_time else "",
                 "status": log.status.value,
-                "rows_read": log.transactions_synced or 0,
-                "rows_inserted": log.inserted or 0,
-                "rows_failed": 1 if log.status == SyncStatus.FAILED else 0
+                "rows_read": rows_read if rows_read is not None else (
+                    log.transactions_synced if log.provider.value == "PIERRE" else None),
+                "rows_inserted": log.inserted if log.status in {SyncStatus.SUCCESS, SyncStatus.PARTIAL} else None,
+                "rows_updated": log.updated if log.status in {SyncStatus.SUCCESS, SyncStatus.PARTIAL} else None,
+                "rows_failed": rows_invalid,
             })
             
         return {
             "items": items,
-            "total": total
+            "total": total, "limit": limit, "offset": offset
         }
 
 class UploadImportUseCase:
@@ -82,12 +117,10 @@ class UploadImportUseCase:
         from backend.domain.enums.provider_type import ProviderType
         from backend.integrations.myprofit.parser import MyProfitParser
 
-        # Mapear source_type para o ProviderType correspondente
-        try:
-            provider = ProviderType(source_type)
-        except ValueError:
-            # Fallback: se não existir no enum, usar MYPROFIT para tipos MYPROFIT_*
-            provider = ProviderType.MYPROFIT if source_type.startswith("MYPROFIT") else ProviderType.CSV
+        admitted = {"MYPROFIT_ATIVOS", "MYPROFIT_EVOLUCAO", "MYPROFIT_PROVENTOS"}
+        if source_type not in admitted:
+            raise ValueError("Tipo de importação não admitido neste fluxo")
+        provider = ProviderType(source_type)
 
         try:
             parser = MyProfitParser(file_content)
@@ -146,11 +179,14 @@ class UploadImportUseCase:
             keys = []
         if len(keys) != len(set(keys)):
             raise ValueError("Arquivo contém identidades MyProfit duplicadas; revisão da origem é necessária.")
+        if not rows:
+            raise ValueError("Arquivo sem linhas financeiras válidas; nenhuma execução foi criada.")
 
         for index, row in enumerate(rows):
             if source_type.startswith("MYPROFIT_"):
                 row["staging_ordinal"] = index + 1
         log = SyncLogModel(
+            id=str(uuid4()),
             user_id=str(user_id) if user_id else None,
             provider=provider,
             status=SyncStatus.RUNNING,
@@ -164,12 +200,14 @@ class UploadImportUseCase:
                 "parse_report": parse_report,
             }
         )
+        run_id = log.id
+        source_sha256 = log.provider_metadata["source_sha256"]
         self.session.add(log)
         await self.session.commit()
 
         return {
-            "run_id": log.id,
-            "source_sha256": log.provider_metadata["source_sha256"],
+            "run_id": run_id,
+            "source_sha256": source_sha256,
             "preview": {
                 "detected_file_type": source_type,
                 "total_rows": parse_report.get("total_rows", len(rows)),

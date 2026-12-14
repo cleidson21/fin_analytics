@@ -18,7 +18,7 @@ from backend.application.exceptions.planning_portfolio_source_error import (
     PlanningPortfolioSourceUnavailableError,
 )
 from backend.application.services.planning_portfolio_source_resolver import (
-    PlanningPortfolioSourceResolver,
+    PlanningPortfolioSourceResolver, PortfolioTemporalMode,
 )
 from backend.application.services.single_tenant_user_scope import (
     SingleTenantUserScopeGuard,
@@ -134,7 +134,8 @@ class WealthHomeReadService:
         self._health_source = health_source or HealthSmartContextSource()
         self._goal_source = goal_source or GoalSmartContextSource()
         self._portfolio_source_resolver = (
-            portfolio_source_resolver or PlanningPortfolioSourceResolver()
+            portfolio_source_resolver or PlanningPortfolioSourceResolver(
+                temporal_mode=PortfolioTemporalMode.LATEST_KNOWN_FOR_MONTH)
         )
         self._today = today or date.today
         self._clock = clock or (lambda: datetime.now(timezone.utc))

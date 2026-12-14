@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE: Optional[str] = None
     LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED: bool = False
     LOCAL_LEDGER_INSTALLATION_FILE: Optional[str] = None
+    WEALTH_SCOPE_CERTIFICATE_FILE: Optional[str] = None
+    WEALTH_SCOPE_INSTALLATION_FILE: Optional[str] = None
+    WEALTH_SCOPE_ENABLED: bool = False
     PLANNING_HEALTH_READ_ONLY_ENABLED: bool = False
     GEMINI_API_KEY: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None

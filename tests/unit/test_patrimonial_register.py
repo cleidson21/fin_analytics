@@ -66,6 +66,27 @@ def state(ledger, month="2026-03"):
     return response.json()
 
 
+def test_explicit_empty_asset_and_liability_universes_are_not_inferred(register):
+    before = state(register)["composition"]
+    assert before["net_wealth"] is None
+    assert before["liabilities_confirmed"] is False
+    attest(register)
+    after = state(register)["composition"]
+    assert after["assets_confirmed"] is True
+    assert after["liabilities_confirmed"] is True
+    assert after["recognized_liabilities"] == "0.00"
+    assert after["net_wealth"] == after["gross_wealth"]
+
+
+def test_empty_liabilities_with_observed_external_asset(register):
+    cash = create(register, "CASH", "Synthetic cash")
+    post(register, "/observations", observation(cash, "25.00", "OUTSIDE"))
+    attest(register)
+    result = state(register)["composition"]
+    assert result["recognized_liabilities"] == "0.00"
+    assert result["net_wealth"] == result["gross_wealth"]
+
+
 @pytest.mark.parametrize("ledger", ["legacy_audit"], indirect=True)
 def test_previous_schema_refuses_writes_without_changing_ledger(ledger, monkeypatch):
     install_patrimonial_schema(ledger)

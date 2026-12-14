@@ -8,6 +8,24 @@ creates its own dedicated root and tmp_path tree, independent of TEMP/TMP.
 
 import os
 import sys
+from pydantic_settings import BaseSettings
+
+# Installed test modules import backend.core.config during collection. Disable
+# dotenv before those imports, including when the private .env is unreadable.
+_settings_init = BaseSettings.__init__
+
+
+def _isolated_settings_init(self, *args, **kwargs):
+    kwargs["_env_file"] = None
+    return _settings_init(self, *args, **kwargs)
+
+
+BaseSettings.__init__ = _isolated_settings_init
+os.environ["JWT_SECRET"] = "synthetic-pytest-collection-only-secret"
+for _project_secret in ("PIERRE_API_KEY", "BRAPI_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY",
+                        "MYPROFIT_USERNAME", "MYPROFIT_PASSWORD"):
+    os.environ.pop(_project_secret, None)
+
 from backend.database.disposable import (
     ROOT_ENVIRONMENT_VARIABLE,
     adopt_disposable_root,

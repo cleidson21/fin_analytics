@@ -66,7 +66,27 @@ class TestYFinanceProvider:
         quote = provider.get_quote("INVALID", "STOCK")
         assert quote is None
 
+    @patch("backend.integrations.yfinance.yfinance_provider.yf.Ticker")
+    def test_small_unit_price_is_not_quantized_to_zero(self, mock_ticker):
+        import pandas as pd
+        frame = pd.DataFrame({"Close": [0.00012345]})
+        frame.index = [pd.Timestamp("2026-12-01", tz="UTC")]
+        mock_ticker.return_value.history.return_value = frame
+        quote = YFinanceProvider().get_quote("SYNTH3", "STOCK")
+        assert quote is not None
+        assert quote.price > 0
+        assert quote.price < Decimal("0.01")
+
 class TestMarketDataService:
+    def test_cache_has_a_finite_bound(self):
+        service = MarketDataService(MagicMock())
+        service.MAX_CACHE_ENTRIES = 2
+        for index in range(5):
+            service._submit(("synthetic", str(index)), lambda index=index: index + 1,
+                            None, timedelta(minutes=1), timedelta(seconds=1)).result()
+        service._executor.shutdown(wait=True)
+        assert len(service._cache) == 2
+
     def test_cache_hits_and_misses(self):
         mock_provider = MagicMock()
         mock_provider.get_quote.return_value = MarketQuote(

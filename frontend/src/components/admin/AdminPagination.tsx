@@ -31,43 +31,44 @@ export function AdminPagination({
   };
 
   return (
-    <div className="flex items-center justify-between px-2 py-4">
-      <div className="text-sm text-zinc-400">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-3 text-xs">
+      <div className="text-muted-foreground">
         Mostrando{" "}
-        <span className="font-medium text-zinc-200">
+        <span className="financial-figure font-medium text-foreground">
           {total === 0 ? 0 : offset + 1}
         </span>{" "}
         a{" "}
-        <span className="font-medium text-zinc-200">
+        <span className="financial-figure font-medium text-foreground">
           {Math.min(offset + limit, total)}
         </span>{" "}
-        de <span className="font-medium text-zinc-200">{total}</span>{" "}
-        registros
+        de <span className="financial-figure font-medium text-foreground">{total}</span> registros
       </div>
-      <div className="flex items-center space-x-6 lg:space-x-8">
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="admin-outline"
-            className="h-8 w-8 p-0"
-            onClick={handlePrev}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="sr-only">Página anterior</span>
-          </Button>
-          <div className="flex items-center justify-center text-sm font-medium text-zinc-300">
-            Página {currentPage} de {totalPages || 1}
-          </div>
-          <Button
-            variant="admin-outline"
-            className="h-8 w-8 p-0"
-            onClick={handleNext}
-            disabled={currentPage >= totalPages}
-          >
-            <ChevronRight className="h-4 w-4" />
-            <span className="sr-only">Próxima página</span>
-          </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={handlePrev}
+          disabled={currentPage === 1}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">Página anterior</span>
+        </Button>
+        <div className="financial-figure text-xs font-medium text-foreground">
+          Página {currentPage} de {totalPages || 1}
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={handleNext}
+          disabled={currentPage >= totalPages}
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">Próxima página</span>
+        </Button>
       </div>
     </div>
   );

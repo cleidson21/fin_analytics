@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime
 
-from sqlalchemy import select, text, tuple_
+from sqlalchemy import func, select, text, tuple_
 
 from backend.domain.enums.provider_type import ProviderType
 from backend.domains.pierre.data_quality import evaluate_transactions
@@ -36,7 +36,7 @@ def read_monthly_completeness(db, certificate, months: list[str], *, current_mon
     for transaction in transactions:
         by_month[transaction.date.strftime("%Y-%m")].append(transaction)
     logs = db.execute(select(SyncLogModel).where(
-        SyncLogModel.user_id == str(certificate.user_id),
+        func.lower(SyncLogModel.user_id).in_((str(certificate.user_id), certificate.user_id.hex)),
         SyncLogModel.provider == ProviderType.PIERRE,
     )).scalars().all()
     receipts = []

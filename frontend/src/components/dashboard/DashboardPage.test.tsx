@@ -4,9 +4,20 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.stubEnv("NEXT_PUBLIC_API_URL", "https://example.test/api/v1");
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("@/components/layout/PageLayout", () => ({ PageLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
-vi.mock("recharts", () => ({ Line: () => null, LineChart: () => null }));
+vi.mock("recharts", () => ({
+  CartesianGrid: () => null,
+  Line: () => null,
+  LineChart: () => null,
+  Tooltip: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+}));
 const { DashboardPage } = await import("./DashboardPage");
 
 beforeEach(() => {
@@ -106,4 +117,79 @@ it("FIN-01 keeps independent cards and native transactions when expense charts a
   expect(screen.getByText(/US\$\s*10,25/)).toBeTruthy();
   expect(screen.queryByText(/^R\$\s*0,00$/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("differentiates CLASSIFICATION_PENDING from zero and shows pending classification banner", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const data = url.includes("/dashboard/wealth")
+      ? { coverage: "UNAVAILABLE", investment_portfolio: null }
+      : url.includes("summary-v2")
+        ? {
+            month: "2026-12",
+            currency_status: "BRL",
+            coverage: {
+              current: { state: "CLASSIFICATION_PENDING", classified_count: 0, pending_count: 4 },
+              previous: { state: "NO_CLASSIFIED_RECORDS", classified_count: 0, pending_count: 0 },
+            },
+            receitas: { current: null, previous: null, delta_pct: null, provisional: false },
+            despesas: { current: null, previous: null, delta_pct: null, provisional: false },
+            saldo_liquido: { current: null, previous: null, delta_pct: null, provisional: false },
+          }
+        : url.includes("pacing")
+          ? {
+              currency_status: "BRL",
+              current_expenses: 0,
+              previous_expenses: 0,
+              delta_percentage: 0,
+              daily_data: [],
+            }
+          : url.includes("governance/transactions")
+            ? { items: [], total: 0 }
+            : [];
+    return new Response(JSON.stringify(data), { status: 200 });
+  }));
+
+  render(<DashboardPage />);
+  expect(await screen.findByText(/aguardam classificação nesta competência/)).toBeTruthy();
+  expect(screen.getAllByText("Classificação pendente").length).toBeGreaterThanOrEqual(3);
+  expect(screen.queryByText(/^R\$\s*0,00$/)).toBeNull();
+});
+
+it("shows proven zero separately from unavailable variation when previous denominator is zero", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const data = url.includes("/dashboard/wealth")
+      ? { coverage: "UNAVAILABLE", investment_portfolio: null }
+      : url.includes("summary-v2")
+        ? {
+            month: "2026-12",
+            currency_status: "BRL",
+            coverage: {
+              current: { state: "OBSERVED_PARTIAL", classified_count: 2, pending_count: 0 },
+              previous: { state: "OBSERVED_PARTIAL", classified_count: 1, pending_count: 0 },
+            },
+            receitas: { current: 0, previous: 0, delta_pct: 0, provisional: false },
+            despesas: { current: 120, previous: 0, delta_pct: null, provisional: false },
+            saldo_liquido: { current: -120, previous: 0, delta_pct: null, provisional: false },
+          }
+        : url.includes("pacing")
+          ? {
+              currency_status: "INCOMPATIBLE_CURRENCY",
+              current_expenses: 120,
+              previous_expenses: 0,
+              delta_percentage: null,
+              daily_data: [],
+            }
+          : url.includes("governance/transactions")
+            ? { items: [], total: 0 }
+            : [];
+    return new Response(JSON.stringify(data), { status: 200 });
+  }));
+
+  render(<DashboardPage />);
+  const receitasCard = (await screen.findByText("Receitas")).closest("article");
+  const despesasCard = screen.getByText("Despesas").closest("article");
+  expect(receitasCard?.textContent).toMatch(/R\$\s*0,00/);
+  expect(despesasCard?.textContent).toContain("Variação indisponível sem base anterior");
+  // Pacing delta_percentage=null with non-null amounts must NOT falsely show incompatible currency banner
+  expect(screen.queryByText(/sem valor confiável em BRL/)).toBeNull();
 });

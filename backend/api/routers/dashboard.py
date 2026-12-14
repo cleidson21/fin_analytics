@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, HTTPException, Response
 from backend.application.exceptions.planning_portfolio_source_error import PlanningPortfolioSourceError
-from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
+from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver, PortfolioTemporalMode
 from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
 from backend.api.routers.patrimonial import month_bounds
 from backend.application.services.local_ledger_scope import CertifiedLedgerScope, LedgerScopeDenied
@@ -53,7 +53,8 @@ def get_dashboard_wealth(
 
     investment_portfolio = None
     try:
-        fact = PlanningPortfolioSourceResolver().resolve(scope.db, current_user.id, as_of)
+        fact = PlanningPortfolioSourceResolver(
+            temporal_mode=PortfolioTemporalMode.LATEST_KNOWN_FOR_MONTH).resolve(scope.db, current_user.id, as_of)
     except PlanningPortfolioSourceError:
         # A missing, ambiguous or unauthorized portfolio never becomes a monetary value.
         pass
@@ -63,6 +64,8 @@ def get_dashboard_wealth(
             "currency": "BRL",
             "reference_month": fact.as_of.reference_month,
             "source": fact.provenance.source_type,
+            "known_at": fact.provenance.updated_at.isoformat(),
+            "temporal_mode": PortfolioTemporalMode.LATEST_KNOWN_FOR_MONTH.value,
         }
     # Neither source currently certifies bank balances, liability coverage or overlap.
     return {
@@ -77,7 +80,7 @@ def get_dashboard_wealth(
 
 @router.get("/summary-v2")
 def get_dashboard_summary_v2(
-    month: str = Query(None, description="YYYY-MM"),
+    month: str = Query(None, pattern=r"^[2-9][0-9]{3}-(0[1-9]|1[0-2])$", description="YYYY-MM"),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
@@ -104,7 +107,7 @@ def get_dashboard_summary_v2(
 
 @router.get("/pacing-v2")
 def get_dashboard_pacing_v2(
-    month: str = Query(None, description="YYYY-MM"),
+    month: str = Query(None, pattern=r"^[2-9][0-9]{3}-(0[1-9]|1[0-2])$", description="YYYY-MM"),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
@@ -129,7 +132,7 @@ def get_dashboard_pacing_v2(
 
 @router.get("/heatmap")
 def get_dashboard_heatmap(
-    month: str = Query(None, description="YYYY-MM"),
+    month: str = Query(None, pattern=r"^[2-9][0-9]{3}-(0[1-9]|1[0-2])$", description="YYYY-MM"),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):
@@ -157,7 +160,7 @@ def get_dashboard_heatmap(
 
 @router.get("/categories", response_model=List[CategoryBreakdownDTO])
 def get_categories_summary(
-    month: str = Query(None, description="YYYY-MM"),
+    month: str = Query(None, pattern=r"^[2-9][0-9]{3}-(0[1-9]|1[0-2])$", description="YYYY-MM"),
     current_user: UserResponseDTO = Depends(get_current_user),
     scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope),
 ):

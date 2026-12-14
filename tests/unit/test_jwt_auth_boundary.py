@@ -301,6 +301,7 @@ def test_login_keeps_dto_and_issued_tokens_work_at_boundary(boundary, caplog):
         json={"email": boundary.user.email, "password": "synthetic-password"},
     )
     assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
     body = response.json()
     expected_fields = {"access_token", "refresh_token", "token_type", "expires_in", "user"}
     assert {field.name for field in fields(AuthTokenDTO)} == expected_fields
@@ -337,9 +338,36 @@ def test_login_failure_policies_are_preserved(boundary, failure):
     response = boundary.client.post(
         "/api/v1/auth/login", json={"email": boundary.user.email, "password": "synthetic-password"},
     )
-    assert response.status_code == (401 if failure in {"wrong-password", "unknown-user"} else 403)
+    assert response.status_code == 401
+    assert response.headers["Cache-Control"] == "no-store"
     assert set(response.json()) == {"detail"}
     boundary.repository.update_last_login.assert_not_awaited()
+
+
+def test_login_throttle_and_bcrypt_utf8_limit(boundary):
+    from backend.api.routers.auth import _login_attempts
+    from backend.infrastructure.security.password_hasher import PasswordHasher
+
+    hasher = PasswordHasher()
+    stored = hasher.hash_password("synthetic-password")
+    assert hasher.verify_password("é" * 37, stored) is False  # 74 UTF-8 bytes
+    with pytest.raises(ValueError):
+        hasher.hash_password("é" * 37)
+
+    boundary.hasher.verify_password.return_value = False
+    _login_attempts.pop("testclient", None)
+    try:
+        for _ in range(10):
+            response = boundary.client.post("/api/v1/auth/login", json={
+                "email": boundary.user.email, "password": "incorrect"})
+            assert response.status_code == 401
+            assert response.headers["Cache-Control"] == "no-store"
+        blocked = boundary.client.post("/api/v1/auth/login", json={
+            "email": boundary.user.email, "password": "incorrect"})
+        assert blocked.status_code == 429
+        assert blocked.headers["Cache-Control"] == "no-store"
+    finally:
+        _login_attempts.pop("testclient", None)
 
 
 def test_auth_errors_do_not_expose_payload_or_secrets(boundary, caplog):

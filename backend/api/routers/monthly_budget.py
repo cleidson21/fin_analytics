@@ -94,7 +94,7 @@ def monthly_budget(
         limit_row = by_category.get(key)
         expense = spending.get(key, {"amount": Decimal("0.00"), "uncovered_count": 0, "provisional": False})
         limit = Decimal(limit_row.limit_brl) if limit_row else None
-        realized = expense["amount"] if expense["uncovered_count"] == 0 else None
+        realized = expense["amount"] if key in spending and expense["uncovered_count"] == 0 else None
         difference = limit - realized if limit is not None and realized is not None else None
         categories.append({
             "category_provider": key[0], "category_name": key[1],
@@ -104,7 +104,8 @@ def monthly_budget(
             "realized_brl": str(realized) if realized is not None else None,
             "remaining_brl": str(max(difference, Decimal(0))) if difference is not None else None,
             "exceeded_brl": str(max(-difference, Decimal(0))) if difference is not None else None,
-            "used_percent": str(realized / limit * 100) if limit is not None and limit > 0 and realized is not None else None,
+            "used_percent": str((realized / limit * 100).quantize(Decimal("0.01")))
+                            if limit is not None and limit > 0 and realized is not None else None,
             "uncovered_count": expense["uncovered_count"], "provisional": expense["provisional"],
         })
     covered = all(row["uncovered_count"] == 0 for row in categories)
@@ -112,7 +113,9 @@ def monthly_budget(
         "month": month,
         "partial_month": month == date.today().strftime("%Y-%m"),
         "planned_brl": str(sum((Decimal(row.limit_brl) for row in limits), Decimal(0))) if limits else None,
-        "realized_brl": str(sum((Decimal(row["realized_brl"]) for row in categories), Decimal(0))) if covered else None,
+        "realized_brl": str(sum((Decimal(row["realized_brl"]) for row in categories
+                                 if row["realized_brl"] is not None), Decimal(0)))
+                        if covered and spending else None,
         "provisional": any(row["provisional"] for row in categories),
         "categories": categories,
     }

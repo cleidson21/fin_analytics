@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -132,13 +133,20 @@ class BrapiProvider:
         observations = []
         seen_dates = set()
         known_gap = False
-        for point in history:
+        # The provider may return newest-first. Gap flags belong to the next
+        # observed session in chronological order, not the wire order.
+        try:
+            ordered_history = sorted(history, key=lambda point: int(point["date"]))
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return BrapiHistory("INELIGIBLE", reason="INVALID_POINT", requested_range=period)
+        for point in ordered_history:
             if not isinstance(point, dict) or point.get("adjustedClose") is None:
                 known_gap = True
                 continue
             try:
                 value = Decimal(str(point["adjustedClose"]))
-                effective = datetime.fromtimestamp(int(point["date"]), tz=timezone.utc).date()
+                effective = datetime.fromtimestamp(int(point["date"]), tz=timezone.utc)\
+                    .astimezone(ZoneInfo("America/Sao_Paulo")).date()
             except (ValueError, TypeError, OverflowError):
                 return BrapiHistory("INELIGIBLE", reason="INVALID_POINT", requested_range=period)
             if not value.is_finite() or value <= 0 or effective in seen_dates:
@@ -150,7 +158,6 @@ class BrapiProvider:
                 known_session_gap_before=known_gap,
             ))
             known_gap = False
-        observations.sort(key=lambda item: item.effective_date)
         if not observations:
             return BrapiHistory("INELIGIBLE", reason="NO_ADJUSTED_CLOSE", requested_range=period)
         return BrapiHistory("AVAILABLE", tuple(observations), requested_range=period)

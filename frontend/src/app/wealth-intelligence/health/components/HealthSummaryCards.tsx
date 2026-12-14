@@ -1,6 +1,8 @@
-﻿import { ArrowDownRight, ArrowUpRight, Landmark, Percent } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Landmark, Percent } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import type {
   CashflowSummary,
   FinancialTrendDirection,
@@ -18,14 +20,11 @@ import {
 } from "../formatters";
 import { healthMetricAccents } from "../visualTokens";
 
-const cardBase =
-  "relative overflow-hidden rounded-2xl border border-border bg-muted/35 p-4 shadow-lg shadow-black/10";
-
 const trendTone: Record<FinancialTrendDirection, string> = {
-  INCREASED: "border-sky-400/20 bg-sky-400/[0.09] text-sky-700 dark:text-sky-300",
-  DECREASED: "border-violet-400/20 bg-violet-400/[0.09] text-violet-700 dark:text-violet-300",
-  UNCHANGED: "border-border bg-muted/45 text-foreground/90",
-  INSUFFICIENT_DATA: "border-amber-400/15 bg-amber-400/[0.06] text-warning-foreground",
+  INCREASED: "border-info/25 bg-info/10 text-info-foreground",
+  DECREASED: "border-brand/25 bg-brand/10 text-brand",
+  UNCHANGED: "border-border bg-surface text-muted-foreground",
+  INSUFFICIENT_DATA: "border-warning/25 bg-warning/10 text-warning-foreground",
 };
 
 interface SummaryCardProps {
@@ -34,25 +33,29 @@ interface SummaryCardProps {
   trend: ReactNode;
   tone: string;
   icon: ReactNode;
-  accentBorder: string;
   iconTone: string;
 }
 
-function SummaryCard({ label, value, trend, tone, icon, accentBorder, iconTone }: SummaryCardProps) {
+function SummaryCard({ label, value, trend, tone, icon, iconTone }: SummaryCardProps) {
   return (
-    <article className={`${cardBase} border-t-2 ${accentBorder}`}>
-      <div className="absolute right-0 top-0 h-20 w-20 rounded-bl-full bg-muted/30" />
-      <div className="relative flex items-start justify-between gap-4">
+    <SurfaceCard as="article" className="flex flex-col justify-between p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-          <p className={`mt-1.5 break-words text-2xl font-semibold tabular-nums tracking-tight [overflow-wrap:anywhere] ${tone}`}>
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            {label}
+          </p>
+          <p
+            className={`financial-figure mt-2 break-words text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] ${tone}`}
+          >
             {value}
           </p>
         </div>
-        <div className={`rounded-xl border p-2.5 ${iconTone}`}>{icon}</div>
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${iconTone}`}>
+          {icon}
+        </div>
       </div>
-      <div className="relative mt-3 border-t border-border pt-3">{trend}</div>
-    </article>
+      <div className="mt-3.5 border-t border-border-subtle pt-3">{trend}</div>
+    </SurfaceCard>
   );
 }
 
@@ -72,7 +75,9 @@ function TrendKpi({
 }) {
   if (!metric || metric.direction === "INSUFFICIENT_DATA") {
     return (
-      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${trendTone.INSUFFICIENT_DATA}`}>
+      <span
+        className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${trendTone.INSUFFICIENT_DATA}`}
+      >
         Sem histórico
       </span>
     );
@@ -85,12 +90,16 @@ function TrendKpi({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums ${trendTone[metric.direction]}`}>
+      <span
+        className={`financial-figure inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${trendTone[metric.direction]}`}
+      >
         <span aria-hidden="true">{directionSymbol(metric.direction)}</span>
         {badgeValue}
       </span>
       {absoluteDelta ? (
-        <span className="text-xs font-semibold tabular-nums text-foreground/90">{absoluteDelta}</span>
+        <span className="financial-figure text-xs font-medium text-foreground/90">
+          {absoluteDelta}
+        </span>
       ) : null}
     </div>
   );
@@ -108,52 +117,77 @@ export function HealthSummaryCards({
   return (
     <section aria-labelledby="health-summary-title">
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 id="health-summary-title" className="text-base font-semibold text-foreground">Indicadores do mês</h2>
-        <div className="flex flex-wrap gap-2 text-[11px] font-medium">
-          <span className="rounded-full border border-border bg-muted/40 px-3 py-1.5 text-foreground/90">
+        <h2 id="health-summary-title" className="text-sm font-semibold text-foreground">
+          Indicadores do mês
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge tone="neutral">
             Período · {formatCompactMonth(cashflow.reference_month)}
-          </span>
-          <span className="rounded-full border border-sky-400/15 bg-sky-400/[0.07] px-3 py-1.5 text-sky-700 dark:text-sky-300">
-            Comparação · {formatCompactMonth(trends.comparison_month)} → {formatCompactMonth(trends.trend_target_month)}
-          </span>
+          </StatusBadge>
+          <StatusBadge tone="info">
+            Comparação · {formatCompactMonth(trends.comparison_month)} →{" "}
+            {formatCompactMonth(trends.trend_target_month)}
+          </StatusBadge>
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           label="Receitas"
-          value={cashflow.total_income === null ? "Indisponível" : formatCurrency(cashflow.total_income)}
+          value={
+            cashflow.total_income === null ? "Indisponível" : formatCurrency(cashflow.total_income)
+          }
           trend={<TrendKpi metric={trendByMetric.get("total_income")} />}
-          tone="text-success-foreground"
-          icon={<ArrowUpRight aria-hidden="true" size={20} />}
-          accentBorder={healthMetricAccents.income.border}
+          tone={
+            cashflow.total_income === null
+              ? "text-unavailable-foreground"
+              : "text-financial-positive"
+          }
+          icon={<ArrowUpRight aria-hidden="true" size={18} />}
           iconTone={healthMetricAccents.income.icon}
         />
         <SummaryCard
           label="Despesas"
-          value={cashflow.total_expense === null ? "Indisponível" : formatCurrency(cashflow.total_expense)}
+          value={
+            cashflow.total_expense === null
+              ? "Indisponível"
+              : formatCurrency(cashflow.total_expense)
+          }
           trend={<TrendKpi metric={trendByMetric.get("total_expense")} />}
-          tone="text-destructive"
-          icon={<ArrowDownRight aria-hidden="true" size={20} />}
-          accentBorder={healthMetricAccents.expense.border}
+          tone={
+            cashflow.total_expense === null
+              ? "text-unavailable-foreground"
+              : "text-financial-negative"
+          }
+          icon={<ArrowDownRight aria-hidden="true" size={18} />}
           iconTone={healthMetricAccents.expense.icon}
         />
         <SummaryCard
           label="Fluxo líquido"
-          value={cashflow.net_cashflow === null ? "Indisponível" : formatCurrency(cashflow.net_cashflow)}
+          value={
+            cashflow.net_cashflow === null ? "Indisponível" : formatCurrency(cashflow.net_cashflow)
+          }
           trend={<TrendKpi metric={trendByMetric.get("net_cashflow")} />}
-          tone={financialTone(cashflow.net_cashflow)}
-          icon={<Landmark aria-hidden="true" size={20} />}
-          accentBorder={healthMetricAccents.net.border}
+          tone={
+            cashflow.net_cashflow === null
+              ? "text-unavailable-foreground"
+              : financialTone(cashflow.net_cashflow)
+          }
+          icon={<Landmark aria-hidden="true" size={18} />}
           iconTone={healthMetricAccents.net.icon}
         />
         <SummaryCard
           label="Taxa de poupança"
-          value={formatPercent(cashflow.savings_rate)}
+          value={
+            cashflow.savings_rate === null ? "Indisponível" : formatPercent(cashflow.savings_rate)
+          }
           trend={<TrendKpi metric={trendByMetric.get("savings_rate")} isSavingsRate />}
-          tone={financialTone(cashflow.savings_rate)}
-          icon={<Percent aria-hidden="true" size={20} />}
-          accentBorder={healthMetricAccents.savings.border}
+          tone={
+            cashflow.savings_rate === null
+              ? "text-unavailable-foreground"
+              : financialTone(cashflow.savings_rate)
+          }
+          icon={<Percent aria-hidden="true" size={18} />}
           iconTone={healthMetricAccents.savings.icon}
         />
       </div>

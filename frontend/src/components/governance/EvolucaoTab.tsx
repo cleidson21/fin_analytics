@@ -24,7 +24,7 @@ export function EvolucaoTab() {
       key: "patrimonio", 
       header: "Carteira observada",
       renderCell: (row) => {
-        if (row.patrimonio === null) return <span>Sem dado governado</span>;
+        if (row.patrimonio === null) return <span className="text-muted-foreground">Indisponível</span>;
         return (
           <span className="font-medium text-emerald-400">
             {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(row.patrimonio)}
@@ -101,28 +101,21 @@ export function EvolucaoTab() {
   }
 
   return (
-    <div className="space-y-6">
-
-
-      <div className="rounded-xl border border-white/10 bg-slate-900/50 overflow-hidden shadow-xl">
-        <AdminTable<Evolucao>
-          columns={columns}
-          data={data}
-          isLoading={isLoading}
-          keyExtractor={(item) => `${item.account_id}-${item.reference_month}`}
+    <div className="space-y-4">
+      <AdminTable<Evolucao>
+        columns={columns}
+        data={data}
+        isLoading={isLoading}
+        keyExtractor={(item) => `${item.account_id}-${item.reference_month}`}
+      />
+      {!isLoading && total > 0 && (
+        <AdminPagination
+          total={total}
+          limit={limit}
+          offset={offset}
+          onPageChange={setOffset}
         />
-        
-        {!isLoading && total > 0 && (
-          <div className="border-t border-white/10 p-4 bg-slate-900/80">
-            <AdminPagination
-              total={total}
-              limit={limit}
-              offset={offset}
-              onPageChange={setOffset}
-            />
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

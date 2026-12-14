@@ -239,12 +239,12 @@ class PatrimonialRegister:
         asset_digest = liability_digest = None
         asset_ids = {row["id"] for row in expected if row["kind"] != "LIABILITY"}
         liability_ids = {row["id"] for row in expected if row["kind"] == "LIABILITY"}
-        if fact is not None and assets and {row["subject_id"] for row in outside + included} == asset_ids:
+        if fact is not None and {row["subject_id"] for row in outside + included} == asset_ids:
             asset_digest = _fingerprint([
                 format_money(fact.amount), scope, fact.as_of.reference_month, fact.provenance.run_id,
                 str(fact.provenance.updated_at), [confirmed_version(r) for r in assets],
             ])
-        if debts and {row["subject_id"] for row in debts} == liability_ids:
+        if {row["subject_id"] for row in debts} == liability_ids:
             liability_digest = _fingerprint([confirmed_version(r) for r in liabilities])
         return outside, debts, asset_digest, liability_digest, conversions
 
@@ -276,6 +276,8 @@ class PatrimonialRegister:
             }
             for row in valued if conversions[row["subject_id"]].quote is not None
         ]
+        if fx_evidence and not self.fx.storage_ready:
+            raise RegistryError(503, "FX_SCHEMA_PENDING")
         fx_column, fx_value = (", fx_evidence_json", ", :fx") if fx_evidence else ("", "")
         self._insert(f"""
             INSERT INTO patrimonial_coverage
@@ -293,7 +295,8 @@ class PatrimonialRegister:
         cash = [r for r in outside if r["kind"] == "CASH"]
         assets_complete = bool(assets and coverage and coverage["asset_fingerprint"] == assets)
         liabilities_complete = bool(liabilities and coverage and coverage["liability_fingerprint"] == liabilities)
-        recognized = _sum_known([conversions[row["subject_id"]].amount for row in debts])
+        recognized = (_sum_known([conversions[row["subject_id"]].amount for row in debts])
+                      if debts else Decimal("0.00") if liabilities_complete else None)
         gross = exact_fact.amount + sum((conversions[row["subject_id"]].amount for row in outside), Decimal(0)) if assets_complete else None
         net = gross - recognized if gross is not None and liabilities_complete else None
         reasons = []

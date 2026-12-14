@@ -60,61 +60,54 @@ def _normalize_header(header: str) -> str:
     )
 
 
-def parse_pt_br_amount(val: str) -> Optional[float]:
-    """Converte valor PT-BR (R$ 1.033,31 ou -18,63 ou 51,43 %) para float."""
-    if not val or val.strip() in ("", "-"):
+def _decimal_text(val: str, *, percentage: bool = False) -> Optional[str]:
+    """Parse an unambiguous source number without passing through binary float."""
+    raw = (val or "").strip()
+    raw = re.sub(r"^(-?)\s*(R\$|US\$|€|EUR)\s*", r"\1", raw, flags=re.I)
+    raw = raw.strip()
+    if percentage:
+        raw = raw.removesuffix("%").strip()
+    if not raw or raw == "-":
         return None
-    val = val.strip().replace("R$", "").replace("%", "").strip()
-    if not val:
+    if re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+,[0-9]+", raw):
+        normalized = raw.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"-?[0-9]+,[0-9]+", raw):
+        normalized = raw.replace(",", ".")
+    elif re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", raw):
+        if ("," not in raw and re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+", raw)
+                and raw.lstrip("-").split(".", 1)[0] != "0"):
+            return None  # e.g. 1.250: decimal or thousands is not established.
+        normalized = raw
+    else:
         return None
-
-    is_negative = False
-    if val.startswith("-"):
-        is_negative = True
-        val = val[1:].strip()
-
-    if "," in val and "." in val:
-        # PT-BR: 1.033,31 → ponto é milhar, vírgula é decimal
-        if val.rfind(",") > val.rfind("."):
-            val = val.replace(".", "").replace(",", ".")
-        else:
-            val = val.replace(",", "")
-    elif "," in val:
-        val = val.replace(",", ".")
-
     try:
-        result = float(val)
-        return -result if is_negative else result
-    except ValueError:
+        value = Decimal(normalized)
+    except InvalidOperation:
         return None
+    if not value.is_finite():
+        return None
+    return format(value / Decimal(100) if percentage else value, "f")
+
+
+def parse_pt_br_amount(val: str) -> Optional[str]:
+    """Preserve quantities/cotas as Decimal strings in JSON staging."""
+    return _decimal_text(val)
 
 
 def parse_pt_br_money_text(val: str) -> Optional[str]:
     """Preserve the exact decimal amount through JSON staging, including zero."""
-    raw = (val or "").strip()
-    for prefix in ("R$", "US$"):
-        if raw.startswith(prefix):
-            raw = raw[len(prefix):].strip()
-    if not raw or raw == "-":
-        return None
-    if "," not in raw and re.fullmatch(r"-?[0-9]{1,3}(\.[0-9]{3})+", raw):
-        return None  # Dot-only groups cannot distinguish thousands from decimals.
-    if "," in raw:
-        raw = raw.replace(".", "").replace(",", ".")
-    try:
-        amount = Decimal(raw)
-    except InvalidOperation:
-        return None
-    return str(amount) if amount.is_finite() else None
+    return _decimal_text(val)
 
 
 def explicit_currency(val: str) -> Optional[str]:
     """Only literal source evidence, never the ticker or account default."""
-    raw = (val or "").strip()
+    raw = (val or "").strip().lstrip("-").strip()
     if raw.startswith("R$"):
         return "BRL"
     if raw.startswith("US$"):
         return "USD"
+    if raw.startswith("€") or raw.upper().startswith("EUR"):
+        return "EUR"
     return None
 
 
@@ -133,7 +126,7 @@ def parse_pt_br_month(val: str) -> Optional[str]:
     if len(parts) == 2:
         m, y = parts
         m_lower = m.lower()
-        if m_lower in MONTH_MAP:
+        if m_lower in MONTH_MAP and re.fullmatch(r"[1-9][0-9]{3}", y):
             return f"{y}-{MONTH_MAP[m_lower]}"
     return None
 
@@ -149,12 +142,9 @@ def parse_pt_br_date(val: str):
         return None
 
 
-def parse_pt_br_percentage(val: str) -> Optional[float]:
+def parse_pt_br_percentage(val: str) -> Optional[str]:
     """Converte '5,45 %' para decimal: 0.0545"""
-    amount = parse_pt_br_amount(val)
-    if amount is not None:
-        return amount / 100.0
-    return None
+    return _decimal_text(val, percentage=True)
 
 
 def _is_total_row(row: Dict[str, Any]) -> bool:
@@ -166,12 +156,7 @@ def _is_total_row(row: Dict[str, Any]) -> bool:
     de ticker termina com ' ativos'.
     """
     ativo = (row.get("ativo") or "").strip().lower()
-    return (
-        "ativos" in ativo
-        or ativo.endswith("ativo")
-        or "total:" in (row.get("preco_de_aquisicao") or "").lower()
-        or "total" in ativo
-    )
+    return ativo in {"total", "total:"} or bool(re.fullmatch(r"[0-9]+\s+ativos?", ativo))
 
 
 # --------------------------------------------------------------------------
@@ -422,6 +407,7 @@ class MyProfitParser:
                 "reference_month": ref_month,
                 "source_line_no": row["_source_line_no"],
                 "patrimonio": patrimonio,
+                "moeda_apresentacao_fonte": explicit_currency(row.get("patrimonio") or ""),
                 "monetary_source_text": {field: row.get(field) for field in
                                          ("patrimonio", "compras", "vendas", "op_finalizadas", "proventos")},
                 "pct_mensal": parse_pt_br_percentage(row.get("pct_mensal") or ""),

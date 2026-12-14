@@ -6,7 +6,7 @@ interface AdminFiltersProps {
 
 export function AdminFilters({ children }: AdminFiltersProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-md border border-slate-800 bg-slate-900/50 p-4 mb-6 md:flex-row md:items-center md:justify-between">
+    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs md:flex-row md:items-center md:justify-between">
       {children}
     </div>
   );
