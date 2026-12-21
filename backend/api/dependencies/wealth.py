@@ -17,7 +17,9 @@ def wealth_capability(request: Request) -> str:
     if request.method == "GET":
         return "wealth.read"
     if request.scope["route"].name in {"upload_import", "preview_import_destination",
-                                        "confirm_import", "resume_import", "rollback_import"}:
+                                        "confirm_import", "resume_import", "rollback_import",
+                                        "preview_evolution_evidence", "confirm_evolution_evidence",
+                                        "preview_evolution_baseline", "confirm_evolution_baseline"}:
         return "wealth.import"
     return "wealth.write"
 

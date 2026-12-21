@@ -7,12 +7,13 @@ import json
 import re
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from backend.application.services.myprofit_import_assessment import EVOLUTION_FIELDS, _decimal, _stored_match
 from backend.domain.enums.provider_type import ProviderType
 from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
 from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
+from backend.infrastructure.persistence.models.wealth.evolution_regularization import MyProfitEvolutionEvidenceBindingModel
 from backend.integrations.myprofit.parser import explicit_currency
 
 
@@ -55,6 +56,39 @@ async def assess_evolution_revisions(session, log: SyncLogModel, account_id: str
     source_meta = log.provider_metadata if isinstance(log.provider_metadata, dict) else {}
     source_hash = source_meta.get("source_sha256")
     source_scope = (source_meta.get("declarations") or {}).get("export_scope")
+    source_baseline = source_meta.get("observed_baseline") or {}
+    if not source_scope and source_baseline.get("account_id") == account_id:
+        source_scope = source_baseline.get("export_scope_declaration")
+    binding_ready = (await session.execute(text(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='myprofit_evolution_evidence_bindings'"
+    ))).first() is not None
+    bindings: dict[str, MyProfitEvolutionEvidenceBindingModel | None] = {}
+
+    async def bound(run: SyncLogModel | None):
+        if not binding_ready or run is None:
+            return None
+        if run.id not in bindings:
+            bindings[run.id] = (await session.execute(select(MyProfitEvolutionEvidenceBindingModel).where(
+                MyProfitEvolutionEvidenceBindingModel.run_id == run.id))).scalar_one_or_none()
+        value = bindings[run.id]
+        metadata = run.provider_metadata if isinstance(run.provider_metadata, dict) else {}
+        if (value is None or value.owner_id != UUID(str(owner_id)) or value.account_id != account_id
+                or value.staging_digest != digest(metadata.get("staging_rows"))
+                or (metadata.get("source_sha256") is not None
+                    and value.file_sha256 != metadata.get("source_sha256"))):
+            return None
+        return value
+
+    source_binding = await bound(log)
+    if source_binding is not None:
+        source_hash = source_binding.file_sha256
+        source_scope = source_binding.export_scope_declaration
+    if binding_ready and (not source_scope or any(
+            not (presentation_currency(row) or (source_binding.presentation_currency_observed
+                                                if source_binding else None))
+            for row in source_meta.get("staging_rows", []) if isinstance(row, dict))):
+        result["state"] = "BLOCKED"
+        result["source_evidence_state"] = "D7_EVIDENCE_BINDING_REQUIRED"
     rows = {row.get("source_line_no"): row for row in source_meta.get("staging_rows", [])
             if isinstance(row, dict)}
     destination = []
@@ -69,12 +103,25 @@ async def assess_evolution_revisions(session, log: SyncLogModel, account_id: str
         prior = (await session.execute(select(SyncLogModel).where(
             SyncLogModel.id == record.run_id))).scalar_one_or_none() if record and record.run_id else None
         prior_meta = prior.provider_metadata if prior and isinstance(prior.provider_metadata, dict) else {}
+        prior_binding = await bound(prior)
         prior_rows = [value for value in prior_meta.get("staging_rows", [])
                       if isinstance(value, dict) and value.get("reference_month") == month]
         prior_scope = (prior_meta.get("declarations") or {}).get("export_scope")
         prior_hash = prior_meta.get("source_sha256")
+        prior_baseline = prior_meta.get("observed_baseline") or {}
+        if prior_baseline.get("account_id") == account_id:
+            prior_scope = prior_scope or prior_baseline.get("export_scope_declaration")
+            prior_hash = prior_hash or prior_baseline.get("source_sha256")
         source_currency = presentation_currency(row or {})
         prior_currency = presentation_currency(prior_rows[0]) if len(prior_rows) == 1 else None
+        if prior_baseline.get("account_id") == account_id:
+            prior_currency = prior_currency or prior_baseline.get("presentation_currency_observed")
+        if source_binding is not None:
+            source_currency = source_binding.presentation_currency_observed
+        if prior_binding is not None:
+            prior_scope = prior_binding.export_scope_declaration
+            prior_hash = prior_binding.file_sha256
+            prior_currency = prior_binding.presentation_currency_observed
         try:
             prior_owner = UUID(str(prior.user_id)) if prior else None
         except (TypeError, ValueError):

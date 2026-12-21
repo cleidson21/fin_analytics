@@ -304,6 +304,14 @@ class AIAuditEventFactory:
         self._pseudonymization_key = pseudonymization_key
         self._key_id = key_id
 
+    def pseudonymize_scope(self, scope: ServerUserScope) -> PseudonymousScopeIdentity:
+        """Compute the deterministic pseudonymous scope identity for owner-scoped audit access."""
+        return pseudonymize_server_user_scope(
+            scope,
+            key=self._pseudonymization_key,
+            key_id=self._key_id,
+        )
+
     def intent(
         self, *, request: AIRequest, event_id: str, correlation_id: str,
         started_at: datetime, provider_id: str, model_id: str,

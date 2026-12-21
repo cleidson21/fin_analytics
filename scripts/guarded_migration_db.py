@@ -15,8 +15,11 @@ from pathlib import Path
 from contextlib import closing
 
 
-def _open(path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(f"file:{path.as_posix()}?mode=rw", uri=True, timeout=1)
+def _open(path: Path, *, write: bool = False) -> sqlite3.Connection:
+    mode = "rw" if write else "ro"
+    connection = sqlite3.connect(f"file:{path.as_posix()}?mode={mode}", uri=True, timeout=1)
+    if not write:
+        connection.execute("PRAGMA query_only=ON")
     connection.execute("PRAGMA foreign_keys=ON")
     return connection
 
@@ -62,7 +65,7 @@ def backup(source: Path, target: Path) -> dict:
 
 
 def exclusive(path: Path) -> dict:
-    with closing(_open(path)) as connection:
+    with closing(_open(path, write=True)) as connection:
         connection.execute("PRAGMA busy_timeout=1000")
         connection.execute("BEGIN EXCLUSIVE")
         connection.execute("ROLLBACK")
@@ -102,11 +105,27 @@ def chain(path: Path, revision: str, repo: Path) -> dict:
     from alembic.script import ScriptDirectory
 
     scripts = ScriptDirectory.from_config(Config(str(repo / "alembic.ini")))
-    target = scripts.get_revision(revision)
     current = snapshot(path)["schema"]
-    if target is None or target.down_revision != current:
-        raise RuntimeError("Revision is not the single direct successor of the installed schema")
-    return {"installed": current, "authorized_target": revision, "direct_successor": True}
+    heads = scripts.get_heads()
+    if len(heads) != 1:
+        raise RuntimeError("Alembic must have exactly one head for a guarded upgrade")
+    target = scripts.get_revision(revision)
+    if target is None or current == revision:
+        raise RuntimeError("Target must be a new linear successor of the installed schema")
+    steps = []
+    visited = set()
+    cursor = target
+    while cursor.revision != current:
+        if cursor.revision in visited or not isinstance(cursor.down_revision, str):
+            raise RuntimeError("Target is not on a single linear path from the installed schema")
+        visited.add(cursor.revision)
+        steps.append(cursor.revision)
+        cursor = scripts.get_revision(cursor.down_revision)
+        if cursor is None:
+            raise RuntimeError("Target is not on a single linear path from the installed schema")
+    steps.reverse()
+    return {"installed": current, "authorized_target": revision,
+            "direct_successor": len(steps) == 1, "linear_path": steps}
 
 
 def upgrade(path: Path, revision: str, repo: Path) -> dict:

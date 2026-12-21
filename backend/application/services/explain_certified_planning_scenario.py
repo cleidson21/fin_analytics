@@ -110,14 +110,30 @@ def approved_representation(context: CertifiedPlanningContext) -> Mapping[str, C
     }, "approved_planning_representation")
 
 
-def _schema(value) -> OutputSchemaNode:
+_DECIMAL_SCHEMA_KEYS = frozenset({
+    "initial_wealth",
+    "final_wealth",
+    "total_contributions",
+    "total_projected_growth",
+    "scenario_monthly_contribution",
+    "expected_return_rate",
+    "inflation_rate",
+})
+
+
+def _schema(value, *, key: str | None = None) -> OutputSchemaNode:
     if isinstance(value, Mapping):
         return OutputSchemaNode(OutputValueType.OBJECT, properties=tuple(
-            OutputProperty(k, _schema(v)) for k, v in value.items()))
+            OutputProperty(k, _schema(v, key=k)) for k, v in value.items()))
     if type(value) is tuple:
         return OutputSchemaNode(OutputValueType.ARRAY, item_schema=OutputSchemaNode(OutputValueType.STRING))
-    return OutputSchemaNode(OutputValueType.INTEGER if type(value) is int else
-                            OutputValueType.NULL if value is None else OutputValueType.STRING)
+    if value is None:
+        return OutputSchemaNode(OutputValueType.NULL)
+    if type(value) is int:
+        return OutputSchemaNode(OutputValueType.INTEGER)
+    if key in _DECIMAL_SCHEMA_KEYS and type(value) is str:
+        return OutputSchemaNode(OutputValueType.DECIMAL_STRING)
+    return OutputSchemaNode(OutputValueType.STRING)
 
 
 def permitted_planning_summaries(context: CertifiedPlanningContext) -> frozenset[str]:

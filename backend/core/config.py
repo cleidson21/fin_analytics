@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     PLANNING_GEMINI_LAB_ENABLED: bool = False
     PLANNING_COMPARISON_DEMO_ENABLED: bool = False
     PLANNING_GEMINI_LAB_PRIVATE_FILE: Optional[str] = None
+    # Explicit local-only Ollama diagnostic configuration; execution stays suspended by default.
+    OLLAMA_LOCAL_ENDPOINT: str = "http://127.0.0.1:11434"
+    OLLAMA_EXECUTION_ENABLED: bool = False
+    # Dedicated operational AI audit storage & R4 server gate (remain unprovisioned/closed by default).
+    AI_OPERATIONAL_AUDIT_DIR: Optional[str] = None
+    AI_OPERATIONAL_AUDIT_CONFIG_FILE: Optional[str] = None
+    AI_R4_GATE_OPEN: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

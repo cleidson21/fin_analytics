@@ -31,6 +31,7 @@ from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import 
     PortfolioSnapshotModel,
 )
 from backend.infrastructure.persistence.models.wealth.portfolio_evolution_revision import PortfolioEvolutionRevisionModel
+from backend.infrastructure.persistence.models.wealth.evolution_regularization import PortfolioEvolutionBaselineRowModel
 from backend.application.services.myprofit_import_assessment import EVOLUTION_FIELDS
 
 
@@ -142,9 +143,19 @@ class PlanningPortfolioSourceResolver:
             PortfolioEvolutionRevisionModel.reference_month == active.reference_month,
         ).order_by(PortfolioEvolutionRevisionModel.known_at,
                    PortfolioEvolutionRevisionModel.revision)).scalars().all()
+        baselines = []
+        if db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' "
+                           "AND name='portfolio_evolution_baseline_rows'")).first() is not None:
+            baselines = db.execute(select(PortfolioEvolutionBaselineRowModel).where(
+                PortfolioEvolutionBaselineRowModel.owner_id == owner,
+                PortfolioEvolutionBaselineRowModel.account_id == active.account_id,
+                PortfolioEvolutionBaselineRowModel.reference_month == active.reference_month,
+            )).scalars().all()
         try:
-            future = [row for row in revisions if date.fromisoformat(row.known_at[:10]) > as_of_date
-                      and row.decision == "ADMIT_SOURCE"]
+            future = [row for row in (*revisions, *baselines)
+                      if date.fromisoformat(row.known_at[:10]) > as_of_date
+                      and (not hasattr(row, "decision") or row.decision == "ADMIT_SOURCE")]
+            future.sort(key=lambda row: (row.known_at, row.id))
         except (TypeError, ValueError) as error:
             raise PlanningPortfolioSourceInconsistentError(
                 "Historical revision timestamp is malformed.") from error

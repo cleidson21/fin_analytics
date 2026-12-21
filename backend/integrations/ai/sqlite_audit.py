@@ -125,6 +125,8 @@ class SQLiteDemoAuditSink(AIAuditSink):
     missing store: creation requires exclusive create=True.
     """
 
+    _admitted_storage_type: type = DisposableAuditStorage
+
     def __init__(self, path: Path, *, keys: dict[str, bytes] | None = None,
                  active_key_id: str | None = None, create: bool = False,
                  configuration: PrivateAuditConfiguration | None = None,
@@ -148,7 +150,7 @@ class SQLiteDemoAuditSink(AIAuditSink):
                     raise ValueError
                 preservation.check_separation(storage)
             if storage is not None:
-                if type(storage) is not DisposableAuditStorage or self._path != storage.path:
+                if type(storage) is not self._admitted_storage_type or self._path != storage.path:
                     raise ValueError
                 if configuration is not None and not configuration.path.is_relative_to(storage.key_directory):
                     raise ValueError

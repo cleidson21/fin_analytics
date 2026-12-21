@@ -6,19 +6,42 @@ from decimal import Decimal
 
 
 BRIEFING_TYPES = frozenset({"DAILY", "WEEKLY", "MONTHLY", "PORTFOLIO", "BUDGET", "GOALS", "MARKET"})
-INTENTS = {"BUDGET": "MONTHLY_BUDGET", "MONITOR": "MONITOR",
-           "COVERAGE": "PIERRE_COMPLETENESS", "MARKET": "BCB_SGS",
-           "INCOME": "INCOME_MYPROFIT"}
+INTENTS = {
+    "BUDGET": ("MONTHLY_BUDGET",),
+    "MONITOR": ("MONITOR",),
+    "COVERAGE": ("PIERRE_COMPLETENESS",),
+    "MARKET": ("BCB_SGS",),
+    "INCOME": ("INCOME_MYPROFIT",),
+    "GOALS": ("OWNED_GOALS",),
+    "PORTFOLIO": ("WEALTH_HOME_INVESTMENTS", "OBSERVED_COMPOSITION", "INCOME_MYPROFIT"),
+}
 
 
 def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
                    occurrences: list[dict] | None, recurrences: dict | None,
                    completeness: dict | None, income: dict | None,
                    market: list[dict] | None, pending_imports: list[dict] | None,
-                   wealth_home: dict | None = None) -> dict:
+                   wealth_home: dict | None = None,
+                   goal_monitoring: dict | None = None,
+                   observed_composition: dict | None = None) -> dict:
     items = []
     limitations = []
     facts = []
+    next_steps = []
+    seen_step_codes: set[str] = set()
+
+    def add_step(code: str, title: str, detail: str, href: str, cta_label: str) -> None:
+        if code in seen_step_codes:
+            return
+        seen_step_codes.add(code)
+        next_steps.append({
+            "id": f"STEP:{code}",
+            "code": code,
+            "title": title,
+            "detail": detail,
+            "href": href,
+            "cta_label": cta_label,
+        })
 
     def fact(code: str, label: str, value: str, source: str, reference: str,
              coverage: str, href: str) -> None:
@@ -65,6 +88,13 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
                 add("BUDGET_MONEY_GAP", "ATTENTION", "Despesa sem cobertura monetária",
                     f"{row['category_display_name']}: {row['uncovered_count']} registro(s) sem valor elegível.",
                     "MONTHLY_BUDGET", identity, "/budget")
+                add_step(
+                    "REVIEW_BUDGET_GAPS",
+                    "Revisar lançamentos sem cobertura monetária",
+                    "Há despesas no orçamento sem valor em BRL comprovado; confira a classificação em Transações.",
+                    "/transactions",
+                    "Revisar transações",
+                )
             elif row.get("exceeded_brl") is not None and Decimal(row["exceeded_brl"]) > 0:
                 add("BUDGET_EXCEEDED", "OCCURRENCE", "Limite orçamentário excedido",
                     f"{row['category_display_name']}: excedente observado de {row['exceeded_brl']} BRL.",
@@ -85,6 +115,14 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
                 add("MONITOR_UNACKNOWLEDGED", "OCCURRENCE", "Ocorrência do Monitor não reconhecida",
                     f"{row['kind']} · {row['entity_key']}; avaliação em {row['observed_at']}.",
                     "MONITOR", row["id"], "/wealth/monitor")
+        if pending_count > 0:
+            add_step(
+                "REVIEW_MONITOR_OCCURRENCES",
+                "Reconhecer ocorrências do Monitor",
+                f"{pending_count} ocorrência(s) aguardam conferência manual no Monitor.",
+                "/wealth/monitor",
+                "Abrir Monitor",
+            )
 
     if recurrences is None:
         limitations.append("RECURRING_EXPENSES_UNAVAILABLE")
@@ -106,6 +144,13 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
         add("MONTHLY_COVERAGE", "ATTENTION", "Cobertura mensal não comprovada",
             f"Competência {month}: {completeness.get('state', 'INDETERMINATE')}. Não equivale a fluxo zero.",
             "PIERRE_COMPLETENESS", month, "/governance/quality")
+        add_step(
+            "CHECK_MONTHLY_COVERAGE",
+            "Verificar cobertura da competência",
+            f"A competência {month} ainda não possui completude comprovada; acompanhe em Qualidade.",
+            "/governance/quality",
+            "Ver Qualidade",
+        )
     if completeness is not None:
         fact("MONTHLY_COMPLETENESS", "Completude comprovada", completeness.get("state", "INDETERMINATE"),
              "PIERRE_COMPLETENESS", month, "CERTIFICATE_ACCOUNT_SCOPE_ONLY", "/governance/quality")
@@ -148,6 +193,14 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
             add("IMPORT_PENDING", "INFORMATION", "Importação pendente de revisão",
                 f"Origem {run['provider']}; iniciada em {run['start_time']}. O conflito deve ser conferido na prévia.",
                 "IMPORT_RUN", run["id"], f"/governance/imports/review?run={run['id']}")
+        if pending_imports:
+            add_step(
+                "REVIEW_PENDING_IMPORTS",
+                "Concluir revisão de importações pendentes",
+                f"{len(pending_imports)} importação(ões) MyProfit aguardam análise de efeitos e decisão.",
+                "/governance/imports",
+                "Revisar importações",
+            )
 
     if wealth_home is None:
         limitations.append("WEALTH_HOME_UNAVAILABLE")
@@ -176,11 +229,89 @@ def build_insights(*, month: str, budget: dict | None, cashflow: dict | None,
         else:
             limitations.append("WEALTH_HOME_INVESTMENTS_UNAVAILABLE")
 
+    if goal_monitoring is not None:
+        total_goals = goal_monitoring.get("total_goals", 0)
+        in_progress = goal_monitoring.get("in_progress", 0)
+        achieved_total = goal_monitoring.get("achieved", 0) + goal_monitoring.get("exceeded", 0)
+        missing_current = goal_monitoring.get("missing_current_count", 0)
+        missing_contribution = goal_monitoring.get("missing_contribution_count", 0)
+        if total_goals > 0:
+            fact("GOALS_PROGRESS_SUMMARY", "Metas em andamento / alcançadas",
+                 f"{in_progress} em andamento · {achieved_total} alcançada(s)",
+                 "OWNED_GOALS", month, "DECLARED_GOALS_MONITORING",
+                 "/wealth-intelligence/goals")
+        if missing_current > 0:
+            add("GOALS_MISSING_CURRENT_AMOUNT", "INFORMATION",
+                "Metas sem valor atual informado",
+                f"{missing_current} meta(s) ainda não possuem valor atual declarado para acompanhamento de progresso.",
+                "OWNED_GOALS", month, "/wealth-intelligence/goals")
+            add_step(
+                "COMPLETE_GOAL_CURRENT_AMOUNT",
+                "Informar valor atual nas metas",
+                f"{missing_current} meta(s) estão sem valor atual declarado; atualize-as para habilitar o acompanhamento.",
+                "/wealth-intelligence/goals",
+                "Atualizar metas",
+            )
+        if missing_contribution > 0:
+            add("GOALS_MISSING_CONTRIBUTION", "INFORMATION",
+                "Metas sem aporte mensal planejado",
+                f"{missing_contribution} meta(s) não têm aporte mensal declarado para simulações rápidas.",
+                "OWNED_GOALS", month, "/wealth-intelligence/goals")
+            add_step(
+                "COMPLETE_GOAL_CONTRIBUTION",
+                "Definir aporte mensal nas metas",
+                f"{missing_contribution} meta(s) estão sem aporte mensal planejado; informe ou simule em conjunto.",
+                "/wealth-intelligence/goals",
+                "Simular aportes",
+            )
+
+    if observed_composition is not None and observed_composition.get("state") in {"AVAILABLE", "PARTIAL"}:
+        comp_currency = observed_composition.get("currency") or "BRL"
+        comp_ref = observed_composition.get("reference_date") or month
+        cov = observed_composition.get("coverage") or {}
+        cov_label = (
+            f"SOURCE_OBSERVED; {cov.get('included', 0)}/{cov.get('source_rows', 0)} posições; "
+            f"{'PARTIAL' if observed_composition.get('state') == 'PARTIAL' else 'COVERED'}"
+        )
+        if observed_composition.get("observed_subtotal") is not None:
+            fact(
+                "OBSERVED_PORTFOLIO_SUBTOTAL",
+                "Subtotal informado da carteira (MyProfit)",
+                f"{observed_composition['observed_subtotal']} {comp_currency}",
+                "OBSERVED_COMPOSITION",
+                comp_ref,
+                cov_label,
+                "/wealth/allocation",
+            )
+        if observed_composition.get("top5_concentration_percent") is not None:
+            fact(
+                "OBSERVED_PORTFOLIO_TOP5",
+                "Concentração Top 5 (parcela coberta)",
+                f"{observed_composition['top5_concentration_percent']}%",
+                "OBSERVED_COMPOSITION",
+                comp_ref,
+                cov_label,
+                "/wealth/allocation",
+            )
+        if observed_composition.get("state") == "PARTIAL":
+            add(
+                "OBSERVED_COMPOSITION_PARTIAL",
+                "INFORMATION",
+                "Composição da carteira com cobertura parcial",
+                f"{cov.get('included', 0)} de {cov.get('source_rows', 0)} posições cobertas na referência {comp_ref}; "
+                "o subtotal não representa a carteira integral.",
+                "OBSERVED_COMPOSITION",
+                comp_ref,
+                "/wealth/allocation",
+            )
+
     return {"contract": "DETERMINISTIC_INSIGHTS.v1", "month": month,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "state": "PARTIAL" if limitations else "AVAILABLE", "insights": items,
             "facts": facts,
             "limitations": limitations,
+            "next_steps": next_steps,
+            "goal_monitoring": goal_monitoring,
             "scope": "AUTHENTICATED_CERTIFIED_OWNER", "historical_mode": "RECOMPUTED_CURRENT_EVIDENCE"}
 
 
@@ -191,7 +322,7 @@ def render_briefing(snapshot: dict, kind: str, *, today: date | None = None) -> 
     labels = {"DAILY": "Diário", "WEEKLY": "Semanal", "MONTHLY": "Mensal",
               "PORTFOLIO": "Patrimonial", "BUDGET": "Orçamentário", "GOALS": "Metas", "MARKET": "Mercado"}
     source_filter = {"BUDGET": {"MONTHLY_BUDGET", "RECURRING_EXPENSES"}, "MARKET": {"BCB_SGS"},
-                     "PORTFOLIO": {"INCOME_MYPROFIT", "WEALTH_HOME_INVESTMENTS"},
+                     "PORTFOLIO": {"INCOME_MYPROFIT", "WEALTH_HOME_INVESTMENTS", "OBSERVED_COMPOSITION"},
                      "GOALS": {"OWNED_GOALS"}}
     selected = [item for item in snapshot["insights"]
                 if kind not in source_filter or item["source"] in source_filter[kind]]
@@ -220,15 +351,16 @@ def render_briefing(snapshot: dict, kind: str, *, today: date | None = None) -> 
 def answer_intent(snapshot: dict, intent: str) -> dict:
     if intent not in INTENTS:
         raise ValueError("INTELLIGENCE_INTENT_UNKNOWN")
-    source = INTENTS[intent]
-    facts = [item for item in snapshot["facts"] if item["source"] == source]
-    insights = [item for item in snapshot["insights"] if item["source"] == source]
+    target_sources = set(INTENTS[intent])
+    facts = [item for item in snapshot["facts"] if item["source"] in target_sources]
+    insights = [item for item in snapshot["insights"] if item["source"] in target_sources]
+    matched_sources = sorted({item["source"] for item in facts + insights})
     return {"intent": intent, "answer": "\n".join(
         [f"{item['label']}: {item['value']} (referência {item['reference']}; cobertura {item['coverage']})" for item in facts] +
         [f"{item['title']}: {item['detail']} (referência {item['reference']})" for item in insights])
         if facts or insights else "Nenhum fato elegível para esta consulta; isso não comprova valor zero.",
         "state": "AVAILABLE" if facts or insights else "INSUFFICIENT_EVIDENCE",
-        "facts": facts, "insights": insights, "sources": [source] if facts or insights else [],
+        "facts": facts, "insights": insights, "sources": matched_sources,
         "month": snapshot["month"], "limitations": snapshot["limitations"],
         "model_id": "DETERMINISTIC_NO_LLM.v1", "llm_used": False,
         "provenance": "GOVERNED_READ_MODELS", "external_dispatch": False}

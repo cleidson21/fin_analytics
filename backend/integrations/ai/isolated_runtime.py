@@ -2,26 +2,33 @@
 
 import asyncio
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 from types import MappingProxyType
 from uuid import uuid4
 
-from backend.application.ai_runtime.audit import AIAuditEventFactory
+from backend.application.ai_runtime.audit import (
+    AIAuditEvent, AIAuditEventFactory, AuditError, AuditOutcome, AuditStage,
+    DegradationState, PseudonymousScopeIdentity,
+)
 from backend.application.ai_runtime.contracts import (
-    AIRequest, AIResponse, AIWarningCode, CostUsage, FactualValidationStatus,
-    FinishReason, require_identifier,
+    AIRequest, AIResponse, AIWarningCode, CostUsage, ExecutionMode,
+    FactualValidationStatus, FinishReason, LatencyUsage, PolicyVersion,
+    require_identifier,
 )
 from backend.application.dtos.user_response_dto import UserResponseDTO
-from backend.application.ports.ai_audit_telemetry import AIAuditSink
+from backend.application.ports.ai_audit_telemetry import AIAuditSink, DurableAuditReceipt
 from backend.application.ports.ai_provider import AIProvider
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode, AIErrorMetadata
 from backend.application.services.ai_execution_guard import AIExecutionGuard
+from backend.application.services.ai_tool_authorization import TrustedServerUserScopeResolver
 from backend.integrations.ai.audit_configuration import load_private_audit_configuration
 from backend.integrations.ai.audit_storage import DisposableAuditStorage
 from backend.integrations.ai.fake_provider import DeterministicFakeAIProvider
 from backend.integrations.ai.gemini_provider import GeminiAIProvider
-from backend.integrations.ai.sqlite_audit import SQLiteDemoAuditSink
+from backend.integrations.ai.ollama_provider import OllamaAIProvider
+from backend.integrations.ai.sqlite_audit import AuditInspection, SQLiteDemoAuditSink
 
 
 class IsolatedAIRuntime:
@@ -35,9 +42,16 @@ class IsolatedAIRuntime:
         self.factory = event_factory
         snapshot = {}
         for provider in providers:
-            if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
+            if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider, OllamaAIProvider)):
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
-            if getattr(audit_sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
+            if isinstance(provider, OllamaAIProvider) and (
+                not provider.is_authorized_local_loopback
+                or guard.policy.execution_mode is not ExecutionMode.LOCAL_ONLY
+            ):
+                raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+            if getattr(audit_sink, 'preservation', None) is not None and not isinstance(
+                provider, (DeterministicFakeAIProvider, OllamaAIProvider)
+            ):
                 if type(provider) is not GeminiAIProvider:
                     raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
                 provider.require_planning_laboratory()
@@ -73,9 +87,16 @@ class IsolatedAIRuntime:
             if provider is not None and provider is not selected:
                 raise AIContractError(AIErrorCode.INVALID_REQUEST)
             provider = selected
-        if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider)):
+        if not isinstance(provider, (DeterministicFakeAIProvider, GeminiAIProvider, OllamaAIProvider)):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
-        if getattr(self.sink, 'preservation', None) is not None and not isinstance(provider, DeterministicFakeAIProvider):
+        if isinstance(provider, OllamaAIProvider) and (
+            not provider.is_authorized_local_loopback
+            or self.guard.policy.execution_mode is not ExecutionMode.LOCAL_ONLY
+        ):
+            raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+        if getattr(self.sink, 'preservation', None) is not None and not isinstance(
+            provider, (DeterministicFakeAIProvider, OllamaAIProvider)
+        ):
             if type(provider) is not GeminiAIProvider:
                 raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
             provider.require_planning_laboratory()
@@ -166,3 +187,94 @@ class IsolatedAIRuntime:
             started_at=started, completed_at=max(started, self.guard.clock()),
         )
         self.guard.confirm(self.sink, event)
+
+    def _owner_scope_identity(self, principal: UserResponseDTO) -> PseudonymousScopeIdentity:
+        scope = TrustedServerUserScopeResolver(clock=self.guard.clock).resolve(principal)
+        return self.factory.pseudonymize_scope(scope)
+
+    def inspect_owned_audit(self, *, principal: UserResponseDTO) -> AuditInspection:
+        """Return verified audit metadata strictly scoped to the authenticated principal."""
+        if not isinstance(self.sink, SQLiteDemoAuditSink):
+            raise AIContractError(AIErrorCode.INVALID_REQUEST)
+        owner_scope = self._owner_scope_identity(principal)
+        full = self.sink.inspect()
+        owned_records = tuple(
+            record for record in full.records
+            if record.metadata["scope"]["scope_id"] == owner_scope.scope_id
+        )
+        owned_request_ids = {record.metadata["request_id"] for record in owned_records}
+        owned_unresolved = tuple(
+            req_id for req_id in full.unresolved_request_ids if req_id in owned_request_ids
+        )
+        return AuditInspection(owned_records, owned_unresolved)
+
+    def recover_interrupted_execution(
+        self,
+        request_id: str,
+        *,
+        principal: UserResponseDTO,
+        outcome: AuditOutcome = AuditOutcome.FAILED,
+    ) -> DurableAuditReceipt:
+        """Explicitly close an unresolved interrupted INTENT without replaying inference.
+
+        Enforces strict owner isolation, chain verification, immutable INTENT preservation,
+        and fail-closed durable RESULT confirmation.
+        """
+        require_identifier(request_id, "request_id")
+        if outcome not in (AuditOutcome.FAILED, AuditOutcome.CANCELLED):
+            raise AIContractError(AIErrorCode.INVALID_REQUEST)
+        if not isinstance(self.sink, SQLiteDemoAuditSink):
+            raise AIContractError(AIErrorCode.INVALID_REQUEST)
+        owner_scope = self._owner_scope_identity(principal)
+        full = self.sink.inspect()
+        if request_id not in full.unresolved_request_ids:
+            raise AIContractError(AIErrorCode.INVALID_REQUEST, metadata=AIErrorMetadata(request_id=request_id))
+        intent_record = next(
+            (
+                rec for rec in full.records
+                if rec.metadata["request_id"] == request_id
+                and rec.metadata["stage"] == AuditStage.INTENT.value
+            ),
+            None,
+        )
+        if intent_record is None:
+            raise AIContractError(AIErrorCode.INVALID_REQUEST, metadata=AIErrorMetadata(request_id=request_id))
+        meta = intent_record.metadata
+        if meta["scope"]["scope_id"] != owner_scope.scope_id:
+            raise AIContractError(AIErrorCode.AUTHORIZATION_DENIED, metadata=AIErrorMetadata(request_id=request_id))
+        started_at = datetime.fromisoformat(str(meta["started_at"]))
+        completed_at = max(started_at, self.guard.clock())
+        error_code = AIErrorCode.CANCELLED if outcome is AuditOutcome.CANCELLED else AIErrorCode.INTERNAL_FAILURE
+        recovery_event = AIAuditEvent(
+            event_id=uuid4().hex,
+            request_id=request_id,
+            correlation_id=str(meta["correlation_id"]),
+            scope=PseudonymousScopeIdentity(
+                scope_id=str(meta["scope"]["scope_id"]),
+                key_id=str(meta["scope"]["key_id"]),
+                scheme=str(meta["scope"]["scheme"]),
+            ),
+            task_kind=str(meta["task_kind"]),
+            task_version=str(meta["task_version"]),
+            execution_mode=ExecutionMode(str(meta["execution_mode"])),
+            policy_versions=tuple(
+                PolicyVersion(str(pv["name"]), str(pv["version"]))
+                for pv in meta["policy_versions"]
+            ),
+            output_schema_id=str(meta["output_schema_id"]),
+            output_schema_version=str(meta["output_schema_version"]),
+            authorized_tool_ids=tuple(str(t) for t in meta["authorized_tool_ids"]),
+            tool_executions=(),
+            technical_reference_ids=tuple(str(r) for r in meta["technical_reference_ids"]),
+            started_at=started_at,
+            completed_at=completed_at,
+            latency=LatencyUsage(),
+            total_attempts=0,
+            outcome=outcome,
+            degradation=DegradationState.UNKNOWN,
+            provider_id=str(meta["provider_id"]),
+            model_id=str(meta["model_id"]),
+            error=AuditError(code=error_code, transient=True),
+            stage=AuditStage.RESULT,
+        )
+        return self.guard.confirm(self.sink, recovery_event)

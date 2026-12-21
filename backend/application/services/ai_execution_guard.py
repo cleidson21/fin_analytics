@@ -3,12 +3,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
+import re
 from typing import Callable
 
 from backend.application.ai_runtime.audit import AIAuditEvent
 from backend.application.ai_runtime.contracts import (
     AICapability, AIRequest, CostBudget, CostUsage, EvidenceOrigin, ExecutionMode,
-    PolicyVersion, PrivacyClassification, TokenBudget, normalize_utc,
+    PolicyVersion, PrivacyClassification, ProviderLocality, TokenBudget, normalize_utc,
     require_identifier, require_non_negative_decimal,
 )
 from backend.application.ai_runtime.errors import AIContractError, AIErrorCode
@@ -37,6 +38,8 @@ class IsolatedExecutionPolicy:
     })
     execution_mode: ExecutionMode = ExecutionMode.LOCAL_ONLY
     allowed_model_ids: frozenset[str] = frozenset()
+    allow_local_provider_discovery: bool = False
+    authorized_local_provider_ids: frozenset[str] = frozenset({"ollama.local"})
     remote_request_validator: Callable[[AIRequest], None] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
@@ -50,12 +53,21 @@ class IsolatedExecutionPolicy:
                 or type(self.allowed_privacy) is not frozenset
                 or not self.allowed_privacy.issubset({PrivacyClassification.PUBLIC, PrivacyClassification.INTERNAL,
                                                       PrivacyClassification.FINANCIAL})
-                or any(not isinstance(item, PolicyVersion) for item in self.policy_versions)):
+                or any(not isinstance(item, PolicyVersion) for item in self.policy_versions)
+                or type(self.allow_local_provider_discovery) is not bool
+                or type(self.authorized_local_provider_ids) is not frozenset):
             raise ValueError("Invalid isolated execution policy.")
         for task_kind in self.allowed_task_kinds:
             require_identifier(task_kind, "allowed_task_kind")
+        for local_provider_id in self.authorized_local_provider_ids:
+            require_identifier(local_provider_id, "authorized_local_provider_id")
         if self.execution_mode not in (ExecutionMode.LOCAL_ONLY, ExecutionMode.REMOTE_ONLY):
             raise ValueError("Hybrid laboratory execution is disabled.")
+        if self.allow_local_provider_discovery and (
+            self.execution_mode is not ExecutionMode.LOCAL_ONLY
+            or not self.authorized_local_provider_ids
+        ):
+            raise ValueError("Local provider discovery is strictly restricted to authorized LOCAL_ONLY policies.")
         if self.execution_mode is ExecutionMode.REMOTE_ONLY and (
             type(self.allowed_model_ids) is not frozenset or not self.allowed_model_ids
             or not callable(self.remote_request_validator)
@@ -114,7 +126,26 @@ class AIExecutionGuard:
         provider_capabilities, model = self.service.validate_request(
             request, provider=provider, model_id=model_id,
         )
-        origins = {EvidenceOrigin.SYNTHETIC_TEST, EvidenceOrigin.PROVIDER_DISCOVERY} if remote_lab else {EvidenceOrigin.SYNTHETIC_TEST}
+        uses_discovery = (
+            model.evidence.origin is EvidenceOrigin.PROVIDER_DISCOVERY
+            or provider_capabilities.evidence.origin is EvidenceOrigin.PROVIDER_DISCOVERY
+        )
+        if remote_lab:
+            origins = {EvidenceOrigin.SYNTHETIC_TEST, EvidenceOrigin.PROVIDER_DISCOVERY}
+        elif self.policy.allow_local_provider_discovery and uses_discovery:
+            if (provider.identity.locality is not ProviderLocality.LOCAL
+                    or model.locality is not ProviderLocality.LOCAL
+                    or provider.identity.provider_id not in self.policy.authorized_local_provider_ids
+                    or getattr(provider, "is_authorized_local_loopback", False) is not True):
+                raise AIContractError(AIErrorCode.PRIVACY_POLICY_DENIED)
+            if (not self.policy.allowed_model_ids
+                    or model_id not in self.policy.allowed_model_ids
+                    or not isinstance(model.model_digest, str)
+                    or not re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", model.model_digest)):
+                raise AIContractError(AIErrorCode.CAPABILITY_UNSUPPORTED)
+            origins = {EvidenceOrigin.SYNTHETIC_TEST, EvidenceOrigin.PROVIDER_DISCOVERY}
+        else:
+            origins = {EvidenceOrigin.SYNTHETIC_TEST}
         if (model.evidence.origin not in origins
                 or provider_capabilities.evidence.origin not in origins
                 or AICapability.STRUCTURED_OUTPUT not in request.required_capabilities):

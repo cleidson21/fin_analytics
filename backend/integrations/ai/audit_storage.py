@@ -12,6 +12,7 @@ import hashlib
 import os
 from pathlib import Path, PureWindowsPath
 
+from backend.database import disposable as _disposable
 from backend.database.disposable import require_disposable_sqlite_path
 from backend.integrations.ai.windows_audit_custody import (
     B, D, H, P, FileInfo, Mapping, Native,
@@ -19,6 +20,12 @@ from backend.integrations.ai.windows_audit_custody import (
 
 
 DATABASE_NAME = "audit.sqlite3"
+_WORKSPACE = Path(__file__).resolve().parents[3]
+
+
+class AuditStorageTier(str, Enum):
+    DISPOSABLE = "DISPOSABLE"
+    OPERATIONAL = "OPERATIONAL"
 
 
 class StorageFailure(str, Enum):
@@ -113,13 +120,10 @@ def _inherited_file_descriptor(native, parent_raw, stack):
     return native.sid_string(owner), raw
 
 
-class DisposableAuditStorage:
-    """Explicit P3 composition for Windows synthetic storage.
+class _BasePinnedAuditStorage:
+    """Shared P1/P2/P3 Windows NTFS + Authz + pinned-handle custody engine."""
 
-    Keys live in a disjoint directory. The old low-level CF disposable prototype
-    remains available to its callers and carries no P3 custody claim. This class
-    cannot authorize the operational candidate, even when that directory exists.
-    """
+    storage_tier: AuditStorageTier
 
     def __init__(self, root: Path, *, key_directory: Path):
         self.root = Path(root)
@@ -130,7 +134,7 @@ class DisposableAuditStorage:
         with self.hold():
             pass
 
-    def _location(self):
+    def _validate_common_windows_paths(self) -> None:
         paths = (self.root, self.key_directory)
         if os.name != 'nt' or any(
             not path.is_absolute() or len(path.drive) != 2 or path.drive[1] != ':'
@@ -141,11 +145,9 @@ class DisposableAuditStorage:
         if (self.root.is_relative_to(self.key_directory)
                 or self.key_directory.is_relative_to(self.root)):
             raise AuditStorageError(StorageFailure.LOCATION)
-        try:
-            require_disposable_sqlite_path(self.path, allow_memory=False)
-            require_disposable_sqlite_path(self.key_directory / 'custody-check', allow_memory=False)
-        except Exception:
-            raise AuditStorageError(StorageFailure.LOCATION) from None
+
+    def _location(self):
+        raise NotImplementedError
 
     @contextmanager
     def hold(self):
@@ -218,6 +220,108 @@ class DisposableAuditStorage:
         """Read-only preflight, returning only typed sanitized failures."""
         with self.hold():
             pass
+
+
+class DisposableAuditStorage(_BasePinnedAuditStorage):
+    """Explicit P3 composition for Windows synthetic storage.
+
+    Keys live in a disjoint directory. The old low-level CF disposable prototype
+    remains available to its callers and carries no P3 custody claim. This class
+    cannot authorize the operational candidate, even when that directory exists.
+    """
+
+    storage_tier = AuditStorageTier.DISPOSABLE
+
+    def _location(self):
+        self._validate_common_windows_paths()
+        try:
+            require_disposable_sqlite_path(self.path, allow_memory=False)
+            require_disposable_sqlite_path(self.key_directory / 'custody-check', allow_memory=False)
+        except Exception:
+            raise AuditStorageError(StorageFailure.LOCATION) from None
+
+
+def _is_under_any(path: Path, roots: tuple[Path, ...]) -> bool:
+    norm = Path(os.path.abspath(path))
+    for candidate in roots:
+        try:
+            if norm.is_relative_to(Path(os.path.abspath(candidate))):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+class OperationalAuditStorage(_BasePinnedAuditStorage):
+    """Explicit operational storage boundary for dedicated AI audit SQLite.
+
+    Strictly separated from disposable/experimental storage, repository workspace,
+    and financial database directories. Reuses full P1/P2/P3 Win32 NTFS/Authz custody.
+    """
+
+    storage_tier = AuditStorageTier.OPERATIONAL
+
+    def __init__(
+        self,
+        root: Path,
+        *,
+        key_directory: Path,
+        authorized_root: Path | None = None,
+        financial_db_paths: tuple[Path, ...] = (),
+    ):
+        self._authorized_root = Path(authorized_root) if authorized_root is not None else None
+        self._financial_db_paths = tuple(Path(p) for p in financial_db_paths)
+        super().__init__(root, key_directory=key_directory)
+
+    def _resolve_authorized_root(self) -> Path:
+        if self._authorized_root is not None:
+            return self._authorized_root
+        local_appdata = os.environ.get("LOCALAPPDATA")
+        if not local_appdata:
+            raise AuditStorageError(StorageFailure.LOCATION)
+        return Path(candidate_audit_root(local_appdata))
+
+    def _location(self):
+        self._validate_common_windows_paths()
+        auth_root = self._resolve_authorized_root()
+        if not auth_root.is_absolute() or len(auth_root.drive) != 2 or auth_root.drive[1] != ':':
+            raise AuditStorageError(StorageFailure.LOCATION)
+
+        # Explicitly reject workspace and financial DB directories unconditionally.
+        # In production operational mode (authorized_root is None), also reject Temp
+        # and all registered disposable roots so experimental and operational storage never mix.
+        financial_dirs: list[Path] = [_WORKSPACE, _WORKSPACE / "database"]
+        for db_path in self._financial_db_paths:
+            resolved_db = Path(os.path.abspath(db_path))
+            financial_dirs.append(resolved_db)
+            financial_dirs.append(resolved_db.parent)
+        forbidden = list(financial_dirs)
+        if self._authorized_root is None:
+            disposable_roots = tuple(
+                getattr(entry, "path", entry) for entry in getattr(_disposable, "_ROOTS", ())
+            )
+            forbidden.extend(disposable_roots)
+            try:
+                forbidden.append(_disposable._system_disposable_parent())
+            except Exception:
+                pass
+        forbidden_tuple = tuple(forbidden)
+
+        for target in (auth_root, self.root, self.key_directory):
+            if _is_under_any(target, forbidden_tuple):
+                raise AuditStorageError(StorageFailure.LOCATION)
+
+        # Both store root and disjoint key directory must live strictly under the authorized root.
+        abs_auth = Path(os.path.abspath(auth_root))
+        abs_root = Path(os.path.abspath(self.root))
+        abs_keys = Path(os.path.abspath(self.key_directory))
+        if (
+            abs_root == abs_auth
+            or abs_keys == abs_auth
+            or not abs_root.is_relative_to(abs_auth)
+            or not abs_keys.is_relative_to(abs_auth)
+        ):
+            raise AuditStorageError(StorageFailure.LOCATION)
 
 
 class _StorageLease:

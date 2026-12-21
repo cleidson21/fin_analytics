@@ -1,4 +1,4 @@
-"""P5 consistent disposable backups and contained recovery assessment."""
+"""P5 consistent backups and contained recovery assessment for admitted storage tiers."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import os
@@ -11,6 +11,7 @@ from backend.integrations.ai.audit_evidence import (
 from backend.integrations.ai.audit_preservation import (
     PreservationDiagnostic, PreservationState, digest, verify_document,
 )
+from backend.integrations.ai.audit_storage import DisposableAuditStorage, OperationalAuditStorage
 from backend.integrations.ai.sqlite_audit import AUDIT_SCHEMA_OBJECTS, SQLiteDemoAuditSink
 
 
@@ -30,6 +31,16 @@ class RecoveryDiagnostic:
     unresolved_count: int | None = None
 
 
+def _sink_type(storage):
+    """Keep backup and restore on the exact tier admitted by the storage boundary."""
+    if type(storage) is DisposableAuditStorage:
+        return SQLiteDemoAuditSink
+    if type(storage) is OperationalAuditStorage:
+        from backend.integrations.ai.operational_audit import OperationalSQLiteAuditSink
+        return OperationalSQLiteAuditSink
+    raise EvidenceUnavailable()
+
+
 def _disjoint(*paths):
     for index, path in enumerate(paths):
         for other in paths[index + 1:]:
@@ -39,6 +50,8 @@ def _disjoint(*paths):
 
 def _snapshot_copy(source, destination):
     if source._policy is None or source._storage is None:
+        raise EvidenceUnavailable()
+    if type(source) is not _sink_type(source._storage) or _sink_type(destination) is not type(source):
         raise EvidenceUnavailable()
     if source._path.with_name(source._path.name + '-journal').exists():
         raise EvidenceUnavailable()
@@ -70,7 +83,7 @@ def _snapshot_copy(source, destination):
                 target.close()
             with destination.path.open('r+b') as stream:
                 os.fsync(stream.fileno())
-            copy = SQLiteDemoAuditSink(destination.path, storage=destination, configuration=source._configuration)
+            copy = type(source)(destination.path, storage=destination, configuration=source._configuration)
             if _backup_snapshot(copy) != snapshot:
                 raise EvidenceUnavailable()
             return snapshot
@@ -103,7 +116,7 @@ def create_backup(source, destination, manifests):
 
 def _create_backup(source, destination, manifests):
     preservation = source.preservation
-    if preservation is None:
+    if preservation is None or type(source) is not _sink_type(source._storage) or _sink_type(destination) is not type(source):
         raise EvidenceUnavailable()
     _disjoint(source._storage.root, destination.root, manifests.root,
               preservation.checkpoints.root, destination.key_directory)
@@ -149,7 +162,7 @@ def verify_backup(artifact, configuration, preservation):
             file_hash, size = hash_database(artifact.storage)
             if manifest['file_sha256'] != file_hash or manifest['file_bytes'] != size:
                 raise EvidenceUnavailable()
-            copy = SQLiteDemoAuditSink(artifact.storage.path, storage=artifact.storage, configuration=configuration)
+            copy = _sink_type(artifact.storage)(artifact.storage.path, storage=artifact.storage, configuration=configuration)
             snapshot = _backup_snapshot(copy)
             if (snapshot.point() != manifest['point'] or list(snapshot.chain_keys) != manifest['chain_keys']
                     or list(snapshot.scope_keys) != manifest['scope_keys']):
@@ -192,13 +205,15 @@ def simulate_restore(artifact, configuration, preservation, destination):
 
 
 def _restore_copy(artifact, configuration, preservation, destination):
+    if _sink_type(artifact.storage) is not _sink_type(destination):
+        raise EvidenceUnavailable()
     _disjoint(artifact.storage.root, destination.root, preservation._active_root,
               artifact.manifests.root, preservation.checkpoints.root, destination.key_directory)
     with artifact.storage.hold():
         diagnosis = verify_backup(artifact, configuration, preservation)
         if not diagnosis.candidate_verified or diagnosis.state not in {PreservationState.VERIFIED, PreservationState.INCOMPLETE}:
             raise EvidenceUnavailable()
-        source = SQLiteDemoAuditSink(artifact.storage.path, storage=artifact.storage, configuration=configuration)
+        source = _sink_type(artifact.storage)(artifact.storage.path, storage=artifact.storage, configuration=configuration)
         snapshot = _snapshot_copy(source, destination)
         return RecoveryDiagnostic(PreservationState.RECOVERY_REQUIRED, True, snapshot.sequence,
                                   diagnosis.trusted_position, snapshot.unresolved_count)

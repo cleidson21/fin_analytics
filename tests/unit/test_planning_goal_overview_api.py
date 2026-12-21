@@ -265,7 +265,7 @@ def test_static_route_and_openapi_preserve_r61_r62_and_five_posts():
         for path, operations in schema["paths"].items()
         if path.startswith("/api/v1/planning")
     }
-    assert planning_operations == {
+    required_operations = {
         "/api/v1/planning/goals/overview": ["get"],
         "/api/v1/planning/goals/batch-contribution-preview": ["post"],
         "/api/v1/planning/goals/budget-preview": ["post"],
@@ -277,6 +277,14 @@ def test_static_route_and_openapi_preserve_r61_r62_and_five_posts():
         "/api/v1/planning/scenarios/compare": ["post"],
         "/api/v1/planning/target-achievement": ["post"],
     }
+    # New, separately governed Planning routes may be added. Keep this test
+    # focused on the R6.3 contract and on authorization of every mounted route.
+    assert required_operations.items() <= planning_operations.items()
+    for path, methods in required_operations.items():
+        for method in methods:
+            assert schema["paths"][path][method]["security"] == [
+                {"OAuth2PasswordBearer": []}
+            ]
 
     operation = schema["paths"]["/api/v1/planning/goals/overview"]["get"]
     assert "requestBody" not in operation

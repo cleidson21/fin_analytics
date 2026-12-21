@@ -1,127 +1,236 @@
-"""Owner-scoped, read-only deterministic intelligence surface."""
+"""Owner-scoped deterministic intelligence and persistent on-demand briefings.
+
+Authorization follows the exact financial domain(s) accessed:
+- Banking-only queries require Pierre authorization.
+- Wealth-only queries require Wealth authorization (wealth.read/wealth.write when enabled).
+- Hybrid queries require BOTH domains.
+- Persisted briefings re-check live domain authorization on every read so revocation
+  or expiration cannot be bypassed via stored snapshots.
+"""
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, func
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.api.dependencies.auth import get_current_user
-from backend.api.dependencies.legacy_financial import require_certified_legacy_financial_scope
-from backend.api.routers.monthly_budget import monthly_budget
-from backend.api.routers.monitor import list_monitor_occurrences
-from backend.api.routers.recurring_expenses import list_recurring_expenses
 from backend.application.dtos.user_response_dto import UserResponseDTO
 from backend.application.services.deterministic_intelligence import (
-    build_insights, render_briefing, answer_intent, BRIEFING_TYPES, INTENTS)
-from backend.application.services.income_read import read_income
-from backend.application.exceptions.planning_portfolio_source_error import (
-    PlanningPortfolioSourceError, PortfolioSourceFailure,
+    BRIEFING_TYPES,
+    INTENTS,
+    answer_intent,
+    render_briefing,
 )
-from backend.application.services.local_ledger_scope import CertifiedLedgerScope
-from backend.application.services.market_read import market_registry, read_market_series
-from backend.application.services.monthly_completeness import read_monthly_completeness
-from backend.application.services.wealth_home_read_service import WealthHomeReadService
-from backend.api.wealth_home_mapping import map_wealth_home
-from backend.domain.enums.provider_type import ProviderType
-from backend.domains.external_context import RegistryKey
-from backend.domains.pierre.monetary import LedgerMoneyResolver
-from backend.domains.pierre.repository import GovernedFinancialQuery
-from backend.infrastructure.persistence.models.sync_log import SyncLogModel, SyncStatus
-
+from backend.application.services.deterministic_intelligence_orchestrator import (
+    pending_myprofit_imports as _pending_myprofit_imports,
+    read_intelligence_snapshot,
+)
+from backend.application.services.intelligence_authorization import (
+    ALL_DOMAINS,
+    DOMAIN_BANKING,
+    DOMAIN_WEALTH,
+    IntelligenceSessionContext,
+    domains_for_briefing_kind,
+    domains_for_intent,
+    domains_for_persisted_run,
+    require_intelligence_session,
+)
+from backend.application.services.persistent_briefing_runs import (
+    BriefingRunError,
+    PersistentBriefingRunsService,
+)
 
 router = APIRouter(prefix="/intelligence", tags=["Deterministic Intelligence"])
 
-
-def _pending_myprofit_imports(db, user_id):
-    owner = str(user_id).lower()
-    return db.execute(select(SyncLogModel).where(
-        func.lower(SyncLogModel.user_id).in_((owner, owner.replace("-", ""))),
-        SyncLogModel.provider.in_((ProviderType.MYPROFIT_ATIVOS,
-                                   ProviderType.MYPROFIT_EVOLUCAO,
-                                   ProviderType.MYPROFIT_PROVENTOS)),
-        SyncLogModel.status == SyncStatus.RUNNING
-    ).order_by(SyncLogModel.start_time.desc()).limit(10)).scalars().all()
+__all__ = ["router", "_pending_myprofit_imports"]
 
 
-def _optional_portfolio_fact(read):
-    try:
-        return read()
-    except PlanningPortfolioSourceError as error:
-        if error.reason in {PortfolioSourceFailure.NO_DATA, PortfolioSourceFailure.NO_ELIGIBLE_AS_OF}:
-            return None
-        if error.reason == PortfolioSourceFailure.FORBIDDEN:
-            raise HTTPException(403, detail={"code": "PORTFOLIO_SCOPE_UNAUTHORIZED"}) from None
-        raise HTTPException(503, detail={"code": "PORTFOLIO_EVIDENCE_INCONSISTENT"}) from None
+class BriefingRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str = Field(min_length=1, max_length=24)
+    month: str | None = Field(default=None, min_length=7, max_length=7)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
+    force_refresh: bool = False
 
 
-def _snapshot(month: str, user: UserResponseDTO, scope: CertifiedLedgerScope) -> dict:
-    if len(month) != 7 or month[4] != "-" or not month[:4].isdigit() or not month[5:].isdigit() or not 1 <= int(month[5:]) <= 12 or month > date.today().strftime("%Y-%m"):
-        raise HTTPException(422, detail={"code": "INTELLIGENCE_MONTH_INVALID"})
-    try:
-        budget = monthly_budget(month, user, scope)
-    except (HTTPException, ValueError):
-        budget = None
-    cashflow = GovernedFinancialQuery(LedgerMoneyResolver(scope.certificate.accounts))\
-        .get_monthly_observed_cashflow(scope.db, month)
-    try:
-        occurrences = list_monitor_occurrences(user, scope)
-    except (HTTPException, ValueError):
-        occurrences = None
-    try:
-        recurrences = list_recurring_expenses(date.today(), user, scope)
-    except (HTTPException, ValueError):
-        recurrences = None
-    try:
-        completeness = read_monthly_completeness(scope.db, scope.certificate, [month],
-            current_month=date.today().strftime("%Y-%m"))[month]
-    except (ValueError, KeyError):
-        completeness = None
-    try:
-        income = _optional_portfolio_fact(lambda: read_income(scope.db, user.id, date.today()))
-    except (ValueError, TypeError):
-        income = None
-    market = []
-    for item in market_registry():
-        try:
-            market.append(read_market_series(scope.db, RegistryKey(item["key"]), days=90))
-        except ValueError:
-            market = None
-            break
-    pending = _pending_myprofit_imports(scope.db, user.id)
-    try:
-        wealth_home = _optional_portfolio_fact(lambda: map_wealth_home(WealthHomeReadService().read(
-            scope.db, user.id, reference_month=month)).model_dump(mode="json"))
-    except (ValueError, RuntimeError, TypeError):
-        wealth_home = None
-    return build_insights(month=month, budget=budget, cashflow=cashflow,
-        occurrences=occurrences, recurrences=recurrences,
-        completeness=completeness, income=income, market=market,
-        pending_imports=[{"id": row.id, "provider": row.provider.value,
-                          "start_time": row.start_time.isoformat()} for row in pending],
-        wealth_home=wealth_home)
+class BriefingRunRecoverRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    acknowledge_abandonment: bool = False
+    reason: str = Field(min_length=5, max_length=240)
 
 
 @router.get("/insights")
-def intelligence_insights(month: str | None = Query(default=None),
-                          current_user: UserResponseDTO = Depends(get_current_user),
-                          scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
-    return _snapshot(month or date.today().strftime("%Y-%m"), current_user, scope)
+def intelligence_insights(
+    month: str | None = Query(default=None),
+    domain: Literal["ALL", "BANKING", "WEALTH"] = Query(default="ALL"),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
+    required = (
+        frozenset({DOMAIN_BANKING})
+        if domain == "BANKING"
+        else (frozenset({DOMAIN_WEALTH}) if domain == "WEALTH" else ALL_DOMAINS)
+    )
+    authorized = ctx.authorize(required, write=False)
+    return read_intelligence_snapshot(
+        month or date.today().strftime("%Y-%m"), current_user, authorized
+    )
+
+
+@router.post("/briefings/runs")
+def execute_persistent_briefing_run(
+    body: BriefingRunRequest,
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
+    """Explicit on-demand deterministic briefing execution with domain-exact write authorization."""
+    if body.kind not in BRIEFING_TYPES:
+        raise HTTPException(422, detail={"code": "BRIEFING_TYPE_INVALID"})
+    required = domains_for_briefing_kind(body.kind)
+    authorized = ctx.authorize(required, write=True)
+    today = date.today()
+    target_month = body.month or today.strftime("%Y-%m")
+    snapshot = read_intelligence_snapshot(target_month, current_user, authorized, today=today)
+    service = PersistentBriefingRunsService()
+    try:
+        return service.execute_run(
+            authorized.db,
+            current_user.id,
+            kind=body.kind,
+            month=target_month,
+            reference_date=today,
+            snapshot=snapshot,
+            idempotency_key=body.idempotency_key,
+            force_refresh=body.force_refresh,
+            begin_write=lambda: authorized.begin_write(required),
+        )
+    except BriefingRunError as error:
+        raise HTTPException(error.status_code, detail={"code": error.code}) from None
+
+
+@router.get("/briefings/runs")
+def list_persistent_briefing_runs(
+    kind: str | None = Query(default=None),
+    month: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
+    """List persisted briefing runs strictly filtered by the caller's LIVE domain certificates."""
+    if kind is not None:
+        if kind not in BRIEFING_TYPES:
+            raise HTTPException(422, detail={"code": "BRIEFING_TYPE_INVALID"})
+        ctx.authorize(domains_for_briefing_kind(kind), write=False)
+
+    live_domains = ctx.probe_live_read_domains()
+    if not live_domains:
+        raise HTTPException(403, detail={"code": "INTELLIGENCE_DOMAIN_SCOPE_DENIED"})
+
+    allowed_kinds = tuple(
+        k for k in BRIEFING_TYPES if domains_for_briefing_kind(k).issubset(live_domains)
+    )
+    service = PersistentBriefingRunsService()
+    try:
+        # Filter and paginate across the ENTIRE owner universe (no 500-row cap)
+        return service.list_runs(
+            ctx.db,
+            current_user.id,
+            kind=kind,
+            month=month,
+            limit=limit,
+            offset=offset,
+            allowed_kinds=allowed_kinds,
+            row_filter=lambda item: domains_for_persisted_run(item).issubset(live_domains),
+        )
+    except BriefingRunError as error:
+        raise HTTPException(error.status_code, detail={"code": error.code}) from None
+
+
+@router.get("/briefings/runs/{run_id}")
+def get_persistent_briefing_run(
+    run_id: str,
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
+    """Read one persisted briefing run only if the caller STILL holds live certificates for its domains."""
+    service = PersistentBriefingRunsService()
+    try:
+        detail = service.get_run_detail(ctx.db, current_user.id, run_id)
+    except BriefingRunError as error:
+        raise HTTPException(error.status_code, detail={"code": error.code}) from None
+
+    required = domains_for_persisted_run(detail)
+    ctx.authorize(required, write=False)
+    return detail
+
+
+@router.post("/briefings/runs/{run_id}/recover")
+def recover_abandoned_briefing_run(
+    run_id: str,
+    body: BriefingRunRecoverRequest,
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
+    """Explicitly and auditably recover an abandoned RUNNING briefing run after process interruption."""
+    service = PersistentBriefingRunsService()
+    try:
+        detail = service.get_run_detail(ctx.db, current_user.id, run_id)
+    except BriefingRunError as error:
+        raise HTTPException(error.status_code, detail={"code": error.code}) from None
+
+    required = domains_for_persisted_run(detail)
+    authorized = ctx.authorize(required, write=True)
+    try:
+        return service.recover_abandoned_run(
+            authorized.db,
+            current_user.id,
+            run_id,
+            reason=body.reason,
+            acknowledge_abandonment=body.acknowledge_abandonment,
+            begin_write=lambda: authorized.begin_write(required),
+        )
+    except BriefingRunError as error:
+        raise HTTPException(error.status_code, detail={"code": error.code}) from None
 
 
 @router.get("/briefings/{kind}")
-def intelligence_briefing(kind: str, month: str | None = Query(default=None),
-                         current_user: UserResponseDTO = Depends(get_current_user),
-                         scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+def intelligence_briefing(
+    kind: str,
+    month: str | None = Query(default=None),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
     if kind not in BRIEFING_TYPES:
         raise HTTPException(404, detail={"code": "BRIEFING_TYPE_UNKNOWN"})
-    return render_briefing(_snapshot(month or date.today().strftime("%Y-%m"), current_user, scope), kind)
+    required = domains_for_briefing_kind(kind)
+    authorized = ctx.authorize(required, write=False)
+    snapshot = read_intelligence_snapshot(
+        month or date.today().strftime("%Y-%m"), current_user, authorized
+    )
+    return {
+        **render_briefing(snapshot, kind),
+        "persisted": False,
+        "historical_mode": "RECOMPUTED_CURRENT_EVIDENCE",
+    }
 
 
 @router.get("/ask")
-def ask_deterministic_intelligence(intent: str, month: str | None = Query(default=None),
-                                   current_user: UserResponseDTO = Depends(get_current_user),
-                                   scope: CertifiedLedgerScope = Depends(require_certified_legacy_financial_scope)):
+def ask_deterministic_intelligence(
+    intent: str,
+    month: str | None = Query(default=None),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    ctx: IntelligenceSessionContext = Depends(require_intelligence_session),
+):
     if intent not in INTENTS:
         raise HTTPException(422, detail={"code": "INTELLIGENCE_INTENT_UNKNOWN"})
-    return answer_intent(_snapshot(month or date.today().strftime("%Y-%m"), current_user, scope), intent)
+    required = domains_for_intent(intent)
+    authorized = ctx.authorize(required, write=False)
+    snapshot = read_intelligence_snapshot(
+        month or date.today().strftime("%Y-%m"), current_user, authorized
+    )
+    return answer_intent(snapshot, intent)

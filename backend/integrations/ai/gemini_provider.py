@@ -366,14 +366,24 @@ class GeminiAIProvider(AIProvider):
         return provider
 
     def require_planning_simulation(self):
-        api = self._client._api_client
-        if (type(self) is not GeminiAIProvider or type(self._planning_transport) is not httpx.MockTransport
-                or self._http._transport is not self._planning_transport
-                or self._sync_http._transport is not self._planning_transport
-                or self._http._mounts or self._sync_http._mounts
-                or api._async_httpx_client is not self._http or api._httpx_client is not self._sync_http
-                or self._live_permit is not None or self._effective_key != 'synthetic-not-a-credential'
-                or self._timeout != 20 or self._closed):
+        planning_transport = getattr(self, '_planning_transport', None)
+        client = getattr(self, '_client', None)
+        api = getattr(client, '_api_client', None)
+        http_client = getattr(self, '_http', None)
+        sync_http = getattr(self, '_sync_http', None)
+        if (type(self) is not GeminiAIProvider
+                or type(planning_transport) is not httpx.MockTransport
+                or api is None or http_client is None or sync_http is None
+                or getattr(http_client, '_transport', None) is not planning_transport
+                or getattr(sync_http, '_transport', None) is not planning_transport
+                or getattr(http_client, '_mounts', True)
+                or getattr(sync_http, '_mounts', True)
+                or getattr(api, '_async_httpx_client', None) is not http_client
+                or getattr(api, '_httpx_client', None) is not sync_http
+                or getattr(self, '_live_permit', object()) is not None
+                or getattr(self, '_effective_key', None) != 'synthetic-not-a-credential'
+                or getattr(self, '_timeout', None) != 20
+                or getattr(self, '_closed', True)):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
 
     @classmethod
@@ -391,22 +401,37 @@ class GeminiAIProvider(AIProvider):
         return provider
 
     def require_planning_laboratory(self):
-        if type(self._planning_transport) is httpx.MockTransport:
+        planning_transport = getattr(self, '_planning_transport', None)
+        if type(planning_transport) is httpx.MockTransport:
             self.require_planning_simulation()
             return
-        api = self._client._api_client
-        if (type(self) is not GeminiAIProvider or type(self._planning_transport) is not GeminiPlanningLiveTransport
-                or type(self._planning_permit) is not GeminiFreeTierLabPermit
-                or self._planning_permit._planning is None
-                or self._planning_permit._planning.live_confirmation is None
-                or self._planning_permit._planning.transport is not self._planning_transport
-                or not hmac.compare_digest(self._effective_key, self._planning_permit._key)
-                or self._http._transport is not self._planning_transport
-                or self._sync_http._transport is not self._sync_transport
-                or type(self._sync_transport) is not httpx.MockTransport
-                or self._http._mounts or self._sync_http._mounts
-                or api._async_httpx_client is not self._http or api._httpx_client is not self._sync_http
-                or self._live_permit is not None or self._simulation or self._timeout != 20 or self._closed):
+        client = getattr(self, '_client', None)
+        api = getattr(client, '_api_client', None)
+        http_client = getattr(self, '_http', None)
+        sync_http = getattr(self, '_sync_http', None)
+        sync_transport = getattr(self, '_sync_transport', None)
+        permit = getattr(self, '_planning_permit', None)
+        effective_key = getattr(self, '_effective_key', None)
+        if (type(self) is not GeminiAIProvider
+                or type(planning_transport) is not GeminiPlanningLiveTransport
+                or type(permit) is not GeminiFreeTierLabPermit
+                or permit._planning is None
+                or permit._planning.live_confirmation is None
+                or permit._planning.transport is not planning_transport
+                or not isinstance(effective_key, str)
+                or not hmac.compare_digest(effective_key, permit._key)
+                or api is None or http_client is None or sync_http is None
+                or getattr(http_client, '_transport', None) is not planning_transport
+                or getattr(sync_http, '_transport', None) is not sync_transport
+                or type(sync_transport) is not httpx.MockTransport
+                or getattr(http_client, '_mounts', True)
+                or getattr(sync_http, '_mounts', True)
+                or getattr(api, '_async_httpx_client', None) is not http_client
+                or getattr(api, '_httpx_client', None) is not sync_http
+                or getattr(self, '_live_permit', object()) is not None
+                or getattr(self, '_simulation', True)
+                or getattr(self, '_timeout', None) != 20
+                or getattr(self, '_closed', True)):
             raise AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)
 
     def bind_planning_request(self, request, context):

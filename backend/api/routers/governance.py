@@ -30,6 +30,10 @@ from backend.application.use_cases.governance import (
 from backend.application.use_cases.confirm_myprofit_ativos import ConfirmMyProfitAtivosSyncUseCase
 from backend.application.services.myprofit_import_assessment import assess_myprofit_run, resolve_proventos_exclusions
 from backend.application.services.evolution_revision import assess_evolution_revisions, resolve_evolution_decisions
+from backend.application.services.evolution_regularization import (
+    MAX_EVIDENCE_BYTES, EvolutionRegularizationError, preview_evidence_binding,
+    bind_evidence, preview_observed_baseline, admit_observed_baseline,
+)
 from backend.application.services.governance_pending_read import read_governance_pending
 from backend.application.services.myprofit_run_recovery import inspect_myprofit_recovery, RECOVERABLE_TYPES
 from backend.application.services.myprofit_correction_read import read_myprofit_correction_impact
@@ -44,6 +48,114 @@ from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import 
 
 router = APIRouter(prefix="/governance", tags=["Governance"])
 MAX_MYPROFIT_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+async def _d7_file(file: UploadFile) -> bytes:
+    data = await file.read(MAX_EVIDENCE_BYTES + 1)
+    if not data or len(data) > MAX_EVIDENCE_BYTES:
+        raise HTTPException(413, detail={"code": "D7_FILE_SIZE_INVALID"})
+    return data
+
+
+async def _d7_run(session: AsyncSession, run_id: str, owner_id: UUID,
+                  account_id: str) -> SyncLogModel:
+    log = (await session.execute(select(SyncLogModel).where(SyncLogModel.id == run_id))).scalar_one_or_none()
+    require_owned_run(log, owner_id)
+    if log.provider != ProviderType.MYPROFIT_EVOLUCAO:
+        raise HTTPException(409, detail={"code": "D7_EVOLUTION_ONLY"})
+    await _require_canonical_myprofit_account(session, owner_id, account_id, log.provider)
+    return log
+
+
+def _d7_http(error: EvolutionRegularizationError) -> HTTPException:
+    return HTTPException(error.status_code, detail={"code": error.code})
+
+
+@router.post("/imports/{run_id}/evolution-evidence/preview", dependencies=[Depends(require_wealth_when_enabled)])
+async def preview_evolution_evidence(
+    run_id: str, account_id: str = Form(...), export_scope: str = Form(...),
+    presentation_currency: str = Form(...), file: UploadFile = File(...),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Reparse recovered original without modifying the historical run."""
+    data = await _d7_file(file)
+    log = await _d7_run(session, run_id, current_user.id, account_id)
+    try:
+        return await preview_evidence_binding(session, log, current_user.id, account_id,
+                                              data, export_scope, presentation_currency)
+    except EvolutionRegularizationError as error:
+        raise _d7_http(error) from None
+
+
+@router.post("/imports/{run_id}/evolution-evidence/confirm", dependencies=[Depends(require_wealth_when_enabled)])
+async def confirm_evolution_evidence(
+    run_id: str, account_id: str = Form(...), export_scope: str = Form(...),
+    presentation_currency: str = Form(...), expected_digest: str = Form(...),
+    file: UploadFile = File(...),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    data = await _d7_file(file)
+    await session.execute(text("BEGIN IMMEDIATE"))
+    try:
+        log = await _d7_run(session, run_id, current_user.id, account_id)
+        result = await bind_evidence(session, log, current_user.id, account_id,
+                                     data, export_scope, presentation_currency, expected_digest)
+        await session.commit()
+        return result
+    except EvolutionRegularizationError as error:
+        await session.rollback()
+        raise _d7_http(error) from None
+    except Exception:
+        await session.rollback()
+        raise
+
+
+@router.post("/imports/{run_id}/observed-baseline/preview", dependencies=[Depends(require_wealth_when_enabled)])
+async def preview_evolution_baseline(
+    run_id: str, account_id: str = Form(...), export_scope: str = Form(...),
+    presentation_currency: str = Form(...), reason: str = Form(...),
+    file: UploadFile = File(...),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Whole-series effects only; no financial mutation or equivalence claim."""
+    data = await _d7_file(file)
+    log = await _d7_run(session, run_id, current_user.id, account_id)
+    try:
+        return await preview_observed_baseline(session, log, current_user.id, account_id,
+                                               data, export_scope, presentation_currency, reason)
+    except EvolutionRegularizationError as error:
+        raise _d7_http(error) from None
+
+
+@router.post("/imports/{run_id}/observed-baseline/confirm", dependencies=[Depends(require_wealth_when_enabled)])
+async def confirm_evolution_baseline(
+    run_id: str, account_id: str = Form(...), export_scope: str = Form(...),
+    presentation_currency: str = Form(...), reason: str = Form(...),
+    expected_digest: str = Form(...), acknowledge_no_equivalence: bool = Form(False),
+    file: UploadFile = File(...),
+    current_user: UserResponseDTO = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    if not acknowledge_no_equivalence:
+        raise HTTPException(422, detail={"code": "D7_EXPLICIT_ACK_REQUIRED"})
+    data = await _d7_file(file)
+    await session.execute(text("BEGIN IMMEDIATE"))
+    try:
+        log = await _d7_run(session, run_id, current_user.id, account_id)
+        result = await admit_observed_baseline(session, log, current_user.id, account_id,
+                                               data, export_scope, presentation_currency,
+                                               reason, expected_digest)
+        await session.commit()
+        return result
+    except EvolutionRegularizationError as error:
+        await session.rollback()
+        raise _d7_http(error) from None
+    except Exception:
+        await session.rollback()
+        raise
 
 
 @router.get("/pending-actions", response_model=Dict[str, Any])

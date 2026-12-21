@@ -108,6 +108,14 @@ def verify_wealth_universe(db: Session, owner_id: UUID, account_id: str) -> None
                 {"owner": owner_id.hex, "account": account_id}).first()
             if foreign:
                 raise WealthScopeDenied(DENIED)
+        for table in ("myprofit_evolution_evidence_bindings", "portfolio_evolution_baseline_rows"):
+            if db.execute(text("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:table"),
+                          {"table": table}).first():
+                foreign = db.execute(text(f"SELECT 1 FROM {table} "
+                    "WHERE owner_id != :owner OR account_id != :account LIMIT 1"),
+                    {"owner": owner_id.hex, "account": account_id}).first()
+                if foreign:
+                    raise WealthScopeDenied(DENIED)
     except WealthScopeDenied:
         raise
     except Exception as error:
