@@ -17,6 +17,9 @@
 /.next/
 /.next-dev-local/
 /.next-e2e/
+/.next-financial-e2e/
+/.financial-fastapi-results/
+/src/all_files.txt
 /playwright-report/
 /test-results/
 /.visual-catalog/
