@@ -6,6 +6,10 @@ const { chromium, expect: baseExpect } = require('playwright/test');
 const expect = baseExpect.configure({ timeout: 15000 });
 const fs = require('node:fs');
 const path = require('node:path');
+const demoPassword = process.env.FIN_SYNTHETIC_DEMO_PASSWORD;
+if (!demoPassword || Buffer.byteLength(demoPassword, 'utf8') < 16 || Buffer.byteLength(demoPassword, 'utf8') > 72) {
+  throw new Error('Set FIN_SYNTHETIC_DEMO_PASSWORD for the disposable demo');
+}
 const directory = path.resolve(process.argv[2]);
 const base = 'http://127.0.0.1:3000';
 const api = 'http://127.0.0.1:8083';
@@ -51,7 +55,7 @@ const countEvidence = [];
       async function ordinaryLogin() {
         await page.goto(base + '/login');
         await page.locator('input[type=text]').fill('planning-demo@example.test');
-        await page.locator('input[type=password]').fill('PlanningDemoOnly-2026!');
+        await page.locator('input[type=password]').fill(demoPassword);
         await page.getByRole('button', { name: 'Entrar', exact: true }).click();
         await page.waitForURL(base + '/');
       }
@@ -63,7 +67,7 @@ const countEvidence = [];
         await page.getByText('Data-base e convenções', { exact: true }).click();
         await date.fill('31/10/2026');
       }
-      async function connect(password = 'PlanningDemoOnly-2026!', query = true) {
+      async function connect(password = demoPassword, query = true) {
         await reference.getByRole('button', { name: 'Conectar Health local' }).click();
         await reference.getByLabel('Identificador do login FinAnalytics').fill('planning-demo@example.test');
         await reference.getByLabel('Senha da conta local FinAnalytics').fill(password);

@@ -2017,7 +2017,12 @@ existing FastAPI application on loopback with a newly generated private JWT secr
 disposable auth SQLite (one fictional user and empty Goal table), independent
 disposable audit keys/store, no ledger certificate and no real provider:
 
+Defina uma senha **sintética e temporária** de 16–72 bytes apenas na sessão de
+teste. O backend e os scripts E2E devem receber o mesmo valor por
+`FIN_SYNTHETIC_DEMO_PASSWORD`; não use senha operacional nem grave o valor no Git.
+
 ```powershell
+$env:FIN_SYNTHETIC_DEMO_PASSWORD = Read-Host 'Senha sintética temporária (16-72 bytes)'
 .\.venv\Scripts\python.exe -m backend.integrations.ai.planning_explanation_ui_demo
 ```
 
@@ -2031,7 +2036,9 @@ npm.cmd run start -- --hostname 127.0.0.1 --port 3002
 ```
 
 At `http://127.0.0.1:3002/login`, use the exclusively fictional disposable account
-`planning-demo@example.test` / `PlanningDemoOnly-2026!`, then visit Planning.
+`planning-demo@example.test` and the temporary synthetic password entered above,
+then visit Planning. If an E2E script runs in another terminal, provide the same
+synthetic value through `FIN_SYNTHETIC_DEMO_PASSWORD` in that terminal.
 Enter 50000.00 BRL initial wealth, 1000.00 BRL monthly contribution, assumed
 annual return zero, and 12 months. The Engine result is 62000.00 BRL. Request the
 explanation, then edit the horizon and verify invalidation. To reproduce audit

@@ -1,5 +1,9 @@
 // Synthetic UI -> real disposable FIRE endpoint. Start planning_explanation_ui_demo on 8082.
 const { chromium, expect } = require('playwright/test');
+const demoPassword = process.env.FIN_SYNTHETIC_DEMO_PASSWORD;
+if (!demoPassword || Buffer.byteLength(demoPassword, 'utf8') < 16 || Buffer.byteLength(demoPassword, 'utf8') > 72) {
+  throw new Error('Set FIN_SYNTHETIC_DEMO_PASSWORD for the disposable demo');
+}
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
@@ -14,7 +18,7 @@ const { chromium, expect } = require('playwright/test');
       page.on('request', request => { if (request.url().endsWith('/fire/analysis')) calculations++; });
       await page.goto('http://127.0.0.1:3004/login');
       await page.locator('input[type=text]').fill('planning-demo@example.test');
-      await page.locator('input[type=password]').fill('PlanningDemoOnly-2026!');
+      await page.locator('input[type=password]').fill(demoPassword);
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();
       await page.waitForURL('http://127.0.0.1:3004/');
       await page.goto('http://127.0.0.1:3004/wealth-intelligence/planning?intent=simulate');

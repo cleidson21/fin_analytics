@@ -7,6 +7,10 @@
 const { chromium, expect } = require('playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
+const demoPassword = process.env.FIN_SYNTHETIC_DEMO_PASSWORD;
+if (!demoPassword || Buffer.byteLength(demoPassword, 'utf8') < 16 || Buffer.byteLength(demoPassword, 'utf8') > 72) {
+  throw new Error('Set FIN_SYNTHETIC_DEMO_PASSWORD for the disposable demo');
+}
 const directory = path.resolve(process.argv[2]);
 const base = process.env.HEALTH_E2E_URL || 'http://127.0.0.1:3003';
 const api = 'http://127.0.0.1:8083';
@@ -55,7 +59,7 @@ const operational = process.env.HEALTH_CONTEXT_OPERATIONAL_SESSION === 'true';
         pass('temporary session starts disabled and denies before authentication');
         mode('new-session');
       }
-      async function login(password='PlanningDemoOnly-2026!') {
+      async function login(password=demoPassword) {
         await page.goto(base+'/login');
         await page.locator('input[type=text]').fill('planning-demo@example.test');
         await page.locator('input[type=password]').fill(password);

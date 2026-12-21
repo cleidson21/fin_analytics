@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
-const CAPTURE_DIR =
-  "C:/Users/Cleidson/.gemini/antigravity/brain/67420a20-a420-4a1c-aeca-40e3d2266c3c/captures/fullstack-neon-r1";
+const CAPTURE_DIR = path.resolve(
+  process.env.FIN_E2E_CAPTURE_DIR || ".visual-catalog",
+  "fullstack-neon-r1",
+);
 
 async function loginSynthetic(page: import("@playwright/test").Page) {
   await page.goto("/login", { waitUntil: "networkidle" });
@@ -95,7 +97,10 @@ test.describe("Full-Stack Neon Round 1 — Codex Contracts & Wealth Intelligence
       ),
     ).toBeVisible();
     await page.getByRole("tab", { name: "Inteligência Artificial" }).click();
-    await expect(page.getByText("Execução generativa bloqueada")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Política de Inteligência Artificial" })
+        .getByText("Execução generativa bloqueada"),
+    ).toBeVisible();
     await expect(page.getByText("Implementada (não sondada)")).toBeVisible();
     await page.screenshot({
       path: path.join(CAPTURE_DIR, "settings-ai-runtime_light_1366x768.png"),

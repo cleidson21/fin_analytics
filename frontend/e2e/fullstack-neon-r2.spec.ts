@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
-const CAPTURE_DIR =
-  "C:/Users/Cleidson/.gemini/antigravity/brain/67420a20-a420-4a1c-aeca-40e3d2266c3c/captures/fullstack-neon-r2";
+const CAPTURE_DIR = path.resolve(
+  process.env.FIN_E2E_CAPTURE_DIR || ".visual-catalog",
+  "fullstack-neon-r2",
+);
 
 async function loginSynthetic(page: import("@playwright/test").Page) {
   await page.goto("/login", { waitUntil: "networkidle" });

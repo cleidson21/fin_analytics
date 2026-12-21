@@ -2219,7 +2219,7 @@ database target privately without displaying credentials. With the application
 already stopped, run from PowerShell:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\Cleidson\Pictures\fin_analytics_v2'
+Set-Location -LiteralPath '<caminho-do-checkout>\fin_analytics_v2'
 $Py = Join-Path $env:LOCALAPPDATA 'FinAnalytics/runtimes/sec-dep-c-py314-0803511/Scripts/python.exe'
 $LedgerPrivate = Join-Path $env:LOCALAPPDATA 'FinAnalytics/security/personal-ledger'
 $env:LOCAL_LEDGER_INSTALLATION_FILE = Join-Path $LedgerPrivate 'installation.json'

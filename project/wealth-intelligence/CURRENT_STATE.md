@@ -6,7 +6,7 @@ Em PowerShell, no repositório, após verificar que as portas 3000/8080 estão
 livres, execute o launcher aprovado com as variáveis apenas nesta sessão:
 
 ```powershell
-Set-Location 'C:\Users\Cleidson\Pictures\fin_analytics_v2'
+Set-Location -LiteralPath '<caminho-do-checkout>\fin_analytics_v2'
 $private = Join-Path $env:LOCALAPPDATA 'FinAnalytics\wealth_scope'
 $installation = Join-Path $private 'installation.json'
 $certificate = Join-Path $private 'certificate.json'

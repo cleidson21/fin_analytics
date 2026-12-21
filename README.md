@@ -168,7 +168,7 @@ An activated `.venv` can be selected explicitly and checked without starting ser
 The preflight works from any current directory when the script path is explicit.
 
 ```powershell
-cd C:\Users\Cleidson\Pictures\fin_analytics_v2
+Set-Location -LiteralPath '<caminho-do-checkout>\\fin_analytics_v2'
 .\.venv\Scripts\Activate.ps1
 $env:FINANALYTICS_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 .\scripts\start_dev.ps1 -PreflightOnly

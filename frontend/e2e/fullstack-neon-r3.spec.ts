@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
 import path from "node:path";
 
 const CAPTURE_DIR = path.resolve(
-  "C:/Users/Cleidson/.gemini/antigravity/brain/67420a20-a420-4a1c-aeca-40e3d2266c3c/captures/fullstack-neon-r3",
+  process.env.FIN_E2E_CAPTURE_DIR || ".visual-catalog",
+  "fullstack-neon-r3",
 );
 
 async function loginSynthetic(page: Page) {
@@ -14,6 +16,9 @@ async function loginSynthetic(page: Page) {
 }
 
 test.describe("Full-Stack Neon R3 — D7, Explainer, Advisor, Copilot & Consolidated AI Settings", () => {
+  test.beforeAll(() => {
+    fs.mkdirSync(CAPTURE_DIR, { recursive: true });
+  });
   test("D7 Path B: 52 competences with 7 changed in filtered table, checksum error, and explicit confirm", async ({
     page,
   }) => {

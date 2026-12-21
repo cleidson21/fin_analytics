@@ -19,6 +19,9 @@ def main():
     args = parser.parse_args()
     if "backend.core.config" in sys.modules:
         raise RuntimeError("Start this demonstration in a fresh Python process")
+    demo_password = os.environ.get("FIN_SYNTHETIC_DEMO_PASSWORD")
+    if not demo_password or not 16 <= len(demo_password.encode("utf-8")) <= 72:
+        raise RuntimeError("Set a 16-72 byte FIN_SYNTHETIC_DEMO_PASSWORD for this disposable demo")
     from backend.database.disposable import create_disposable_root, require_disposable_sqlite_path
     root = create_disposable_root()
     os.environ.update(DATABASE_URL="sqlite+aiosqlite:///" + (root.path / "demo-auth.sqlite").as_posix(),
@@ -43,7 +46,7 @@ def main():
     with SessionLocal() as session:
         session.add(UserModel(id=UUID("11111111-1111-4111-8111-111111111111"),
             email="planning-demo@example.test", name="Planning Demo", role=UserRole.VIEWER,
-            hashed_password=PasswordHasher().hash_password("PlanningDemoOnly-2026!"),
+            hashed_password=PasswordHasher().hash_password(demo_password),
             is_active=True, is_verified=True, created_at=datetime.now(timezone.utc)))
         session.commit()
     from backend.api.dependencies.planning_explanation import get_planning_explanation_demo
