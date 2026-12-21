@@ -88,7 +88,8 @@ try {
     await copyFile(join(frontend, file), join(mirror, file));
 
   const api = start(python, ["-m", "tests.e2e.financial_control_fastapi", "--port", String(apiPort),
-    "--frontend-port", String(webPort)], repo, cleanEnvironment());
+    "--frontend-port", String(webPort)], repo, cleanEnvironment({
+      FIN_E2E_SCHEMA_REVISION: process.env.FIN_E2E_SCHEMA_REVISION || "c28e7b51d492" }));
   await ready(`http://127.0.0.1:${apiPort}/openapi.json`, api,
     "SYNTHETIC_FINANCIAL_CONTROL_READY", 90);
 
@@ -99,11 +100,13 @@ try {
     "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(webPort)], mirror, webEnv);
   await ready(`http://127.0.0.1:${webPort}/login`, web, "Ready", 120);
 
+  const grep = process.env.FIN_E2E_GREP;
   const test = spawn(process.execPath, [join(frontend, "node_modules", "@playwright", "test", "cli.js"),
-    "test", "--config", "e2e/financial-fastapi.config.ts"], {
+    "test", "--config", "e2e/financial-fastapi.config.ts", ...(grep ? ["--grep", grep] : [])], {
     cwd: frontend, windowsHide: true, stdio: "inherit",
     env: cleanEnvironment({ FIN_E2E_API_PORT: String(apiPort), FIN_E2E_WEB_PORT: String(webPort),
-      FIN_E2E_ARTIFACTS: artifacts }),
+      FIN_E2E_ARTIFACTS: artifacts,
+      FIN_E2E_SCHEMA_REVISION: process.env.FIN_E2E_SCHEMA_REVISION || "c28e7b51d492" }),
   });
   exit = await new Promise((done) => test.once("exit", (code) => done(code ?? 1)));
   if (exit !== 0) process.stderr.write(`Synthetic browser artifacts: ${artifacts}\n`);

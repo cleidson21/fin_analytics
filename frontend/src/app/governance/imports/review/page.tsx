@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { EvolutionRegularizationD7Panel } from "@/components/governance/EvolutionRegularizationD7Panel";
 import {
   EvolutionRevisionPanel,
   type EvolutionConflictItem,
@@ -1646,6 +1647,29 @@ function ReviewContent() {
                 </div>
               </SurfaceCard>
             )}
+
+            {isMyProfitEvolucao &&
+              (runData.status === "RUNNING" || runData.status === "SUCCESS") && (
+                <CollapsibleSection
+                  title="Regularização de histórico legado (D7 · evidência documental ou nova base observada)"
+                  defaultOpen={Boolean(
+                    destinationPreview?.items?.some(
+                      (item) => item.reason === "EVOLUTION_VERSIONS_NOT_COMPARABLE",
+                    ),
+                  )}
+                >
+                  <EvolutionRegularizationD7Panel
+                    runId={runData.id}
+                    runStatus={runData.status}
+                    accountId={accountId}
+                    onConfirmed={() => {
+                      setDestinationPreview(null);
+                      setDecisionPreviewed(false);
+                      void loadRunDetails(runData.id);
+                    }}
+                  />
+                </CollapsibleSection>
+              )}
           </>
         )}
       </div>

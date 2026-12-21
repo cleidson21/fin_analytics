@@ -2,6 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import type { ImportRecoveryInfo } from "@/lib/importGovernance";
 import { requestLedgerFromAPI } from "@/lib/ledgerApi";
 
+export interface CorrectionImpactInfo {
+  state: string;
+  source_type: string;
+  confirmed_account_id: string | null;
+  direct_fact_count: number | null;
+  linked_existing_fact_count: number | null;
+  dependent_run_ids: string[];
+  identity_state: string;
+  fact_identity_contract: string;
+  reversibility: string;
+  affected_read_models: string[];
+  financial_correction_enabled: boolean;
+  run_confirmed: boolean;
+}
+
 export interface AuditRun {
   id: string;
   file_name: string;
@@ -19,6 +34,7 @@ export interface AuditRun {
   rows_updated: number | null;
   rows_failed: number | null;
   recovery?: ImportRecoveryInfo;
+  correction_impact?: CorrectionImpactInfo | null;
 }
 
 export function useAuditRunDetail(runId: string) {

@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const webPort = Number(process.env.FIN_E2E_WEB_PORT || 31991);
 export default defineConfig({
   testDir: ".",
-  testMatch: "financial-fastapi.spec.ts",
+  testMatch: ["financial-fastapi.spec.ts", "financial-d7-fastapi.spec.ts"],
   timeout: 120_000,
   retries: 0,
   workers: 1,

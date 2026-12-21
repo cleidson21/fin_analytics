@@ -6,6 +6,7 @@ import { StatePanel } from "@/components/ui/StatePanel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { FireTrajectoryChart } from "@/components/wealth-intelligence/FireTrajectoryChart";
+import { ProjectionExplainerCard } from "@/components/wealth-intelligence/ProjectionExplainerCard";
 import type { FireAnalysisResponse, FireSummaryStatus } from "@/lib/fire";
 import type {
   InitialWealthFact,
@@ -368,7 +369,13 @@ function Provenance({ fact, asOfDate }: { fact: InitialWealthFact; asOfDate: str
   );
 }
 
-export function FireResults({ result }: { result: FireAnalysisResponse }) {
+export function FireResults({
+  result,
+  inferenceAuthorized,
+}: {
+  result: FireAnalysisResponse;
+  inferenceAuthorized?: boolean;
+}) {
   const modeResult = selectFireModeResult(result);
   const isHypothetical =
     result.provenance.initial_wealth_fact.source !== "INVESTMENT_PORTFOLIO_SNAPSHOT";
@@ -413,6 +420,22 @@ export function FireResults({ result }: { result: FireAnalysisResponse }) {
           }
         />
       ) : null}
+      {engineProjection &&
+      result.provenance.initial_wealth_fact.source === "USER_PROVIDED_SCENARIO" &&
+      result.provenance.initial_wealth_fact.as_of.observed_at ? (
+        <ProjectionExplainerCard
+          key={`fire-explainer:${result.as_of_date}:${engineProjection.final_wealth}`}
+          scenarioId={`fire-${result.analysis_type.toLowerCase()}`}
+          initialWealth={{
+            source: "USER_PROVIDED_SCENARIO",
+            amount: result.provenance.initial_wealth_fact.amount,
+            observed_at: result.provenance.initial_wealth_fact.as_of.observed_at,
+          }}
+          assumptions={engineProjection.assumptions}
+          contextLabel="cenário FIRE"
+          inferenceAuthorized={inferenceAuthorized}
+        />
+      ) : null}
       <Assumptions result={result} />
       <Provenance fact={result.provenance.initial_wealth_fact} asOfDate={result.as_of_date} />
     </div>
@@ -439,10 +462,12 @@ export function FireResultRegion({
   state,
   currentSnapshot,
   action,
+  inferenceAuthorized,
 }: {
   state: FireResultState;
   currentSnapshot: string;
   action?: ReactNode;
+  inferenceAuthorized?: boolean;
 }) {
   const dirty = isFireResultDirty(state, currentSnapshot);
   if (!state.result && state.pending) {
@@ -495,7 +520,7 @@ export function FireResultRegion({
           state.pending || dirty ? "opacity-60" : "opacity-100",
         ].join(" ")}
       >
-        <FireResults result={state.result} />
+        <FireResults result={state.result} inferenceAuthorized={inferenceAuthorized} />
       </div>
       {!state.pending && !dirty && !state.error && action ? (
         <div className="mt-4 flex justify-end border-t border-border-subtle pt-4">{action}</div>

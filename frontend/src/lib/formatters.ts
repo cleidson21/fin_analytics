@@ -75,6 +75,33 @@ export function formatBrDecimal(raw: string | number | null | undefined): string
 }
 
 /**
+ * Presentation-only half-up rounding for excessive decimal precision in percentages
+ * (e.g. "82.34567890123456789012%" -> "82,35%"), using exact BigInt arithmetic
+ * without altering canonical backend values.
+ */
+export function formatBrPercentDisplay(raw: string | null | undefined, maxDecimals = 2): string {
+  if (!raw) return "—";
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(-?)(\d+)(?:\.(\d+))?%$/);
+  if (!match) return trimmed;
+  const [, sign, intPart, fracPart = ""] = match;
+  if (fracPart.length <= maxDecimals) {
+    return `${formatBrDecimal(fracPart ? `${sign}${intPart}.${fracPart}` : `${sign}${intPart}`)}%`;
+  }
+  const kept = fracPart.slice(0, maxDecimals);
+  const nextDigit = Number.parseInt(fracPart[maxDecimals] ?? "0", 10);
+  const scale = BigInt(10) ** BigInt(maxDecimals);
+  let scaled = BigInt(intPart) * scale + BigInt(kept || "0");
+  if (nextDigit >= 5) {
+    scaled += BigInt(1);
+  }
+  const roundedInt = (scaled / scale).toString();
+  const roundedFrac = (scaled % scale).toString().padStart(maxDecimals, "0");
+  const grouped = roundedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${sign}${grouped},${roundedFrac}%`;
+}
+
+/**
  * Smart quantity formatter preserving exact decimal precision without noisy trailing zeros.
  * - Whole numbers: 0 decimals ("120.00000000" -> "120", "1000.00000000" -> "1.000")
  * - 1–2 significant fractional digits: 2 decimals ("12.50000000" -> "12,50")

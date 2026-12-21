@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDollarSign, Plus, RefreshCw, Target } from "lucide-react";
+import { Calculator, CheckCircle2, CircleDollarSign, Plus, RefreshCw, Target } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,13 @@ import { FinancialKpiCard } from "@/components/ui/FinancialKpiCard";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { fetchFromAPI } from "@/lib/api";
+import {
+  getGoalMonitoringOverview,
+  type GoalMonitoringItem,
+  type GoalMonitoringOverviewResponse,
+} from "@/lib/planning";
 import { formatCurrency } from "@/lib/utils";
+import { GoalBatchContributionDrawer } from "./GoalBatchContributionDrawer";
 import { GoalCard } from "./GoalCard";
 import { ConfirmDeleteDialog, GoalFormModal } from "./GoalFormModal";
 import type { Goal, GoalCreatePayload, GoalStatus, GoalUpdatePayload } from "./types";
@@ -19,11 +25,13 @@ type StatusFilter = "ALL" | GoalStatus;
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [overview, setOverview] = useState<GoalMonitoringOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   const [showCreate, setShowCreate] = useState(false);
+  const [showBatchDrawer, setShowBatchDrawer] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
 
@@ -34,14 +42,26 @@ export default function GoalsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchFromAPI<Goal[]>("/goals");
-      setGoals(data ?? []);
+      const [goalsData, overviewData] = await Promise.all([
+        fetchFromAPI<Goal[]>("/goals"),
+        getGoalMonitoringOverview().catch(() => null),
+      ]);
+      setGoals(goalsData ?? []);
+      setOverview(overviewData ?? null);
     } catch {
       setError("Não foi possível carregar as metas.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const monitoringByGoalId = useMemo(() => {
+    const map = new Map<string, GoalMonitoringItem>();
+    for (const item of overview?.goals ?? []) {
+      map.set(item.goal_id, item);
+    }
+    return map;
+  }, [overview]);
 
   useEffect(() => {
     void loadGoals();
@@ -145,10 +165,23 @@ export default function GoalsPage() {
             </ContextualHelp>
           </div>
 
-          <Button id="btn-create-goal" type="button" size="sm" onClick={() => setShowCreate(true)}>
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Nova meta
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {stats.activeCount > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowBatchDrawer(true)}
+              >
+                <Calculator aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
+                Simular aportes
+              </Button>
+            )}
+            <Button id="btn-create-goal" type="button" size="sm" onClick={() => setShowCreate(true)}>
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Nova meta
+            </Button>
+          </div>
         </header>
 
         {error && (
@@ -211,16 +244,32 @@ export default function GoalsPage() {
                 label="Metas ativas"
                 value={String(stats.activeCount)}
                 note={
-                  stats.pausedCount > 0
-                    ? `${stats.pausedCount} pausada${stats.pausedCount > 1 ? "s" : ""}`
-                    : "Em acompanhamento"
+                  overview
+                    ? `${overview.summary.in_progress} em andamento${
+                        overview.summary.unavailable > 0
+                          ? ` · ${overview.summary.unavailable} sem valor atual`
+                          : ""
+                      }`
+                    : stats.pausedCount > 0
+                      ? `${stats.pausedCount} pausada${stats.pausedCount > 1 ? "s" : ""}`
+                      : "Em acompanhamento"
                 }
                 icon={Target}
               />
               <FinancialKpiCard
-                label="Metas concluídas"
-                value={String(stats.achievedCount)}
-                valueClassName={stats.achievedCount > 0 ? "text-financial-positive" : undefined}
+                label="Metas alcançadas"
+                value={String(
+                  overview
+                    ? overview.summary.achieved + overview.summary.exceeded
+                    : stats.achievedCount,
+                )}
+                valueClassName={
+                  (overview
+                    ? overview.summary.achieved + overview.summary.exceeded
+                    : stats.achievedCount) > 0
+                    ? "text-financial-positive"
+                    : undefined
+                }
                 note={`De ${goals.length} cadastrada${goals.length > 1 ? "s" : ""}`}
                 icon={CheckCircle2}
               />
@@ -268,6 +317,7 @@ export default function GoalsPage() {
                   <GoalCard
                     key={goal.id}
                     goal={goal}
+                    monitoring={monitoringByGoalId.get(goal.id)}
                     onEdit={setEditingGoal}
                     onDelete={setDeletingGoal}
                   />
@@ -304,6 +354,12 @@ export default function GoalsPage() {
             deleting={deleting}
           />
         )}
+
+        <GoalBatchContributionDrawer
+          open={showBatchDrawer}
+          onOpenChange={setShowBatchDrawer}
+          goals={goals}
+        />
       </main>
     </PageLayout>
   );

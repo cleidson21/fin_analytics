@@ -408,3 +408,160 @@ export function translateEvolutionReviewError(error: unknown): TranslatedEvoluti
     message: rawMessage || "Não foi possível processar a revisão de competências.",
   };
 }
+
+export interface D7EvidencePreviewResponse {
+  contract: string;
+  state: string;
+  run_id: string;
+  account_id: string;
+  source_rows: number;
+  recorded_sha256: string | null;
+  independently_recalculated_sha256: string;
+  export_scope: { value: string; authority: string };
+  presentation_currency: { value: string; authority: string };
+  previously_bound: boolean;
+  already_bound?: boolean;
+  digest: string;
+}
+
+export interface D7BaselineEffect {
+  reference_month: string;
+  changed_fields: string[];
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+}
+
+export interface D7BaselinePreviewResponse {
+  contract: string;
+  state: string;
+  run_id: string;
+  account_id: string;
+  authority: string;
+  reconciled_10_5_b: boolean;
+  prior_equivalence_certified: boolean;
+  recorded_sha256: string | null;
+  independently_recalculated_sha256: string;
+  export_scope: { value: string; authority: string };
+  presentation_currency: { value: string; authority: string };
+  source_rows: number;
+  changed_months: number;
+  effects: D7BaselineEffect[];
+  digest: string;
+}
+
+export interface D7BaselineConfirmResponse {
+  state: string;
+  already_confirmed: boolean;
+  transition_id: string;
+}
+
+export interface TranslatedD7Error {
+  code: string | null;
+  message: string;
+  invalidatePreview: boolean;
+}
+
+const D7_ERROR_MESSAGES: Record<string, { message: string; invalidatePreview?: boolean }> = {
+  D7_SCHEMA_PENDING: {
+    message:
+      "A regularização D7 aguarda a ativação da migration de evidência/base observada no banco de dados (D7_SCHEMA_PENDING). Nenhum dado foi alterado.",
+  },
+  D7_STAGING_VALUES_MISMATCH: {
+    message:
+      "Os valores do arquivo selecionado divergem do staging registrado para esta execução (D7_STAGING_VALUES_MISMATCH). Selecione o arquivo original exato deste run.",
+    invalidatePreview: true,
+  },
+  D7_FILE_HASH_MISMATCH: {
+    message:
+      "A assinatura SHA-256 do arquivo não corresponde ao hash original registrado para esta execução (D7_FILE_HASH_MISMATCH).",
+    invalidatePreview: true,
+  },
+  D7_COMPLETE_UNIVERSE_REQUIRED: {
+    message:
+      "Para estabelecer nova base observada, o arquivo precisa cobrir exatamente todas as competências atualmente ativas na conta (D7_COMPLETE_UNIVERSE_REQUIRED).",
+    invalidatePreview: true,
+  },
+  D7_BASELINE_PREVIEW_STALE: {
+    message:
+      "A prévia da nova base ficou obsoleta após alteração na conta ou nos parâmetros (D7_BASELINE_PREVIEW_STALE). Gere uma nova prévia antes de confirmar.",
+    invalidatePreview: true,
+  },
+  D7_EVIDENCE_PREVIEW_STALE: {
+    message:
+      "A prévia de vínculo documental ficou obsoleta (D7_EVIDENCE_PREVIEW_STALE). Recalcule a prévia antes de confirmar.",
+    invalidatePreview: true,
+  },
+  D7_EXPLICIT_ACK_REQUIRED: {
+    message:
+      "É obrigatório marcar o aceite explícito de que a nova base não certifica equivalência histórica nem 10.5-B (D7_EXPLICIT_ACK_REQUIRED).",
+  },
+  D7_EXPORT_SCOPE_REQUIRED: {
+    message: "Informe explicitamente o escopo da exportação MyProfit (ex.: Carteira Principal).",
+  },
+  D7_PRESENTATION_CURRENCY_INVALID: {
+    message: "Selecione explicitamente uma moeda de apresentação válida (BRL, USD ou EUR).",
+  },
+  D7_REASON_REQUIRED: {
+    message: "Informe o motivo objetivo para estabelecer a nova base de referência observada.",
+  },
+  D7_DECLARED_SCOPE_MISMATCH: {
+    message:
+      "O escopo informado diverge do escopo previamente declarado na importação (D7_DECLARED_SCOPE_MISMATCH).",
+  },
+  D7_DOCUMENT_IDENTITY_OR_CURRENCY_INVALID: {
+    message:
+      "O arquivo possui competência inválida, duplicada, futura ou moeda divergente da selecionada.",
+  },
+  D7_DOCUMENT_COVERAGE_INCOMPLETE: {
+    message:
+      "O arquivo possui avisos/erros de leitura ou quantidade de linhas diferente do staging registrado.",
+  },
+  D7_STAGING_IDENTITY_MISMATCH: {
+    message: "As competências do arquivo não coincidem com as competências do staging deste run.",
+  },
+  D7_STAGING_LINE_MISMATCH: {
+    message: "A posição das linhas do arquivo diverge do staging registrado.",
+  },
+  D7_RUN_NOT_AWAITING_REVIEW: {
+    message: "A nova base observada só pode ser aplicada em execuções aguardando revisão.",
+  },
+  D7_ACTIVE_ORIGIN_AMBIGUOUS: {
+    message:
+      "As competências ativas da conta não possuem origem única e rastreável de Evolução MyProfit para esta operação.",
+  },
+  D7_FILE_SIZE_INVALID: {
+    message: "Arquivo vazio ou acima do limite máximo permitido (5 MiB).",
+  },
+};
+
+export function translateD7Error(error: unknown): TranslatedD7Error {
+  const errObj =
+    typeof error === "object" && error !== null
+      ? (error as { status?: unknown; code?: unknown })
+      : null;
+  const code = typeof errObj?.code === "string" ? errObj.code : null;
+  const status = typeof errObj?.status === "number" ? errObj.status : null;
+  const rawMessage = error instanceof Error ? error.message : "";
+
+  if (code && D7_ERROR_MESSAGES[code]) {
+    const match = D7_ERROR_MESSAGES[code];
+    return {
+      code,
+      message: match.message,
+      invalidatePreview: Boolean(match.invalidatePreview),
+    };
+  }
+  if (status === 403) {
+    return {
+      code: code ?? "WEALTH_SCOPE_UNAVAILABLE",
+      message:
+        "Acesso negado pelo escopo patrimonial. Verifique a autorização de importação de Investimentos.",
+      invalidatePreview: false,
+    };
+  }
+  return {
+    code,
+    message: rawMessage || "Não foi possível processar a regularização D7.",
+    invalidatePreview: status === 409,
+  };
+}

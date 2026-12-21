@@ -25,6 +25,43 @@ const readBody = async (request) => {
   }
   return JSON.parse(value || "{}");
 };
+const readMultipartText = async (request) => {
+  let value = "";
+  for await (const chunk of request) {
+    value += chunk;
+    if (value.length > 512 * 1024) throw new Error("multipart too large");
+  }
+  return value;
+};
+const buildD7PreviewPayload = (runId) => {
+  const effects = Array.from({ length: 52 }, (_, idx) => {
+    const year = 2022 + Math.floor(idx / 12);
+    const month = String((idx % 12) + 1).padStart(2, "0");
+    const ref = `${year}-${month}`;
+    const changed = idx >= 45;
+    return {
+      reference_month: ref,
+      changed_fields: changed ? ["patrimonio", "proventos", "pct_mensal"] : [],
+      before: { patrimonio: "210000.00", proventos: "520.00", pct_mensal: "1.12" },
+      after: {
+        patrimonio: changed ? "214800.00" : "210000.00",
+        proventos: changed ? "560.00" : "520.00",
+        pct_mensal: changed ? "1.45" : "1.12",
+      },
+    };
+  });
+  return {
+    run_id: runId,
+    account_id: "carteira-principal",
+    export_scope: { value: "Carteira Principal", authority: "USER_DECLARED" },
+    presentation_currency: { value: "BRL", authority: "OBSERVED_FROM_FILE" },
+    independently_recalculated_sha256: SYNTHETIC_SOURCE_SHA256,
+    source_rows: 52,
+    changed_months: 7,
+    digest: "d".repeat(64),
+    effects,
+  };
+};
 const resumedSyntheticRuns = new Set();
 const SYNTHETIC_SOURCE_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -802,6 +839,7 @@ createServer(async (request, response) => {
       denominator: "COVERED_SOURCE_ROWS_ONLY",
       coverage: { included: 3, source_rows: 3, excluded: 0 },
       observed_subtotal: "67176.40",
+      top5_concentration_percent: "100.00",
       excluded: [],
       by_class: [
         { asset_class: "FIXED_INCOME", value: "38920.40", share_percent: "57.94" },
@@ -950,21 +988,171 @@ createServer(async (request, response) => {
     limitations: ["COMPLETENESS"],
     facts: [
       { code: "CASHFLOW_EXPENSE", label: "Despesas elegíveis observadas", value: "R$ 3.420,00",
-        source: "CASHFLOW", reference: "2026-11", coverage: "PARTIAL", href: "/transactions" },
+        source: "GOVERNED_CASHFLOW", reference: "2026-11", coverage: "PARTIAL", href: "/transactions" },
       { code: "BUDGET_USED", label: "Orçamento utilizado", value: "74,2%",
-        source: "BUDGET", reference: "2026-11", coverage: "AVAILABLE", href: "/budget" },
+        source: "MONTHLY_BUDGET", reference: "2026-11", coverage: "AVAILABLE", href: "/budget" },
       { code: "GOALS_ACTIVE", label: "Metas ativas", value: "3 metas",
-        source: "GOALS", reference: "2026-11", coverage: "COMPLETE", href: "/wealth-intelligence/goals" },
+        source: "OWNED_GOALS", reference: "2026-11", coverage: "COMPLETE", href: "/wealth-intelligence/goals" },
+      { code: "OBSERVED_PORTFOLIO_SUBTOTAL", label: "Subtotal informado da carteira (MyProfit)", value: "67176.40 BRL",
+        source: "OBSERVED_COMPOSITION", reference: "2026-12-02", coverage: "SOURCE_OBSERVED; 3/3 posições", href: "/wealth/allocation" },
     ],
     insights: [
       { id: "BUDGET_EXCEEDED:2026-11", code: "BUDGET_EXCEEDED", severity: "OCCURRENCE",
-        title: "Limite orçamentário excedido em Alimentação", detail: "Diferença observada de R$ 120,00 acima do teto mensal declarado.", source: "BUDGET",
+        title: "Limite orçamentário excedido em Alimentação", detail: "Diferença observada de R$ 120,00 acima do teto mensal declarado.", source: "MONTHLY_BUDGET",
         reference: "2026-11", href: "/budget" },
       { id: "GOALS_TRACKING:2026-11", code: "GOALS_TRACKING", severity: "INFORMATION",
-        title: "Reserva de emergência em andamento", detail: "Meta ativa com acompanhamento mensal configurado.", source: "GOALS",
+        title: "Reserva de emergência em andamento", detail: "Meta ativa com acompanhamento mensal configurado.", source: "OWNED_GOALS",
         reference: "2026-11", href: "/wealth-intelligence/goals" },
     ],
+    next_steps: [
+      {
+        id: "STEP:REVIEW_PENDING_IMPORTS",
+        code: "REVIEW_PENDING_IMPORTS",
+        title: "Concluir revisão de importações pendentes",
+        detail: "1 importação MyProfit aguarda análise de efeitos e decisão.",
+        href: "/governance/imports",
+        cta_label: "Revisar importações",
+      },
+    ],
   });
+  if (path === "/api/v1/intelligence/briefings/runs" && request.method === "GET") {
+    return json(response, 200, {
+      items: [
+        {
+          run_id: "syn-br-1",
+          kind: "MONTHLY",
+          month: "2026-11",
+          reference_date: "2026-12-14",
+          period_key: "2026-11",
+          state: "SUCCEEDED",
+          attempt: 1,
+          started_at: "2026-12-14T18:00:00Z",
+          finished_at: "2026-12-14T18:00:01Z",
+          failure_code: null,
+          coverage: "PARTIAL",
+          methodology: "DETERMINISTIC_TEMPLATE.v1",
+          sources: ["MONTHLY_BUDGET", "OWNED_GOALS"],
+          limitations: ["MONTHLY_COMPLETENESS_UNAVAILABLE"],
+          persisted: true,
+          historical_mode: "PERSISTED_SNAPSHOT",
+        },
+      ],
+      total: 1,
+      limit: 10,
+      offset: 0,
+    });
+  }
+  if (path === "/api/v1/intelligence/briefings/runs" && request.method === "POST") {
+    const body = await readBody(request);
+    const kind = body.kind ?? "MONTHLY";
+    const month = body.month ?? "2026-11";
+    const attempt = body.force_refresh ? 2 : 1;
+    return json(response, 200, {
+      run_id: `syn-br-${attempt}`,
+      kind,
+      month,
+      reference_date: "2026-12-14",
+      period_key: month,
+      state: "SUCCEEDED",
+      attempt,
+      started_at: "2026-12-14T21:15:00Z",
+      finished_at: "2026-12-14T21:15:01Z",
+      failure_code: null,
+      coverage: "PARTIAL",
+      methodology: "DETERMINISTIC_TEMPLATE.v1",
+      sources: ["MONTHLY_BUDGET", "OWNED_GOALS", "OBSERVED_COMPOSITION"],
+      limitations: ["MONTHLY_COMPLETENESS_UNAVAILABLE"],
+      persisted: true,
+      historical_mode: "PERSISTED_SNAPSHOT",
+      idempotent_replay: !body.force_refresh,
+      briefing: {
+        kind,
+        reference_date: "2026-12-14",
+        month,
+        state: "PARTIAL",
+        content: `Snapshot persistido (${kind} · ${month}): orçamento com 1 categoria acima do teto, 3 metas ativas e subtotal informado da carteira em R$ 67.176,40.`,
+        sources: ["MONTHLY_BUDGET", "OWNED_GOALS", "OBSERVED_COMPOSITION"],
+        limitations: ["MONTHLY_COMPLETENESS_UNAVAILABLE"],
+        llm_used: false,
+      },
+    });
+  }
+  const briefingRecoverMatch = path.match(/^\/api\/v1\/intelligence\/briefings\/runs\/([^/]+)\/recover$/);
+  if (briefingRecoverMatch && request.method === "POST") {
+    const runId = decodeURIComponent(briefingRecoverMatch[1]);
+    return readBody(request).then((body) => {
+      if (!body.acknowledge_abandonment) {
+        return json(response, 422, { detail: { code: "BRIEFING_RECOVERY_ACK_REQUIRED" } });
+      }
+      const reason = String(body.reason ?? "").trim();
+      if (reason.length < 5) {
+        return json(response, 422, { detail: { code: "BRIEFING_RECOVERY_REASON_INVALID" } });
+      }
+      const recoveredAt = "2026-12-16T14:30:00Z";
+      return json(response, 200, {
+        run_id: runId,
+        kind: "MONTHLY",
+        month: "2026-11",
+        reference_date: "2026-12-16",
+        period_key: "2026-11",
+        state: "FAILED",
+        attempt: 2,
+        started_at: "2026-12-16T14:00:00Z",
+        finished_at: recoveredAt,
+        failure_code: "INTERRUPTED_PROCESS_RECOVERED",
+        coverage: null,
+        methodology: null,
+        sources: [],
+        limitations: [],
+        recovery: {
+          actor_id: "synthetic-owner",
+          recovered_at: recoveredAt,
+          previous_state: "RUNNING",
+          new_state: "FAILED",
+          transition: "RUNNING->FAILED",
+          reason,
+          abandonment_proof: "OS_LEASE_RELEASED_AND_IN_PROCESS_INACTIVE",
+        },
+        persisted: true,
+        historical_mode: "PERSISTED_SNAPSHOT",
+        briefing: null,
+        recovered: true,
+        recovery_reason: reason,
+        abandonment_proof: "OS_LEASE_RELEASED_AND_IN_PROCESS_INACTIVE",
+      });
+    });
+  }
+  if (path.startsWith("/api/v1/intelligence/briefings/runs/") && request.method === "GET") {
+    const runId = path.slice("/api/v1/intelligence/briefings/runs/".length);
+    return json(response, 200, {
+      run_id: runId,
+      kind: "MONTHLY",
+      month: "2026-11",
+      reference_date: "2026-12-14",
+      period_key: "2026-11",
+      state: "SUCCEEDED",
+      attempt: 1,
+      started_at: "2026-12-14T18:00:00Z",
+      finished_at: "2026-12-14T18:00:01Z",
+      failure_code: null,
+      coverage: "PARTIAL",
+      methodology: "DETERMINISTIC_TEMPLATE.v1",
+      sources: ["MONTHLY_BUDGET", "OWNED_GOALS"],
+      limitations: [],
+      persisted: true,
+      historical_mode: "PERSISTED_SNAPSHOT",
+      briefing: {
+        kind: "MONTHLY",
+        reference_date: "2026-12-14",
+        month: "2026-11",
+        state: "PARTIAL",
+        content: `Snapshot histórico recuperado (${runId}): 1 categoria acima do teto e 3 metas ativas.`,
+        sources: ["MONTHLY_BUDGET", "OWNED_GOALS"],
+        limitations: [],
+        llm_used: false,
+      },
+    });
+  }
   if (path.startsWith("/api/v1/intelligence/briefings/")) {
     const kind = path.slice("/api/v1/intelligence/briefings/".length);
     return json(response, 200, {
@@ -1103,6 +1291,73 @@ createServer(async (request, response) => {
         total_assets_brl: null, total_liabilities_brl: null, cash_brl: "18450.00",
         limitations: ["ASSETS_COVERAGE_UNDECLARED", "LIABILITIES_COVERAGE_UNDECLARED"],
       },
+    });
+  }
+  if (path === "/api/v1/planning/goals/overview" && request.method === "GET") {
+    return json(response, 200, {
+      summary: {
+        total_goals: 3, not_started: 0, in_progress: 2, achieved: 1,
+        exceeded: 0, negative_current: 0, unavailable: 0,
+      },
+      goals: [
+        {
+          goal_id: "goal-syn-1", name: "Reserva de emergência", goal_type: "EMERGENCY_RESERVE",
+          status: "ACTIVE", target_amount: "50000.00", current_amount: "32500.00",
+          planned_monthly_contribution: "1500.00", target_date: "2027-06-30",
+          gap_amount: "17500.00", completion_percent: "65.00",
+          progress_state: "IN_PROGRESS", data_flags: [],
+        },
+        {
+          goal_id: "goal-syn-2", name: "Independência financeira", goal_type: "RETIREMENT",
+          status: "ACTIVE", target_amount: "1500000.00", current_amount: "184250.00",
+          planned_monthly_contribution: "2500.00", target_date: "2038-12-31",
+          gap_amount: "1315750.00", completion_percent: "12.28",
+          progress_state: "IN_PROGRESS", data_flags: [],
+        },
+        {
+          goal_id: "goal-syn-3", name: "Viagem internacional", goal_type: "TRAVEL",
+          status: "ACHIEVED", target_amount: "18000.00", current_amount: "18000.00",
+          planned_monthly_contribution: null, target_date: "2026-09-01",
+          gap_amount: "0.00", completion_percent: "100.00",
+          progress_state: "ACHIEVED", data_flags: ["MONTHLY_CONTRIBUTION_MISSING"],
+        },
+      ],
+    });
+  }
+  if (path === "/api/v1/planning/goals/batch-contribution-preview" && request.method === "POST") {
+    const body = await readBody(request);
+    const ids = Array.isArray(body.goal_ids) ? body.goal_ids : [];
+    const map = {
+      "goal-syn-1": { name: "Reserva de emergência", target_amount: "50000.00", current_amount: "32500.00", required_monthly_contribution: "198.45" },
+      "goal-syn-2": { name: "Independência financeira", target_amount: "1500000.00", current_amount: "184250.00", required_monthly_contribution: "14820.10" },
+    };
+    return json(response, 200, {
+      results: ids.map((goalId) => {
+        const found = map[goalId];
+        return found
+          ? {
+              goal_id: goalId,
+              name: found.name,
+              target_amount: found.target_amount,
+              current_amount: found.current_amount,
+              target_value_basis: body.target_value_basis ?? "NOMINAL",
+              availability: "CALCULATED",
+              impediment_code: null,
+              calculation_status: "SOLVED",
+              required_monthly_contribution: found.required_monthly_contribution,
+            }
+          : {
+              goal_id: goalId,
+              name: "Meta",
+              target_amount: null,
+              current_amount: null,
+              target_value_basis: body.target_value_basis ?? "NOMINAL",
+              availability: "UNAVAILABLE",
+              impediment_code: "GOAL_NOT_ACTIVE",
+              calculation_status: null,
+              required_monthly_contribution: null,
+            };
+      }),
     });
   }
   if (path === "/api/v1/goals" && request.method === "GET") {
@@ -1282,8 +1537,358 @@ createServer(async (request, response) => {
   if (path === "/api/v1/auth/password-change/availability") {
     return json(response, 200, { available: true });
   }
+  if (path === "/api/v1/operations/ai/probe-local" && request.method === "POST") {
+    return json(response, 200, {
+      probe_state: "SERVICE_FOUND_MODELS_IDENTIFIED",
+      service_available: true,
+      model_installed: true,
+      configured_policy_state: "EXECUTION_SUSPENDED",
+      execution_policy_state: "EXECUTION_SUSPENDED",
+      execution_policy: "LIVE_GATED",
+      inference_authorization: {
+        authorized: false,
+        state: "BLOCKED_BY_GATES",
+        local_flag_enabled: false,
+        r4_gate_open: false,
+        durable_audit_ready: false,
+        unmet_requirements: [
+          "LOCAL_EXECUTION_FLAG_DISABLED",
+          "R4_GATE_CLOSED",
+          "DURABLE_AUDIT_NOT_PROVISIONED",
+        ],
+      },
+      service_version: "0.40.6",
+      models: [
+        {
+          model_id: "qwen3.5:4b-q4_K_M",
+          digest_prefix: "sha256:aaaaaaaaaaaa",
+          family: "qwen3",
+          parameter_size: "4B",
+          quantization_level: "Q4_K_M",
+        },
+      ],
+      model_count: 1,
+      priority_model: {
+        id: "qwen3.5:4b",
+        label: "Qwen 3.5 4B",
+        detected: true,
+        matched_model_id: "qwen3.5:4b-q4_K_M",
+      },
+      redirect_blocked: false,
+      inference_executed: false,
+      reason: null,
+      probed_at: "2026-12-14T21:20:00Z",
+    });
+  }
+  const resolveSyntheticModel = (preferred) => {
+    const requested = preferred ?? "qwen3.5:4b-q4_K_M";
+    const admitted = new Set(["qwen3.5:4b-q4_K_M", "qwen3.5:9b-q4_K_M"]);
+    if (!admitted.has(requested)) {
+      return { error: true };
+    }
+    const overridden = requested !== "qwen3.5:4b-q4_K_M";
+    return {
+      error: false,
+      selected_model_id: requested,
+      effective_model_id: "qwen3.5:4b-q4_K_M",
+      preference_overridden_by_server: overridden,
+    };
+  };
+  if (path === "/api/v1/planning/projection" && request.method === "POST") {
+    return readBody(request).then((body) => {
+      const initial = body.initial_wealth?.amount ?? "50000.00";
+      const contrib = body.assumptions?.scenario_monthly_contribution ?? "1500.00";
+      const horizon = Number(body.assumptions?.horizon_months ?? 24);
+      const asOf = body.assumptions?.as_of_date ?? "2026-12-18";
+      return json(response, 200, {
+        initial_wealth_fact: {
+          source: "USER_PROVIDED_SCENARIO",
+          scope: "USER_DECLARED_SCENARIO",
+          amount: initial,
+          as_of: {
+            reference_month: null,
+            observed_at: "2026-12-18T12:00:00Z",
+          },
+          provenance: {
+            source_type: null,
+            goal_id: null,
+            account_id: null,
+            reference_month: null,
+            run_id: null,
+            created_at: null,
+            updated_at: null,
+          },
+        },
+        assumptions: {
+          as_of_date: asOf,
+          scenario_monthly_contribution: contrib,
+          expected_return_rate: body.assumptions?.expected_return_rate ?? "0.10",
+          return_type: "NOMINAL",
+          output_mode: "NOMINAL",
+          inflation_rate: null,
+          horizon_months: horizon,
+          target_date: null,
+          rate_basis: "EFFECTIVE_ANNUAL",
+          contribution_timing: "END_OF_MONTH",
+        },
+        effective_projection_annual_rate: "0.10",
+        monthly_equivalent_rate: "0.007974",
+        periods: [
+          {
+            period: 1,
+            period_end: "2027-01-31",
+            opening_wealth: initial,
+            contribution: contrib,
+            projected_return: "398.71",
+            ending_wealth: "51898.71",
+            cumulative_contributions: contrib,
+            cumulative_projected_growth: "398.71",
+          },
+          {
+            period: horizon,
+            period_end: "2028-12-31",
+            opening_wealth: "89250.00",
+            contribution: contrib,
+            projected_return: "700.25",
+            ending_wealth: "91450.25",
+            cumulative_contributions: "36000.00",
+            cumulative_projected_growth: "5450.25",
+          },
+        ],
+        initial_wealth: initial,
+        final_wealth: "91450.25",
+        total_contributions: "36000.00",
+        total_projected_growth: "5450.25",
+        as_of_date: asOf,
+        horizon_months: horizon,
+      });
+    });
+  }
+  if (path === "/api/v1/ai/explain-projection" && request.method === "POST") {
+    return readBody(request).then((body) => {
+      const modelPolicy = resolveSyntheticModel(body.preferred_model_id);
+      if (modelPolicy.error) {
+        return json(response, 422, { detail: { code: "UNSUPPORTED_LOCAL_MODEL_ID" } });
+      }
+      const initial = body.initial_wealth?.amount ?? "50000.00";
+      const horizon = Number(body.assumptions?.horizon_months ?? 24);
+      return json(response, 200, {
+        state: "BLOCKED",
+        code: "AI_LOCAL_EXECUTION_GATED",
+        llm_used: false,
+        selected_model_id: modelPolicy.selected_model_id,
+        effective_model_id: modelPolicy.effective_model_id,
+        preference_overridden_by_server: modelPolicy.preference_overridden_by_server,
+        gate: {
+          runtime_authorized: false,
+          durable_audit_ready: false,
+          r4_gate_open: false,
+          inference_allowed: false,
+        },
+        reason:
+          "A explicação generativa local permanece bloqueada enquanto os requisitos de R4, autorização de runtime e auditoria durável não estiverem ativos. Os fatos, premissas e limitações abaixo provêm exclusivamente do motor determinístico.",
+        explanation: {
+          summary: `No cenário hipotético, o patrimônio inicial de ${initial} BRL corresponde à projeção final de 91450.25 BRL no horizonte de ${horizon} meses.`,
+          financial_meaning:
+            "O resultado condicional inclui aportes de 36000.00 BRL e crescimento projetado de 5450.25 BRL.",
+          important_assumptions: [
+            `Aporte mensal assumido: ${body.assumptions?.scenario_monthly_contribution ?? "1500.00"} BRL.`,
+            `Retorno esperado assumido como fração anual: ${body.assumptions?.expected_return_rate ?? "0.10"}.`,
+          ],
+          limitations: [
+            "Projeção condicionada às premissas; não garante resultado futuro.",
+            "Não inclui recomendação de compra ou venda nem conversão monetária.",
+          ],
+        },
+        calculated_result: {
+          initial_wealth: initial,
+          final_wealth: "91450.25",
+          total_contributions: "36000.00",
+          total_projected_growth: "5450.25",
+          horizon_months: horizon,
+        },
+        sources: [
+          {
+            reference_id: `planning:projection:${body.scenario_id ?? "declared-projection"}`,
+            source_type: "ForwardProjectionEngine",
+            owner: "synthetic-owner",
+            version: "1.0",
+          },
+        ],
+      });
+    });
+  }
+  if (path === "/api/v1/ai/advisor/analyze" && request.method === "POST") {
+    return readBody(request).then((body) => {
+      const modelPolicy = resolveSyntheticModel(body.preferred_model_id);
+      if (modelPolicy.error) {
+        return json(response, 422, { detail: { code: "UNSUPPORTED_LOCAL_MODEL_ID" } });
+      }
+      return json(response, 200, {
+        contract: "STRUCTURED_ADVISOR.v1",
+        month: body.month ?? "2026-11",
+        as_of_date: "2026-12-14",
+        generated_at: "2026-12-14T21:30:00Z",
+        state: "AVAILABLE",
+        selected_model_id: modelPolicy.selected_model_id,
+        effective_model_id: modelPolicy.effective_model_id,
+        preference_overridden_by_server: modelPolicy.preference_overridden_by_server,
+        authorized_domains:
+          body.domain === "BANKING"
+            ? ["BANKING"]
+            : body.domain === "WEALTH"
+              ? ["WEALTH"]
+              : ["BANKING", "WEALTH"],
+        summary: "Foram identificados 2 fato(s) elegível(is) e 1 ponto(s) de atenção na competência 2026-11.",
+        available_facts: [
+          {
+            code: "BUDGET_PLANNED",
+            label: "Orçamento planejado",
+            value: "R$ 4.000,00",
+            source: "MONTHLY_BUDGET",
+            reference: "2026-11",
+            coverage: "COMPLETE",
+            href: "/budget",
+          },
+          {
+            code: "PORTFOLIO_OBSERVED",
+            label: "Carteira observada (MyProfit)",
+            value: "R$ 184.250,00",
+            source: "OBSERVED_COMPOSITION",
+            reference: "2026-11",
+            coverage: "PARTIAL",
+            href: "/wealth",
+          },
+        ],
+        attention_points: [
+          {
+            id: "att-moradia",
+            code: "BUDGET_CATEGORY_OVER",
+            severity: "ATTENTION",
+            title: "Moradia acima do teto mensal",
+            detail: "Despesa realizada superou o limite planejado na competência.",
+            source: "MONTHLY_BUDGET",
+            reference: "2026-11",
+            href: "/budget",
+          },
+        ],
+        next_steps: [
+          {
+            id: "ns-budget",
+            code: "REVIEW_BUDGET",
+            title: "Revisar limites do orçamento",
+            detail: "Verifique a distribuição mensal de categorias em Orçamento.",
+            href: "/budget",
+            cta_label: "Abrir Orçamento",
+          },
+        ],
+        limitations: [
+          "Diagnóstico estruturado somente leitura, sem uso de LLM ou escrita financeira.",
+        ],
+        source_reference_ids: ["MONTHLY_BUDGET:2026-11", "OBSERVED_COMPOSITION:2026-11"],
+        allowed_tools: ["read_home_context"],
+        read_only: true,
+        llm_used: false,
+        generative_gate_state: "BLOCKED_BY_R4_GATE",
+      });
+    });
+  }
+  if (path === "/api/v1/ai/copilot/query" && request.method === "POST") {
+    return readBody(request).then((body) => {
+      const modelPolicy = resolveSyntheticModel(body.preferred_model_id);
+      if (modelPolicy.error) {
+        return json(response, 422, { detail: { code: "UNSUPPORTED_LOCAL_MODEL_ID" } });
+      }
+      const subject = body.subject ?? "PLANNING";
+      const toolMap = {
+        HOME: "read_home_context",
+        PLANNING: "read_planning_context",
+        GOAL: "read_goal_context",
+        FIRE: "read_fire_context",
+      };
+      if (body.requested_tool && body.requested_tool !== toolMap[subject]) {
+        return json(response, 403, { detail: { code: "TOOL_DENIED" } });
+      }
+      const tool = toolMap[subject] ?? "read_planning_context";
+      return json(response, 200, {
+        contract: "STRUCTURED_COPILOT.v1",
+        subject,
+        selected_model_id: modelPolicy.selected_model_id,
+        effective_model_id: modelPolicy.effective_model_id,
+        preference_overridden_by_server: modelPolicy.preference_overridden_by_server,
+        as_of_date: "2026-12-14",
+        generated_at: "2026-12-14T21:30:00Z",
+        state: "AVAILABLE",
+        answer: `Contexto mínimo de ${subject} carregado exclusivamente via ferramenta somente leitura (${tool}) com 1 referência verificável.`,
+        minimal_context: { [subject.toLowerCase()]: { status: "AVAILABLE", currency: "BRL" } },
+        owned_goal_context: null,
+        completeness: "COMPLETE",
+        missing_fields: [],
+        sources: [
+          {
+            reference_id: `ref:${tool}:2026-12-14`,
+            source_type: "r2-smart-context-b7",
+            owner: "synthetic-owner",
+            version: "1.0",
+            as_of_timestamp: "2026-12-14T21:30:00Z",
+          },
+        ],
+        source_reference_ids: [`ref:${tool}:2026-12-14`],
+        executed_tools: [tool],
+        read_only: true,
+        llm_used: false,
+        generative_gate_state: "BLOCKED_BY_R4_GATE",
+      });
+    });
+  }
   if (path === "/api/v1/operations/status") return json(response, 200, {
     session: "AUTHENTICATED_REQUEST", certificate: { state: "VALID", expires_at: "2027-12-31", days_remaining: 380, expiry_attention: false },
+    wealth_authorization: { enabled: false, state: "DISABLED_LEGACY_FALLBACK", expires_at: null, days_remaining: null, expiry_attention: false, capabilities: [] },
+    ai_runtime: {
+      execution_policy: "LIVE_GATED",
+      deterministic_state: "IMPLEMENTED_NOT_PROBED",
+      ollama_state: "SUSPENDED_NOT_PROBED",
+      remote_consent_state: "NOT_EVALUATED",
+    },
+    ai_governance: {
+      execution_policy: "LIVE_GATED",
+      runtime_availability: "NOT_PROBED",
+      priority_model: { id: "qwen3.5:4b", label: "Qwen 3.5 4B" },
+      recommended_model_id: "qwen3.5:4b-q4_K_M",
+      homologated_models: [
+        {
+          id: "qwen3.5:4b-q4_K_M",
+          label: "Qwen 3.5 4B (Q4_K_M)",
+          recommended: true,
+          homologation_status: "APPROVED",
+          vram_profile: "100% GPU · 3,2 GiB VRAM · contexto 8K",
+          summary: "Modelo padrão homologado (6/6 tarefas aprovadas, 5,5–12,2s, sem offload em GPU de 8 GB).",
+        },
+        {
+          id: "qwen3.5:9b-q4_K_M",
+          label: "Qwen 3.5 9B (Q4_K_M)",
+          recommended: false,
+          homologation_status: "EXPERIMENTAL_VRAM_CONSTRAINED",
+          vram_profile: "88% GPU / 12% CPU · ~6,1 GiB · offload parcial",
+          summary: "Opcional/experimental: satura GPUs de 8 GB em 8K de contexto e pode exceder prazo em Planejamento.",
+        },
+      ],
+      inference_authorized: false,
+      audit_state: "DURABLE_AUDIT_NOT_PROVISIONED",
+      r4_gate_open: false,
+      controlled_activation_ready: false,
+      controlled_activation_steps: [
+        "Executar diagnóstico loopback sob demanda para verificar serviço local Ollama.",
+        "Confirmar presença local do modelo prioritário Qwen 3.5 4B.",
+        "Provisionar trilha durável de auditoria de IA em SQLite dedicado.",
+        "Ativar autorização operacional no servidor (controles da interface nunca contornam gates).",
+      ],
+      limitations: [
+        "Sonda Ollama positiva não equivale a autorização de inferência.",
+        "Modelos nunca recalculam resultados financeiros oficiais nem gravam dados.",
+        "Provedores remotos (Gemini) exigem consentimento versionado e redação prévia.",
+      ],
+    },
     database: { schema_version: "20261201_01", quick_check: null, check_kind: "NOT_RUN_LIGHT_STATUS" },
     services: { backend: "RESPONDING", frontend: "NOT_PROBED_BY_BACKEND" },
     providers: { BCB_SGS: "ADMITTED_NOT_PROBED", CVM: "ADMITTED_NOT_PROBED", brapi: "ABSENT", yfinance: "LEGACY_NOT_PROBED" },
@@ -1353,18 +1958,87 @@ createServer(async (request, response) => {
   if (path === "/api/v1/governance/imports") {
     const limit = Math.min(100, Math.max(1, Number(parsedUrl.searchParams.get("limit") ?? "20")));
     const offset = Math.max(0, Number(parsedUrl.searchParams.get("offset") ?? "0"));
+    const statusParam = (parsedUrl.searchParams.get("status") ?? "").toUpperCase();
+    const domainParam = (parsedUrl.searchParams.get("source_domain") ?? "ALL").toUpperCase();
+    const qParam = (parsedUrl.searchParams.get("q") ?? "").trim().toLowerCase();
     const allRuns = [
       { id: "syn-run-proventos", source_type: "MYPROFIT_PROVENTOS", file_name: "proventos_dez_2026.csv", started_at: "2026-12-10T11:30:00Z", status: "RUNNING", rows_read: 18, rows_inserted: null, rows_updated: null, rows_failed: null },
       { id: "syn-run-ativos", source_type: "MYPROFIT_ATIVOS", file_name: "ativos_dez_2026.csv", started_at: "2026-12-08T15:10:00Z", status: "SUCCESS", rows_read: 14, rows_inserted: 14, rows_updated: 0, rows_failed: 0 },
       { id: "syn-run-evolucao", source_type: "MYPROFIT_EVOLUCAO", file_name: "evolucao_2026.csv", started_at: "2026-12-01T09:00:00Z", status: "PARTIAL", rows_read: 12, rows_inserted: 11, rows_updated: 0, rows_failed: 1 },
+      { id: "syn-run-pierre", source_type: "PIERRE", file_name: "API Pierre", started_at: "2026-12-05T08:00:00Z", status: "SUCCESS", rows_read: 42, rows_inserted: 42, rows_updated: 0, rows_failed: 0 },
       { id: "syn-run-discarded", source_type: "MYPROFIT_ATIVOS", file_name: "ativos_duplicado_nov.csv", started_at: "2026-11-28T08:40:00Z", status: "CANCELLED", rows_read: 14, rows_inserted: null, rows_updated: null, rows_failed: null },
     ];
+    const filtered = allRuns.filter((run) => {
+      if (domainParam === "PIERRE" && run.source_type !== "PIERRE") return false;
+      if (domainParam === "MYPROFIT" && !run.source_type.startsWith("MYPROFIT_")) return false;
+      if (statusParam && run.status !== statusParam) return false;
+      if (qParam && !run.file_name.toLowerCase().includes(qParam)) return false;
+      return true;
+    });
     return json(response, 200, {
-      total: allRuns.length,
+      total: filtered.length,
       limit,
       offset,
-      items: allRuns.slice(offset, offset + limit),
+      items: filtered.slice(offset, offset + limit),
     });
+  }
+  const d7BaselinePreview = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/observed-baseline\/preview$/);
+  if (d7BaselinePreview && request.method === "POST") {
+    const id = decodeURIComponent(d7BaselinePreview[1]);
+    return readMultipartText(request).then((raw) => {
+      if (raw.includes("wrong_checksum.csv")) {
+        return json(response, 422, { detail: { code: "D7_FILE_HASH_MISMATCH" } });
+      }
+      return json(response, 200, buildD7PreviewPayload(id));
+    });
+  }
+  const d7BaselineConfirm = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/observed-baseline\/confirm$/);
+  if (d7BaselineConfirm && request.method === "POST") {
+    const id = decodeURIComponent(d7BaselineConfirm[1]);
+    return readMultipartText(request).then((raw) => {
+      if (raw.includes("STALE_TEST")) {
+        return json(response, 409, { detail: { code: "D7_BASELINE_PREVIEW_STALE" } });
+      }
+      return json(response, 200, {
+        transition_id: "syn-d7-transition-001",
+        already_confirmed: false,
+        run_id: id,
+        source_rows: 52,
+        changed_months: 7,
+      });
+    });
+  }
+  const d7EvidencePreview = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/evolution-evidence\/preview$/);
+  if (d7EvidencePreview && request.method === "POST") {
+    const id = decodeURIComponent(d7EvidencePreview[1]);
+    return readMultipartText(request).then(() =>
+      json(response, 200, {
+        run_id: id,
+        account_id: "carteira-principal",
+        export_scope: { value: "Carteira Principal", authority: "USER_DECLARED" },
+        presentation_currency: { value: "BRL", authority: "OBSERVED_FROM_FILE" },
+        independently_recalculated_sha256: SYNTHETIC_SOURCE_SHA256,
+        source_rows: 52,
+        digest: "e".repeat(64),
+        already_bound: false,
+      }),
+    );
+  }
+  const d7EvidenceConfirm = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/evolution-evidence\/confirm$/);
+  if (d7EvidenceConfirm && request.method === "POST") {
+    const id = decodeURIComponent(d7EvidenceConfirm[1]);
+    return readMultipartText(request).then(() =>
+      json(response, 200, {
+        run_id: id,
+        account_id: "carteira-principal",
+        export_scope: { value: "Carteira Principal", authority: "USER_DECLARED" },
+        presentation_currency: { value: "BRL", authority: "OBSERVED_FROM_FILE" },
+        independently_recalculated_sha256: SYNTHETIC_SOURCE_SHA256,
+        source_rows: 52,
+        digest: "e".repeat(64),
+        already_bound: false,
+      }),
+    );
   }
   const importResumeMatch = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/resume$/);
   if (importResumeMatch && request.method === "POST") {
@@ -1390,7 +2064,28 @@ createServer(async (request, response) => {
   if (importConfirmMatch && request.method === "POST") {
     const id = decodeURIComponent(importConfirmMatch[1]);
     return readBody(request).then((body) => {
-      if (id === "syn-run-evolucao-d1") {
+      if (id === "syn-run-evolucao-d7") {
+      return json(response, 200, {
+        id,
+        source_type: "MYPROFIT_EVOLUCAO",
+        file_name: "evolucao_completa_52m_sintetico.xlsx",
+        checksum: SYNTHETIC_SOURCE_SHA256,
+        started_at: "2026-12-14T10:00:00Z",
+        finished_at: null,
+        status: "RUNNING",
+        rows_read: 52,
+        rows_inserted: null,
+        rows_updated: null,
+        rows_failed: 0,
+        created_by: "e2e@example.test",
+        error_log: null,
+        canonical_account_id: "carteira-principal",
+        reference_date: null,
+        account_id: "carteira-principal",
+        recovery: { state: "BLOCKED", reason: "RUN_NOT_FAILED" },
+      });
+    }
+    if (id === "syn-run-evolucao-d1") {
         if (!body.acknowledge_evolution_review || !body.expected_decision_digest || !(body.evolution_decisions?.length === 5)) {
           return json(response, 409, { detail: "Prévia da revisão ausente ou desatualizada" });
         }
@@ -1402,6 +2097,27 @@ createServer(async (request, response) => {
   const importPreviewMatch = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/preview$/);
   if (importPreviewMatch && request.method === "POST") {
     const id = decodeURIComponent(importPreviewMatch[1]);
+    if (id === "syn-run-evolucao-d7") {
+      return json(response, 200, {
+        id,
+        source_type: "MYPROFIT_EVOLUCAO",
+        file_name: "evolucao_completa_52m_sintetico.xlsx",
+        checksum: SYNTHETIC_SOURCE_SHA256,
+        started_at: "2026-12-14T10:00:00Z",
+        finished_at: null,
+        status: "RUNNING",
+        rows_read: 52,
+        rows_inserted: null,
+        rows_updated: null,
+        rows_failed: 0,
+        created_by: "e2e@example.test",
+        error_log: null,
+        canonical_account_id: "carteira-principal",
+        reference_date: null,
+        account_id: "carteira-principal",
+        recovery: { state: "BLOCKED", reason: "RUN_NOT_FAILED" },
+      });
+    }
     if (id === "syn-run-evolucao-d1") {
       return readBody(request).then((body) => {
         const d1Months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
@@ -1505,6 +2221,27 @@ createServer(async (request, response) => {
   const importStagingMatch = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)\/staging-items$/);
   if (importStagingMatch) {
     const id = decodeURIComponent(importStagingMatch[1]);
+    if (id === "syn-run-evolucao-d7") {
+      return json(response, 200, {
+        id,
+        source_type: "MYPROFIT_EVOLUCAO",
+        file_name: "evolucao_completa_52m_sintetico.xlsx",
+        checksum: SYNTHETIC_SOURCE_SHA256,
+        started_at: "2026-12-14T10:00:00Z",
+        finished_at: null,
+        status: "RUNNING",
+        rows_read: 52,
+        rows_inserted: null,
+        rows_updated: null,
+        rows_failed: 0,
+        created_by: "e2e@example.test",
+        error_log: null,
+        canonical_account_id: "carteira-principal",
+        reference_date: null,
+        account_id: "carteira-principal",
+        recovery: { state: "BLOCKED", reason: "RUN_NOT_FAILED" },
+      });
+    }
     if (id === "syn-run-evolucao-d1") {
       return json(response, 200, {
         run_id: id,
@@ -1540,6 +2277,27 @@ createServer(async (request, response) => {
   const importDetailMatch = path.match(/^\/api\/v1\/governance\/imports\/([^/]+)$/);
   if (importDetailMatch) {
     const id = decodeURIComponent(importDetailMatch[1]);
+    if (id === "syn-run-evolucao-d7") {
+      return json(response, 200, {
+        id,
+        source_type: "MYPROFIT_EVOLUCAO",
+        file_name: "evolucao_completa_52m_sintetico.xlsx",
+        checksum: SYNTHETIC_SOURCE_SHA256,
+        started_at: "2026-12-14T10:00:00Z",
+        finished_at: null,
+        status: "RUNNING",
+        rows_read: 52,
+        rows_inserted: null,
+        rows_updated: null,
+        rows_failed: 0,
+        created_by: "e2e@example.test",
+        error_log: null,
+        canonical_account_id: "carteira-principal",
+        reference_date: null,
+        account_id: "carteira-principal",
+        recovery: { state: "BLOCKED", reason: "RUN_NOT_FAILED" },
+      });
+    }
     if (id === "syn-run-evolucao-d1") {
       const resumed = resumedSyntheticRuns.has(id);
       return json(response, 200, {
@@ -1615,6 +2373,24 @@ createServer(async (request, response) => {
       reference_date: isAtivos ? "2026-12-02" : null,
       account_id: "carteira-principal",
       recovery: { state: isAtivos ? "NOT_APPLICABLE" : "BLOCKED", reason: isAtivos ? "SOURCE_TYPE_NOT_RECOVERABLE" : "RUN_NOT_FAILED" },
+      correction_impact: {
+        state: "POLICY_PENDING_D5",
+        source_type: isAtivos ? "MYPROFIT_ATIVOS" : "MYPROFIT_PROVENTOS",
+        confirmed_account_id: "carteira-principal",
+        direct_fact_count: isAtivos ? 14 : 18,
+        linked_existing_fact_count: isAtivos ? 3 : 5,
+        dependent_run_ids: isAtivos ? ["syn-run-evolucao"] : [],
+        identity_state: "SOURCE_AND_FACT_MATCH_REQUIRES_REVIEW",
+        fact_identity_contract: isAtivos
+          ? "ACCOUNT_ASSET_REFERENCE_DATE; CUSTODY_NOT_IN_FACT_IDENTITY"
+          : "ACCOUNT_ASSET_TYPE_PAYMENT_EX_DATE_AMOUNT; NULL_EX_DATE_AND_AMOUNT_CHANGE_NEED_REVIEW",
+        reversibility: "NOT_ESTABLISHED",
+        affected_read_models: isAtivos
+          ? ["OBSERVED_COMPOSITION", "POSITION_DETAIL"]
+          : ["INCOME_REALIZED", "INCOME_COVERAGE"],
+        financial_correction_enabled: false,
+        run_confirmed: isAtivos,
+      },
     });
   }
   if (path === "/api/v1/governance/audit-log") {

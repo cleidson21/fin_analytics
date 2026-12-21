@@ -464,6 +464,9 @@ export default function WealthOverviewPage() {
                     {composition.coverage
                       ? ` · ${composition.coverage.included}/${composition.coverage.source_rows} posições`
                       : ""}
+                    {composition.top5_concentration_percent != null
+                      ? ` · Top 5: ${Number(composition.top5_concentration_percent).toFixed(1).replace(".", ",")}%`
+                      : ""}
                   </span>
                   {composition.reference_date && (
                     <span>Ref. {formatBrDate(composition.reference_date)}</span>

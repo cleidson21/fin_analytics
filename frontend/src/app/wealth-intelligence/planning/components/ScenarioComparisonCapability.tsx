@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { BarChart3, ChevronDown, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { BarChart3, Bookmark, ChevronDown, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import type { Goal } from "@/app/goals/types";
@@ -12,6 +12,7 @@ import {
   type OutputMode,
   type ScenarioArchetype,
 } from "@/lib/planning";
+import type { SavedScenarioSummary } from "@/lib/savedPlanningScenarios";
 import { formatLocalISODate } from "@/lib/planningLocale";
 import { proposeComparedScenario, type AcceptedComparison } from "./comparisonFireTransfer";
 
@@ -19,6 +20,7 @@ import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultStat
 import { PlanningInputs } from "./PlanningInputs";
 import { ScenarioComparisonResult } from "./PlanningResults";
 import type { ProjectionComparisonSeed } from "./projectionComparison";
+import { seedProjectionInput } from "./projectionTransfer";
 import { createPlanningInput, portfolioSourceUnavailableMessage, type PlanningInputField, type PlanningInputState } from "./planningForm";
 import {
   buildScenarioComparisonRequest,
@@ -66,9 +68,121 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
   const [transferError, setTransferError] = useState<string | null>(null);
   const [scenarioFieldErrors, setScenarioFieldErrors] = useState<Record<string, Partial<Record<PlanningInputField, string>>>>({});
   const [sharedFieldErrors, setSharedFieldErrors] = useState<SharedFieldErrors>({});
+  const [savedPickerOpen, setSavedPickerOpen] = useState(false);
+  const [savedScenarios, setSavedScenarios] = useState<SavedScenarioSummary[] | null>(null);
+  const [savedBusy, setSavedBusy] = useState(false);
+  const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [savedTargetSlot, setSavedTargetSlot] = useState("scenario-1");
+  const [pendingSavedMismatch, setPendingSavedMismatch] = useState<{
+    name: string;
+    targetScenarioId: string;
+    restored: PlanningInputState;
+    savedHorizon: number | null;
+    savedOutputMode: OutputMode;
+  } | null>(null);
   const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
+  const savedController = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    controller.current?.abort();
+    savedController.current?.abort();
+  }, []);
   const result = accepted?.result ?? null;
+
+  async function toggleSavedPicker() {
+    if (savedPickerOpen) {
+      setSavedPickerOpen(false);
+      return;
+    }
+    setSavedPickerOpen(true);
+    setSavedTargetSlot(scenarios[0]?.scenarioId ?? "scenario-1");
+    setSavedFeedback(null);
+    savedController.current?.abort();
+    const abort = new AbortController();
+    savedController.current = abort;
+    setSavedBusy(true);
+    try {
+      const { listSavedScenarios } = await import("@/lib/savedPlanningScenarios");
+      const items = await listSavedScenarios(abort.signal);
+      if (!abort.signal.aborted) setSavedScenarios(items);
+    } catch {
+      if (!abort.signal.aborted) {
+        setSavedScenarios([]);
+        setSavedFeedback("Não foi possível consultar os cenários salvos.");
+      }
+    } finally {
+      if (!abort.signal.aborted) setSavedBusy(false);
+    }
+  }
+
+  function commitLoadedScenario(
+    name: string,
+    targetScenarioId: string,
+    restored: PlanningInputState,
+    updateShared: { horizonMonths: number | null; outputMode: OutputMode } | null,
+  ) {
+    invalidateResult();
+    setScenarios((current) =>
+      current.map((s) =>
+        s.scenarioId === targetScenarioId ? { ...s, label: name, input: restored } : s,
+      ),
+    );
+    if (updateShared) {
+      setSharedContext((current) => ({
+        ...current,
+        horizonMonths: updateShared.horizonMonths ?? current.horizonMonths,
+        outputMode: updateShared.outputMode,
+      }));
+    }
+    setPendingSavedMismatch(null);
+    setSavedFeedback(
+      updateShared
+        ? `Cenário "${name}" carregado com atualização explícita do horizonte/base da comparação.`
+        : `Cenário "${name}" carregado preservando o horizonte e a base atuais da comparação.`,
+    );
+  }
+
+  async function applySavedScenario(item: SavedScenarioSummary, targetScenarioId: string) {
+    savedController.current?.abort();
+    const abort = new AbortController();
+    savedController.current = abort;
+    setSavedBusy(true);
+    setSavedFeedback(null);
+    setPendingSavedMismatch(null);
+    try {
+      const { getSavedScenario } = await import("@/lib/savedPlanningScenarios");
+      const detail = await getSavedScenario(item.id, abort.signal);
+      if (abort.signal.aborted) return;
+      const restored = seedProjectionInput({ request: detail.projection, submittedAt: new Date() }, true);
+      if (!restored || detail.projection.initial_wealth.source !== "USER_PROVIDED_SCENARIO") {
+        setSavedFeedback("As premissas salvas não puderam ser restauradas com precisão.");
+        return;
+      }
+      const savedHorizon = detail.projection.assumptions.horizon_months ?? null;
+      const savedOutputMode = detail.projection.assumptions.output_mode ?? "NOMINAL";
+      const horizonDiffers =
+        savedHorizon !== null &&
+        sharedContext.horizonMonths !== undefined &&
+        savedHorizon !== sharedContext.horizonMonths;
+      const basisDiffers = savedOutputMode !== sharedContext.outputMode;
+      if (horizonDiffers || basisDiffers) {
+        setPendingSavedMismatch({
+          name: detail.name,
+          targetScenarioId,
+          restored,
+          savedHorizon,
+          savedOutputMode,
+        });
+        return;
+      }
+      commitLoadedScenario(detail.name, targetScenarioId, restored, null);
+    } catch {
+      if (!abort.signal.aborted) {
+        setSavedFeedback("Não foi possível carregar o cenário selecionado.");
+      }
+    } finally {
+      if (!abort.signal.aborted) setSavedBusy(false);
+    }
+  }
 
   function invalidateResult() {
     invalidateComparisonOrigin();
@@ -234,26 +348,150 @@ export function ScenarioComparisonCapability({ goals, seed }: { goals: Goal[]; s
         <section aria-labelledby="comparison-context-title" className="space-y-4 rounded-2xl border border-border bg-muted/25 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 id="comparison-context-title" className="text-sm font-semibold text-foreground">Contexto da comparação</h3>
-            <button
-              type="button"
-              aria-expanded={sharedAdvancedOpen}
-              aria-controls={advancedId}
-              onClick={() => setSharedAdvancedOpen((current) => !current)}
-              className={`inline-flex flex-wrap items-center justify-end gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium text-violet-700 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 dark:text-violet-300 ${
-                hasNonDefaultSharedContext
-                  ? "border-violet-300/35 bg-violet-300/[0.08]"
-                  : "border-border bg-transparent"
-              }`}
-            >
-              Opções da comparação
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                {sharedContext.outputMode === "REAL" ? "Valores reais" : "Valores nominais"}
-              </span>
-              {sharedContext.asOfDate ? <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Data personalizada</span> : null}
-              {sharedContext.includeTarget ? <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Com alvo</span> : null}
-              <ChevronDown aria-hidden="true" size={14} className={sharedAdvancedOpen ? "rotate-180 transition-transform" : "transition-transform"} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={savedPickerOpen}
+                onClick={() => void toggleSavedPicker()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Bookmark aria-hidden="true" size={13} className="text-brand" />
+                Carregar cenário salvo
+              </button>
+              <button
+                type="button"
+                aria-expanded={sharedAdvancedOpen}
+                aria-controls={advancedId}
+                onClick={() => setSharedAdvancedOpen((current) => !current)}
+                className={`inline-flex flex-wrap items-center justify-end gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium text-violet-700 transition hover:bg-violet-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300/50 dark:text-violet-300 ${
+                  hasNonDefaultSharedContext
+                    ? "border-violet-300/35 bg-violet-300/[0.08]"
+                    : "border-border bg-transparent"
+                }`}
+              >
+                Opções da comparação
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                  {sharedContext.outputMode === "REAL" ? "Valores reais" : "Valores nominais"}
+                </span>
+                {sharedContext.asOfDate ? <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Data personalizada</span> : null}
+                {sharedContext.includeTarget ? <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Com alvo</span> : null}
+                <ChevronDown aria-hidden="true" size={14} className={sharedAdvancedOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+              </button>
+            </div>
           </div>
+          {savedPickerOpen ? (
+            <div className="space-y-3 rounded-xl border border-border bg-background p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">
+                  Aplicar cenário salvo à comparação
+                </span>
+                <label className="flex items-center gap-2 text-muted-foreground">
+                  <span>Destino:</span>
+                  <select
+                    aria-label="Cenário de destino na comparação"
+                    value={savedTargetSlot}
+                    onChange={(e) => setSavedTargetSlot(e.target.value)}
+                    className="rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground"
+                  >
+                    {scenarios.map((s, idx) => (
+                      <option key={s.scenarioId} value={s.scenarioId}>
+                        {scenarioName(s, idx)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {savedBusy && !savedScenarios ? (
+                <p className="text-muted-foreground">Carregando cenários salvos…</p>
+              ) : savedScenarios && savedScenarios.length === 0 ? (
+                <p className="text-muted-foreground">
+                  Nenhum cenário salvo ainda. Salve uma simulação na aba Simular para reutilizá-la aqui.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border-subtle">
+                  {(savedScenarios ?? []).map((item) => (
+                    <li key={item.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                      <span className="truncate font-medium text-foreground">{item.name}</span>
+                      <button
+                        type="button"
+                        disabled={savedBusy}
+                        onClick={() => void applySavedScenario(item, savedTargetSlot)}
+                        className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand-subtle/40 disabled:opacity-50"
+                      >
+                        Aplicar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {pendingSavedMismatch ? (
+                <div
+                  role="alert"
+                  className="space-y-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-foreground"
+                >
+                  <p className="font-semibold">
+                    Premissas diferentes no cenário &ldquo;{pendingSavedMismatch.name}&rdquo;
+                  </p>
+                  <p className="text-muted-foreground">
+                    O cenário salvo usa{" "}
+                    <strong className="text-foreground">
+                      {pendingSavedMismatch.savedHorizon ?? "—"} meses ·{" "}
+                      {pendingSavedMismatch.savedOutputMode === "REAL" ? "Valores reais" : "Valores nominais"}
+                    </strong>
+                    , enquanto a comparação atual está em{" "}
+                    <strong className="text-foreground">
+                      {sharedContext.horizonMonths ?? "—"} meses ·{" "}
+                      {sharedContext.outputMode === "REAL" ? "Valores reais" : "Valores nominais"}
+                    </strong>
+                    . Escolha explicitamente como aplicar sem alterar premissas silenciosamente:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        commitLoadedScenario(
+                          pendingSavedMismatch.name,
+                          pendingSavedMismatch.targetScenarioId,
+                          pendingSavedMismatch.restored,
+                          null,
+                        )
+                      }
+                      className="rounded-lg border border-border bg-card px-2.5 py-1.5 font-medium text-foreground hover:bg-muted/60"
+                    >
+                      Manter contexto atual
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        commitLoadedScenario(
+                          pendingSavedMismatch.name,
+                          pendingSavedMismatch.targetScenarioId,
+                          pendingSavedMismatch.restored,
+                          {
+                            horizonMonths: pendingSavedMismatch.savedHorizon,
+                            outputMode: pendingSavedMismatch.savedOutputMode,
+                          },
+                        )
+                      }
+                      className="rounded-lg border border-brand/40 bg-brand-subtle/60 px-2.5 py-1.5 font-medium text-brand hover:bg-brand-subtle"
+                    >
+                      Adotar horizonte e base do cenário salvo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingSavedMismatch(null)}
+                      className="rounded-lg px-2 py-1.5 text-muted-foreground hover:text-foreground"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {savedFeedback ? (
+                <p role="status" className="text-muted-foreground">{savedFeedback}</p>
+              ) : null}
+            </div>
+          ) : null}
           <label className="flex max-w-xs flex-col gap-1.5 text-sm font-medium text-foreground/90">
             Horizonte (meses)
             <input

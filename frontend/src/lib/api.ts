@@ -1,3 +1,5 @@
+import { resetServerAiAuthorization } from "@/lib/localAiPreference";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!API_BASE_URL) {
@@ -62,6 +64,7 @@ export async function requestFromAPI<T>(
   }
 
   if (response.status === 401) {
+    resetServerAiAuthorization();
     if (typeof window !== "undefined") {
       localStorage.removeItem("fin_token");
       localStorage.removeItem("fin_user");
@@ -83,6 +86,67 @@ export async function requestFromAPI<T>(
       if (typeof candidate === "string" && ["PATRIMONIAL_REVISION_CONFLICT", "PATRIMONIAL_COVERAGE_INCOMPLETE", "MYPROFIT_MONTH_NOT_AVAILABLE", "BEFORE_COMPONENT_START"].includes(candidate)) code = candidate;
       if (candidate === "WATCHLIST_SCHEMA_PENDING") code = candidate;
       if (candidate === "MONITOR_SCHEMA_PENDING") code = candidate;
+      if (
+        typeof candidate === "string" &&
+        [
+          "EVOLUTION_REVISION_SCHEMA_PENDING",
+          "EVOLUTION_REVIEW_STALE_OR_UNACKNOWLEDGED",
+          "EVOLUTION_REVIEW_INELIGIBLE_OR_STALE",
+          "EVOLUTION_REVIEW_INCOMPLETE",
+          "MYPROFIT_DESTINATION_CONFLICT",
+          "WEALTH_SCOPE_UNAVAILABLE",
+          "MONITOR_PIERRE_SCOPE_UNAVAILABLE",
+          "MONITOR_EVALUATOR_UNAVAILABLE",
+          "BRIEFING_RUNS_SCHEMA_PENDING",
+          "BRIEFING_RUN_OVERLAP_BLOCKED",
+          "BRIEFING_IDEMPOTENCY_CONFLICT",
+          "BRIEFING_RUN_NOT_FOUND",
+          "BRIEFING_RUN_STILL_ACTIVE",
+          "BRIEFING_RUN_NOT_RUNNING",
+          "BRIEFING_RUN_STATE_CONFLICT",
+          "BRIEFING_RECOVERY_ACK_REQUIRED",
+          "BRIEFING_RECOVERY_REASON_INVALID",
+          "BRIEFING_LOCK_CONTENTION",
+          "BRIEFING_LOCK_PERMISSION_DENIED",
+          "BRIEFING_LOCK_FILESYSTEM_ERROR",
+          "BRIEFING_LOCK_MECHANISM_UNAVAILABLE",
+          "INTELLIGENCE_BANKING_SCOPE_DENIED",
+          "INTELLIGENCE_WEALTH_SCOPE_DENIED",
+          "INTELLIGENCE_DOMAIN_SCOPE_DENIED",
+          "AI_LOCAL_EXECUTION_GATED",
+          "TOOL_DENIED",
+          "D7_SCHEMA_PENDING",
+          "D7_OWNER_MISMATCH",
+          "D7_FILE_SIZE_INVALID",
+          "D7_EXPORT_SCOPE_REQUIRED",
+          "D7_PRESENTATION_CURRENCY_INVALID",
+          "D7_EVOLUTION_ONLY",
+          "D7_FILE_HASH_MISMATCH",
+          "D7_DECLARED_SCOPE_MISMATCH",
+          "D7_STAGING_INCOMPLETE",
+          "D7_DOCUMENT_PARSE_INVALID",
+          "D7_DOCUMENT_COVERAGE_INCOMPLETE",
+          "D7_DOCUMENT_IDENTITY_OR_CURRENCY_INVALID",
+          "D7_STAGING_IDENTITY_MISMATCH",
+          "D7_STAGING_LINE_MISMATCH",
+          "D7_STAGING_VALUES_MISMATCH",
+          "D7_RUN_NOT_REVIEWABLE",
+          "D7_ACTIVE_ORIGIN_NOT_FOUND",
+          "D7_ACTIVE_ORIGIN_MISMATCH",
+          "D7_UNCONFIRMED_RUN_HAS_FINANCIAL_ROWS",
+          "D7_BINDING_ALREADY_DIFFERENT",
+          "D7_EVIDENCE_PREVIEW_STALE",
+          "D7_RUN_NOT_AWAITING_REVIEW",
+          "D7_REASON_REQUIRED",
+          "D7_COMPLETE_UNIVERSE_REQUIRED",
+          "D7_ACTIVE_ORIGIN_AMBIGUOUS",
+          "D7_ALREADY_CONFIRMED_DIFFERENTLY",
+          "D7_BASELINE_PREVIEW_STALE",
+          "D7_EXPLICIT_ACK_REQUIRED",
+        ].includes(candidate)
+      ) {
+        code = candidate;
+      }
       if (typeof candidate === "string" && ["COMPARISON_DISABLED", "COMPARISON_FIXTURE_UNAVAILABLE", "COMPARISON_UNAVAILABLE", "LAB_RESPONSE_NOT_FOUND", "LAB_RESPONSE_EXPIRED", "LAB_RESPONSE_INVALID", "LAB_DISABLED", "LAB_UNAVAILABLE", "LAB_ALREADY_USED", "CONSENT_REQUIRED", "TIMEOUT", "RATE_LIMITED", "QUOTA_EXHAUSTED", "MODEL_UNAVAILABLE", "PROVIDER_OVERLOADED", "PROVIDER_UNAVAILABLE", "DEMO_DISABLED", "AUDIT_UNAVAILABLE", "REFERENCE_NOT_FOUND", "REFERENCE_INVALID", "REFERENCE_EXPIRED", "REFERENCE_OWNER_MISMATCH", "AUTHORIZATION_DENIED", "EXPLANATION_REJECTED", "EXPLANATION_UNAVAILABLE"].includes(candidate)) code = candidate;
     } catch { /* Status-only errors remain supported. */ }
     throw new APIRequestError(response.status, endpoint, code);

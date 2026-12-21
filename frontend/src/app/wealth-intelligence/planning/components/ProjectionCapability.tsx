@@ -17,6 +17,7 @@ import { CapabilityEmpty, CapabilityError, CapabilityPanel, CapabilityResultStat
 import { PlanningInputs } from "./PlanningInputs";
 import { ProjectionResult } from "./PlanningResults";
 import { ProjectionExplanation } from "./ProjectionExplanation";
+import { ProjectionExplainerCard } from "@/components/wealth-intelligence/ProjectionExplainerCard";
 import { SavedScenarios } from "./SavedScenarios";
 import { PortfolioPreview, portfolioPreviewChanged, usePortfolioSourcePreview } from "./PortfolioSourcePreview";
 import { SelicReference } from "./SelicReference";
@@ -34,7 +35,7 @@ import {
   type PlanningInputState,
 } from "./planningForm";
 
-type ProjectionProps = { goals: Goal[]; onCompare?: (seed: ProjectionComparisonSeed) => void; initialInput?: PlanningInputState };
+type ProjectionProps = { goals: Goal[]; onCompare?: (seed: ProjectionComparisonSeed) => void; initialInput?: PlanningInputState; inferenceAuthorized?: boolean };
 
 export function ProjectionCapability(props: ProjectionProps) {
   const { user, token, isLoading } = useAuth();
@@ -42,7 +43,7 @@ export function ProjectionCapability(props: ProjectionProps) {
   return <ProjectionSession key={`${user.id}:${token}`} {...props} />;
 }
 
-function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) {
+function ProjectionSession({ goals, onCompare, initialInput, inferenceAuthorized }: ProjectionProps) {
   const router = useRouter();
   const { proposeFire } = useTransientAnalysis();
   const [input, setInput] = useState<PlanningInputState>(() => initialInput ? { ...initialInput } : createPlanningInput());
@@ -207,8 +208,23 @@ function ProjectionSession({ goals, onCompare, initialInput }: ProjectionProps) 
       ) : null}
       {result && submittedSnapshot !== currentSnapshot ? <p role="status" className="text-sm text-muted-foreground">Resultado alterado. Calcule novamente antes de solicitar uma explicação.</p> : null}
       {result && !loading && !error && submittedSnapshot === currentSnapshot && result.initial_wealth_fact.source === "USER_PROVIDED_SCENARIO" ? (
-        result.explanation_reference ? <ProjectionExplanation key={result.explanation_reference.reference} reference={result.explanation_reference} />
-          : <p className="text-xs text-muted-foreground">A explicação demonstrativa está desabilitada para este resultado.</p>
+        <div className="space-y-3">
+          {result.explanation_reference ? (
+            <ProjectionExplanation key={result.explanation_reference.reference} reference={result.explanation_reference} />
+          ) : (
+            <p className="text-xs text-muted-foreground">A explicação demonstrativa está desabilitada para este resultado.</p>
+          )}
+          {acceptedProjection && acceptedProjection.request.initial_wealth.source === "USER_PROVIDED_SCENARIO" ? (
+            <ProjectionExplainerCard
+              key={`local-explainer:${submittedSnapshot}`}
+              scenarioId="planning-declared-projection"
+              initialWealth={acceptedProjection.request.initial_wealth}
+              assumptions={acceptedProjection.request.assumptions}
+              contextLabel="projeção"
+              inferenceAuthorized={inferenceAuthorized}
+            />
+          ) : null}
+        </div>
       ) : null}
     </CapabilityPanel>
   );

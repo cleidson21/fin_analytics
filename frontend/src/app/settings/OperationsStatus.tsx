@@ -10,6 +10,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requestFromAPI } from "@/lib/api";
 import { formatBrDate, formatBrDateTime } from "@/lib/formatters";
 
+export type WealthAuthorizationStatus = {
+  enabled: boolean;
+  state: string;
+  expires_at: string | null;
+  days_remaining: number | null;
+  expiry_attention?: boolean;
+  capabilities?: string[];
+};
+
 export type OperationsStatusData = {
   session: string;
   certificate: {
@@ -18,6 +27,7 @@ export type OperationsStatusData = {
     days_remaining: number | null;
     expiry_attention?: boolean;
   };
+  wealth_authorization?: WealthAuthorizationStatus | null;
   wealth_certificate?: {
     state: string;
     expires_at: string | null;
@@ -30,6 +40,26 @@ export type OperationsStatusData = {
     deterministic_state?: string | null;
     ollama_state?: string | null;
     remote_consent_state?: string | null;
+  } | null;
+  ai_governance?: {
+    execution_policy: string;
+    runtime_availability: string;
+    priority_model: { id: string; label: string };
+    recommended_model_id?: string;
+    homologated_models?: Array<{
+      id: string;
+      label: string;
+      recommended: boolean;
+      homologation_status: string;
+      vram_profile: string;
+      summary: string;
+    }>;
+    inference_authorized: boolean;
+    audit_state: string;
+    r4_gate_open: boolean;
+    controlled_activation_ready: boolean;
+    controlled_activation_steps: string[];
+    limitations: string[];
   } | null;
   database: {
     schema_version: string | null;
@@ -103,6 +133,13 @@ export function formatCertificateHeadline(
           ? `${certificate.days_remaining} dias restantes`
           : "Ativo",
       tone: "positive",
+    };
+  }
+  if (state === "DISABLED_LEGACY_FALLBACK") {
+    return {
+      headline: "Escopo independente desativado (usando autorização local principal)",
+      badge: "Modo padrão",
+      tone: "neutral",
     };
   }
   if (state === "EXPIRED") {

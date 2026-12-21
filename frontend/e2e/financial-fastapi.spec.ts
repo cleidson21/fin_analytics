@@ -1,8 +1,137 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 const apiPort = Number(process.env.FIN_E2E_API_PORT || 38991);
 const webPort = Number(process.env.FIN_E2E_WEB_PORT || 31991);
 const api = `http://127.0.0.1:${apiPort}/api/v1`;
+const schema = process.env.FIN_E2E_SCHEMA_REVISION || "c28e7b51d492";
+
+const evolutionRevisionJourney = async ({ page, context }: { page: Page; context: BrowserContext }) => {
+  const allowed = new Set([`http://127.0.0.1:${webPort}`, `http://127.0.0.1:${apiPort}`]);
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return (url.protocol === "http:" || url.protocol === "https:") && !allowed.has(url.origin)
+      ? route.abort("blockedbyclient") : route.continue();
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeEnabled();
+  await page.getByLabel("E-mail").fill("financial-control@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill("Synthetic-Only-2026!");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("fin_token"))).not.toBeNull();
+  expect(new URL(page.url()).search).toBe("");
+  const headers = { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("fin_token"))}` };
+  const months = ["Jan", "Fev", "Mar", "Abr", "Mai"];
+  const csv = (increment: number) => "Data;Patrimônio\n" + months.map((month, index) =>
+    `${month}-2024;R$ ${1000 + index * 100 + increment},00`).join("\n") + "\n";
+  const upload = async (increment: number, scope = "Carteira sintética") => {
+    const response = await context.request.post(`${api}/governance/imports/upload`, {
+      headers, multipart: { source_type: "MYPROFIT_EVOLUCAO", declared_export_scope: scope,
+        file: { name: "synthetic-evolution.csv", mimeType: "text/csv", buffer: Buffer.from(csv(increment)) } },
+    });
+    expect(response.status()).toBe(200);
+    return (await response.json()).run_id as string;
+  };
+  const preview = async (run: string, extra: Record<string, unknown> = {}) => {
+    const response = await context.request.post(`${api}/governance/imports/${run}/preview`, {
+      headers, data: { account_id: "synthetic-portfolio", ...extra },
+    });
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  const baseline = await upload(0);
+  expect((await preview(baseline)).state).toBe("READY");
+  const first = await context.request.post(`${api}/governance/imports/${baseline}/confirm`, {
+    headers, data: { account_id: "synthetic-portfolio" },
+  });
+  expect(first.status()).toBe(200);
+
+  const run = await upload(25);
+  const overlapping = await upload(50);
+  const initial = await preview(run);
+  expect(initial.state).toBe("BLOCKED");
+  expect(initial.items.filter((item: { status: string }) => item.status === "CONFLICT")).toHaveLength(5);
+  const staleOverlap = await preview(overlapping);
+  const overlapDecisions = staleOverlap.items.filter((item: { status: string }) => item.status === "CONFLICT")
+    .map((item: { source_line_no: number; decision_fingerprint: string }) => ({
+      source_line_no: item.source_line_no, decision_fingerprint: item.decision_fingerprint,
+      action: "KEEP_EXISTING", reason: "Comparação sintética anterior",
+    }));
+  expect(overlapDecisions).toHaveLength(5);
+  const overlapReady = await preview(overlapping, { expected_revision: staleOverlap.revision,
+    acknowledge_evolution_review: true, evolution_decisions: overlapDecisions });
+  expect(overlapReady.state).toBe("READY");
+  const blocked = await context.request.post(`${api}/governance/imports/${run}/confirm`, {
+    headers, data: { account_id: "synthetic-portfolio" },
+  });
+  expect(blocked.status()).toBe(409);
+
+  await page.goto(`/governance/imports/review?run=${encodeURIComponent(run)}`);
+  await page.getByLabel("Conta / carteira de destino").fill("synthetic-portfolio");
+  await page.getByRole("button", { name: "Analisar efeitos nesta conta" }).click();
+  await expect(page.getByText("Divergências identificadas (5)")).toBeVisible();
+  await expect(page.getByText("0 de 5 competências revisadas")).toBeVisible();
+  await page.getByRole("group", { name: "Ação coletiva" }).getByRole("button", { name: "Atualizar competência" }).click();
+  await page.getByLabel("Motivo comum").fill("Revisão sintética da fonte");
+  await page.getByRole("button", { name: "Preencher 5 elegíveis" }).click();
+  await expect(page.getByText("5 de 5 competências revisadas")).toBeVisible();
+  const january = page.getByRole("article", { name: "Competência 01/2024" });
+  if (!(await january.getByRole("radio", { name: /Manter informação anterior/ }).isVisible()))
+    await january.getByRole("button", { name: /Competência 01\/2024/ }).click();
+  await january.getByRole("radio", { name: /Manter informação anterior/ }).click();
+  await page.getByRole("checkbox", { name: /Confirmo que revisei individualmente/ }).check();
+  await page.getByRole("button", { name: "Recalcular efeitos da revisão" }).click();
+  await expect(page.getByText(/Prévia da revisão de competências pronta/i)).toBeVisible();
+  const ready = await preview(run, { expected_revision: initial.revision, acknowledge_evolution_review: true,
+    evolution_decisions: initial.items.filter((item: { status: string }) => item.status === "CONFLICT")
+      .map((item: { source_line_no: number; decision_fingerprint: string }, index: number) => ({
+        source_line_no: item.source_line_no, decision_fingerprint: item.decision_fingerprint,
+        action: index === 0 ? "KEEP_EXISTING" : "ADMIT_SOURCE", reason: "Revisão sintética da fonte",
+      })) });
+  expect(ready.state).toBe("READY");
+  expect(ready.decision_digest).toMatch(/^[0-9a-f]{64}$/);
+  const confirm = page.getByRole("button", { name: "Confirmar revisão e importação" });
+  await expect(confirm).toBeEnabled();
+  const schemaPendingResponse = schema === "9f3c7d21a6b4"
+    ? page.waitForResponse((response) => response.url() === `${api}/governance/imports/${run}/confirm`)
+    : null;
+  await confirm.click();
+  if (schema === "9f3c7d21a6b4") {
+    const response = await schemaPendingResponse!;
+    expect(response.status()).toBe(409);
+    expect((await response.json()).detail.code).toBe("EVOLUTION_REVISION_SCHEMA_PENDING");
+    await expect(page.locator("body")).toContainText("Erro ao confirmar");
+    expect((await (await context.request.get(`http://127.0.0.1:${apiPort}/__e2e/evolution-revisions`, { headers })).json()).count).toBe(0);
+    return;
+  }
+  await expect(page.getByText("Importação confirmada com sucesso!")).toBeVisible();
+  const persisted = await context.request.get(`http://127.0.0.1:${apiPort}/__e2e/evolution-revisions`, { headers });
+  expect(persisted.status()).toBe(200);
+  const persistedBody = await persisted.json();
+  expect(persistedBody.count).toBe(5);
+  expect(persistedBody.actions.sort()).toEqual(["KEEP_EXISTING", "ADMIT_SOURCE", "ADMIT_SOURCE", "ADMIT_SOURCE", "ADMIT_SOURCE"].sort());
+  const confirmedDecisions = ready.review_decisions.map((item: {
+    source_line_no: number; decision_fingerprint: string; action: string; reason: string,
+  }) => ({ source_line_no: item.source_line_no, decision_fingerprint: item.decision_fingerprint,
+    action: item.action, reason: item.reason }));
+  const repeated = await context.request.post(`${api}/governance/imports/${run}/confirm`, { headers,
+    data: { account_id: "synthetic-portfolio", expected_revision: initial.revision,
+      expected_decision_digest: ready.decision_digest, acknowledge_evolution_review: true,
+      evolution_decisions: confirmedDecisions } });
+  expect(repeated.status()).toBe(200);
+  expect((await repeated.json()).already_confirmed).toBe(true);
+  const stale = await context.request.post(`${api}/governance/imports/${overlapping}/confirm`, { headers,
+    data: { account_id: "synthetic-portfolio", expected_revision: staleOverlap.revision,
+      expected_decision_digest: overlapReady.decision_digest, acknowledge_evolution_review: true,
+      evolution_decisions: overlapDecisions } });
+  expect(stale.status()).toBe(409);
+  expect((await preview(overlapping)).revision).not.toBe(staleOverlap.revision);
+  expect((await (await context.request.get(`http://127.0.0.1:${apiPort}/__e2e/evolution-revisions`, { headers })).json()).count).toBe(5);
+  const incompatible = await upload(75, "Escopo diferente");
+  const structural = await preview(incompatible);
+  const incompatibleItems = structural.items.filter((item: { status: string }) => item.status === "CONFLICT");
+  expect(incompatibleItems).toHaveLength(5);
+  expect(incompatibleItems.every((item: { review_eligible?: boolean }) => item.review_eligible === false)).toBe(true);
+};
 
 test("real Next and FastAPI share only synthetic owned financial facts", async ({ page, context }) => {
   const allowed = new Set([`http://127.0.0.1:${webPort}`, `http://127.0.0.1:${apiPort}`]);
@@ -332,3 +461,5 @@ test("discarded MyProfit evolution and income staging return to browser review o
     await expect(page.locator("body")).toContainText("Pronto para confirmação");
   }
 });
+
+test("five Evolution revisions use the real review UI and disposable FastAPI persistence", evolutionRevisionJourney);

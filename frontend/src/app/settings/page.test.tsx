@@ -43,6 +43,20 @@ const OPS_STATUS = {
     days_remaining: 380,
     expiry_attention: false,
   },
+  wealth_authorization: {
+    enabled: false,
+    state: "DISABLED_LEGACY_FALLBACK",
+    expires_at: null,
+    days_remaining: null,
+    expiry_attention: false,
+    capabilities: [],
+  },
+  ai_runtime: {
+    execution_policy: "LIVE_GATED",
+    deterministic_state: "IMPLEMENTED_NOT_PROBED",
+    ollama_state: "SUSPENDED_NOT_PROBED",
+    remote_consent_state: "NOT_EVALUATED",
+  },
   database: {
     schema_version: "20261201_01",
     quick_check: null,
@@ -92,6 +106,25 @@ describe("SettingsPage redesigned 4-tab layout and honest contracts", () => {
       if (url === "/operations/backups") {
         return { state: "NO_RECOGNIZED_BACKUPS", paths_disclosed: false, backups: [] };
       }
+      if (url === "/operations/ai/probe-local") {
+        return {
+          probe_state: "SERVICE_FOUND_MODELS_IDENTIFIED",
+          execution_policy_state: "EXECUTION_SUSPENDED",
+          service_version: "0.40.6",
+          models: [{ model_id: "qwen3.5:4b-q4_K_M" }],
+          model_count: 1,
+          priority_model: {
+            id: "qwen3.5:4b",
+            label: "Qwen 3.5 4B",
+            detected: true,
+            matched_model_id: "qwen3.5:4b-q4_K_M",
+          },
+          redirect_blocked: false,
+          inference_executed: false,
+          reason: null,
+          probed_at: "2026-12-14T21:30:00Z",
+        };
+      }
       throw new Error(`Unexpected URL: ${url}`);
     });
   });
@@ -104,6 +137,11 @@ describe("SettingsPage redesigned 4-tab layout and honest contracts", () => {
     render(<SettingsPage />);
 
     expect(await screen.findByText("Acesso autorizado até 31/12/2027")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Investimentos · Escopo independente desativado (usando autorização local principal)",
+      ),
+    ).toBeTruthy();
     expect(document.body.textContent).not.toContain("Autenticação de dois fatores");
     expect(document.body.textContent).not.toContain("Em breve");
 
@@ -127,14 +165,24 @@ describe("SettingsPage redesigned 4-tab layout and honest contracts", () => {
     expect(screen.getByText("Legada · uso restrito")).toBeTruthy();
   });
 
-  it("displays honest AI governance states (LOCAL_ONLY, Ollama suspended, remote disabled)", async () => {
+  it("displays honest AI governance states matching exact backend ai_runtime contract", async () => {
     render(<SettingsPage />);
 
     fireEvent.click(screen.getByRole("tab", { name: "Inteligência Artificial" }));
 
-    expect(await screen.findByText("Política LOCAL_ONLY")).toBeTruthy();
-    expect(screen.getByText("Suspensa")).toBeTruthy();
-    expect(screen.getByText("Desativado · requer consentimento")).toBeTruthy();
+    expect((await screen.findAllByText("Execução generativa bloqueada")).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Implementada (não sondada)")).toBeTruthy();
+    expect(screen.getByText("Suspensa (não sondada)")).toBeTruthy();
+    expect(screen.getByText("Estados operacionais consolidados")).toBeTruthy();
+    expect(screen.getByText(/Inferência bloqueada \(R4\)/i)).toBeTruthy();
+    expect(screen.getByText("Não avaliado · bloqueado")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Verificar disponibilidade local" }));
+    expect(
+      (await screen.findAllByText("Serviço encontrado · modelos identificados")).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Execução suspensa")).toBeTruthy();
+    expect(screen.getByText("Qwen 3.5 4B: detectado (qwen3.5:4b-q4_K_M)")).toBeTruthy();
   });
 
   it("never shows unexecuted lightweight diagnostic as OK and runs deep verification on explicit click", async () => {

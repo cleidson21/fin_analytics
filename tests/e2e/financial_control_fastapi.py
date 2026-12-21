@@ -20,7 +20,9 @@ from uuid import uuid4
 
 EMAIL = "financial-control@example.test"
 PASSWORD = "Synthetic-Only-2026!"
-REVISION = "9f3c7d21a6b4"
+REVISION = os.environ.get("FIN_E2E_SCHEMA_REVISION", "c28e7b51d492")
+if REVISION not in {"9f3c7d21a6b4", "c28e7b51d492", "d7a4b8c2e610", "e4b6a2c9d713"}:
+    raise RuntimeError("Unsupported synthetic schema revision")
 
 
 def _isolate_environment(port: int):
@@ -218,6 +220,111 @@ def main() -> None:
     db_path, certificate = _isolate_environment(args.port)
     _migrate_and_seed(db_path, certificate)
     from backend.main import app
+    from fastapi import Depends
+    from backend.api.dependencies.auth import get_current_user
+    from backend.database.session import SessionLocal
+    from sqlalchemy import text
+
+    @app.get("/__e2e/evolution-revisions", include_in_schema=False)
+    def synthetic_revision_counts(current_user=Depends(get_current_user)):
+        """Fixture-only persistence evidence; never mounted in the production app."""
+        with SessionLocal() as db:
+            if REVISION == "9f3c7d21a6b4":
+                return {"schema": REVISION, "count": 0, "actions": []}
+            rows = db.execute(text("SELECT decision FROM portfolio_evolution_revisions "
+                                   "WHERE owner_id = :owner ORDER BY id"),
+                              {"owner": current_user.id.hex}).scalars().all()
+            return {"schema": REVISION, "count": len(rows), "actions": rows}
+
+    @app.post("/__e2e/d7-series", include_in_schema=False)
+    def seed_synthetic_d7_series(current_user=Depends(get_current_user)):
+        """One-time 52-month fixture for the real FastAPI/Next D7 browser journey."""
+        if REVISION not in {"d7a4b8c2e610", "e4b6a2c9d713"}:
+            from fastapi import HTTPException
+            raise HTTPException(409, detail={"code": "D7_SCHEMA_PENDING"})
+        from backend.infrastructure.persistence.models.sync_log import SyncLogModel
+        from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
+        from backend.integrations.myprofit.parser import MyProfitParser
+        from fastapi import HTTPException
+
+        month_names = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+        now = date.today()
+        end_index = now.year * 12 + now.month - 1
+        months = [(index // 12, index % 12 + 1) for index in range(end_index - 51, end_index + 1)]
+
+        def csv_for(changed: bool, later: bool = False) -> bytes:
+            lines = ["Data;Patrimônio"]
+            for offset, (year, month) in enumerate(months):
+                value = 1000 + offset * 10 + (25 if changed and offset >= 45 else 0)
+                if later and offset == 51:
+                    value += 1
+                lines.append(f"{month_names[month - 1]}-{year};R$ {value},00")
+            return ("\n".join(lines) + "\n").encode("utf-8")
+
+        old_csv, new_csv, later_csv = csv_for(False), csv_for(True), csv_for(True, True)
+        staging, report = MyProfitParser(old_csv).parse_evolucao()
+        if len(staging) != 52 or report["errors"] or report["warnings"]:
+            raise RuntimeError("Synthetic D7 source failed parser validation")
+        with SessionLocal() as db:
+            old_run = db.get(SyncLogModel, "synthetic-evolution-run")
+            if old_run is None or old_run.user_id != str(current_user.id):
+                raise HTTPException(403, detail={"code": "SYNTHETIC_OWNER_REQUIRED"})
+            active = db.query(PortfolioSnapshotModel).filter_by(account_id="synthetic-portfolio").all()
+            if len(active) != 1:
+                raise HTTPException(409, detail={"code": "SYNTHETIC_ALREADY_SEEDED"})
+            old_run.provider_metadata = {
+                "source_type": "MYPROFIT_EVOLUCAO",
+                "staging_rows": json.loads(json.dumps(staging, default=str)),
+                "parse_report": report,
+                "declarations": {},
+            }
+            current = active[0]
+            known_at = datetime(now.year, now.month, 1)
+            for offset, (year, month) in enumerate(months):
+                reference_month = f"{year:04d}-{month:02d}"
+                value = Decimal(1000 + offset * 10)
+                if current.reference_month == reference_month:
+                    current.patrimonio = value
+                    current.updated_at = known_at
+                else:
+                    db.add(PortfolioSnapshotModel(
+                        account_id="synthetic-portfolio", reference_month=reference_month,
+                        patrimonio=value, source_type="MYPROFIT_EVOLUCAO",
+                        run_id=old_run.id, created_at=known_at, updated_at=known_at,
+                    ))
+            db.commit()
+        return {"old_run_id": "synthetic-evolution-run", "old_csv": old_csv.decode(),
+                "new_csv": new_csv.decode(), "later_csv": later_csv.decode(),
+                "months": 52, "changed_months": 7}
+
+    @app.get("/__e2e/d7-state", include_in_schema=False)
+    def synthetic_d7_state(current_user=Depends(get_current_user)):
+        """Return only synthetic counts, scoped to the fixture's authenticated owner."""
+        from backend.infrastructure.persistence.models.sync_log import SyncLogModel
+        from backend.infrastructure.persistence.models.wealth.evolution_regularization import (
+            MyProfitEvolutionEvidenceBindingModel, PortfolioEvolutionBaselineRowModel,
+        )
+        from backend.infrastructure.persistence.models.wealth.portfolio_snapshot import PortfolioSnapshotModel
+        from backend.application.services.planning_portfolio_source_resolver import PlanningPortfolioSourceResolver
+        from fastapi import HTTPException
+
+        with SessionLocal() as db:
+            old_run = db.get(SyncLogModel, "synthetic-evolution-run")
+            if old_run is None or old_run.user_id != str(current_user.id):
+                raise HTTPException(403, detail={"code": "SYNTHETIC_OWNER_REQUIRED"})
+            active = db.query(PortfolioSnapshotModel).filter_by(account_id="synthetic-portfolio").all()
+            archive = db.query(PortfolioEvolutionBaselineRowModel).filter_by(owner_id=current_user.id).all()
+            bindings = db.query(MyProfitEvolutionEvidenceBindingModel).filter_by(owner_id=current_user.id).count()
+            try:
+                resolved = PlanningPortfolioSourceResolver().history(db, current_user.id, date.today())
+                scope_diagnostic = sorted({fact.provenance.account_id for fact in resolved})
+            except Exception as error:
+                scope_diagnostic = type(error).__name__
+            return {"active_months": len(active), "archived_months": len(archive),
+                    "archived_previous_runs": sorted({row.previous_run_id for row in archive}),
+                    "bound_documents": bindings,
+                    "old_run_has_recorded_sha": "source_sha256" in (old_run.provider_metadata or {}),
+                    "scope_diagnostic": scope_diagnostic}
     from backend.application.services.market_data_service import market_data_service
     from backend.domains.market.technical import DailyPrice
     from backend.integrations.brapi.provider import BrapiHistory

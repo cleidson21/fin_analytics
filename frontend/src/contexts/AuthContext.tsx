@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { resetServerAiAuthorization } from "@/lib/localAiPreference";
 
 // ─── Tipos alinhados ao Domínio Canônico (UserResponseDTO) ───────────────────
 type User = {
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = (newToken: string, newUser: User) => {
+    resetServerAiAuthorization();
     localStorage.setItem("fin_token", newToken);
     localStorage.setItem("fin_user", JSON.stringify(newUser));
     setToken(newToken);
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    resetServerAiAuthorization();
     localStorage.removeItem("fin_token");
     localStorage.removeItem("fin_user");
     setToken(null);

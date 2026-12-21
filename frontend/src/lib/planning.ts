@@ -509,6 +509,103 @@ export function previewGoalBudget(request: GoalBudgetPreviewRequest, signal?: Ab
   });
 }
 
+export type GoalProgressState =
+  | "UNAVAILABLE"
+  | "NEGATIVE_CURRENT"
+  | "NOT_STARTED"
+  | "IN_PROGRESS"
+  | "ACHIEVED"
+  | "EXCEEDED";
+
+export type GoalDataFlag =
+  | "TARGET_MISSING"
+  | "TARGET_NONPOSITIVE"
+  | "CURRENT_MISSING"
+  | "CURRENT_NEGATIVE"
+  | "MONTHLY_CONTRIBUTION_MISSING"
+  | "MONTHLY_CONTRIBUTION_ZERO";
+
+export interface GoalMonitoringSummary {
+  total_goals: number;
+  not_started: number;
+  in_progress: number;
+  achieved: number;
+  exceeded: number;
+  negative_current: number;
+  unavailable: number;
+}
+
+export interface GoalMonitoringItem {
+  goal_id: string;
+  name: string;
+  goal_type: string;
+  status: string;
+  target_amount: DecimalString | null;
+  current_amount: DecimalString | null;
+  planned_monthly_contribution: DecimalString | null;
+  target_date: string | null;
+  gap_amount: DecimalString | null;
+  completion_percent: DecimalString | null;
+  progress_state: GoalProgressState;
+  data_flags: GoalDataFlag[];
+}
+
+export interface GoalMonitoringOverviewResponse {
+  summary: GoalMonitoringSummary;
+  goals: GoalMonitoringItem[];
+}
+
+export interface GoalBatchContributionAssumptions {
+  as_of_date: string;
+  expected_return_rate: DecimalString;
+  return_type: ReturnType;
+  output_mode: OutputMode;
+  inflation_rate?: DecimalString | null;
+  horizon_months: number;
+  rate_basis: "EFFECTIVE_ANNUAL";
+  contribution_timing: "END_OF_MONTH";
+}
+
+export interface GoalBatchContributionPreviewRequest {
+  goal_ids: string[];
+  assumptions: GoalBatchContributionAssumptions;
+  target_value_basis: TargetValueBasis;
+}
+
+export interface GoalBatchContributionItem {
+  goal_id: string;
+  name: string;
+  target_amount: DecimalString | null;
+  current_amount: DecimalString | null;
+  target_value_basis: TargetValueBasis;
+  availability: "CALCULATED" | "UNAVAILABLE";
+  impediment_code: string | null;
+  calculation_status: RequiredContributionStatus | null;
+  required_monthly_contribution: DecimalString | null;
+}
+
+export interface GoalBatchContributionPreviewResponse {
+  results: GoalBatchContributionItem[];
+}
+
+export function getGoalMonitoringOverview(signal?: AbortSignal) {
+  return requestFromAPI<GoalMonitoringOverviewResponse>("/planning/goals/overview", { signal });
+}
+
+export function previewGoalBatchContribution(
+  request: GoalBatchContributionPreviewRequest,
+  signal?: AbortSignal,
+) {
+  return requestFromAPI<GoalBatchContributionPreviewResponse>(
+    "/planning/goals/batch-contribution-preview",
+    {
+      method: "POST",
+      body: JSON.stringify(request),
+      signal,
+    },
+  );
+}
+
 export function getLatestGeminiLab(signal?: AbortSignal) {
   return requestFromAPI<GeminiLabResult>("/planning/ai-lab/gemini-explanation/latest", { signal });
 }

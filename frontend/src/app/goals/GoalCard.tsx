@@ -14,6 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import type { GoalDataFlag, GoalMonitoringItem } from "@/lib/planning";
+import { formatBRLDecimalString } from "@/lib/planningLocale";
 import { goalFireContextFor } from "../wealth-intelligence/goalFireContext";
 import { useGoalFireEntry } from "../wealth-intelligence/TransientAnalysisContext";
 import { GOAL_STATUS_LABELS, GOAL_TYPE_LABELS, type Goal } from "./types";
@@ -44,25 +46,41 @@ const PRIORITY_LABELS: Record<number, string> = {
   5: "Prioridade 5",
 };
 
+const DATA_FLAG_HINTS: Partial<Record<GoalDataFlag, string>> = {
+  CURRENT_MISSING: "Informe o valor atual para acompanhar o progresso",
+  MONTHLY_CONTRIBUTION_MISSING: "Defina um aporte mensal para simular prazos",
+  CURRENT_NEGATIVE: "Valor atual negativo impede cálculo de progresso",
+};
+
 interface GoalCardProps {
   goal: Goal;
+  monitoring?: GoalMonitoringItem;
   onEdit: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
 }
 
-export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
+export function GoalCard({ goal, monitoring, onEdit, onDelete }: GoalCardProps) {
   const fireEntry = useGoalFireEntry();
   const canContinueInFire =
     fireEntry?.goalFireOwnerId && goalFireContextFor(goal, fireEntry.goalFireOwnerId);
   const hasCurrentAmount = goal.current_amount !== null && goal.current_amount !== undefined;
+  const authoritativePct =
+    monitoring?.completion_percent !== null && monitoring?.completion_percent !== undefined
+      ? Number(monitoring.completion_percent)
+      : goal.progress_pct;
   const hasGovernedProgress =
-    hasCurrentAmount && goal.progress_pct !== null && goal.progress_pct !== undefined;
+    hasCurrentAmount && authoritativePct !== null && authoritativePct !== undefined && Number.isFinite(authoritativePct);
   const visualProgress = hasGovernedProgress
-    ? Math.min(100, Math.max(0, goal.progress_pct as number))
+    ? Math.min(100, Math.max(0, authoritativePct as number))
     : null;
   const progressLabel = hasGovernedProgress
-    ? PERCENT.format((goal.progress_pct as number) / 100)
+    ? PERCENT.format((authoritativePct as number) / 100)
     : null;
+  const gapAmount = monitoring?.gap_amount ?? null;
+  const gapNumber = gapAmount !== null ? Number(gapAmount) : null;
+  const actionableHints = (monitoring?.data_flags ?? [])
+    .map((flag) => DATA_FLAG_HINTS[flag])
+    .filter((hint): hint is string => Boolean(hint));
 
   return (
     <SurfaceCard as="article" className="flex min-w-0 flex-col p-5">
@@ -90,7 +108,15 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
         {hasGovernedProgress && visualProgress !== null && progressLabel ? (
           <div>
             <div className="mb-1.5 flex items-end justify-between gap-3">
-              <span className="text-[11px] font-medium text-muted-foreground">Progresso</span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {gapAmount !== null && gapNumber !== null && Number.isFinite(gapNumber)
+                  ? gapNumber > 0
+                    ? `Faltam ${formatBRLDecimalString(gapAmount)}`
+                    : gapNumber === 0
+                      ? "Objetivo atingido"
+                      : "Objetivo superado"
+                  : "Progresso"}
+              </span>
               <span className="financial-figure text-sm font-semibold text-brand">
                 {progressLabel}
               </span>
@@ -111,12 +137,34 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-surface/50 px-3 py-2 text-xs text-muted-foreground">
-            <Target aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            Progresso ainda não disponível
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-surface/50 px-3 py-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Target aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              {actionableHints[0] ?? "Progresso ainda não disponível"}
+            </span>
+            <button
+              type="button"
+              onClick={() => onEdit(goal)}
+              className="text-[11px] font-semibold text-brand hover:underline"
+            >
+              Completar dados
+            </button>
           </div>
         )}
       </div>
+
+      {hasGovernedProgress && actionableHints.length > 0 && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <span>{actionableHints[0]}</span>
+          <button
+            type="button"
+            onClick={() => onEdit(goal)}
+            className="shrink-0 font-semibold text-brand hover:underline"
+          >
+            Informar
+          </button>
+        </div>
+      )}
 
       {/* Compact 4-metric strip (2x2 avoids truncation in 2-column desktop grids) */}
       <dl className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-4 text-xs">

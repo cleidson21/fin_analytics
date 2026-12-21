@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
 import { FieldLabel, Input, Select } from "@/components/ui/Field";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import {
@@ -79,8 +80,12 @@ const RULE_STATE_META: Record<string, { label: string; tone: StatusTone }> = {
   ARCHIVED: { label: "Arquivada", tone: "neutral" },
 };
 
+type MonitorDomain = "ALL" | "MACRO" | "BUDGET";
+
 export default function MonitorPage() {
   const { user, token } = useAuth();
+  const [domain, setDomain] = useState<MonitorDomain>("ALL");
+  const [pierreScopeUnavailable, setPierreScopeUnavailable] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
   const [macros, setMacros] = useState<Macro[]>([]);
@@ -97,16 +102,27 @@ export default function MonitorPage() {
   const [ruleFilter, setRuleFilter] = useState("ALL");
   const [occurrenceFilter, setOccurrenceFilter] = useState("PENDING");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (selectedDomain: MonitorDomain = domain) => {
     setLoading(true);
+    setPierreScopeUnavailable(false);
+    setError("");
     try {
-      const response = await requestFromAPI<{ rules: Rule[] }>("/monitor/rules");
+      const qs = selectedDomain === "ALL" ? "" : `?domain=${selectedDomain}`;
+      const response = await requestFromAPI<{ rules: Rule[] }>(`/monitor/rules${qs}`);
       setRules(response.rules);
       setSchemaPending(false);
-      setOccurrences(await requestFromAPI<Occurrence[]>("/monitor/occurrences"));
+      setOccurrences(await requestFromAPI<Occurrence[]>(`/monitor/occurrences${qs}`));
     } catch (failure) {
       if (failure instanceof APIRequestError && failure.code === "MONITOR_SCHEMA_PENDING") {
         setSchemaPending(true);
+      } else if (
+        failure instanceof APIRequestError &&
+        failure.code === "MONITOR_PIERRE_SCOPE_UNAVAILABLE"
+      ) {
+        setSchemaPending(false);
+        setPierreScopeUnavailable(true);
+        setRules([]);
+        setOccurrences([]);
       } else {
         setSchemaPending(false);
         setError("Monitor indisponível. Verifique sessão e autorização.");
@@ -114,7 +130,7 @@ export default function MonitorPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [domain]);
 
   useEffect(() => {
     if (!user || !token) {
@@ -245,6 +261,32 @@ export default function MonitorPage() {
     <div className="space-y-5">
       <h1 className="sr-only">Monitor</h1>
 
+      {/* Domain selector: separates Macro (Wealth) from Budget (Pierre + Wealth) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          activeId={domain}
+          onChange={(id) => {
+            const next = id as MonitorDomain;
+            setDomain(next);
+            if (next === "MACRO") chooseKind("MACRO");
+            else if (next === "BUDGET") chooseKind("BUDGET_PERCENT");
+          }}
+          ariaLabel="Filtrar Monitor por domínio"
+          items={[
+            { id: "ALL", label: "Todos domínios" },
+            { id: "MACRO", label: "Indicadores macro" },
+            { id: "BUDGET", label: "Orçamento" },
+          ]}
+        />
+        <span className="text-xs text-muted-foreground">
+          {domain === "MACRO"
+            ? "Regras e ocorrências sobre séries públicas (BCB)"
+            : domain === "BUDGET"
+              ? "Regras e ocorrências de utilização do orçamento mensal"
+              : "Regras manuais sobre indicadores macro e orçamento"}
+        </span>
+      </div>
+
       {loading ? (
         <div role="status" className="space-y-4">
           <p className="sr-only">Verificando disponibilidade do Monitor…</p>
@@ -254,6 +296,24 @@ export default function MonitorPage() {
             <div className="h-44 animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none" />
           </div>
         </div>
+      ) : pierreScopeUnavailable ? (
+        <StatePanel
+          kind="blocked"
+          title="Escopo de orçamento indisponível nesta sessão"
+          description="Regras de utilização do orçamento exigem a autorização financeira local (Pierre). Você pode consultar normalmente as regras de indicadores macroeconômicos."
+          action={
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setDomain("MACRO");
+                chooseKind("MACRO");
+              }}
+            >
+              Ver apenas indicadores macro
+            </Button>
+          }
+        />
       ) : schemaPending ? (
         <StatePanel
           kind="unavailable"

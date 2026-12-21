@@ -20,8 +20,14 @@ import {
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { OperationsDiagnosticsPanel } from "@/components/operations/OperationsDiagnosticsPanel";
+import { LocalModelSelector } from "@/components/wealth-intelligence/LocalModelSelector";
+import {
+  publishServerAiAuthorization,
+  resetServerAiAuthorization,
+} from "@/lib/localAiPreference";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 import { Button } from "@/components/ui/button";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
 import { FieldLabel, Input } from "@/components/ui/Field";
 import { ModalDialog } from "@/components/ui/ModalDialog";
@@ -276,9 +282,8 @@ function SecurityTab({
 }) {
   const { user } = useAuth();
   const certInfo = status ? formatCertificateHeadline(status.certificate) : null;
-  const wealthCertInfo = status?.wealth_certificate
-    ? formatCertificateHeadline(status.wealth_certificate)
-    : null;
+  const wealthAuth = status?.wealth_authorization ?? status?.wealth_certificate ?? null;
+  const wealthCertInfo = wealthAuth ? formatCertificateHeadline(wealthAuth) : null;
 
   return (
     <div className="space-y-5">
@@ -332,15 +337,30 @@ function SecurityTab({
             </div>
           </div>
 
-          {wealthCertInfo && status?.wealth_certificate && (
+          {wealthCertInfo && wealthAuth && (
             <div className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="space-y-0.5">
-                <p className="text-sm font-medium text-foreground">
-                  Investimentos · {wealthCertInfo.headline}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-medium text-foreground">
+                    Investimentos · {wealthCertInfo.headline}
+                  </p>
+                  <ContextualHelp
+                    label="Detalhes técnicos da autorização de Investimentos"
+                    variant="popover"
+                    icon="info"
+                    title="Escopo operacional de Investimentos"
+                    technicalNote={`enabled=${String(Boolean(wealthAuth.enabled))} · state=${wealthAuth.state} · expires_at=${wealthAuth.expires_at ?? "null"}`}
+                  >
+                    <p>
+                      Quando o escopo independente de Investimentos está desativado, carteira,
+                      posições e importações MyProfit continuam protegidos pela autorização local
+                      principal. Nenhum certificado privado ou caminho de arquivo é exposto ao
+                      navegador.
+                    </p>
+                  </ContextualHelp>
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  Autorização independente do escopo patrimonial (carteira, posições e importações
-                  MyProfit).
+                  Autorização operacional para carteira, posições e importações MyProfit.
                 </p>
               </div>
               <StatusBadge tone={wealthCertInfo.tone}>{wealthCertInfo.badge}</StatusBadge>
@@ -580,23 +600,149 @@ function IntegrationsTab({
   );
 }
 
+function translateAiExecutionPolicy(policy: string | null | undefined): string {
+  const code = (policy ?? "").toUpperCase();
+  if (code === "LIVE_GATED") return "Execução generativa bloqueada";
+  if (code === "LOCAL_ONLY") return "Somente execução local";
+  return policy ? `Política ${policy}` : "Execução generativa bloqueada";
+}
+
+function translateDeterministicAiState(
+  state: string | null | undefined,
+): { label: string; tone: StatusTone; dot?: boolean } {
+  const code = (state ?? "").toUpperCase();
+  if (!code || code === "ACTIVE" || code === "AVAILABLE") {
+    return { label: "Ativa", tone: "positive", dot: true };
+  }
+  if (code === "IMPLEMENTED_NOT_PROBED") {
+    return { label: "Implementada (não sondada)", tone: "positive", dot: true };
+  }
+  return { label: "Indisponível", tone: "warning" };
+}
+
+function translateOllamaState(
+  state: string | null | undefined,
+): { label: string; tone: StatusTone } {
+  const code = (state ?? "").toUpperCase();
+  if (code === "AVAILABLE") return { label: "Disponível (local)", tone: "info" };
+  if (code === "AUTHORIZED_NOT_PROBED") {
+    return { label: "Autorizada (não sondada)", tone: "info" };
+  }
+  if (code === "SUSPENDED_NOT_PROBED") return { label: "Suspensa (não sondada)", tone: "warning" };
+  return { label: "Suspensa", tone: "warning" };
+}
+
+function translateRemoteConsentState(
+  state: string | null | undefined,
+): { label: string; tone: StatusTone } {
+  const code = (state ?? "").toUpperCase();
+  if (code === "CONSENTED") return { label: "Consentimento registrado", tone: "info" };
+  if (code === "NOT_EVALUATED") return { label: "Não avaliado · bloqueado", tone: "neutral" };
+  return { label: "Desativado · requer consentimento", tone: "neutral" };
+}
+
+type LocalOllamaProbeResult = {
+  probe_state:
+    | "SERVICE_UNAVAILABLE"
+    | "SERVICE_FOUND"
+    | "SERVICE_FOUND_MODELS_IDENTIFIED"
+    | "MISCONFIGURED_ENDPOINT";
+  service_available?: boolean;
+  model_installed?: boolean;
+  configured_policy_state?: "LOCAL_FLAG_ENABLED" | "EXECUTION_SUSPENDED";
+  execution_policy_state:
+    | "EXECUTION_SUSPENDED"
+    | "POLICY_ENABLED_GATES_CLOSED"
+    | "EXECUTION_AUTHORIZED";
+  inference_authorization?: {
+    authorized: boolean;
+    state: "INFERENCE_AUTHORIZED" | "BLOCKED_BY_GATES";
+    local_flag_enabled: boolean;
+    r4_gate_open: boolean;
+    durable_audit_ready: boolean;
+    unmet_requirements: string[];
+  };
+  service_version: string | null;
+  models: Array<{
+    model_id: string;
+    family?: string | null;
+    parameter_size?: string | null;
+    quantization_level?: string | null;
+  }>;
+  model_count: number;
+  priority_model: {
+    id: string;
+    label: string;
+    detected: boolean;
+    matched_model_id: string | null;
+  };
+  redirect_blocked: boolean;
+  inference_executed: boolean;
+  reason: string | null;
+  probed_at: string;
+};
+
+function translateProbeState(
+  state: LocalOllamaProbeResult["probe_state"],
+): { label: string; tone: StatusTone } {
+  if (state === "SERVICE_FOUND_MODELS_IDENTIFIED") {
+    return { label: "Serviço encontrado · modelos identificados", tone: "info" };
+  }
+  if (state === "SERVICE_FOUND") {
+    return { label: "Serviço encontrado · sem modelos locais", tone: "warning" };
+  }
+  if (state === "MISCONFIGURED_ENDPOINT") {
+    return { label: "Endpoint local inválido", tone: "negative" };
+  }
+  return { label: "Serviço indisponível", tone: "neutral" };
+}
+
 function AiGovernanceTab({ status }: { status: OperationsStatusData | null }) {
   const aiRuntime = status?.ai_runtime ?? null;
-  const policyLabel = aiRuntime?.execution_policy
-    ? `Política ${aiRuntime.execution_policy}`
-    : "Política LOCAL_ONLY";
-  const deterministicActive =
-    !aiRuntime?.deterministic_state ||
-    aiRuntime.deterministic_state.toUpperCase() === "ACTIVE" ||
-    aiRuntime.deterministic_state.toUpperCase() === "AVAILABLE";
-  const ollamaBadge =
-    aiRuntime?.ollama_state?.toUpperCase() === "AVAILABLE"
-      ? { label: "Disponível (local)", tone: "info" as StatusTone }
-      : { label: "Suspensa", tone: "warning" as StatusTone };
-  const remoteBadge =
-    aiRuntime?.remote_consent_state?.toUpperCase() === "CONSENTED"
-      ? { label: "Consentimento registrado", tone: "info" as StatusTone }
-      : { label: "Desativado · requer consentimento", tone: "neutral" as StatusTone };
+  const inferenceAuthorized = Boolean(status?.ai_governance?.inference_authorized);
+  useEffect(() => {
+    if (status?.ai_governance) {
+      publishServerAiAuthorization(Boolean(status.ai_governance.inference_authorized));
+    } else if (status === null) {
+      resetServerAiAuthorization();
+    }
+  }, [status]);
+  const effectivePolicy =
+    status?.ai_governance?.execution_policy ?? aiRuntime?.execution_policy;
+  const policyLabel = translateAiExecutionPolicy(effectivePolicy);
+  const deterministicBadge = translateDeterministicAiState(aiRuntime?.deterministic_state);
+  const baseOllamaBadge = translateOllamaState(
+    inferenceAuthorized && aiRuntime?.ollama_state === "SUSPENDED_NOT_PROBED"
+      ? "AUTHORIZED_NOT_PROBED"
+      : aiRuntime?.ollama_state,
+  );
+  const remoteBadge = translateRemoteConsentState(aiRuntime?.remote_consent_state);
+  const [probeResult, setProbeResult] = useState<LocalOllamaProbeResult | null>(null);
+  const [probeBusy, setProbeBusy] = useState(false);
+  const [probeError, setProbeError] = useState<string | null>(null);
+  const ollamaBadge: { label: string; tone: StatusTone } = probeResult
+    ? probeResult.service_available
+      ? inferenceAuthorized
+        ? { label: "Disponível · autorizada", tone: "positive" }
+        : { label: "Disponível · gates fechados", tone: "info" }
+      : { label: "Serviço indisponível", tone: "warning" }
+    : baseOllamaBadge;
+
+  async function runLocalOllamaProbe() {
+    if (probeBusy) return;
+    setProbeBusy(true);
+    setProbeError(null);
+    try {
+      const result = await requestFromAPI<LocalOllamaProbeResult>("/operations/ai/probe-local", {
+        method: "POST",
+      });
+      setProbeResult(result);
+    } catch {
+      setProbeError("Não foi possível consultar a disponibilidade local do Ollama.");
+    } finally {
+      setProbeBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -627,7 +773,9 @@ function AiGovernanceTab({ status }: { status: OperationsStatusData | null }) {
               </p>
             </ContextualHelp>
           </div>
-          <StatusBadge tone="neutral">{policyLabel}</StatusBadge>
+          <StatusBadge tone={inferenceAuthorized ? "positive" : "neutral"}>
+            {policyLabel}
+          </StatusBadge>
         </SurfaceCardHeader>
         <SurfaceCardContent className="divide-y divide-border-subtle">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
@@ -641,11 +789,11 @@ function AiGovernanceTab({ status }: { status: OperationsStatusData | null }) {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <StatusBadge tone={deterministicActive ? "positive" : "warning"} dot>
-                {deterministicActive ? "Ativa" : "Indisponível"}
+              <StatusBadge tone={deterministicBadge.tone} dot={deterministicBadge.dot}>
+                {deterministicBadge.label}
               </StatusBadge>
               <Button asChild variant="outline" size="sm">
-                <Link href="/intelligence">
+                <Link href="/wealth-intelligence/insights">
                   Abrir Central
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -653,16 +801,91 @@ function AiGovernanceTab({ status }: { status: OperationsStatusData | null }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium text-foreground">Execução local (Ollama)</p>
-              <p className="text-xs text-muted-foreground">
-                Runtime local previsto para resumos privados no próprio equipamento. Atualmente
-                suspenso para priorizar os módulos determinísticos.
-              </p>
+          <div className="space-y-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-foreground">Execução local (Ollama)</p>
+                <p className="text-xs text-muted-foreground">
+                  Runtime local previsto para resumos privados no próprio equipamento (modelo
+                  prioritário previsto: <strong className="text-foreground">Qwen 3.5 4B</strong>).
+                  Diagnóstico sob demanda restrito a loopback, sem iniciar modelos ou executar
+                  inferência.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={ollamaBadge.tone}>{ollamaBadge.label}</StatusBadge>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={probeBusy}
+                  onClick={() => void runLocalOllamaProbe()}
+                >
+                  {probeBusy ? "Verificando…" : "Verificar disponibilidade local"}
+                </Button>
+              </div>
             </div>
-            <StatusBadge tone={ollamaBadge.tone}>{ollamaBadge.label}</StatusBadge>
+
+            {probeError && (
+              <p role="alert" className="text-xs text-destructive">
+                {probeError}
+              </p>
+            )}
+
+            {probeResult && (
+              <div
+                role="status"
+                className="space-y-2 rounded-lg border border-border-subtle bg-surface/60 p-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge tone={translateProbeState(probeResult.probe_state).tone}>
+                    {translateProbeState(probeResult.probe_state).label}
+                  </StatusBadge>
+                  <StatusBadge
+                    tone={
+                      probeResult.inference_authorization?.authorized === true ||
+                      (probeResult.inference_authorization === undefined &&
+                        probeResult.execution_policy_state === "EXECUTION_AUTHORIZED")
+                        ? "positive"
+                        : "warning"
+                    }
+                  >
+                    {probeResult.inference_authorization?.authorized === true ||
+                    (probeResult.inference_authorization === undefined &&
+                      probeResult.execution_policy_state === "EXECUTION_AUTHORIZED")
+                      ? "Inferência efetivamente autorizada"
+                      : probeResult.execution_policy_state === "POLICY_ENABLED_GATES_CLOSED"
+                        ? "Política configurada · gates fechados"
+                        : "Execução suspensa"}
+                  </StatusBadge>
+                  <StatusBadge tone={probeResult.priority_model.detected ? "positive" : "neutral"}>
+                    {probeResult.priority_model.label}:{" "}
+                    {probeResult.priority_model.detected
+                      ? `detectado (${probeResult.priority_model.matched_model_id})`
+                      : "não detectado"}
+                  </StatusBadge>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {probeResult.service_version ? `Versão ${probeResult.service_version} · ` : ""}
+                  {probeResult.model_count > 0
+                    ? `${probeResult.model_count} modelo(s) local(is): ${probeResult.models
+                        .slice(0, 5)
+                        .map((m) => m.model_id)
+                        .join(", ")}`
+                    : "Nenhum modelo local identificado"}
+                  {probeResult.redirect_blocked ? " · redirecionamento bloqueado" : ""} · Nenhuma
+                  inferência executada.
+                </p>
+              </div>
+            )}
           </div>
+
+          <LocalModelSelector
+            id="settings-default-local-model"
+            variant="card"
+            inferenceAuthorized={Boolean(status?.ai_governance?.inference_authorized)}
+            detectedModels={probeResult?.models.map((m) => m.model_id)}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
             <div className="space-y-0.5">
@@ -676,6 +899,119 @@ function AiGovernanceTab({ status }: { status: OperationsStatusData | null }) {
             </div>
             <StatusBadge tone={remoteBadge.tone}>{remoteBadge.label}</StatusBadge>
           </div>
+        </SurfaceCardContent>
+      </SurfaceCard>
+
+      {/* Consolidated AI Operational States & Read-Only Controlled Activation */}
+      <SurfaceCard as="section" aria-label="Estados operacionais e ativação controlada de IA">
+        <SurfaceCardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+            <SurfaceCardEyebrow>Estados operacionais consolidados</SurfaceCardEyebrow>
+          </div>
+          <StatusBadge
+            tone={status?.ai_governance?.inference_authorized ? "positive" : "warning"}
+          >
+            {status?.ai_governance?.inference_authorized
+              ? "Inferência autorizada"
+              : "Inferência bloqueada (R4)"}
+          </StatusBadge>
+        </SurfaceCardHeader>
+        <SurfaceCardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">Política de execução</p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {translateAiExecutionPolicy(
+                  status?.ai_governance?.execution_policy ?? aiRuntime?.execution_policy,
+                )}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Disponibilidade do runtime
+              </p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {probeResult
+                  ? translateProbeState(probeResult.probe_state).label
+                  : "Não sondado sob demanda"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">Modelo detectado</p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {probeResult
+                  ? probeResult.priority_model.detected
+                    ? `${probeResult.priority_model.label} (${probeResult.priority_model.matched_model_id})`
+                    : `${probeResult.priority_model.label} não detectado`
+                  : `${status?.ai_governance?.priority_model?.label ?? "Qwen 3.5 4B"} (não sondado)`}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Autorização de inferência
+              </p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {status?.ai_governance?.inference_authorized
+                  ? "Autorizada no servidor"
+                  : "Bloqueada · sonda positiva não libera inferência"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">Auditoria</p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {status?.ai_governance?.audit_state === "ACTIVE"
+                  ? "Trilha durável ativa"
+                  : "Trilha durável pendente (SQLite dedicado)"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface/50 p-3">
+              <p className="text-[11px] font-medium text-muted-foreground">Ativação controlada</p>
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                {inferenceAuthorized
+                  ? "Ativa no servidor (LOCAL_ONLY)"
+                  : status?.ai_governance?.controlled_activation_ready
+                    ? "Pronta para revisão no servidor"
+                    : "Pré-requisitos pendentes (somente leitura)"}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Limitações operacionais
+            </p>
+            <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+              {(
+                status?.ai_governance?.limitations ?? [
+                  "Sonda Ollama positiva não equivale a autorização de inferência.",
+                  "Modelos nunca recalculam resultados financeiros oficiais nem gravam dados.",
+                  "Provedores remotos (Gemini) exigem consentimento versionado e redação prévia.",
+                ]
+              ).map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          <CollapsibleSection
+            title="Requisitos para ativação controlada (somente leitura)"
+            subtitle="A interface nunca contorna gates de segurança do servidor"
+            defaultOpen={false}
+          >
+            <ol className="list-decimal space-y-1.5 pl-4 text-xs text-muted-foreground">
+              {(
+                status?.ai_governance?.controlled_activation_steps ?? [
+                  "Executar diagnóstico loopback sob demanda para verificar serviço local Ollama.",
+                  "Confirmar presença local do modelo prioritário Qwen 3.5 4B.",
+                  "Provisionar trilha durável de auditoria de IA em SQLite dedicado.",
+                  "Ativar autorização operacional no servidor (controles da interface nunca contornam gates).",
+                ]
+              ).map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ol>
+          </CollapsibleSection>
         </SurfaceCardContent>
       </SurfaceCard>
     </div>

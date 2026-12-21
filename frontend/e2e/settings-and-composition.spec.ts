@@ -242,8 +242,8 @@ test.describe("Observed Composition, Dividends UX, Governance Updates & Settings
     });
 
     await page.getByRole("tab", { name: "Inteligência Artificial" }).click();
-    await expect(page.getByText("Política LOCAL_ONLY")).toBeVisible();
-    await expect(page.getByText("Suspensa")).toBeVisible();
+    await expect(page.getByText("Execução generativa bloqueada")).toBeVisible();
+    await expect(page.getByText("Suspensa (não sondada)")).toBeVisible();
     await page.screenshot({
       path: path.join(CAPTURE_DIR, "settings-ai_dark_1366x768.png"),
       fullPage: false,

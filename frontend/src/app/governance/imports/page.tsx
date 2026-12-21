@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, RefreshCcw, Search, UploadCloud } from "lucide-react";
 
@@ -34,7 +34,8 @@ interface ImportItem {
   rows_failed: number | null;
 }
 
-type StatusFilter = "ALL" | "PENDING" | "CONFIRMED" | "PARTIAL" | "DISCARDED" | "FAILED";
+type StatusFilter = "ALL" | "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED";
+type SourceDomainFilter = "ALL" | "MYPROFIT" | "PIERRE";
 
 function statusTone(status: string): StatusTone {
   const s = status.toUpperCase();
@@ -43,16 +44,6 @@ function statusTone(status: string): StatusTone {
   if (s === "PARTIAL") return "info";
   if (s === "CANCELLED" || s === "CANCELED") return "neutral";
   return "negative";
-}
-
-function matchesStatusFilter(status: string, filter: StatusFilter): boolean {
-  if (filter === "ALL") return true;
-  const s = status.toUpperCase();
-  if (filter === "PENDING") return s === "RUNNING" || s === "AWAITING_CONFIRMATION" || s === "PENDING";
-  if (filter === "CONFIRMED") return s === "CONFIRMED" || s === "SUCCESS";
-  if (filter === "PARTIAL") return s === "PARTIAL";
-  if (filter === "DISCARDED") return s === "CANCELLED" || s === "CANCELED";
-  return s === "FAILED" || s === "REJECTED";
 }
 
 function formatNullableCount(value: number | null | undefined): string {
@@ -68,51 +59,81 @@ export default function ImportsHubPage() {
   const [isUnauthorized, setIsUnauthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [sourceDomain, setSourceDomain] = useState<SourceDomainFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
-  const loadData = useCallback(async (pageOffset: number, signal?: AbortSignal) => {
-    setLoading(true);
-    setIsUnauthorized(false);
-    setError(null);
-    try {
-      const data = await fetchFromAPI<{
-        items: ImportItem[];
-        total: number;
-        limit?: number;
-        offset?: number;
-      }>(`/governance/imports?limit=${PAGE_SIZE}&offset=${pageOffset}`, { signal });
-      if (signal?.aborted) return;
-      setItems(data?.items ?? []);
-      setTotal(typeof data?.total === "number" ? data.total : (data?.items?.length ?? 0));
-    } catch (e: unknown) {
-      if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) return;
-      setItems([]);
-      setTotal(0);
-      if (e instanceof Error && e.name === "AuthError") setIsUnauthorized(true);
-      else setError(e instanceof Error ? e.message : "Falha ao carregar importações");
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadData = useCallback(
+    async (
+      pageOffset: number,
+      activeStatus: StatusFilter,
+      activeDomain: SourceDomainFilter,
+      activeQuery: string,
+      signal?: AbortSignal,
+    ) => {
+      setLoading(true);
+      setIsUnauthorized(false);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        params.set("limit", String(PAGE_SIZE));
+        params.set("offset", String(pageOffset));
+        params.set("source_domain", activeDomain);
+        if (activeStatus !== "ALL") {
+          params.set("status", activeStatus);
+        }
+        if (activeQuery) {
+          params.set("q", activeQuery);
+        }
+        const data = await fetchFromAPI<{
+          items: ImportItem[];
+          total: number;
+          limit?: number;
+          offset?: number;
+        }>(`/governance/imports?${params.toString()}`, { signal });
+        if (signal?.aborted) return;
+        setItems(data?.items ?? []);
+        setTotal(typeof data?.total === "number" ? data.total : (data?.items?.length ?? 0));
+      } catch (e: unknown) {
+        if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) return;
+        setItems([]);
+        setTotal(0);
+        if (e instanceof Error && e.name === "AuthError") setIsUnauthorized(true);
+        else setError(e instanceof Error ? e.message : "Falha ao carregar importações");
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadData(offset, controller.signal);
+    void loadData(offset, statusFilter, sourceDomain, debouncedQuery, controller.signal);
     return () => controller.abort();
-  }, [loadData, offset]);
+  }, [loadData, offset, statusFilter, sourceDomain, debouncedQuery]);
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (!matchesStatusFilter(item.status, statusFilter)) return false;
-      if (!q) return true;
-      return (
-        item.file_name.toLowerCase().includes(q) ||
-        item.source_type.toLowerCase().includes(q) ||
-        translateImportSource(item.source_type).toLowerCase().includes(q)
-      );
-    });
-  }, [items, statusFilter, searchQuery]);
+  const handleStatusChange = (next: StatusFilter) => {
+    setOffset(0);
+    setStatusFilter(next);
+  };
+
+  const handleDomainChange = (next: SourceDomainFilter) => {
+    setOffset(0);
+    setSourceDomain(next);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setOffset(0);
+    setSearchQuery(value);
+  };
 
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -158,7 +179,7 @@ export default function ImportsHubPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void loadData(offset)}
+              onClick={() => void loadData(offset, statusFilter, sourceDomain, debouncedQuery)}
               disabled={loading}
             >
               <RefreshCcw
@@ -186,7 +207,7 @@ export default function ImportsHubPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void loadData(offset)}
+                onClick={() => void loadData(offset, statusFilter, sourceDomain, debouncedQuery)}
               >
                 Tentar novamente
               </Button>
@@ -196,35 +217,48 @@ export default function ImportsHubPage() {
 
         {!error && (
           <>
-            {/* Filter Controls */}
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <SegmentedTabs
-                activeId={statusFilter}
-                onChange={(id) => setStatusFilter(id as StatusFilter)}
-                ariaLabel="Filtrar importações por status"
-                items={[
-                  { id: "ALL", label: "Todas" },
-                  { id: "PENDING", label: "Aguardando revisão" },
-                  { id: "CONFIRMED", label: "Concluídas" },
-                  { id: "PARTIAL", label: "Confirmação parcial" },
-                  { id: "DISCARDED", label: "Descartadas" },
-                  { id: "FAILED", label: "Falha técnica" },
-                ]}
-              />
+            {/* Filter Controls (server-side over full filtered slice) */}
+            <div className="space-y-3">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <SegmentedTabs
+                    activeId={sourceDomain}
+                    onChange={(id) => handleDomainChange(id as SourceDomainFilter)}
+                    ariaLabel="Filtrar importações por domínio de origem"
+                    items={[
+                      { id: "ALL", label: "Todas origens" },
+                      { id: "MYPROFIT", label: "MyProfit" },
+                      { id: "PIERRE", label: "Pierre Finance" },
+                    ]}
+                  />
+                  <SegmentedTabs
+                    activeId={statusFilter}
+                    onChange={(id) => handleStatusChange(id as StatusFilter)}
+                    ariaLabel="Filtrar importações por status"
+                    items={[
+                      { id: "ALL", label: "Todos status" },
+                      { id: "RUNNING", label: "Aguardando revisão" },
+                      { id: "SUCCESS", label: "Concluídas" },
+                      { id: "PARTIAL", label: "Parciais" },
+                      { id: "FAILED", label: "Interrompidas / Falha" },
+                    ]}
+                  />
+                </div>
 
-              <div className="relative min-w-[220px] sm:w-64">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filtrar por arquivo ou origem…"
-                  aria-label="Filtrar importações por arquivo ou origem"
-                  className="pl-8"
-                />
+                <div className="relative min-w-[220px] sm:w-64">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    placeholder="Buscar por nome do arquivo…"
+                    aria-label="Buscar importações pelo nome do arquivo"
+                    className="pl-8"
+                  />
+                </div>
               </div>
             </div>
 
@@ -249,14 +283,14 @@ export default function ImportsHubPage() {
                           Carregando execuções…
                         </td>
                       </tr>
-                    ) : filteredItems.length === 0 ? (
+                    ) : items.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                          Nenhuma importação encontrada para o filtro atual nesta página.
+                          Nenhuma importação encontrada para os filtros selecionados.
                         </td>
                       </tr>
                     ) : (
-                      filteredItems.map((item) => {
+                      items.map((item) => {
                         const needsReview =
                           item.status === "RUNNING" || item.status === "AWAITING_CONFIRMATION";
                         return (
