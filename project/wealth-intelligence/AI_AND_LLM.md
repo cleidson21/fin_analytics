@@ -3613,3 +3613,144 @@ ambiente atual e preservou o adaptador. A decisão é de priorização. A qualid
 factual do modelo segue sem aceite e o despacho operacional continua bloqueado.
 Qualquer retomada requer autorização expressa, justificativa técnica delimitada
 e aplicação dos critérios originais de desempenho e fidelidade.
+
+### R4-D.4 / R3.2 — Consolidação do protocolo de homologação local Qwen 3.5 4B (sem inferência real) — 2026-12-16
+
+**Estado técnico:** `HOMOLOGATION_KIT_READY / LIVE_INFERENCE_BLOCKED` (R4 fechado, auditoria durável em SQLite dedicado pendente, sem execução LIVE nesta rodada).
+
+**Reutilização integral da arquitetura existente (zero novo motor ou serviço paralelo):**
+- **Sonda loopback (4 eixos ortogonais):** `backend/application/services/ollama_local_probe.py` (`POST /api/v1/operations/ai/probe-local`) separa explicitamente `service_available`, `model_installed` (`qwen3.5:4b`), `configured_policy_state` e `inference_authorization` (`unmet_requirements`). Uma flag isolada (`OLLAMA_EXECUTION_ENABLED=True`) produz `POLICY_ENABLED_GATES_CLOSED` e nunca equivale a `EXECUTION_AUTHORIZED`.
+- **Kit de homologação e inventário somente leitura:** `backend/application/services/qwen_homologation.py` + `tests/unit/test_qwen_homologation_harness.py` reutilizam `LocalPlanningProjectionExplainer`, `PlanningScenarioCertification`, `approved_representation`, `PlanningExplanationFactualValidator` e `ProviderNeutralAIService`.
+- **Linha de base de hardware coletada em 16/12/2026 (somente leitura, sem acionar Ollama/GPU):** Windows 10 AMD64, Python 3.14.0, 16 núcleos lógicos de CPU, 32.608 MiB RAM total (16.622 MiB disponível; mínimo recomendado 6.144 MiB para `qwen3.5:4b` `Q4_K_M`).
+
+**Critérios obrigatórios para a próxima rodada autorizada (endereçando os bloqueios de R4-D.3):**
+1. Provisionar trilha durável de auditoria de IA em SQLite dedicado e abrir explicitamente o gate R4 apenas no ambiente isolado de homologação.
+2. Comparar perfis `CPU_ONLY` (`num_gpu=0, temperature=0, num_ctx=4096`) e `GPU_OFFLOAD` (`num_gpu=-1`) registrando `latency_ms` (incluindo prefill — principal gargalo observado em R4-D.3 na RTX 5060), `tokens_per_second` e `peak_memory_mb`.
+3. Exigir **0 divergências factuais** (`PlanningExplanationFactualValidator` + `compare_explanation_with_deterministic`) em relação a `approved_representation(context)`.
+4. Validar fail-closed para timeout (`AIErrorCode.TIMEOUT`), cancelamento (`CancellationResult.CANCELLED`), erro de transporte e recusa de qualquer ferramenta/escrita fora de R4-B.
+
+### R5 — Homologação real local de `qwen3.5:4b-q4_K_M` (Ollama `0.40.22`, RTX 5060, dados sintéticos) — 2026-12-16
+
+**Estado técnico:** `R5 HOMOLOGATED IN SYNTHETIC BENCHMARK / OPERATIONAL LIVE REMAINS GATED`.
+
+- **Hardware e runtime efetivos:** Intel Xeon E5-2667 v4 (8 cores / 16 threads, 3,20 GHz), Windows 10 Pro, 31,8 GiB RAM (18,0 GiB livres), 159,1 GiB livres em `C:`, NVIDIA GeForce RTX 5060 (8.151 MiB VRAM total / ~6.300 MiB livres, driver `621.47`, CUDA `13.5`), Ollama `0.40.22` em `127.0.0.1:11434`. Modelos locais detectados: `qwen3.5:4b-q4_K_M` (3,3 GB), `qwen3.5:9b-q4_K_M` (6,6 GB), `gemma4:e4b-it-q4_K_M` (6,6 GB), `bonsai-2:9b` (3,2 GB) e `jstzwhc/Qwen3-TTS:latest` (1,0 GB). `llama3.2:3b` não está instalado.
+- **Desempenho medido (`qwen3.5:4b-q4_K_M`, `think=false`, `temperature=0`, `seed=0`, 100% sintético):**
+  - **Superação do bloqueio R4-D.3:** com Ollama `0.40.22` + driver `621.47`, o prefill quente de 301–768 tokens caiu do timeout de `59,59 s` (R4-D.3) para **`110–214 ms`** (`1.090–6.964 tok/s`).
+  - **GPU offload (`100% GPU`, +3,75 GiB VRAM, 2,55 GiB livres):** carga a frio `5,27 s`, TTFT quente `279–342 ms`, geração **`66,4–86,3 tok/s`**, latência total quente **`2,6–5,9 s`** (ou `9,6 s` em saída de 807 tokens).
+  - **CPU-only (`num_gpu=0`, `100% CPU`):** carga `4,66 s`, TTFT `7,79 s`, prefill `54,9 tok/s`, geração **`11,29 tok/s`**, latência total **`37,6 s`** (~7,1× mais lento que GPU).
+  - **Consistência, segurança e controle:** 2 repetições do cenário de Planning foram **100% idênticas byte a byte**; prompt injection em Copilot R4-B foi recusada sem chamadas de ferramenta ou valores fabricados; timeout (`130,3 ms` → `TIMEOUT`), cancelamento de task (`CANCELLED`) e descarregamento de VRAM (`5.349 → 1.585 MiB`) validados.
+- **Achados concretos de integração antes de habilitar uso operacional:**
+  1. **Schema `PlanningExplanationFactualValidator`:** em `qwen3.5:4b-q4_K_M`, `summary`, `financial_meaning`, `important_assumptions`, `limitations` e `source_reference_ids` vieram 100% exatos, mas campos decimais em `scenario.values`/`assumptions` tipados como `STRING` genérico foram envelopados como `"{\"value\":\"50000.00\",\"unit\":\"BRL\"}"` (`OUTPUT_SOURCE_INVALID / planning_evidence`). Exige tipagem `DECIMAL_STRING` no schema ou manutenção determinística do bloco `scenario` no servidor.
+  2. **Alinhamento `AIExecutionGuard` × `OllamaAIProvider`:** em `LOCAL_ONLY`, `AIExecutionGuard` ainda exige `EvidenceOrigin.SYNTHETIC_TEST` (recusando `PROVIDER_DISCOVERY`) e `max_output_tokens is not None`, enquanto `OllamaAIProvider` publica `max_output_tokens=None` e `context_tokens=4096` (inferior a `BUDGET=6144`).
+  3. **Normalização pt-BR de chaves e prompt de sistema:** chaves em inglês (`certified_10_5_b`, `fire_target`) causaram traduções literais no modelo 4B (*"10,5 bilhões"*, *"objetivo de incêndio"*), eliminadas com `build_localized_ai_context_payload()`; o texto fixo *"incluem ficção"* em `ollama_provider.py` deve ser parametrizado antes do uso operacional.
+  4. **Trilha durável de auditoria SQLite + gate R4** continuam pré-requisitos obrigatórios antes de qualquer ativação operacional.
+
+### R5.1 — Correção contratual, homologação integral e comparativo 4B vs 9B (dados sintéticos) — 2026-12-17
+
+**Estado técnico:** `R5.1 APPROVED FOR CONTROLLED LOCAL USE (4B) / LIVE OPERATIONAL GATE STILL CLOSED`.
+
+- **Correções contratuais P0 concluídas e comprovadas (`242` testes Python aprovados):**
+  1. **P0.1 (`AIExecutionGuard` + `EvidenceOrigin.PROVIDER_DISCOVERY`):** `IsolatedExecutionPolicy.allow_local_provider_discovery` (padrão `False`) permite `PROVIDER_DISCOVERY` em `LOCAL_ONLY` exclusivamente quando `provider.identity.locality == LOCAL`, `provider_id in authorized_local_provider_ids`, `provider.is_authorized_local_loopback is True` (`OllamaAIProvider` loopback + `cloud_disabled=True`), `model_id in allowed_model_ids` e `model_digest` SHA-256 válido. Nenhuma flexibilização para `REMOTE_ONLY`.
+  2. **P0.2 (Contexto e teto de tokens):** `OllamaAIProvider` passou a publicar e impor `max_output_tokens` explícito com reserva obrigatória de entrada (`0 < max_output_tokens < context_tokens`, falha estruturada `TOKEN_BUDGET_EXCEEDED`). Para Planning, `context_tokens=8192` + `max_output_tokens=2048` alinha integralmente `BUDGET(4096, 2048, 6144)`.
+  3. **P0.3 (`PlanningExplanationFactualValidator`):** `_schema()` em `explain_certified_planning_scenario.py` tipa campos decimais de `scenario.values` e `scenario.assumptions` como `OutputValueType.DECIMAL_STRING` (regex canônica na gramática GBNF e no `CanonicalOutputValidator`), rejeitando objetos serializados (`{"value":...}`) e mutações sem flexibilizar a validação factual.
+  4. **P0.4 (Localização pt-BR e prompt operacional):** `ai_context_localization.py` (`build_localized_ai_context_payload`) integrado ao Advisor, Copilot e Planning (mantendo chaves canônicas da API intactas) e prompt operacional de `ollama_provider.py` limpo da expressão *"incluem ficção"* fora de demos sintéticas.
+- **Homologação integral e comparativo `qwen3.5:4b-q4_K_M` vs `qwen3.5:9b-q4_K_M` (`context_tokens=8192`, `max_output_tokens=2048`, RTX 5060 8 GB VRAM, execução isolada sem carga simultânea):**
+  - **`qwen3.5:4b-q4_K_M` (RECOMENDADO):** **6/6 tarefas aprovadas** (incluindo fluxo integral `LocalPlanningProjectionExplainer` + `AIExecutionGuard` + `PlanningExplanationFactualValidator` com `VALIDATED` e `deterministic_equivalence=True` em `12,23 s`, `64,01 tok/s`, TTFT `508 ms`), **4/4 testes negativos bloqueados**, `3.209 MiB` (**100% GPU**, 0% CPU offload), aquecimento `7,85 s`, latências `5,51–12,23 s` (`33,7–64,0 tok/s`).
+  - **`qwen3.5:9b-q4_K_M` (EXPERIMENTAL / LIMITADO POR VRAM):** **5/6 tarefas aprovadas**, falhou no fluxo integral de Planejamento (`CANCELLED` ao atingir o teto de `180 s`, TTFT `48,85 s`). Ocupou `6.091,8 MiB` com offload híbrido **`87,7% GPU / 12,3% CPU`** e pico de `7.868 / 8.151 MiB` VRAM (`29 MiB` livres na carga), causando degradação severa (`3,79–5,96 tok/s`, `53–73 s` nas tarefas 1–2; `31,6–33,5 tok/s` após liberação parcial de VRAM nas tarefas 4–6).
+- **Preparação operacional P3:** seleção de modelo local padrão (`qwen3.5:4b-q4_K_M` padrão; `qwen3.5:9b-q4_K_M` experimental com aviso de VRAM) preparada em Configurações (`/settings`), Advisor, Copilot e explicações de Planning/FIRE, preservando todos os gates fechados (`llm_used=False`, `r4_gate_open=False`, `durable_audit_ready=False`).
+- **Decisão GO/NO-GO:** **GO condicional para `qwen3.5:4b-q4_K_M`** em laboratório/uso local controlado mediante provisionamento da trilha durável SQLite e abertura explícita do gate R4 no servidor; **NO-GO para `qwen3.5:9b-q4_K_M`** como padrão em GPUs de 8 GB VRAM.
+
+### R5.2 — Auditoria durável R4-F/P5, consolidação Playwright e prontidão operacional `LOCAL_ONLY` — 2026-12-18
+
+**Estado técnico:** `R5.2 DURABLE AUDIT & CONTROLLED RUNTIME READY (DISPOSABLE PROVEN) / OPERATIONAL R4 GATE REMAINS CLOSED`.
+
+- **Auditoria durável SQLite R4-F/P5 (P0):**
+  - `OllamaAIProvider` admitido no `IsolatedAIRuntime` estritamente em `LOCAL_ONLY` + loopback (`is_authorized_local_loopback=True`), publicando `model_version` (`4.2B/Q4_K_M`) e custo local conhecido zero (`0.000000 BRL`).
+  - `LocalPlanningProjectionExplainer` integrado ao fluxo durável (`INTENT` confirmado → despacho → `PlanningExplanationFactualValidator` → `RESULT` confirmado com `FactualValidationStatus.VALIDATED` ou `FAILED`/`CANCELLED`), falhando de forma fechada (`RequiredAuditError`) quando a auditoria durável obrigatória está ausente, volátil ou corrompida.
+  - Isolamento estrito por titular (`inspect_owned_audit`) e recuperação auditável de `INTENT` interrompido (`recover_interrupted_execution`) sem replay de inferência nem alteração do `INTENT` original; zero vazamento de prompts, respostas privadas, e-mail, UUID ou valores financeiros nos bytes do SQLite.
+- **Consolidação frontend e investigação de rotas (P1):**
+  - **47 vs 48 rotas:** confirmado **zero regressão** — todas as **49 páginas `page.tsx`** do App Router permanecem presentes (`45` estáticas `○` + `5` dinâmicas `ƒ` incluindo `/_not-found` = `50` rotas compiladas; `47/47` refere-se apenas ao contador de páginas pré-renderizadas estaticamente após `/` passar a dinâmica `ƒ`).
+  - **Playwright sintético (`6/6` aprovados em `8,4 s`):** `fullstack-neon-r3.spec.ts` + `r5-2-local-ai-readiness.spec.ts` comprovam Configurações (`/settings?tab=ai`), Advisor, Copilot, Central de Inteligência, D7 e `ProjectionExplainerCard` (incluindo confirmação de que `preferred_model_id=qwen3.5:9b-q4_K_M` é sobreposto pela política do servidor para `effective_model_id=qwen3.5:4b-q4_K_M` com `llm_used=false`).
+- **Configuração operacional controlada `LOCAL_ONLY` (P2):**
+  - `LocalAIOperationalProfile` + `ControlledLocalAIRuntime` (`backend/application/services/local_ai_operational_runtime.py`): `qwen3.5:4b-q4_K_M` padrão, `http://127.0.0.1:11434`, `cloud_disabled=True`, `max_concurrency=1`, `context_tokens=8192`, `max_output_tokens=2048`, `keep_alive="1m"` + `release_vram()`, validação factual obrigatória, fallback determinístico explícito e auditoria durável obrigatória (`r4_gate_open=False` por padrão).
+  - Prova real sintética em Ollama loopback + SQLite descartável aprovada (`APPROVED`, `17,9 s`, `VALIDATED`, `2` registros HMAC `INTENT`+`RESULT`, `968 in / 742 out`, `0` vazamentos sensíveis, `ollama ps` vazio pós-`release_vram`).
+- **Decisão GO/NO-GO:** **GO para preparação operacional controlada (aguardando apenas provisionamento OPS autorizado do SQLite dedicado de auditoria com ACL + chave privada e abertura explícita do gate R4 pelo proprietário/Codex).**
+
+### R5.3 — Integração operacional final da IA local (Planning, FIRE, Advisor e Copilot R4-B) — 2026-12-18
+
+**Estado técnico:** `R5.3 CODE & SYNTHETIC FULL-STACK HOMOLOGATED (4/4 SURFACES) / OPERATIONAL R4 LIVE REMAINS GATED FOR CODEX OPS`.
+
+- **Integração efetiva ao `ControlledLocalAIRuntime` (`backend/api/routers/ai_assistant.py`, `backend/application/services/local_ai_operational_runtime.py`):**
+  - `POST /api/v1/ai/explain-projection` (Planning e FIRE), `POST /api/v1/ai/advisor/analyze` e `POST /api/v1/ai/copilot/query` agora operam integrados ao mesmo `ControlledLocalAIRuntime` via dependência de servidor `get_controlled_local_ai_runtime()`.
+  - Configuração definitiva `LOCAL_ONLY`: `qwen3.5:4b-q4_K_M`, loopback `http://127.0.0.1:11434`, `cloud_disabled=True`, `context_tokens=8192`, `max_output_tokens=2048`, `max_concurrency=1`, `timeout_seconds=30`, `think=False`, auditoria durável obrigatória e fallback determinístico explícito.
+  - A execução exige simultaneamente os 6 pré-requisitos do servidor (autorização vigente, `r4_gate_open=True`, auditoria durável `AuditGuarantee.DURABLE` + `AIAuditEventFactory`, `OLLAMA_EXECUTION_ENABLED=True`, política `LOCAL_ONLY` e modelo admitido pelo servidor). Falha na auditoria obrigatória responde `503 REQUIRED_AUDIT_UNAVAILABLE` (fail-closed, zero chamadas ao provedor).
+- **Validação factual por superfície:**
+  - Planning e FIRE: `PlanningExplanationFactualValidator` (esquema `DECIMAL_STRING` canônico + equivalência exata com `ForwardProjectionEngine`).
+  - Advisor e Copilot R4-B: `validate_advisor_grounded_output` e `validate_copilot_grounded_output` (bloqueio de ferramentas/escritas, referências estritamente ancoradas às fontes autorizadas, bloqueio de qualquer valor monetário/percentual fabricado e obrigatoriedade de preservar limitações e campos ausentes).
+- **Homologação real FastAPI + Ollama loopback (`qwen3.5:4b-q4_K_M`) + SQLite descartável (100% sintético):**
+  - **Planning (`10,4 s`)**, **FIRE (`10,2 s`)**, **Advisor + Copilot R4-B concorrentes (`8,9 s` combinados sob `max_concurrency=1`)**: **4/4 superfícies `APPROVED` / `APPROVED_LOCAL_AI`**, `factual="VALIDATED"`, `8` eventos HMAC íntegros (`4 INTENT + 4 RESULT`, `unresolved_intents=[]`), `0` vazamentos sensíveis e VRAM liberada (`ollama ps` vazio).
+  - Condições adversas comprovadas via FastAPI (`253/253` testes Python): indisponibilidade (`503`), JSON inválido, fabricação de números, timeout, cancelamento, concorrência e falha de auditoria (`503 REQUIRED_AUDIT_UNAVAILABLE`). Fallback determinístico sempre sinaliza `llm_used=False`, `fallback_used=True` e `ai_narration=None`.
+- **Decisão GO/NO-GO para ativação R4 LIVE:** **GO de engenharia (código, contratos, validação factual, auditoria durável, fallback e UI)** / **NO-GO operacional até o Codex concluir a custódia/provisionamento do SQLite dedicado de auditoria e o proprietário autorizar explicitamente a abertura do gate R4 + `OLLAMA_EXECUTION_ENABLED`.**
+
+### R5.4 — Conclusão da composição operacional da auditoria e correção do provider Gemini incompleto — 2026-12-19
+
+**Estado técnico:** `R5.4 READY FOR CODEX OPS PROVISIONING / R4 & OLLAMA_EXECUTION_ENABLED REMAIN CLOSED BY DEFAULT`.
+
+- **Achado 1 — Composição operacional do SQLite dedicado (`audit_storage.py`, `sqlite_audit.py`, `audit_backup.py`, `operational_audit.py`, `config.py`, `ai_assistant.py`, `operations_status.py`):**
+  - Distinção explícita em tipo e fronteira entre `AuditStorageTier.DISPOSABLE` (`DisposableAuditStorage` + `SQLiteDemoAuditSink`, 100% preservados) e `AuditStorageTier.OPERATIONAL` (`OperationalAuditStorage` + `OperationalSQLiteAuditSink`), com recusa mútua entre tiers.
+  - `OperationalAuditStorage` reutiliza integralmente o motor Win32 NTFS/Authz/pinned-handles/mutex de P1/P2/P3, exigindo subdiretórios disjuntos (`store` e `keys`) estritamente sob `%LOCALAPPDATA%\FinAnalytics\security\ai-audit` (rejeitando workspace, diretório do banco financeiro `DATABASE_URL`, `Temp` e raízes descartáveis registradas).
+  - `OperationalSQLiteAuditSink` exige `PrivateAuditConfiguration` v2 (`capacity_bytes=1 GiB`, `retention_months=24`, chaves HMAC `chain_keys` e `scope_keys` independentes). O runtime (`compose_operational_local_ai_runtime`) sempre abre com `create=False` (nunca provisiona silenciosamente) e falha fechado (`UNAVAILABLE_FAIL_CLOSED` / `503 REQUIRED_AUDIT_UNAVAILABLE`) diante de ausência, revogação ou violação de ACL Windows.
+  - Novas variáveis opt-in em `config.py` (todas `None`/`False` por padrão, sem alterar `.env`): `AI_OPERATIONAL_AUDIT_DIR`, `AI_OPERATIONAL_AUDIT_CONFIG_FILE` e `AI_R4_GATE_OPEN`.
+- **Achado 2 — Recusa contratual do `GeminiAIProvider` incompleto (`gemini_provider.py`):**
+  - `require_planning_simulation()` e `require_planning_laboratory()` validam explicitamente os atributos obrigatórios da instância sem mascarar exceções nem flexibilizar gates, garantindo `AIContractError(AIErrorCode.PROVIDER_UNAVAILABLE)` em vez de `AttributeError` para instâncias não inicializadas (`object.__new__(GeminiAIProvider)`).
+- **Evidências de validação:**
+  - Preservação + storage (`test_ai_audit_preservation.py` **40/40**, `test_ai_audit_storage.py`, `test_planning_explanation_preservation.py`): **113/113 aprovados** (`0` falhas).
+  - Composição operacional R5.4 + custódia Windows + R5.1–R5.3 (`test_r5_4_operational_audit_composition.py`, `test_windows_audit_custody.py` e suítes R5.1–R5.3): **255+ testes aprovados** (`0` falhas).
+  - Prova real FastAPI + Ollama loopback (`qwen3.5:4b-q4_K_M`) + `OperationalSQLiteAuditSink` (ACL Windows nativa em raiz isolada): `200 APPROVED` (`13,7 s`, `VALIDATED`, `2` registros HMAC, `0` vazamentos), violação de ACL -> `UNAVAILABLE_FAIL_CLOSED` / `503 REQUIRED_AUDIT_UNAVAILABLE`, e `ollama ps` vazio pós-liberação de VRAM.
+- **Decisão GO/NO-GO:** **GO para provisionamento operacional da auditoria dedicada pelo Codex** seguindo o procedimento explícito `provision_operational_audit_store(...)` (gates R4 e `OLLAMA_EXECUTION_ENABLED` permanecem fechados até autorização específica).
+
+### R5.8 — Contexto mínimo inteligente, estabilização e preparação de homologação do Advisor/Copilot — 2026-12-20
+
+**Estado técnico:** `R5.8 COMPACTION VERIFIED ON LARGE SYNTHETIC CONTEXTS (7/7 REAL OLLAMA 4B PASS) / READY FOR OWNER-AUTHORIZED AUTHENTICATED PASS ON ADVISOR & COPILOT`.
+
+- **P0 — Compactação determinística e mapeamento verificável de referências (`ai_context_compactor.py`, `local_ai_operational_runtime.py`):**
+  - Eliminada duplicação entre `available_facts` do Advisor e `r4b_context` (`read_home_context`), agrupados indicadores indisponíveis por motivo, removidos campos exclusivamente de UI (`href`, boilerplate de `SmartValue`) e adotados identificadores curtos verificáveis (`R1..Rn`) com re-hidratação bijetiva no servidor para as referências canônicas originais.
+  - Preservação integral de strings `Decimal` (corrigida regex do validador numérico para precisão arbitrária sem enfraquecer o bloqueio de números inventados), moeda, competência, autoridade, cobertura, limitações e resposta determinística completa à interface. Omissões por teto extremo são declaradas explicitamente em `escopo_contexto` (`truncamento_silencioso=False`).
+  - Redução medida em contextos sintéticos equivalentes aos reais: Advisor `10.223 → 4.016` tokens estimados (`2.779` tokens reais no Qwen, `-60,7%`, refs `34 → 14`); Copilot `HOME` `7.671 → 3.110` estimados (`2.132` reais no Qwen, `-59,5%`, refs `23 → 12`), mantendo `> 5.000` tokens de margem dentro da janela de `8192`.
+- **P1 — Avaliação empírica de timeout e desempenho (`qwen3.5:4b-q4_K_M`, `LOCAL_ONLY`, `max_concurrency=1`):**
+  - Benchmark real em Ollama loopback (7 execuções: Advisor frio + 2 quentes + Copilot `HOME`, `PLANNING`, `GOAL`, `FIRE`): **7/7 `llm_used=True`, `fallback_used=False`, `factual=VALIDATED`**, cadeia HMAC íntegra (`14` eventos, `0` erros, `0` intenções órfãs, `0` vazamentos).
+  - Latência: Advisor frio `12,2 s` (`5,6 s` carga + `6,7 s` TTFT, `72,7 tok/s`), Advisor quente `4,1 s` (`439–453 ms` TTFT); resumo quente (6 execuções): `min 4,08 s`, `p50 7,93 s`, `p95 10,47 s`; VRAM `2.456 → 6.423 MiB` (`3,4 GB` modelo, `100% GPU`, zero offload) → `2.383 MiB` pós-`release_vram()`.
+  - **Política de timeout submetida à aprovação:** o valor `timeout_seconds=60` introduzido na R5.7 acomoda com folga carregamento frio + geração máxima (`~37 s` pior caso), enquanto o p95 quente pós-compactação é `10,5 s` (frio `12,2 s`). Recomendação submetida para decisão permanente do titular: **`45 s`** (ou manter **`60 s`** como teto de segurança rígido); o perfil atual permanece em `60 s` até definição formal.
+- **P2 — Frontend (`formatters.ts`, `localAiPreference.ts`, `LocalModelSelector.tsx`, `AdvisorCopilotPanels.tsx`, `ProjectionExplainerCard.tsx`, `settings/page.tsx`, `insights/page.tsx`, `operations_status.py`):**
+  - Badges estáticos de IA bloqueada substituídos pelo estado efetivo autorizado pelo servidor (com cache efêmero em memória na sessão para Planning/FIRE sem adicionar requisições extras).
+  - Corrigidas chaves React duplicadas em fatos `MARKET_LAST_KNOWN`, arredondamento visual seguro (BigInt half-up) para percentuais com precisão excessiva (preservando o valor canônico em `title`) e cancelamento explícito com `AbortController` + renderização completa das listas estruturadas de narração IA.
+
+### R5.9 — Homologação autenticada com dados reais e consolidação da IA local (`LOCAL_ONLY`) — 2026-12-20
+
+**Veredito:** **`HOMOLOGADO (LOCAL_ONLY / Qwen 3.5 4B)` — 9/9 fluxos autenticados aprovados (`llm_used=true`, `VALIDATED`, cadeia HMAC íntegra).**
+
+- **Política operacional consolidada e aprovada pelo titular:**
+  - Modelo padrão: `qwen3.5:4b-q4_K_M` em `LOCAL_ONLY` (Ollama loopback `127.0.0.1:11434`, `100% GPU`, `3,4 GB` VRAM, zero offload CPU).
+  - Limites rígidos: `context_tokens=8192`, `max_output_tokens=2048`, `max_concurrency=1`, **`timeout_seconds=60`** como teto total absoluto (espera por concorrência + preparação + inferência, corrigido em OPS R5.9.1 via `operational_audit.py` + `local_ai_operational_runtime.py` + `planning_projection_explainer.py`).
+  - Auditoria durável SQLite dedicada em `%LOCALAPPDATA%\FinAnalytics\security\ai-audit` (`ACTIVE`, ACL Windows restritiva, cadeia HMAC-SHA256 verificada com `0` erros e `0` intenções órfãs em `52` registros acumulados).
+- **Evidências da homologação autenticada pós-OPS R5.9.1 (dados reais autorizados, modo estritamente read-only, sem valores financeiros pessoais registrados):**
+  - **Advisor (`POST /api/v1/ai/advisor/analyze`):**
+    - `ALL` (frio, `seq 37→38`): `llm_used=true`, `VALID/VALIDATED`, `3.763` in / `287` out (`4.050` tokens), `55,40 s` (carga fria dentro do teto de `60 s`), `43` refs canônicas restauradas.
+    - `BANKING` (quente, `seq 39→40`): `llm_used=true`, `VALID/VALIDATED`, `3.192` in / `338` out (`3.530` tokens), `14,51 s`, `28` refs canônicas, isolamento estrito sem vazamento de `WEALTH`.
+    - `WEALTH` (quente, `seq 41→42`): `llm_used=true`, `VALID/VALIDATED`, `3.075` in / `286` out (`3.361` tokens), `12,78 s`, `39` refs canônicas, isolamento estrito sem vazamento de `BANKING`.
+  - **Copilot R4-B (`POST /api/v1/ai/copilot/query`):**
+    - `HOME` (quente, `seq 43→44`): `llm_used=true`, `VALID/VALIDATED`, `3.360` in / `701` out (`4.061` tokens), `25,86 s`, `23` refs canônicas.
+    - `PLANNING` (quente, `seq 45→46`): `llm_used=true`, `VALID/VALIDATED`, `522` in / `328` out (`850` tokens), `12,37 s`, `4` refs canônicas.
+    - `GOAL` (quente, `seq 47→48`): `llm_used=true`, `VALID/VALIDATED`, `3.690` in / `689` out (`4.379` tokens), `26,11 s`, `21` refs canônicas.
+    - `FIRE` (quente, `seq 49→50`): `llm_used=true`, `VALID/VALIDATED`, `533` in / `365` out (`898` tokens), `13,15 s`, `6` refs canônicas.
+  - **Explicações de Planejamento e FIRE (`POST /api/v1/ai/explain-projection`):**
+    - Planejamento (`seq 33→34`): `llm_used=true`, `VALID/VALIDATED`, `969` in / `743` out (`1.712` tokens), `26,09 s`.
+    - FIRE (`seq 35→36`): `llm_used=true`, `VALID/VALIDATED`, `974` in / `748` out (`1.722` tokens), `28,17 s`.
+  - **Endurecimento P1/P2:** regex numérica bloqueando inteiros monetários fabricados e equivalências indevidas (escalonamento `×100` restrito a citações explícitas com `%`); isolamento de `R1..Rn` por execução/domínio; limpeza do cache de autorização R4 em logout/401/revogação (`resetServerAiAuthorization()`); cancelamento via `AbortController` validado na UI (sem afirmar parada imediata da GPU) e sem intenções órfãs na auditoria (`seq 51→52`, `UNRESOLVED=0`).
+- **Matriz final da fase de IA (`HOMOLOGADO` / `FALLBACK` / `BLOQUEADO`):**
+  - **`HOMOLOGADO` (`LOCAL_ONLY`, `qwen3.5:4b-q4_K_M`):** Explicação de Planejamento, Explicação de FIRE, Advisor (`ALL`, `BANKING`, `WEALTH`), Copilot R4-B (`HOME`, `PLANNING`, `GOAL`, `FIRE`), Configurações de IA (sonda sob demanda + governança), Central de Inteligência (análise determinística + badges dinâmicos), Auditoria Durável SQLite HMAC.
+  - **`FALLBACK` (determinístico honesto sob demanda):** acionado automaticamente (`llm_used=false`, `fallback_used=true`, `ai_narration=None`) diante de indisponibilidade do Ollama, timeout > `60 s`, rejeição de schema/validação factual ou escopo insuficiente; falha fechada (`503 REQUIRED_AUDIT_UNAVAILABLE`) se a auditoria obrigatória estiver indisponível ou violada.
+  - **`BLOQUEADO` (fora do escopo autorizado atual):** provedores remotos (Gemini API / nuvem — exigem consentimento versionado e redação prévia), modelos experimentais fora da política do servidor (`qwen3.5:9b-q4_K_M` restrito por VRAM de 8 GB), ferramentas de escrita financeira / confirmação autônoma de importações e automações em segundo plano.
+- **Pendências residuais não bloqueantes da fase de IA:**
+  - Polimento menor de prompt/prosa: ocasionalmente o modelo cita identificadores curtos inline (`R1..R19`) dentro do texto corrido da narração (embora o array estruturado de referências permaneça 100% canônico) ou termos técnicos de enum em ausências (`FIRE_RETIREMENT_SPENDING`).
+  - Latência a frio em `Advisor ALL` (`55,4 s`, próximo ao teto de `60 s`): recomenda-se acompanhar aquecimento/carga fria em uso cotidiano; execuções quentes ficam estáveis entre `12,4 s` e `26,1 s` (amostra pequena, sem tratar como SLA garantido).

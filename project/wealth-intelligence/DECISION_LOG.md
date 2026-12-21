@@ -1939,3 +1939,19 @@ the operational environment.
 R2's locked ownership bridge and financial Engines are unchanged. No multi-user
 schema, financial migration, JWT change, runtime/launcher change, real provider
 import, commit, push, deploy or R4 activation follows from this decision.
+
+## D7 — Governed regularization of legacy MyProfit Evolution evidence
+
+**Status:** APPROVED FOR CODE AND DISPOSABLE-DATABASE VALIDATION ONLY (2026-12-14).
+The owner expressly authorized two paths: verified attachment of a recovered
+original to its historical run, and an explicit full-series `SOURCE_OBSERVED`
+baseline when historical comparability cannot be established. The former
+requires independent file hashing and exact staging agreement; the latter
+preserves whole-month previous versions append-only and never asserts financial
+equivalence. Both require owner/account scope, declared export scope, observed
+presentation currency, revision/digest, reason where a baseline changes, and
+transactional revalidation. The exact contract and authority limits are in
+`DATA_AND_SOURCE_OF_TRUTH.md`. D1 remains the mechanism for genuinely
+comparable revisions; CONF-01–18 for Proventos and D5 for Ativos are unchanged.
+No real migration, run confirmation, certificate emission or Wealth activation
+is authorized by D7 code approval.

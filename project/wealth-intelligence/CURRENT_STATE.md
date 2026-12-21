@@ -1,5 +1,213 @@
 # Current Repository State
 
+## Reinício local após desligamento — Wealth D3 e IA LOCAL_ONLY
+
+Em PowerShell, no repositório, após verificar que as portas 3000/8080 estão
+livres, execute o launcher aprovado com as variáveis apenas nesta sessão:
+
+```powershell
+Set-Location 'C:\Users\Cleidson\Pictures\fin_analytics_v2'
+$private = Join-Path $env:LOCALAPPDATA 'FinAnalytics\wealth_scope'
+$installation = Join-Path $private 'installation.json'
+$certificate = Join-Path $private 'certificate.json'
+$auditRoot = Join-Path $env:LOCALAPPDATA 'FinAnalytics\security\ai-audit'
+$auditStore = Join-Path $auditRoot 'store'
+$auditConfig = Join-Path $auditRoot 'keys\private-audit.json'
+if (-not (Test-Path -LiteralPath $installation -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $certificate -PathType Leaf)) { throw 'Certificado Wealth privado indisponível' }
+if (-not (Test-Path -LiteralPath (Join-Path $auditStore 'audit.sqlite3') -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $auditConfig -PathType Leaf)) { throw 'Auditoria IA privada indisponível' }
+if (@(Get-NetTCPConnection -State Listen -ErrorAction Stop |
+    Where-Object LocalPort -in @(3000,8080)).Count) { throw 'Porta ocupada: identificar o processo antes de iniciar' }
+$env:WEALTH_SCOPE_INSTALLATION_FILE = $installation
+$env:WEALTH_SCOPE_CERTIFICATE_FILE = $certificate
+$env:WEALTH_SCOPE_ENABLED = 'true'
+$env:AI_OPERATIONAL_AUDIT_DIR = $auditStore
+$env:AI_OPERATIONAL_AUDIT_CONFIG_FILE = $auditConfig
+$env:OLLAMA_LOCAL_ENDPOINT = 'http://127.0.0.1:11434'
+$env:AI_R4_GATE_OPEN = 'true'
+$env:OLLAMA_EXECUTION_ENABLED = 'true'
+& .\scripts\start_dev.ps1 -PreflightOnly
+if (-not $?) { throw 'Preflight falhou' }
+& .\scripts\start_dev.ps1
+```
+
+Mantenha a janela do launcher aberta enquanto usa o produto. Confirme
+`http://127.0.0.1:8080/openapi.json` e `http://127.0.0.1:3000/login`.
+O certificado expira em 17/01/2027 às 23:50 (UTC−03); após expiração ou
+revogação, pare e obtenha nova autorização antes de emitir outro. Nunca copie
+os arquivos privados ou seus conteúdos para o repositório. Se o preflight,
+ACL ou certificado falhar, não force fallback para Pierre nem altere as
+capabilities. O desligamento normal da janela encerra os serviços iniciados
+pelo launcher.
+
+O SQLite de auditoria de IA e as chaves ficam sob `%LOCALAPPDATA%`, em
+diretórios privados disjuntos do banco financeiro. O reinício acima apenas
+reabre o store já provisionado e aplica a autorização R5.6 somente aos
+processos iniciados pelo launcher. Para reverter, encerre somente essa
+instância identificada, altere as duas flags acima para `false` e reinicie
+pelo mesmo launcher; nunca remova o store ou as chaves para desativar IA.
+
+## R5.6 — IA local ativada sob autorização do titular
+
+O Ollama local respondeu no loopback com `qwen3.5:4b-q4_K_M`
+(`4.2B/Q4_K_M`, digest iniciado por `d8b0f5e9760c`). A configuração
+operacional autorizada fixa contexto 8192, saída 2048, concorrência 1,
+timeout de 30 segundos, auditoria durável e validação factual. O launcher
+iniciou frontend 3000 e backend 8080 com os dois gates R4/Ollama ativos e
+Wealth D3 preservado; ambos responderam 200. A trilha HMAC permaneceu
+`ACTIVE` e sem INTENT pendente na verificação de ativação. A rota
+`/operations/status` exige autenticação (401 anônimo). Não houve inferência
+com dados financeiros reais nem homologação autenticada nesta rodada.
+
+## R5.5 — Auditoria operacional de IA provisionada
+
+O SQLite dedicado foi criado sob o diretório privado de auditoria em
+`%LOCALAPPDATA%`, com chaves HMAC independentes, política de 1 GiB, retenção
+prevista de 24 meses e alerta em 80%. ACLs protegidas e disjuntas foram
+verificadas; a cadeia inicial e um backup consistente com ensaio de
+recuperação em destino separado passaram. O contrato de status retornou
+`ACTIVE` na verificação local; a rota HTTP exigiu autenticação (401 anônimo).
+Frontend e backend responderam 200 após reinício pelo launcher, mantendo
+Wealth D3. `AI_R4_GATE_OPEN` e `OLLAMA_EXECUTION_ENABLED` permanecem falsos;
+não houve inferência nem homologação autenticada da interface nesta rodada.
+
+## 2026-12-18 — Certificado Wealth D3 emitido e ativado no launcher local
+
+Após confirmação específica do titular, o procedimento existente emitiu
+certificado privado Wealth para a conta patrimonial canônica, com validade de
+30 dias e apenas `wealth.read`/`wealth.import`. Diretório e arquivos receberam
+ACL Windows protegida para o usuário local e SYSTEM, fora do repositório.
+Validação em leitura confirmou titularidade, conta, assinatura, independência
+de Pierre e recusa de `wealth.write` e de outro titular. Sete testes D3
+sintéticos passaram, incluindo revogação/expiração. Com a janela operacional
+livre, o launcher aprovado iniciou frontend 3000 e backend 8080 com caminhos
+privados e `WEALTH_SCOPE_ENABLED=true` apenas no ambiente dos processos;
+ambos responderam HTTP 200. Não houve login autenticado nem confirmação de
+runs financeiros nesta rodada. A configuração de ativação deve ser repetida
+em eventual novo launcher, pois `.env` não foi alterado. O gate R4 e
+`OLLAMA_EXECUTION_ENABLED` continuam fechados. A revisão R5.4 de auditoria IA
+aguarda a entrega efetiva do Neon.
+
+## 2026-12-17 — Briefings implantados, serviços locais disponíveis
+
+O procedimento OPS protegido aplicou exclusivamente `d7a4b8c2e610 →
+e4b6a2c9d713` no banco operacional e terminou `VERIFIED`, com backup
+consistente, SHA-256, ensaio de restauração, comparação lógica e integridade.
+Leitura posterior confirmou `integrity_check=ok`, zero violações de chaves
+estrangeiras e tabela `deterministic_briefing_runs` presente, ainda sem runs
+operacionais. O launcher aprovado iniciou backend em 8080 e frontend em 3000:
+OpenAPI e `/login` responderam HTTP 200, as rotas de histórico/recuperação
+estão montadas e o histórico anônimo respondeu 401. Quatro testes sintéticos
+direcionados de Briefings passaram; nenhuma execução autenticada real foi
+criada. Os três runs MyProfit permanecem sem decisão do titular, e Wealth/IA
+LIVE seguem desativados.
+
+## 2026-12-16 — D1/D7 implantadas; R3.2 de Briefings validada localmente
+
+O procedimento OPS autorizado aplicou `9f3c7d21a6b4 → c28e7b51d492 →
+d7a4b8c2e610` no banco operacional, com backup consistente, checksum,
+ensaio em cópia, comparação lógica e status `VERIFIED`. A verificação posterior
+em leitura mostrou `integrity_check=ok`, zero violações de chave estrangeira e
+OpenAPI 200. Nenhum run financeiro foi retomado ou confirmado; Wealth e IA LIVE
+permanecem desativados. Naquele checkpoint, a migration de Briefings
+`e4b6a2c9d713` permanecia somente em código e ensaio descartável.
+
+Na revisão direcionada R3.2, sete testes de Briefings passaram. A aquisição de
+lock falha fechada, a justificativa de recuperação fica persistida, e a
+finalização usa atualização condicional. Ensaio isolado com dois processos no
+Windows confirmou contenção e liberação do lock. Uma intercalação controlada
+entre desbloqueio e remoção do arquivo não produziu dois locks simultâneos no
+Windows, pois a remoção foi recusada enquanto outro handle estava aberto.
+Esse resultado não homologa a semântica de unlink em Linux. A revisão R3.2
+autoriza um GO técnico para considerar a migration de Briefings na instalação
+local Windows, mas sua aplicação operacional exige autorização separada.
+
+## 2026-12-15 — Homologação sintética D7 e diagnóstico OPS
+
+O painel D7 passou em navegador headless com Next.js e FastAPI efetivos,
+SQLite descartável na revisão intermediária `d7a4b8c2e610` e fixtures
+sintéticas de 52 competências, sete divergentes. Foram exercitados vínculo
+documental, nova base observada, recuperação explícita de run, revisão D1
+posterior, rejeições de checksum/escopo/moeda/digest obsoleto, preservação
+append-only e idempotência. O teste não constitui homologação dos runs reais.
+Na revisão D7, o histórico de briefings retorna indisponibilidade estruturada
+`BRIEFING_RUNS_SCHEMA_PENDING` (503), sem bloquear startup nem as demais rotas.
+Os testes HTTP de briefings na revisão final passaram após correções R3.1 do
+Neon. O banco operacional foi consultado apenas em leitura: permanece em
+`9f3c7d21a6b4`, com `integrity_check=ok`, sem violações de chave estrangeira;
+o diagnóstico OPS não encontrou listener na porta 8080, processo do projeto
+ou marker de manutenção. A implantação real exige autorização própria.
+
+## 2026-12-15 — Migration de briefings em isolamento
+
+A migration `e4b6a2c9d713` sucede linearmente `d7a4b8c2e610` e cria
+`deterministic_briefing_runs` com titular, unicidade de tentativas e chave de
+idempotência, estados consistentes, índices e proteção contra execuções
+`RUNNING` simultâneas por período. O ensaio descartável cobre
+`9f3c7d21a6b4 → c28e7b51d492 → d7a4b8c2e610 → e4b6a2c9d713`,
+preservando as linhas preexistentes. O helper OPS aceita a cadeia linear
+inteira; a aplicação real continua sem autorização.
+
+O código R3.1 do Neon corrigiu a chamada de Recorrências e incluiu recuperação
+explícita de `RUNNING`; os testes HTTP direcionados passaram. A revisão
+independente ainda aponta que a aquisição de lease do sistema operacional
+precisa falhar fechada quando o lock não puder ser obtido, e que o motivo
+informado na recuperação aparece apenas na resposta, sem persistência durável.
+Esses itens não afetam a implantação intermediária D7, que não cria a tabela
+de briefings.
+
+## 2026-12-14 — D7 implementada somente em código e SQLite descartável
+
+A regularização de Evolução possui vínculo documental verificável ao run
+histórico e transição explícita para nova base `SOURCE_OBSERVED`, com prévia de
+efeitos, digest, transação e preservação append-only das versões anteriores.
+A migration sucessora `d7a4b8c2e610` foi ensaiada em SQLite descartável;
+o schema operacional continua informado como `9f3c7d21a6b4`. Nada foi
+aplicado aos três runs reais. A via documental recusa staging afetado por
+omissão legada de `op_finalizadas` negativo; esse caso exige avaliação da nova
+base integral, sem retificação automática. A interface Neon ainda precisa
+integrar a escolha D7; o contrato HTTP está no código e no documento de fonte.
+Leitura operacional `mode=ro`/`query_only=ON` confirmou uma conta patrimonial,
+52 competências ativas e as mesmas 52 competências únicas em cada um dos dois
+runs pendentes de Evolução. Os três runs permanecem `FAILED`, sem fatos gravados
+por eles e elegíveis apenas para retomada explícita; hash do arquivo original
+e declaração de escopo ainda exigem a prévia D7 do titular.
+Na revisão delimitada, `deterministic_intelligence_orchestrator.py` ainda lê
+Income, importações MyProfit, Wealth Home e composição observada sob apenas o
+escopo Pierre da rota `intelligence.py`. Antes da ativação Wealth, o Neon deve
+exigir também `wealth.read` nessas leituras híbridas, preservando o bloqueio
+se a autorização Wealth faltar. O drawer de aportes coletivos rotula o total
+como soma teórica calculada e não o apresenta como capacidade sustentável.
+
+
+## 2026-12-14 — diagnóstico operacional MyProfit D1 (somente leitura)
+
+No banco operacional em `9f3c7d21a6b4`, o run recente de Evolução tem 52/52
+linhas válidas em staging e recuperação explícita disponível. Sete competências
+de junho a dezembro de 2026 divergem da versão ativa; as duas exportações
+pendentes de Evolução cobrem as mesmas 52 competências e não têm precedência
+financeira automática. O run anterior também tem staging íntegro; o run de
+Proventos permanece sujeito ao contrato CONF independente. Nenhum run foi
+retomado ou confirmado nesta verificação.
+
+A revisão D1 ainda não é elegível para as divergências reais: a versão ativa
+anterior não preserva SHA-256, escopo declarado nem moeda de apresentação
+comparável; a exportação recente também não declara escopo. Aplicar
+`c28e7b51d492` não supre essa evidência. É necessária decisão governada sobre
+como vincular evidência original verificável a essas versões, sem criar hashes,
+moedas ou escopos retrospectivos por inferência. Nenhum valor financeiro privado
+foi reproduzido neste documento.
+
+No E2E integrado, cinco conflitos sintéticos foram decididos na interface,
+recalculados e confirmados contra FastAPI e SQLite migrado em isolamento; cinco
+linhas append-only, idempotência e rejeição de revisão obsoleta foram verificadas.
+No schema sintético anterior, a API recusou a confirmação com
+`EVOLUTION_REVISION_SCHEMA_PENDING`. A interface ainda reduz esse erro
+estruturado à mensagem genérica `API request failed with status 409`; o frontend
+deve apresentar o motivo de schema pendente ao titular. Esses testes não
+homologam a revisão dos runs operacionais.
+
 ## 2026-12-14 — consolidação delimitada D1–D4
 
 D1 foi reensaiada no runtime Python 3.14.0/SQLite 3.54.1 contra cópia SQLite
@@ -5739,9 +5947,13 @@ No Portfolio Intelligence service, endpoint, engine, or page has been created.
   existing tests require undeclared `pytest-asyncio`; dependency remediation
   remains a separate unauthorized task.
 - There is no certified sustainable contribution-capacity engine, portfolio
-  performance engine, rebalancing engine, watchlist, news integration,
-  Docker deployment, or operational AI runtime. BCB/SGS provider and internal
-  reference foundations do exist; a Market product consumer is not activated.
+  performance engine, rebalancing engine, watchlist, news integration, or
+  Docker deployment.
+- **Local AI Runtime (`R5.9` — 2026-12-20, verified operational in `LOCAL_ONLY`):**
+  - **HOMOLOGADO:** `qwen3.5:4b-q4_K_M` via Ollama loopback (`127.0.0.1:11434`, `100% GPU`, `8192` context / `2048` max output / `max_concurrency=1` / `60 s` hard total timeout ceiling) with mandatory factual validation, deterministic context compaction (`R1..Rn` bijective server mapping), and dedicated Windows-ACL SQLite HMAC durable audit (`ACTIVE`, `0` verification errors, `0` unresolved intents across `52` records). All 9 authenticated read-only surfaces verified `llm_used=true` + `VALIDATED`: Advisor (`ALL`, `BANKING`, `WEALTH`), Copilot R4-B (`HOME`, `PLANNING`, `GOAL`, `FIRE`), Planning Projection Explainer, and FIRE Projection Explainer.
+  - **FALLBACK:** Honest deterministic fallback (`llm_used=false`, `fallback_used=true`, `ai_narration=None`) whenever Ollama is unavailable, exceeds `60 s`, or fails schema/factual validation; fail-closed (`503 REQUIRED_AUDIT_UNAVAILABLE`) on durable audit unavailability/tamper.
+  - **BLOQUEADO:** Remote LLM providers (Gemini / cloud), experimental `9B` execution beyond server allowlist, autonomous financial writes/import confirmations, and background AI automations remain strictly blocked.
+  - Operational Alembic schema is at `e4b6a2c9d713` (Briefings + D1/D7 operationalized separately via Codex OPS); Wealth D3 scope (`wealth.read`, `wealth.import`) is active. See `AI_AND_LLM.md` for full R5.1–R5.9 evidence.
 
 Historical phase-by-phase execution evidence remains in `CHANGELOG.md`,
 `TESTING_STRATEGY.md`, accepted ADRs, and locked contracts. It is intentionally

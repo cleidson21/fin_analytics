@@ -1269,3 +1269,35 @@ For D2, `total_atual` is retained in the confirmed MyProfit Ativos staging
 with the run SHA. `observed-composition` sums only comparable source values
 and reports its own coverage and denominator. It does not set missing
 `current_value`, create FX, or certify 10.5-B reconciliation.
+
+## MyProfit legacy Evolution regularization — D7
+
+D7 has two explicit paths and applies only to `MYPROFIT_EVOLUCAO`. A recovered
+original file may be bound to its original run only after an independent
+SHA-256 calculation, complete reparse, unique monthly identities and fieldwise
+comparison with preserved staging. The recorded upload SHA may be absent; it
+is never fabricated. The owner declares export scope; presentation currency
+must be visible in every source row. The sidecar records these distinct
+authorities without editing the old run or financial facts. A file whose
+current parse differs from legacy staging, including an omitted negative
+`op_finalizadas`, cannot certify that staging through this path.
+The request does not store original CSV bytes; the owner retains each original
+privately so its hash can be checked again.
+
+When historical comparability cannot be recovered, the owner may explicitly
+establish one complete new `SOURCE_OBSERVED` baseline. Its file must match its
+own preserved staging, cover exactly the active monthly universe, have one
+currency of presentation and an explicit declared scope. The preview shows
+whole-month before/after effects and a digest. Confirmation checks owner,
+account, file and destination again inside `BEGIN IMMEDIATE`, requires a reason
+and acknowledgement that old and new series are **not** financially equivalent,
+then stores every former monthly version in append-only
+`portfolio_evolution_baseline_rows`. The active version changes atomically;
+`AS_OF_STRICT` uses the preserved former version before the transition's
+knowledge date. Repeating the same decision is idempotent; a changed decision
+or stale preview is rejected. No historical staging is rewritten, no Proventos
+or Ativos replacement is permitted, and 10.5-B remains separate.
+
+Implementation and the linear Alembic successor `d7a4b8c2e610` are validated
+only on disposable SQLite. Operational migration, evidence binding, financial
+confirmation and Wealth activation each require their own later authorization.
