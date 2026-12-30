@@ -188,6 +188,12 @@ export default function ImportsHubPage() {
               />
               Atualizar
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/governance/imports/universal">
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                Prévia OFX / CSV
+              </Link>
+            </Button>
             <Button asChild size="sm">
               <Link href="/governance/imports/new">
                 <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />

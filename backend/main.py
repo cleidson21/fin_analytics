@@ -9,6 +9,7 @@ from backend.domains.pierre.governance_router import router as governance_router
 from backend.api.routers.dashboard import router as dashboard_router
 from backend.api.routers.auth import router as auth_router
 from backend.api.routers.governance import router as api_governance_router
+from backend.api.routers.data_hub import router as data_hub_router
 from backend.domains.pierre.installments_router import router as installments_router
 from backend.api.routers.investments import router as investments_router
 from backend.api.routers.financial_health import router as financial_health_router
@@ -30,6 +31,7 @@ from backend.api.routers.income import router as income_router
 from backend.api.routers.intelligence import router as intelligence_router
 from backend.api.routers.operations_status import router as operations_status_router
 from backend.application.services.market_data_service import market_data_service
+from backend.domains.data_hub.upload_guard import DataHubMultipartLimitMiddleware
 from backend.core.config import settings
 
 if (Path(os.environ.get("LOCALAPPDATA", "")) / "FinAnalytics" / "migration_maintenance.lock").exists():
@@ -39,6 +41,8 @@ market_data_service.brapi_provider.configure_token(
     settings.BRAPI_API_KEY.get_secret_value() if settings.BRAPI_API_KEY else None)
 
 app = FastAPI(title="Fin Analytics")
+
+app.add_middleware(DataHubMultipartLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -72,6 +76,7 @@ app.include_router(dashboard_router, prefix="/api/v1")
 
 # API Governance (Imports & Dashboard)
 app.include_router(api_governance_router, prefix="/api/v1")
+app.include_router(data_hub_router, prefix="/api/v1")
 
 # Investments
 app.include_router(investments_router, prefix="/api/v1")

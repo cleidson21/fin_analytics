@@ -29,7 +29,11 @@ def _migrated(tmp_path, monkeypatch):
 
 def test_briefing_migration_is_linear_preserves_old_tables_and_downgrades_empty(tmp_path, monkeypatch):
     path, _ = _migrated(tmp_path, monkeypatch)
-    assert ScriptDirectory.from_config(Config("alembic.ini")).get_heads() == [REVISION]
+    scripts = ScriptDirectory.from_config(Config("alembic.ini"))
+    heads = scripts.get_heads()
+    assert len(heads) == 1
+    assert REVISION in {revision.revision for revision in scripts.iterate_revisions(heads[0], "base")}
+    assert scripts.get_revision(REVISION).down_revision == PARENT
     before = ops.snapshot(path)
     command.upgrade(Config("alembic.ini"), REVISION)
     after = ops.snapshot(path)

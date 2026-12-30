@@ -2482,6 +2482,613 @@ createServer(async (request, response) => {
     scope: "CERTIFIED_OWNER_IMPORT_RUNS", cross_source_matching: "NOT_CONTRACTED",
     limitations: ["SYNTHETIC_ONLY"], evaluated_at: "2026-12-08T00:00:00Z",
   });
+  if (path === "/api/v1/governance/data-hub/capabilities" && request.method === "GET") {
+    return json(response, 200, {
+      contract: "DATA_HUB_CAPABILITIES.v1",
+      formats: [
+        { id: "OFX_XML", label: "OFX XML (2.x)", description: "XML UTF-8 com proteção XXE/DTD e limite de profundidade.", extensions: [".ofx", ".xml"] },
+        { id: "OFX_SGML", label: "OFX SGML legado (1.x)", description: "Parser estrutural limitado para OFXHEADER:100 / DATA:OFXSGML.", extensions: [".ofx"] },
+        { id: "CSV_VERSIONED", label: "CSV com layout versionado", description: "Exige delimitador, separador decimal, formato de data e mapeamento explícito.", extensions: [".csv", ".txt"] },
+      ],
+      csv_layouts: [
+        {
+          layout_id: "finanalytics.csv.generic.v1",
+          version: "1.0.0",
+          label: "CSV Genérico Mapeado (v1)",
+          description: "Layout explícito com seleção manual de colunas.",
+          delimiter: ";",
+          decimal_separator: ",",
+          thousands_separator: null,
+          date_format: "%d/%m/%Y",
+          encoding: "utf-8",
+          default_mapping: { date_column: "data", amount_column: "valor", description_column: "descricao", fitid_column: "fitid", type_column: "tipo", currency_column: "moeda" },
+        },
+        {
+          layout_id: "br.bank.semicolon_br.v1",
+          version: "1.0.0",
+          label: "Extrato Bancário BR (ponto-e-vírgula, vírgula decimal · v1)",
+          description: "Preset bancário BR.",
+          delimiter: ";",
+          decimal_separator: ",",
+          thousands_separator: ".",
+          date_format: "%d/%m/%Y",
+          encoding: "utf-8",
+          default_mapping: { date_column: "Data", amount_column: "Valor", description_column: "Descricao", fitid_column: "Identificador", type_column: "Tipo", currency_column: null },
+        },
+      ],
+      admitted_options: { delimiters: [",", ";", "\t"], decimal_separators: [",", "."], date_formats: ["%d/%m/%Y", "%Y-%m-%d"], encodings: ["utf-8", "cp1252", "latin-1"] },
+      security_limits: { max_file_bytes: 2097152, max_rows: 5000, max_xml_depth: 32 },
+      authorization_boundary: {
+        scope_boundary: "DATA_HUB_FILE_PREVIEW_V1",
+        reuses_pierre_certificate: false,
+        reuses_wealth_d3_certificate: false,
+        confirmation_enabled: false,
+        confirmation_reason_code: "DATA_HUB_CONFIRMATION_NOT_AUTHORIZED",
+        document_proves_ownership: false,
+        generative_ai_used: false,
+      },
+      canonical_accounts: [
+        { account_id: "acct-syn-1", name: "Conta Corrente Principal", provider: "MANUAL", account_type: "CHECKING", currency_code: "BRL", is_active: true },
+      ],
+    });
+  }
+  if (path === "/api/v1/governance/data-hub/inspect-csv" && request.method === "POST") {
+    await readMultipartText(request);
+    return json(response, 200, {
+      document_sha256: SYNTHETIC_SOURCE_SHA256,
+      byte_size: 248,
+      encoding_used: "utf-8",
+      delimiter: ";",
+      columns: ["Data", "Valor", "Descricao", "Identificador", "Tipo"],
+      data_row_count: 3,
+      formula_cells_flagged: 1,
+    });
+  }
+  if (path === "/api/v1/governance/data-hub/preview" && request.method === "POST") {
+    const rawMp = await readMultipartText(request);
+    const isCsv = rawMp.includes("CSV_VERSIONED");
+    return json(response, 200, {
+      contract: "DATA_HUB_UNIVERSAL_PREVIEW.v1",
+      evaluated_at: "2026-12-20T23:00:00Z",
+      idempotency_key: "dh-syn-idem-01",
+      preview_digest: "c".repeat(64),
+      document: {
+        file_format: isCsv ? "CSV_VERSIONED" : "OFX_XML",
+        parser_id: isCsv ? "data_hub.csv_versioned" : "data_hub.ofx_xml",
+        parser_version: isCsv ? "1.0.0:br.bank.semicolon_br.v1@1.0.0" : "1.0.0",
+        document_sha256: SYNTHETIC_SOURCE_SHA256,
+        byte_size: 640,
+        encoding_used: "utf-8",
+        layout_id: isCsv ? "br.bank.semicolon_br.v1" : null,
+        total_rows_seen: 4,
+        valid_rows_parsed: 3,
+        invalid_rows_count: 1,
+        formula_warnings_count: isCsv ? 1 : 0,
+      },
+      source_identity: {
+        institution_code: "0341",
+        external_account_id: "12345-6",
+        declared_currency: "BRL",
+        document_institution: isCsv ? null : "0341",
+        document_account_id: isCsv ? null : "12345-6",
+        document_account_type: isCsv ? null : "CHECKING",
+        document_currency: isCsv ? null : "BRL",
+        statement_start_date: "2026-12-01",
+        statement_end_date: "2026-12-20",
+        ownership_proven: false,
+      },
+      authorization: {
+        scope_boundary: "DATA_HUB_FILE_PREVIEW_V1",
+        reuses_pierre_certificate: false,
+        reuses_wealth_d3_certificate: false,
+        ownership_declaration_acknowledged: true,
+        document_proves_ownership: false,
+        confirmation_enabled: false,
+        link_state: "USER_DECLARED_LINK_UNVERIFIED",
+        linked_canonical_account: { account_id: "acct-syn-1", name: "Conta Corrente Principal", provider: "MANUAL", account_type: "CHECKING", currency_code: "BRL" },
+        limits_notice: "A identidade declarada no arquivo não comprova titularidade isoladamente. Esta fronteira de autorização é independente dos certificados Pierre e Wealth D3. A confirmação operacional de fatos financeiros permanece bloqueada no Data Hub 01.",
+      },
+      coverage: {
+        state: "INCOMPLETE_COVERAGE",
+        gaps: isCsv ? ["CSV_NO_STATEMENT_HEADER_PERIOD", "INVALID_ROWS_PRESENT"] : ["INVALID_ROWS_PRESENT"],
+        baseline_compared: true,
+        cross_account_fitid_collisions: 0,
+        installment_grouping_inferred: false,
+        auto_deduplication_applied: false,
+        generative_ai_used: false,
+      },
+      summary: {
+        NEW_ENTRY: 1,
+        EXACT_DUPLICATE: 0,
+        PROBABLE_DUPLICATE: 1,
+        IDENTITY_DIVERGENCE: 0,
+        AMOUNT_DIVERGENCE: 1,
+        DATE_DIVERGENCE: 0,
+        UNLINKED_ACCOUNT: 0,
+        INCOMPATIBLE_CURRENCY: 0,
+        INVALID_ROW: 1,
+        INCOMPLETE_COVERAGE: isCsv ? 2 : 1,
+      },
+      items: [
+        {
+          row_number: 1, effect: "NEW_ENTRY", reason_code: "ELIGIBLE_NEW_ENTRY_PREVIEW",
+          secondary_flags: isCsv ? ["CSV_FORMULA_NEUTRALIZED"] : [],
+          identity_key: ["0341", "12345-6", "FIT-101"], institution_code: "0341", external_account_id: "12345-6",
+          fitid: "FIT-101", effective_date: "2026-12-03", competence_month: "2026-12", currency: "BRL",
+          entry_type: "DEBIT", amount: "-189.45", description: isCsv ? "'=CMD|calc" : "Mercado Sintético",
+          formula_injection_flagged: isCsv, matched_reference: null, prior_comparison: null, row_fingerprint: "fp-syn-1",
+        },
+        {
+          row_number: 2, effect: "AMOUNT_DIVERGENCE", reason_code: "AMOUNT_DIVERGENCE_EXISTING",
+          secondary_flags: [], identity_key: ["0341", "12345-6", "FIT-102"], institution_code: "0341",
+          external_account_id: "12345-6", fitid: "FIT-102", effective_date: "2026-12-05", competence_month: "2026-12",
+          currency: "BRL", entry_type: "DEBIT", amount: "-85.00", description: "Farmácia Sintética",
+          formula_injection_flagged: false, matched_reference: "transaction:tx-syn-2",
+          prior_comparison: { origin: "EXISTING_LEDGER", record_id: "tx-syn-2", effective_date: "2026-12-05", amount: "-80.00", currency: "BRL" },
+          row_fingerprint: "fp-syn-2",
+        },
+        {
+          row_number: 3, effect: "PROBABLE_DUPLICATE", reason_code: "NO_FITID_PROBABLE_DUPLICATE_EXISTING",
+          secondary_flags: [], identity_key: null, institution_code: "0341", external_account_id: "12345-6",
+          fitid: null, effective_date: "2026-12-06", competence_month: "2026-12", currency: "BRL",
+          entry_type: "DEBIT", amount: "-35.00", description: "Transporte Sintético",
+          formula_injection_flagged: false, matched_reference: "transaction:tx-syn-3",
+          prior_comparison: { origin: "EXISTING_LEDGER", record_id: "tx-syn-3", effective_date: "2026-12-06", amount: "-35.00", currency: "BRL" },
+          row_fingerprint: "fp-syn-3",
+        },
+      ],
+      divergences: [
+        {
+          row_number: 2, effect: "AMOUNT_DIVERGENCE", reason_code: "AMOUNT_DIVERGENCE_EXISTING",
+          secondary_flags: [], identity_key: ["0341", "12345-6", "FIT-102"], institution_code: "0341",
+          external_account_id: "12345-6", fitid: "FIT-102", effective_date: "2026-12-05", competence_month: "2026-12",
+          currency: "BRL", entry_type: "DEBIT", amount: "-85.00", description: "Farmácia Sintética",
+          formula_injection_flagged: false, matched_reference: "transaction:tx-syn-2",
+          prior_comparison: { origin: "EXISTING_LEDGER", record_id: "tx-syn-2", effective_date: "2026-12-05", amount: "-80.00", currency: "BRL" },
+          row_fingerprint: "fp-syn-2",
+        },
+        {
+          row_number: 3, effect: "PROBABLE_DUPLICATE", reason_code: "NO_FITID_PROBABLE_DUPLICATE_EXISTING",
+          secondary_flags: [], identity_key: null, institution_code: "0341", external_account_id: "12345-6",
+          fitid: null, effective_date: "2026-12-06", competence_month: "2026-12", currency: "BRL",
+          entry_type: "DEBIT", amount: "-35.00", description: "Transporte Sintético",
+          formula_injection_flagged: false, matched_reference: "transaction:tx-syn-3",
+          prior_comparison: { origin: "EXISTING_LEDGER", record_id: "tx-syn-3", effective_date: "2026-12-06", amount: "-35.00", currency: "BRL" },
+          row_fingerprint: "fp-syn-3",
+        },
+      ],
+      invalid_rows: [{ row_number: 4, effect: "INVALID_ROW", error_code: "INVALID_DATE", field_name: "DTPOSTED" }],
+      confirmation_contract: {
+        enabled: false,
+        status: "BLOCKED_DATA_HUB_01_PREVIEW_ONLY",
+        reason_code: "DATA_HUB_CONFIRMATION_NOT_AUTHORIZED",
+        expected_preview_digest: "c".repeat(64),
+        requires_separate_authorization: true,
+        financial_writes_performed: 0,
+      },
+    });
+  }
+  if (path === "/api/v1/governance/data-hub/confirm" && request.method === "POST") {
+    return json(response, 403, { detail: { code: "DATA_HUB_CONFIRMATION_NOT_AUTHORIZED" } });
+  }
+  // --- Data Hub 01.2.1 synthetic staging, links, decisions & governed confirmation ---
+  if (path === "/api/v1/governance/data-hub/links" && request.method === "GET") {
+    return json(response, 200, {
+      items: globalThis.__dhLinks ?? [
+        {
+          link_id: "link-syn-1",
+          installation_id: "finanalytics-synthetic",
+          canonical_account_id: "acct-syn-1",
+          source_namespace: "OFX",
+          institution_code: "0341",
+          external_account_id: "12345-6",
+          currency_code: "BRL",
+          capabilities: ["data_hub.preview", "data_hub.confirm"],
+          can_confirm: true,
+          ownership_evidence_kind: "HOLDER_EXPLICIT_LINK_ATTESTATION",
+          ownership_evidence_note: "Vínculo sintético homologação",
+          revision: 1,
+          valid_until: "2027-01-20T00:00:00Z",
+          state: "ACTIVE",
+          revoked_at: null,
+          revocation_reason: null,
+          created_at: "2026-12-21T12:00:00Z",
+          updated_at: "2026-12-21T12:00:00Z",
+          reuses_pierre_certificate: false,
+          reuses_wealth_d3_certificate: false,
+        },
+      ],
+      total: (globalThis.__dhLinks ?? [1]).length,
+    });
+  }
+  if (path === "/api/v1/governance/data-hub/links" && request.method === "POST") {
+    const body = await readBody(request);
+    const created = {
+      link_id: `link-syn-${Date.now()}`,
+      installation_id: "finanalytics-synthetic",
+      canonical_account_id: body.canonical_account_id,
+      source_namespace: body.source_namespace,
+      institution_code: body.institution_code,
+      external_account_id: body.external_account_id,
+      currency_code: body.currency_code,
+      capabilities: body.grant_confirm_capability ? ["data_hub.preview", "data_hub.confirm"] : ["data_hub.preview"],
+      can_confirm: Boolean(body.grant_confirm_capability),
+      ownership_evidence_kind: "HOLDER_EXPLICIT_LINK_ATTESTATION",
+      ownership_evidence_note: body.ownership_evidence_note ?? null,
+      revision: 1,
+      valid_until: "2027-01-20T00:00:00Z",
+      state: "ACTIVE",
+      revoked_at: null,
+      revocation_reason: null,
+      created_at: "2026-12-21T12:00:00Z",
+      updated_at: "2026-12-21T12:00:00Z",
+      reuses_pierre_certificate: false,
+      reuses_wealth_d3_certificate: false,
+    };
+    globalThis.__dhLinks = [created, ...(globalThis.__dhLinks ?? [])];
+    return json(response, 201, created);
+  }
+  if (path.startsWith("/api/v1/governance/data-hub/links/") && path.endsWith("/revoke") && request.method === "POST") {
+    const linkId = path.split("/")[6];
+    const body = await readBody(request);
+    const list = globalThis.__dhLinks ?? [];
+    const target = list.find((l) => l.link_id === linkId);
+    if (target) {
+      target.state = "REVOKED";
+      target.can_confirm = false;
+      target.revoked_at = "2026-12-21T15:00:00Z";
+      target.revocation_reason = body.reason;
+      target.revision += 1;
+    }
+    return json(response, 200, target ?? { link_id: linkId, state: "REVOKED" });
+  }
+  if (path === "/api/v1/governance/data-hub/runs" && request.method === "GET") {
+    const run = globalThis.__dhActiveRun;
+    const items = run
+      ? [{
+          run_id: run.run_id,
+          state: run.run_state,
+          revision: run.revision,
+          file_format: run.document.file_format,
+          source_namespace: "OFX",
+          institution_code: run.source_identity.institution_code,
+          external_account_id: run.source_identity.external_account_id,
+          declared_currency: "BRL",
+          canonical_account_id: "acct-syn-1",
+          account_link_id: "link-syn-1",
+          document_sha256: run.document.document_sha256,
+          total_rows_seen: 2,
+          valid_rows_parsed: 2,
+          invalid_rows_count: 0,
+          created_at: "2026-12-21T14:00:00Z",
+          updated_at: "2026-12-21T14:05:00Z",
+          confirmed_at: run.confirmation_result?.confirmed_at ?? null,
+          admitted_count: run.confirmation_result?.admitted_count ?? 0,
+          skipped_count: run.confirmation_result?.skipped_count ?? 0,
+        }]
+      : [];
+    return json(response, 200, { items, total: items.length });
+  }
+  if (path === "/api/v1/governance/data-hub/runs" && request.method === "POST") {
+    const chunks = [];
+    for await (const c of request) chunks.push(c);
+    const digest = "d".repeat(64);
+    const runObj = {
+      contract: "DATA_HUB_UNIVERSAL_PREVIEW.v1",
+      run_id: "run-syn-0121",
+      run_state: "STAGED",
+      revision: 1,
+      evaluated_at: "2026-12-21T14:00:00Z",
+      idempotency_key: "idem-syn-0121",
+      preview_digest: digest,
+      document: {
+        file_format: "OFX_XML",
+        parser_id: "data_hub.ofx_xml",
+        parser_version: "1.0.0",
+        document_sha256: "b".repeat(64),
+        byte_size: 512,
+        encoding_used: "utf-8",
+        layout_id: null,
+        total_rows_seen: 2,
+        valid_rows_parsed: 2,
+        invalid_rows_count: 0,
+        formula_warnings_count: 0,
+      },
+      source_identity: {
+        institution_code: "0341",
+        external_account_id: "12345-6",
+        declared_currency: "BRL",
+        document_institution: "0341",
+        document_account_id: "12345-6",
+        document_account_type: "CHECKING",
+        document_currency: "BRL",
+        statement_start_date: "2026-12-01",
+        statement_end_date: "2026-12-15",
+        ownership_proven: false,
+      },
+      authorization: {
+        scope_boundary: "DATA_HUB_GOVERNED_STAGING_V1",
+        reuses_pierre_certificate: false,
+        reuses_wealth_d3_certificate: false,
+        ownership_declaration_acknowledged: true,
+        document_proves_ownership: false,
+        confirmation_enabled: true,
+        link_state: "DATA_HUB_LINK_ACTIVE",
+        linked_canonical_account: {
+          account_id: "acct-syn-1",
+          name: "Conta Corrente Sintética",
+          provider: "MANUAL",
+          account_type: "CHECKING",
+          currency_code: "BRL",
+        },
+        limits_notice: "Homologação sintética isolada; confirmação real permanece bloqueada no ambiente operacional.",
+      },
+      coverage: {
+        state: "COMPLETE",
+        gaps: [],
+        baseline_compared: true,
+        cross_account_fitid_collisions: 0,
+        installment_grouping_inferred: false,
+        auto_deduplication_applied: false,
+        generative_ai_used: false,
+      },
+      summary: { NEW_ENTRY: 1, PROBABLE_DUPLICATE: 1 },
+      items: [
+        {
+          row_number: 1, effect: "NEW_ENTRY", reason_code: "ELIGIBLE_NEW_ENTRY_PREVIEW", secondary_flags: [],
+          identity_key: ["OFX", "0341", "12345-6", "FIT-201"], institution_code: "0341", external_account_id: "12345-6",
+          fitid: "FIT-201", effective_date: "2026-12-06", competence_month: "2026-12", currency: "BRL",
+          entry_type: "DEBIT", amount: "-120.50", description: "Mercado Sintético Confirmável",
+          formula_injection_flagged: false, matched_reference: null, prior_comparison: null, row_fingerprint: "fp-syn-new-1",
+        },
+        {
+          row_number: 2, effect: "PROBABLE_DUPLICATE", reason_code: "CROSS_PROVIDER_PROBABLE_DUPLICATE", secondary_flags: [],
+          identity_key: ["OFX", "0341", "12345-6", "FIT-202"], institution_code: "0341", external_account_id: "12345-6",
+          fitid: "FIT-202", effective_date: "2026-12-04", competence_month: "2026-12", currency: "BRL",
+          entry_type: "DEBIT", amount: "-35.00", description: "Transporte Conflito Sintético",
+          formula_injection_flagged: false, matched_reference: "transaction:tx-pierre-1",
+          prior_comparison: { origin: "EXISTING_LEDGER", record_id: "tx-pierre-1", effective_date: "2026-12-04", amount: "-35.00", currency: "BRL" },
+          row_fingerprint: "fp-syn-prob-2",
+        },
+      ],
+      divergences: [],
+      invalid_rows: [],
+      decision_history: [],
+      confirmation_readiness: {
+        ready: false,
+        runtime_confirmation_enabled: true,
+        blocking_reasons: ["DATA_HUB_DECISIONS_INCOMPLETE"],
+        unresolved_fingerprints: ["fp-syn-prob-2"],
+        planned_admit_count: 1,
+        planned_skip_count: 0,
+        expected_revision: 1,
+        preview_digest: digest,
+      },
+      confirmation_result: null,
+      confirmation_contract: {
+        enabled: true,
+        status: "AWAITING_DECISIONS_OR_AUTHORIZATION",
+        reason_code: "DATA_HUB_DECISIONS_INCOMPLETE",
+        expected_revision: 1,
+        expected_preview_digest: digest,
+        requires_separate_authorization: true,
+        financial_writes_performed: 0,
+      },
+    };
+    runObj.divergences = [runObj.items[1]];
+    globalThis.__dhActiveRun = runObj;
+    return json(response, 201, runObj);
+  }
+  if (path === "/api/v1/governance/data-hub/runs/run-syn-0121/preview" && request.method === "GET") {
+    return json(response, 200, globalThis.__dhActiveRun);
+  }
+  if (path === "/api/v1/governance/data-hub/runs/run-syn-0121/decisions" && request.method === "PUT") {
+    const body = await readBody(request);
+    const runObj = globalThis.__dhActiveRun;
+    runObj.revision += 1;
+    const dec = body.decisions[0];
+    const rec = {
+      decision_id: "dec-syn-1",
+      run_revision: runObj.revision,
+      preview_digest: runObj.preview_digest,
+      matches_current_preview: true,
+      row_fingerprint: dec.row_fingerprint,
+      row_number: 2,
+      effect_at_decision: "PROBABLE_DUPLICATE",
+      action: dec.action,
+      reason: dec.reason,
+      actor_id: "syn-owner",
+      decided_at: "2026-12-21T14:02:00Z",
+    };
+    runObj.items[1].active_decision = rec;
+    runObj.decision_history = [...runObj.decision_history, rec];
+    runObj.confirmation_readiness = {
+      ready: true,
+      runtime_confirmation_enabled: true,
+      blocking_reasons: [],
+      unresolved_fingerprints: [],
+      planned_admit_count: dec.action === "ADMIT_NEW" ? 2 : 1,
+      planned_skip_count: dec.action === "ADMIT_NEW" ? 0 : 1,
+      expected_revision: runObj.revision,
+      preview_digest: runObj.preview_digest,
+    };
+    return json(response, 200, runObj);
+  }
+  if (path === "/api/v1/governance/data-hub/runs/run-syn-0121/confirm" && request.method === "POST") {
+    const body = await readBody(request);
+    const runObj = globalThis.__dhActiveRun;
+    runObj.run_state = "CONFIRMED";
+    runObj.revision += 1;
+    const result = {
+      contract: "DATA_HUB_CONFIRMATION_RESULT.v1",
+      run_id: runObj.run_id,
+      state: "CONFIRMED",
+      revision: runObj.revision,
+      preview_digest: runObj.preview_digest,
+      idempotency_key: body.idempotency_key,
+      idempotent_replay: false,
+      confirmed_at: "2026-12-21T14:05:00Z",
+      canonical_account_id: "acct-syn-1",
+      account_link_id: "link-syn-1",
+      admitted_count: 2,
+      skipped_count: 0,
+      admitted_transactions: [
+        { row_number: 1, row_fingerprint: "fp-syn-new-1", transaction_id: "tx-admit-1", amount: "-120.50", currency: "BRL", effective_date: "2026-12-06", fitid: "FIT-201" },
+        { row_number: 2, row_fingerprint: "fp-syn-prob-2", transaction_id: "tx-admit-2", amount: "-35.00", currency: "BRL", effective_date: "2026-12-04", fitid: "FIT-202" },
+      ],
+      skipped_items: [],
+      financial_writes_performed: 2,
+    };
+    runObj.confirmation_result = result;
+    runObj.confirmation_readiness.ready = false;
+    runObj.confirmation_readiness.blocking_reasons = ["RUN_ALREADY_CONFIRMED"];
+    return json(response, 200, result);
+  }
+  if (path === "/api/v1/market/integrations/health" && request.method === "GET") {
+    return json(response, 200, {
+      as_of: "2026-12-21T14:00:00Z",
+      persistent_cache_mode: "PROCESS_MEMORY_BOUNDED",
+      semantic_policy_version: "data-hub-02.v1",
+      summary: {
+        total_sources: 4,
+        fresh_count: 1,
+        stale_count: 1,
+        unavailable_count: 0,
+        blocked_count: 0,
+        on_demand_count: 2,
+      },
+      sources: [
+        {
+          source_id: "BCB_SGS",
+          label: "Banco Central (SGS)",
+          semantic_categories: ["MACRO_INDICATOR"],
+          last_updated_at: "2026-12-21T12:00:00Z",
+          freshness_state: "FRESH",
+          availability_state: "AVAILABLE",
+          coverage_summary: "5/5 séries oficiais atualizadas",
+          quota: {
+            locally_observed_used: 2,
+            locally_observed_limit: 60,
+            locally_observed_window_seconds: 3600,
+            provider_reported_remaining: null,
+            provider_reported_limit: null,
+            provider_reported_reset_at: null,
+            provider_reported_note: "API pública REST/JSON do Banco Central sem cabeçalho de franquia.",
+          },
+          retention: {
+            rights_state: "AUTHORIZED_PUBLIC_OFFICIAL",
+            persistence_allowed: true,
+            persisted_entries: 5,
+            notes: "Dados públicos oficiais do Banco Central do Brasil.",
+          },
+          circuit_state: "CLOSED",
+          impediments: [],
+          allowed_manual_action: {
+            action: "REFRESH_BCB_SERIES",
+            label: "Atualizar séries BCB",
+            target_route: "/wealth/market",
+            enabled: true,
+          },
+        },
+        {
+          source_id: "CVM_OPEN_DATA",
+          label: "CVM Dados Abertos",
+          semantic_categories: ["CORPORATE_EVENT", "ANNOUNCED_DIVIDEND"],
+          last_updated_at: "2026-12-19T18:30:00Z",
+          freshness_state: "STALE",
+          availability_state: "PARTIAL",
+          coverage_summary: "Conjuntos DFP/IPE/FCA expirados em memória",
+          quota: {
+            locally_observed_used: 3,
+            locally_observed_limit: 30,
+            locally_observed_window_seconds: 3600,
+            provider_reported_remaining: null,
+            provider_reported_limit: null,
+            provider_reported_reset_at: null,
+            provider_reported_note: "Portal de Dados Abertos da CVM sem cabeçalho de franquia.",
+          },
+          retention: {
+            rights_state: "AUTHORIZED_PUBLIC_OFFICIAL",
+            persistence_allowed: true,
+            persisted_entries: 2,
+            notes: "Dados abertos públicos da CVM.",
+          },
+          circuit_state: "CLOSED",
+          impediments: ["Conjuntos CVM em cache expiraram; nova leitura sob demanda necessária."],
+          allowed_manual_action: {
+            action: "OPEN_MARKET_CVM",
+            label: "Consultar eventos CVM",
+            target_route: "/wealth/market",
+            enabled: true,
+          },
+        },
+        {
+          source_id: "BRAPI",
+          label: "brapi.dev (B3)",
+          semantic_categories: ["ADJUSTED_QUOTE", "MARKET_OBSERVATION"],
+          last_updated_at: null,
+          freshness_state: "NOT_PROBED",
+          availability_state: "ON_DEMAND",
+          coverage_summary: "4 símbolos B3 admitidos (0 em memória fresca; credencial: MISSING)",
+          quota: {
+            locally_observed_used: 0,
+            locally_observed_limit: 12,
+            locally_observed_window_seconds: 86400,
+            provider_reported_remaining: null,
+            provider_reported_limit: null,
+            provider_reported_reset_at: null,
+            provider_reported_note: "Franquia real do fornecedor só é conhecida quando retornada em cabeçalhos oficiais.",
+          },
+          retention: {
+            rights_state: "PENDING_TERMS_VERIFICATION",
+            persistence_allowed: false,
+            persisted_entries: 0,
+            notes: "Retenção persistente bloqueada até verificação formal dos termos.",
+          },
+          circuit_state: "CLOSED",
+          impediments: [
+            "Credencial brapi ausente; apenas símbolos públicos de demonstração estão admitidos.",
+            "Retenção persistente desativada até confirmação formal dos termos da brapi.dev.",
+          ],
+          allowed_manual_action: {
+            action: "PROBE_BRAPI_CREDENTIAL",
+            label: "Testar credencial brapi",
+            target_route: "/settings",
+            enabled: true,
+          },
+        },
+        {
+          source_id: "YFINANCE",
+          label: "Yahoo Finance (Auxiliar)",
+          semantic_categories: ["NOMINAL_QUOTE", "MARKET_OBSERVATION"],
+          last_updated_at: null,
+          freshness_state: "NOT_PROBED",
+          availability_state: "AUXILIARY_ONLY",
+          coverage_summary: "0 observações em memória temporária (sem persistência em disco)",
+          quota: {
+            locally_observed_used: 0,
+            locally_observed_limit: 20,
+            locally_observed_window_seconds: 3600,
+            provider_reported_remaining: null,
+            provider_reported_limit: null,
+            provider_reported_reset_at: null,
+            provider_reported_note: "Fonte não oficial sem contrato de quota.",
+          },
+          retention: {
+            rights_state: "PROHIBITED_BY_POLICY",
+            persistence_allowed: false,
+            persisted_entries: 0,
+            notes: "Persistência proibida por política.",
+          },
+          circuit_state: "CLOSED",
+          impediments: [
+            "Fonte auxiliar de mercado; nunca utilizada como autoridade patrimonial nem como fallback automático.",
+          ],
+          allowed_manual_action: null,
+        },
+      ],
+    });
+  }
   if (path === "/api/v1/monitor/rules") return json(response, 200, { rules: [] });
   if (path === "/api/v1/monitor/occurrences") return json(response, 200, []);
   return json(response, 404, { detail: "Synthetic endpoint unavailable" });

@@ -21,7 +21,7 @@ from uuid import uuid4
 EMAIL = "financial-control@example.test"
 PASSWORD = "Synthetic-Only-2026!"
 REVISION = os.environ.get("FIN_E2E_SCHEMA_REVISION", "c28e7b51d492")
-if REVISION not in {"9f3c7d21a6b4", "c28e7b51d492", "d7a4b8c2e610", "e4b6a2c9d713"}:
+if REVISION not in {"9f3c7d21a6b4", "c28e7b51d492", "d7a4b8c2e610", "e4b6a2c9d713", "f2c8d4a1b905"}:
     raise RuntimeError("Unsupported synthetic schema revision")
 
 
@@ -54,6 +54,8 @@ def _isolate_environment(port: int):
         LOCAL_LEDGER_CERTIFICATE_FILE=str(certificate), LOCAL_LEDGER_INSTALLATION_FILE=str(marker),
         LOCAL_LEDGER_HEALTH_CERTIFICATE_FILE="", LOCAL_LEDGER_HEALTH_ISSUANCE_ENABLED="false",
         PLANNING_HEALTH_READ_ONLY_ENABLED="false", YFINANCE_ENABLED="false",
+        # Disposable process only: the operational Data Hub gate is never opened outside this fixture.
+        DATA_HUB_CONFIRMATION_ENABLED="true" if REVISION == "f2c8d4a1b905" else "false",
     )
     wakeup = threading.local()
     socketpair = socket.socketpair
@@ -239,7 +241,7 @@ def main() -> None:
     @app.post("/__e2e/d7-series", include_in_schema=False)
     def seed_synthetic_d7_series(current_user=Depends(get_current_user)):
         """One-time 52-month fixture for the real FastAPI/Next D7 browser journey."""
-        if REVISION not in {"d7a4b8c2e610", "e4b6a2c9d713"}:
+        if REVISION not in {"d7a4b8c2e610", "e4b6a2c9d713", "f2c8d4a1b905"}:
             from fastapi import HTTPException
             raise HTTPException(409, detail={"code": "D7_SCHEMA_PENDING"})
         from backend.infrastructure.persistence.models.sync_log import SyncLogModel

@@ -1144,7 +1144,7 @@ def test_second_authenticated_user_cannot_use_certificate_or_import_history(ledg
     assert ledger.snapshot() == before and ledger.state.calls == []
 
 
-def test_run_identifier_is_not_authorization_and_other_domains_are_not_certified_by_pierre(ledger):
+def test_run_identifier_is_not_authorization_and_other_domains_are_not_certified_by_pierre(ledger, monkeypatch):
     from backend.domain.enums.provider_type import ProviderType
     with ledger.sessions() as db:
         db.add(SyncLogModel(id="other-run", user_id=str(OTHER), provider=ProviderType.PIERRE,
@@ -1156,8 +1156,12 @@ def test_run_identifier_is_not_authorization_and_other_domains_are_not_certified
     for suffix in ("", "/staging-items"):
         assert ledger.client.get("/api/v1/governance/imports/other-run" + suffix, headers=ledger.headers).status_code == 404
     assert ledger.client.post("/api/v1/governance/imports/other-run/rollback", headers=ledger.headers).status_code == 404
-    # This is run authorship access, not ownership approval for MyProfit finances.
+    # Legacy mode permits reading an owned MyProfit run without Pierre authority.
+    monkeypatch.setattr(settings, "WEALTH_SCOPE_ENABLED", False)
     assert ledger.client.get("/api/v1/governance/imports/own-myprofit-run", headers=ledger.headers).status_code == 200
+    # Enabled Wealth requires its own certificate; the Pierre certificate is insufficient.
+    monkeypatch.setattr(settings, "WEALTH_SCOPE_ENABLED", True)
+    assert ledger.client.get("/api/v1/governance/imports/own-myprofit-run", headers=ledger.headers).status_code == 403
 
 
 def test_partial_payload_and_orphaned_ledger_never_get_silently_certified(ledger):

@@ -463,3 +463,124 @@ test("discarded MyProfit evolution and income staging return to browser review o
 });
 
 test("five Evolution revisions use the real review UI and disposable FastAPI persistence", evolutionRevisionJourney);
+
+const loginAs = async (page: Page, context: BrowserContext) => {
+  const allowed = new Set([`http://127.0.0.1:${webPort}`, `http://127.0.0.1:${apiPort}`]);
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return (url.protocol === "http:" || url.protocol === "https:") && !allowed.has(url.origin)
+      ? route.abort("blockedbyclient") : route.continue();
+  });
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill("financial-control@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill("Synthetic-Only-2026!");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("fin_token"))).not.toBeNull();
+  const token = await page.evaluate(() => localStorage.getItem("fin_token"));
+  return { Authorization: `Bearer ${token}` };
+};
+
+test("Data Hub preview works on the operational revision; governed persistence waits for the migration", async ({ page, context }) => {
+  test.skip(schema !== "e4b6a2c9d713", "Requires the operational-shape synthetic schema");
+  const headers = await loginAs(page, context);
+  await page.goto("/governance/imports/universal");
+  await expect(page.getByRole("button", { name: /OFX XML \(2\.x\)/ })).toBeVisible();
+  const capabilities = await context.request.get(`${api}/governance/data-hub/capabilities`, { headers });
+  expect(capabilities.status()).toBe(200);
+  const accounts = (await capabilities.json()).canonical_accounts as { account_id: string }[];
+  expect(accounts.map((a) => a.account_id)).toEqual(["pierre:synthetic-account"]);
+  const ofx = `<?xml version="1.0" encoding="UTF-8"?><OFX><SIGNONMSGSRSV1><SONRS><FI><FID>0341</FID></FI></SONRS></SIGNONMSGSRSV1>`
+    + `<BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><ACCTID>12345-6</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>`
+    + `<BANKTRANLIST><DTSTART>20260301</DTSTART><DTEND>20260331</DTEND>`
+    + `<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260310</DTPOSTED><TRNAMT>-45.00</TRNAMT><FITID>PRE-1</FITID><NAME>Padaria Previa</NAME></STMTTRN>`
+    + `</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+  const preview = await context.request.post(`${api}/governance/data-hub/preview`, {
+    headers,
+    multipart: {
+      file: { name: "previa.ofx", mimeType: "application/xml", buffer: Buffer.from(ofx) },
+      file_format: "OFX_XML", institution_code: "0341", external_account_id: "12345-6",
+      declared_currency: "BRL", ownership_declaration_acknowledged: "true",
+      canonical_account_id: "pierre:synthetic-account",
+    },
+  });
+  expect(preview.status()).toBe(200);
+  const previewBody = await preview.json();
+  expect(previewBody.summary.NEW_ENTRY).toBe(1);
+  expect(previewBody.confirmation_contract.financial_writes_performed).toBe(0);
+  await page.getByRole("tab", { name: "Vínculos autorizados" }).click();
+  await expect(page.getByText("Persistência de vínculos Data Hub aguardando migration")).toBeVisible();
+  for (const path of ["links", "runs", "observed-entries"]) {
+    const pending = await context.request.get(`${api}/governance/data-hub/${path}`, { headers });
+    expect(pending.status()).toBe(503);
+    expect((await pending.json()).detail.code).toBe("DATA_HUB_SCHEMA_PENDING");
+  }
+  const blocked = await context.request.post(`${api}/governance/data-hub/confirm`, { headers });
+  expect(blocked.status()).toBe(403);
+  expect((await blocked.json()).detail.code).toBe("DATA_HUB_CONFIRMATION_NOT_AUTHORIZED");
+});
+
+test("Data Hub confirms synthetic facts on the official chain without touching the certified ledger", async ({ page, context }) => {
+  test.skip(schema !== "f2c8d4a1b905", "Requires the Data Hub revision on the official chain");
+  const headers = await loginAs(page, context);
+  const month = new Date().toISOString().slice(0, 7);
+  const ledgerView = async () => ({
+    budget: await (await context.request.get(`${api}/budget/monthly/${month}`, { headers })).json(),
+    recurring: await (await context.request.get(`${api}/recurring-expenses?include_occurrences=false`, { headers })).json(),
+    installments: (await (await context.request.get(`${api}/pierre/installments/observed?q=Synthetic`, { headers })).json()).filtered_summary,
+  });
+  const before = await ledgerView();
+
+  const account = "pierre:synthetic-account";
+  const created = await context.request.post(`${api}/governance/data-hub/links`, { headers, data: {
+    canonical_account_id: account, source_namespace: "OFX", institution_code: "0341",
+    external_account_id: "12345-6", currency_code: "BRL", grant_confirm_capability: true,
+    ownership_evidence_note: "Titular anexou o extrato sintético" } });
+  expect(created.status()).toBe(201);
+  const link = await created.json();
+  expect(link.canonical_account_id).toBe(account);
+  expect(link.reuses_pierre_certificate).toBe(false);
+
+  const ofx = `<?xml version="1.0" encoding="UTF-8"?><OFX><SIGNONMSGSRSV1><SONRS><FI><FID>0341</FID></FI></SONRS></SIGNONMSGSRSV1>`
+    + `<BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><ACCTID>12345-6</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>`
+    + `<BANKTRANLIST><DTSTART>20260301</DTSTART><DTEND>20260331</DTEND>`
+    + `<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260310</DTPOSTED><TRNAMT>-120.50</TRNAMT><FITID>E2E-1</FITID><NAME>Mercado Sintetico</NAME></STMTTRN>`
+    + `<STMTTRN><TRNTYPE>CREDIT</TRNTYPE><DTPOSTED>20260311</DTPOSTED><TRNAMT>300.00</TRNAMT><FITID>E2E-2</FITID><NAME>Reembolso Sintetico</NAME></STMTTRN>`
+    + `</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+  const staged = await context.request.post(`${api}/governance/data-hub/runs`, { headers,
+    multipart: { file: { name: "extrato.ofx", mimeType: "application/xml", buffer: Buffer.from(ofx) },
+      file_format: "OFX_XML", institution_code: "0341", external_account_id: "12345-6", declared_currency: "BRL",
+      ownership_declaration_acknowledged: "true", account_link_id: link.link_id } });
+  expect(staged.status()).toBe(201);
+  const run = await staged.json();
+  expect(run.items.map((i: { effect: string }) => i.effect)).toEqual(["NEW_ENTRY", "NEW_ENTRY"]);
+  expect(run.confirmation_readiness.ready).toBe(true);
+
+  const confirmBody = { expected_revision: run.revision, preview_digest: run.preview_digest,
+    idempotency_key: "e2e-confirm-1", confirmed_by_holder: true };
+  const confirmed = await context.request.post(`${api}/governance/data-hub/runs/${run.run_id}/confirm`, { headers, data: confirmBody });
+  expect(confirmed.status()).toBe(200);
+  const result = await confirmed.json();
+  expect(result.admitted_count).toBe(2);
+  expect(result.ledger_writes_performed).toBe(0);
+  const replay = await context.request.post(`${api}/governance/data-hub/runs/${run.run_id}/confirm`, { headers, data: confirmBody });
+  expect((await replay.json()).idempotent_replay).toBe(true);
+
+  const summary = await (await context.request.get(`${api}/governance/data-hub/observed-summary`, { headers })).json();
+  expect(summary.used_by_budget_or_balance_engines).toBe(false);
+  expect(summary.items).toHaveLength(1);
+  expect(summary.items[0]).toMatchObject({ canonical_account_id: account, competence_month: "2026-03",
+    inflow: "300.00", outflow: "-120.50", net: "179.50", entry_count: 2 });
+  expect(await ledgerView()).toEqual(before);
+
+  await page.goto("/governance/imports/universal");
+  await page.getByRole("tab", { name: "Histórico de execuções" }).click();
+  await expect(page.getByText("Confirmada · fatos observados registrados")).toBeVisible();
+
+  const revoked = await context.request.post(`${api}/governance/data-hub/links/${link.link_id}/revoke`, { headers,
+    data: { reason: "Revogação sintética após homologação" } });
+  expect(revoked.status()).toBe(200);
+  const afterRevocation = await context.request.post(`${api}/governance/data-hub/runs/${run.run_id}/confirm`, { headers, data: confirmBody });
+  expect(afterRevocation.status()).toBe(403);
+  expect((await afterRevocation.json()).detail.code).toBe("DATA_HUB_AUTHORIZATION_REVOKED_OR_EXPIRED");
+  expect(await ledgerView()).toEqual(before);
+});

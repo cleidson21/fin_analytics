@@ -430,7 +430,7 @@ async def _require_import_read_scope(session: AsyncSession, log: SyncLogModel,
                                      owner_id: UUID) -> None:
     if log.provider == ProviderType.PIERRE:
         require_pierre_history(owner_id)
-    elif log.provider in {ProviderType.MYPROFIT_ATIVOS, ProviderType.MYPROFIT_EVOLUCAO,
+    elif log.provider in {ProviderType.MYPROFIT, ProviderType.MYPROFIT_ATIVOS, ProviderType.MYPROFIT_EVOLUCAO,
                           ProviderType.MYPROFIT_PROVENTOS}:
         if settings.WEALTH_SCOPE_ENABLED:
             try:

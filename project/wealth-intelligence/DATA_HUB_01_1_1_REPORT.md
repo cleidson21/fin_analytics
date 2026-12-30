@@ -1,0 +1,50 @@
+# FINANALYTICS V3 — DATA HUB 01.1.1 REPORT
+## Correção dos Achados Adversariais do Data Hub 01.1
+
+**Data:** 21/12/2026
+**Baseline Git:** `develop` / `origin/develop` (`f9ba7827a7f4ab83fb5f2b2d71e78264e1e9071b`)
+**Schema operacional preservado:** `e4b6a2c9d713` (zero migrations Alembic; zero confirmação financeira habilitada; zero alteração nos arquivos Data Hub 02 sob revisão do Codex)
+**Veredito proposto para nova revisão focalizada do Codex:** **`PRONTO PARA REVISÃO FOCALIZADA DO CODEX (PRÉVIA ONLY)`** — os 6 defeitos `xfail(strict=True)` de [test_data_hub_01_independent_review.py](../../tests/unit/test_data_hub_01_independent_review.py) foram comprovadamente corrigidos (6/6 XPASS antes da remoção dos marcadores → **6/6 PASSED** sem enfraquecer asserções) e todos os achados P0, P1 e P2 foram tratados. A confirmação financeira permanece estritamente bloqueada (`403 DATA_HUB_CONFIRMATION_NOT_AUTHORIZED`).
+
+---
+
+## 1. Matriz de Correções e Evidências por Achado
+
+| Prioridade | Achado (DATA_HUB_01_1_ADVERSARIAL_REVIEW.md) | Correção implementada | Evidência de teste |
+|---|---|---|---|
+| **P0** | **OFX XML com múltiplas contas** atribuía lançamentos de `OTHER` à conta declarada `OWN` | `parse_ofx_xml` em `backend/domains/data_hub/adapters.py` valida contagem de blocos `STMTRS`/`CCSTMTRS`, `BANKACCTFROM`/`CCACCTFROM`, `BANKTRANLIST`, `ACCTID`, `CURDEF`, `FI` distintos e verifica que todos os `STMTTRN` pertencem ao único `BANKTRANLIST`; rejeita arquivos multi-conta com **`422 DATA_HUB_MULTI_ACCOUNT_OFX_UNSUPPORTED`**. | `test_http_rejects_mixed_account_ofx_xml_before_preview` (**PASSED** — anteriormente `xfail(strict=True)`). |
+| **P0** | **OFX SGML com múltiplas contas** atribuía lançamentos de `OTHER` à conta declarada `OWN` | `parse_ofx_sgml` em `backend/domains/data_hub/adapters.py` conta todas as ocorrências de `<STMTRS>`/`<CCSTMTRS>`, `<BANKACCTFROM>`/`<CCACCTFROM>`, `<BANKTRANLIST>`, `<ACCTID>`, `<CURDEF>` e verifica pertencimento de todos os `<STMTTRN>` ao único `<BANKTRANLIST>`; rejeita com **`422 DATA_HUB_MULTI_ACCOUNT_OFX_UNSUPPORTED`**. | `test_sgml_rejects_mixed_account_file` (**PASSED** — anteriormente `xfail(strict=True)`). |
+| **P0** | **CSV com cabeçalho duplicado** (`valor;valor`) sobrescrevia silenciosamente via `DictReader` | Criado validador compartilhado `_validate_and_normalize_csv_headers` em `adapters.py` aplicado em `inspect_csv_structure` **e** `parse_csv_versioned` antes da leitura das linhas (usando `csv.reader` indexado em vez de `DictReader`). Rejeita duplicatas exatas, por caixa/espaço/BOM (`\ufeff`)/NFKC e por equivalência semântica sem acento (`Descrição` vs `Descricao`) com **`422 DATA_HUB_DUPLICATE_CSV_HEADERS`**. | `test_http_rejects_ambiguous_duplicate_csv_headers` (**PASSED**) + `test_dh01_1_1_p0_csv_rejects_case_bom_whitespace_and_accent_ambiguous_headers` (**PASSED**). |
+| **P0** | **`preview_digest` não incorporava baseline do ledger** (trocar valor anterior `-10.00` → `-11.00` mantinha mesmo digest) | `build_universal_preview` em `backend/domains/data_hub/preview_engine.py` agora vincula `preview_digest` a: (1) `baseline_snapshot_digest` (SHA-256 canônico de todos os registros consultados da conta vinculada, incluindo `record_id`, `provider`, `external_id`, `institution_code`, `external_account_id`, `effective_date`, `amount`, `currency`, `description` e `record_version`); (2) `prior_comparison` completo de cada item; e (3) snapshot de autorização/vínculo. Qualquer alteração relevante no baseline invalida o digest. | `test_preview_digest_changes_when_compared_baseline_changes` (**PASSED**) + `test_dh01_1_1_p0_preview_digest_invalidates_on_any_relevant_baseline_change` (**PASSED** — 4 digests distintos para mudança de valor, versão e inclusão de registro). |
+| **P1** | **Equivalência indevida entre fontes** (`PIERRE` com `institution=None` tratado como `EXACT_DUPLICATE` de OFX) | Introduzida separação explícita de namespaces (`normalize_provider_namespace`: `OFX`, `CSV`, `PIERRE`, `PLUGGY`, `MANUAL`, etc.) e chave composta `(source_namespace, institution_code, external_account_id, fitid)` sem jamais usar `None` como curinga. Coincidências entre provedores distintos são classificadas como **`PROBABLE_DUPLICATE`** (`CROSS_PROVIDER_PROBABLE_DUPLICATE`) para revisão humana — nunca `EXACT_DUPLICATE`. | `test_cross_source_external_id_is_not_exact_duplicate` (**PASSED**) + `test_dh01_1_1_p1_namespaces_distinct_account_fitids_and_overlong_fitid_rejection` (**PASSED**). |
+| **P1** | **Truncamento silencioso de FITID** (`[:128]` colidia IDs de 129 caracteres) | Elevado o limite para o teto da especificação OFX 2.2 (`MAX_IDENTIFIER_LEN = 255`) sem truncamento via `_validate_fitid`; qualquer identificador acima de 255 caracteres é explicitamente rejeitado como `INVALID_ROW` (`IDENTIFIER_TOO_LONG`), jamais truncado silenciosamente. | `test_long_fitids_do_not_collapse` (**PASSED**) + `test_dh01_1_1_p1_namespaces_distinct_account_fitids_and_overlong_fitid_rejection` (**PASSED** — 256 chars rejeitado como `IDENTIFIER_TOO_LONG`). |
+| **P1** | **Falsa colisão de FITID entre contas distintas** | `other_account_by_composite` em `preview_engine.py` compara a identidade composta integral `(source_namespace, institution_code, external_account_id, fitid)`. Mesmo FITID em conta externa diferente (`99999-9` vs `12345-6`) é tratado como identidade distinta (`NEW_ENTRY`); conflito `CROSS_ACCOUNT_IDENTITY_CONFLICT` é reservado apenas para a mesma identidade composta já vinculada a outra conta canônica. | `test_dh01_1_1_p1_namespaces_distinct_account_fitids_and_overlong_fitid_rejection` (**PASSED**) + `test_p2_preview_distinguishes_all_ten_classifications_without_auto_dedup` (**PASSED**). |
+| **P2** | **Prévia visual obsoleta e race condition assíncrona no frontend** | `frontend/src/app/governance/imports/universal/page.tsx` calcula `currentInputSignature` sobre arquivo, formato, instituição, conta externa, moeda, conta canônica, declaração de titularidade e todos os parâmetros/mapeamentos CSV; qualquer alteração invalida imediatamente `preview`/`previewSignature`, exibe aviso explícito e cancela requisições em voo via `AbortController` + contador sequencial monotônico (`previewSeqRef`/`inspectSeqRef`) para descartar respostas assíncronas obsoletas. | `frontend/src/app/governance/imports/universal/page.test.tsx` (**2/2 PASSED** — invalidação por campo + descarte de resposta assíncrona fora de ordem) + `frontend/e2e/data-hub-01.spec.ts` (**PASSED**). |
+| **P2** | **Limite multipart verificado apenas no handler** | Criado middleware ASGI puro [upload_guard.py](../../backend/domains/data_hub/upload_guard.py) (`DataHubMultipartLimitMiddleware`), registrado em [main.py](../../backend/main.py) exclusivamente para `POST /api/v1/governance/data-hub/*`: bloqueia com `413 DATA_HUB_FILE_TOO_LARGE` tanto via `Content-Length` no ingresso (0 bytes lidos) quanto por contador de bytes em streaming/chunked antes do parsing multipart pelo Starlette (sem registrar conteúdo). | `test_dh01_1_1_p2_multipart_ingress_limit_blocks_oversized_content_length_and_streaming` (**PASSED** — `Content-Length` e streaming chunked sem `Content-Length`). |
+| **P2** | **Data civil, timezone, encoding e neutralização de exportação CSV** | Proveniência explícita `date_semantics: "CIVIL_DATE_AS_DECLARED"` em OFX XML/SGML/CSV; criado `escape_csv_export_cell` em `adapters.py`; fixtures sintéticas cobrindo fusos `-3:BRT`, `+0:UTC`, `-5:EST`, segundos fracionados, UTF-8 BOM, CP1252 e neutralização de fórmulas. | `test_dh01_1_1_p2_civil_dates_timezones_encodings_and_csv_export_escaping` (**PASSED**). |
+
+---
+
+## 2. Auditoria do Manifesto de Rotas Next.js (`49` vs `48`)
+
+Confirmado que **nenhuma rota funcional foi removida**:
+
+| Referência | Contagem | Explicação técnica exata |
+|---|---|---|
+| Baseline Git `f9ba782` (`frontend/src/app/**/page.tsx`) | **49** páginas | Estado imediatamente anterior ao Data Hub 01. |
+| Working tree atual (`frontend/src/app/**/page.tsx`) | **50** páginas (**+1**, **0** removidas) | Adicionada `/governance/imports/universal/page.tsx` no Data Hub 01; todas as 49 páginas anteriores permanecem intactas. |
+| `npm run build` → `Generating static pages (48/48)` | **48** slots estáticos (`○`) | O contador do Next.js durante `Generating static pages` contabiliza apenas rotas estáticas pré-renderizadas (excluindo as 5 rotas dinâmicas `ƒ`: `/`, `/governance/imports/[id]`, `/wealth/asset/[ticker]`, `/wealth/assets/[assetId]`, `/wealth/market/[market]/[symbol]`, e incluindo slots internos como `/_not-found`). |
+
+---
+
+## 3. Validação Executada (P3)
+
+| Camada | Escopo / Comando | Resultado |
+|---|---|---|
+| **Verificação pré-remoção xfail** | `pytest tests/unit/test_data_hub_01_independent_review.py -q -p no:cacheprovider` (com `@pytest.mark.xfail(strict=True)`) | **6/6 `[XPASS(strict)]`** — prova objetiva de correção antes da remoção dos marcadores. |
+| **Suíte combinada Data Hub 01 + Codex** | `pytest tests/unit/test_data_hub_01_universal_import.py tests/unit/test_data_hub_01_independent_review.py -v -p no:cacheprovider` | **28 passed, 0 failed, 0 xfailed** (incluindo os **6/6** testes independentes do Codex em FastAPI + SQLite descartável). |
+| **Preservação Data Hub 02 (somente leitura)** | `pytest tests/unit/test_data_hub_02_market_cache.py -q -p no:cacheprovider` | **11 passed**; nenhum arquivo de mercado alterado. |
+| **Frontend — ESLint & TypeScript** | `npx eslint` (arquivos DH-01.1.1) + `npx tsc --noEmit` (com `.next-e2e` limpo) | **0 erros / 0 warnings** (`eslint=0`, `tsc=0`). |
+| **Frontend — Vitest** | `npx vitest run src/app/governance/imports/universal/page.test.tsx` | **2/2 aprovados** (invalidação imediata + descarte de resposta assíncrona obsoleta). |
+| **Frontend — Playwright E2E isolado (`3100`/`38080`)** | `node e2e/run.mjs e2e/data-hub-01.spec.ts` | **1/1 aprovado (7,9s)** — prévia CSV, invalidação imediata ao alterar instituição, ausência de botão de confirmação, zero erros de hidratação/console e overflow zero. |
+| **Higiene Git** | `git diff --check` | Limpo; sem commit/push, sem migration, sem reinício de serviços operacionais. |
