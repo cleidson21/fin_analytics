@@ -1,5 +1,30 @@
 # Current Repository State
 
+## 2026-12-31 — Pierre renovado e Checkpoint 03C operacional
+
+O Checkpoint 03C foi publicado em `dd8e36f` e o launcher aprovado executa o
+checkout isolado `%LOCALAPPDATA%\FinAnalytics\worktrees\ops-smart-import-03c-dd8e36f`
+nesse commit, sem incluir os arquivos de pesquisa pendentes. O frontend de
+importação universal em três etapas e o backend responderam nas portas 3000 e
+8080. A revisão sintética incluiu 35 testes Python, 14 Vitest, TypeScript,
+ESLint e duas jornadas Next.js + FastAPI com SQLite descartável nas revisões
+`e4b6a2c9d713` e `f2c8d4a1b905`.
+
+O certificado Pierre foi renovado por 30 dias, com titular e inventário
+anteriores preservados e capabilities exatas `read`, `import`, `history` e
+`governance.write`. O certificado anterior e a revisão original continuam
+guardados fora do Git. O seletor do `.env` privado, compartilhado pelo checkout
+operacional, aponta para o novo certificado; sua validade termina em
+`2027-01-30T17:14:36Z`. A checagem read-only após o reinício confirmou seleção,
+assinatura e capabilities. O banco financeiro permanece em `f2c8d4a1b905`,
+com `quick_check=ok` e zero violações de FK. Wealth D3 continuou com
+`wealth.read` e `wealth.import`, sem `wealth.write`; a auditoria R5 permaneceu
+`ACTIVE` com zero execuções irresolutas. O gate
+`DATA_HUB_CONFIRMATION_ENABLED=false` foi mantido no launcher. A verificação
+HTTP sem sessão autenticada confirmou 200 em `/login`, na página de importação
+e no OpenAPI, e 401 nas rotas financeiras protegidas. A conferência visual
+autenticada pelo titular permanece separada.
+
 ## 2026-12-30 — Checkpoint Data Hub 03A operacional
 
 O registro 03B foi publicado separadamente em `d8785e7`. O checkpoint seletivo
@@ -37,7 +62,7 @@ checkout isolado `%LOCALAPPDATA%\FinAnalytics\worktrees\ops-datahub-03b-66b61fb`
 fixado em `66b61fb`. Esse checkout usa os arquivos de configuração privados
 existentes por hard link e uma cópia local de `frontend/node_modules`; nada
 disso é versionado. Esse foi o checkout operacional anterior ao 03A. Para
-reiniciar o estado atual, use o checkout 03A e o bloco abaixo. A URL relativa do
+reiniciar o estado atual, use o checkout 03C e o bloco abaixo. A URL relativa do
 `.env` apontaria para o checkout isolado; por isso a URL do banco é definida
 explicitamente na sessão.
 
@@ -48,7 +73,7 @@ launcher aprovado com as variáveis apenas nesta sessão:
 
 ```powershell
 $repo = Join-Path $env:USERPROFILE 'Pictures\fin_analytics_v2'
-$release = Join-Path $env:LOCALAPPDATA 'FinAnalytics\worktrees\ops-datahub-03a-3884bb0'
+$release = Join-Path $env:LOCALAPPDATA 'FinAnalytics\worktrees\ops-smart-import-03c-dd8e36f'
 $financialDb = Join-Path $repo 'database\fin_analytics.db'
 $cacheDb = Join-Path $env:LOCALAPPDATA 'FinAnalytics\cache\market\market-cache.sqlite'
 if (-not (Test-Path -LiteralPath $financialDb -PathType Leaf) -or
@@ -59,8 +84,13 @@ if (-not (Test-Path -LiteralPath $financialDb -PathType Leaf) -or
     throw 'Banco, cache ou checkout operacional privado indisponível'
 }
 Set-Location -LiteralPath $release
-if ((git rev-parse HEAD).Trim() -ne '3884bb0d5a96a1d51dfdb6d4e08842f59622160a' -or
+if ((git rev-parse HEAD).Trim() -ne 'dd8e36f9ae8e0d0dd65c7111e28d9d6033147fa6' -or
     (git status --porcelain)) { throw 'Checkout operacional diferente do checkpoint aprovado' }
+$ledgerSelector = @(Select-String -LiteralPath (Join-Path $release '.env') -Pattern '^LOCAL_LEDGER_CERTIFICATE_FILE=')
+if ($ledgerSelector.Count -ne 1 -or
+    -not (Test-Path -LiteralPath $ledgerSelector[0].Line.Split('=', 2)[1] -PathType Leaf)) {
+    throw 'Seletor privado Pierre ausente ou certificado indisponível'
+}
 $env:FINANALYTICS_PYTHON = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
 $env:DATABASE_URL = 'sqlite:///' + ($financialDb -replace '\\', '/')
 $private = Join-Path $env:LOCALAPPDATA 'FinAnalytics\wealth_scope'
@@ -78,6 +108,7 @@ if (@(Get-NetTCPConnection -State Listen -ErrorAction Stop |
 $env:WEALTH_SCOPE_INSTALLATION_FILE = $installation
 $env:WEALTH_SCOPE_CERTIFICATE_FILE = $certificate
 $env:WEALTH_SCOPE_ENABLED = 'true'
+$env:LOCAL_LEDGER_ENABLED = 'true'
 $env:AI_OPERATIONAL_AUDIT_DIR = $auditStore
 $env:AI_OPERATIONAL_AUDIT_CONFIG_FILE = $auditConfig
 $env:OLLAMA_LOCAL_ENDPOINT = 'http://127.0.0.1:11434'
