@@ -24,6 +24,7 @@ import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 import { Button } from "@/components/ui/button";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { IntegrationHealthSummary } from "@/components/ui/IntegrationHealthSummary";
 import { FieldLabel, Input, Select } from "@/components/ui/Field";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -789,6 +790,12 @@ export default function IntelligencePage() {
                 </p>
               </div>
             </SurfaceCard>
+
+            <IntegrationHealthSummary
+              variant="compact"
+              sourceIds={["BCB_SGS", "CVM_OPEN_DATA", "BRAPI"]}
+              title="Saúde das fontes públicas"
+            />
 
             {/* Actionable next steps when data is missing or requires attention */}
             {snapshot.next_steps && snapshot.next_steps.length > 0 && (

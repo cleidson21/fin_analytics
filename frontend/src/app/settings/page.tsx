@@ -29,6 +29,7 @@ import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 import { Button } from "@/components/ui/button";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { IntegrationHealthSummary } from "@/components/ui/IntegrationHealthSummary";
 import { FieldLabel, Input } from "@/components/ui/Field";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -596,6 +597,12 @@ function IntegrationsTab({
           )}
         </SurfaceCardContent>
       </SurfaceCard>
+
+      {/* Governed Market Integrations Health (Data Hub 02) */}
+      <IntegrationHealthSummary
+        variant="detailed"
+        title="Saúde, frescor e retenção das integrações de mercado"
+      />
     </div>
   );
 }

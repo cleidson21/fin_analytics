@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from email.utils import parsedate_to_datetime
 
 import httpx
@@ -18,7 +20,22 @@ from backend.application.ports.external_observation_provider import (
     ProviderInterval,
     daily_interval_within_limit,
 )
-from backend.domains.external_context import Frequency, RegistryKey, resolve_series_by_key
+from backend.application.services.market_cache_store import (
+    AdjustmentMode,
+    CacheReadState,
+    GovernedMarketCacheStore,
+    MarketCacheKey,
+    MarketSemanticCategory,
+    ProviderFetchError,
+    ProviderFetchErrorKind,
+    ProviderObservation,
+)
+from backend.domains.external_context import (
+    ExternalSeriesDefinition,
+    Frequency,
+    RegistryKey,
+    resolve_series_by_key,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -80,6 +97,7 @@ class BCBSGSClient:
         monotonic: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
         jitter: Callable[[float], float] = _default_jitter,
+        governed_cache_store: GovernedMarketCacheStore | None = None,
     ) -> None:
         if type(max_attempts) is not int or not 1 <= max_attempts <= 10:
             raise ValueError("max_attempts must be a strict integer from 1 to 10.")
@@ -103,6 +121,11 @@ class BCBSGSClient:
             if not callable(callback):
                 raise TypeError(f"{name} must be callable.")
 
+        if governed_cache_store is not None and not isinstance(
+            governed_cache_store, GovernedMarketCacheStore
+        ):
+            raise TypeError("governed_cache_store must be a GovernedMarketCacheStore or None.")
+
         self._max_attempts = max_attempts
         self._connect_timeout_seconds = float(connect_timeout_seconds)
         self._read_timeout_seconds = float(read_timeout_seconds)
@@ -113,6 +136,7 @@ class BCBSGSClient:
         self._monotonic = monotonic
         self._sleeper = sleeper
         self._jitter = jitter
+        self._governed_cache_store = governed_cache_store
         self._owns_client = http_client is None
         self._client = http_client or httpx.Client(
             verify=True,
@@ -177,12 +201,226 @@ class BCBSGSClient:
                 raise TypeError("deadline must be a monotonic numeric instant or None.")
             operation_deadline = min(operation_deadline, float(deadline))
 
+        # Pilot persistence scope: ONLY the verified ODbL SGS 432 series routes through
+        # the governed market cache store; all other R3 series retain direct acquisition.
+        if self._governed_cache_store is not None and definition.series_id == "432":
+            return self._fetch_via_governed_cache(
+                registry_key=registry_key,
+                definition=definition,
+                interval=interval,
+                correlation_id=correlation_id,
+                operation_deadline=operation_deadline,
+            )
+
+        response, _, _ = self._fetch_http(
+            registry_key=registry_key,
+            definition=definition,
+            interval=interval,
+            correlation_id=correlation_id,
+            operation_deadline=operation_deadline,
+        )
+        return response
+
+    def _fetch_via_governed_cache(
+        self,
+        *,
+        registry_key: RegistryKey,
+        definition: ExternalSeriesDefinition,
+        interval: ProviderInterval,
+        correlation_id: str | None,
+        operation_deadline: float,
+    ) -> BCBSGSHTTPResponse:
+        assert self._governed_cache_store is not None
+        cache_key = MarketCacheKey(
+            source="BCB_SGS",
+            contract_version="r3.bcb_sgs.v1",
+            instrument=f"SGS_{definition.series_id}",
+            field="sgs_json_chunk",
+            period=f"{interval.start.isoformat()}_{interval.end.isoformat()}",
+            adjustment=AdjustmentMode.NA,
+            category=MarketSemanticCategory.MACRO_INDICATOR,
+        )
+
+        captured_error: ExternalObservationProviderError | None = None
+        raw_unparseable_response: BCBSGSHTTPResponse | None = None
+        live_response: BCBSGSHTTPResponse | None = None
+
+        def _fetcher(
+            _key: MarketCacheKey,
+            conditional_headers: Mapping[str, str | None],
+        ) -> ProviderObservation:
+            nonlocal captured_error, raw_unparseable_response, live_response
+            try:
+                resp, resp_etag, resp_last_modified = self._fetch_http(
+                    registry_key=registry_key,
+                    definition=definition,
+                    interval=interval,
+                    correlation_id=correlation_id,
+                    operation_deadline=operation_deadline,
+                    conditional_headers=conditional_headers,
+                )
+            except ProviderFetchError:
+                raise
+            except ExternalObservationProviderError as exc:
+                captured_error = exc
+                if exc.http_status == 429:
+                    raise ProviderFetchError(
+                        ProviderFetchErrorKind.RATE_LIMITED,
+                        http_status=429,
+                        retry_after=(
+                            str(int(exc.retry_after_seconds))
+                            if exc.retry_after_seconds is not None
+                            else None
+                        ),
+                    ) from exc
+                if exc.http_status == 401:
+                    raise ProviderFetchError(
+                        ProviderFetchErrorKind.UNAUTHORIZED,
+                        http_status=401,
+                    ) from exc
+                if exc.http_status == 403:
+                    raise ProviderFetchError(
+                        ProviderFetchErrorKind.FORBIDDEN,
+                        http_status=403,
+                    ) from exc
+                # BCBSGSClient._fetch_http already executed its own bounded R3 retry loop;
+                # map exhausted transport/HTTP errors as non-retryable UNAVAILABLE to avoid double-retry.
+                raise ProviderFetchError(
+                    ProviderFetchErrorKind.UNAVAILABLE,
+                    http_status=exc.http_status,
+                ) from exc
+
+            try:
+                body_text = resp.body.decode("utf-8")
+                parsed = json.loads(body_text)
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                # Never persist malformed BCB payloads; hand raw response back to BCBSGSAdapter for R3 error certification.
+                raw_unparseable_response = resp
+                raise ProviderFetchError(
+                    ProviderFetchErrorKind.UNAVAILABLE,
+                    http_status=resp.http_status,
+                )
+            if not isinstance(parsed, list):
+                raw_unparseable_response = resp
+                raise ProviderFetchError(
+                    ProviderFetchErrorKind.UNAVAILABLE,
+                    http_status=resp.http_status,
+                )
+
+            value_decimal = "0"
+            for item in reversed(parsed):
+                if isinstance(item, dict) and item.get("valor") is not None:
+                    raw_val = str(item["valor"]).strip().replace(",", ".")
+                    try:
+                        dec = Decimal(raw_val)
+                        if dec.is_finite():
+                            value_decimal = str(dec)
+                            break
+                    except InvalidOperation:
+                        continue
+
+            live_response = resp
+            return ProviderObservation(
+                value_decimal=value_decimal,
+                currency=None,
+                reference_at=interval.end.isoformat(),
+                etag=resp_etag,
+                last_modified=resp_last_modified,
+                payload={
+                    "body_text": body_text,
+                    "retrieved_at": resp.retrieved_at.isoformat(),
+                    "http_status": resp.http_status,
+                    "registry_key": registry_key.value,
+                    "series_id": definition.series_id,
+                    "interval_start": interval.start.isoformat(),
+                    "interval_end": interval.end.isoformat(),
+                    "source_url": definition.provenance.source_url,
+                    "license_id": definition.provenance.license_id,
+                },
+            )
+
+        cached = self._governed_cache_store.read_or_fetch(
+            cache_key,
+            _fetcher,
+            allow_stale=False,
+        )
+        if cached.state is CacheReadState.FRESH:
+            payload = cached.payload
+            body_text = payload.get("body_text")
+            retrieved_iso = payload.get("retrieved_at")
+            http_status = payload.get("http_status")
+            if (
+                not isinstance(body_text, str)
+                or not isinstance(retrieved_iso, str)
+                or type(http_status) is not int
+                or not (200 <= http_status <= 299)
+                or payload.get("registry_key") != registry_key.value
+                or payload.get("interval_start") != interval.start.isoformat()
+                or payload.get("interval_end") != interval.end.isoformat()
+            ):
+                raise ExternalObservationProviderError(
+                    ProviderErrorCode.HTTP_TRANSIENT_FAILURE,
+                    "Governed market cache returned an incomplete BCB chunk payload.",
+                    transient=True,
+                )
+            try:
+                retrieved_at = datetime.fromisoformat(retrieved_iso)
+            except ValueError as exc:
+                raise ExternalObservationProviderError(
+                    ProviderErrorCode.HTTP_TRANSIENT_FAILURE,
+                    "Governed market cache returned an invalid retrieved_at timestamp.",
+                    transient=True,
+                ) from exc
+            self._validate_utc_clock(retrieved_at)
+            attempts = (
+                live_response.attempts
+                if (not cached.from_cache and live_response is not None)
+                else 1
+            )
+            return BCBSGSHTTPResponse(
+                registry_key=registry_key,
+                interval=interval,
+                body=body_text.encode("utf-8"),
+                retrieved_at=retrieved_at,
+                http_status=http_status,
+                attempts=attempts,
+            )
+
+        if raw_unparseable_response is not None:
+            return raw_unparseable_response
+        if captured_error is not None:
+            raise captured_error
+        raise ExternalObservationProviderError(
+            ProviderErrorCode.HTTP_TRANSIENT_FAILURE,
+            f"Governed market cache refused BCB SGS 432 acquisition ({cached.reason or cached.state.value}).",
+            transient=(cached.state is CacheReadState.UNAVAILABLE),
+        )
+
+    def _fetch_http(
+        self,
+        *,
+        registry_key: RegistryKey,
+        definition: ExternalSeriesDefinition,
+        interval: ProviderInterval,
+        correlation_id: str | None,
+        operation_deadline: float,
+        conditional_headers: Mapping[str, str | None] | None = None,
+    ) -> tuple[BCBSGSHTTPResponse, str | None, str | None]:
         params = {
             "formato": "json",
             "dataInicial": interval.start.strftime("%d/%m/%Y"),
             "dataFinal": interval.end.strftime("%d/%m/%Y"),
         }
         url = definition.provenance.source_url
+        req_headers: dict[str, str] = {}
+        conditional_request_sent = False
+        if conditional_headers:
+            if conditional_headers.get("etag"):
+                req_headers["If-None-Match"] = str(conditional_headers["etag"])
+                conditional_request_sent = True
+            if conditional_headers.get("last_modified"):
+                req_headers["If-Modified-Since"] = str(conditional_headers["last_modified"])
+                conditional_request_sent = True
 
         for attempt in range(1, self._max_attempts + 1):
             remaining = operation_deadline - self._monotonic()
@@ -193,6 +431,7 @@ class BCBSGSClient:
                     "GET",
                     url,
                     params=params,
+                    headers=req_headers or None,
                     follow_redirects=False,
                     timeout=self._timeout(remaining),
                 ) as response:
@@ -208,6 +447,14 @@ class BCBSGSClient:
                             "correlation_id": correlation_id,
                         },
                     )
+                    if status == 304 and conditional_request_sent:
+                        raise ProviderFetchError(
+                            ProviderFetchErrorKind.NOT_MODIFIED,
+                            http_status=304,
+                            response_etag=response.headers.get("etag"),
+                            response_last_modified=response.headers.get("last-modified"),
+                            conditional_request_sent=True,
+                        )
                     if 300 <= status <= 399:
                         raise ExternalObservationProviderError(
                             ProviderErrorCode.UNEXPECTED_REDIRECT,
@@ -217,11 +464,13 @@ class BCBSGSClient:
                         )
                     if status in {408, 429} or 500 <= status <= 599:
                         if attempt == self._max_attempts:
+                            retry_after_final = self._retry_after_seconds(response)
                             raise ExternalObservationProviderError(
                                 ProviderErrorCode.HTTP_TRANSIENT_FAILURE,
                                 "The BCB request exhausted bounded transient retries.",
                                 transient=True,
                                 http_status=status,
+                                retry_after_seconds=retry_after_final,
                                 attempts=attempt,
                             )
                         retry_after = self._retry_after_seconds(response)
@@ -242,14 +491,22 @@ class BCBSGSClient:
                     body = self._read_bounded_body(response)
                     retrieved_at = self._utc_clock()
                     self._validate_utc_clock(retrieved_at)
-                    return BCBSGSHTTPResponse(
-                        registry_key=registry_key,
-                        interval=interval,
-                        body=body,
-                        retrieved_at=retrieved_at,
-                        http_status=status,
-                        attempts=attempt,
+                    resp_etag = response.headers.get("etag")
+                    resp_last_modified = response.headers.get("last-modified")
+                    return (
+                        BCBSGSHTTPResponse(
+                            registry_key=registry_key,
+                            interval=interval,
+                            body=body,
+                            retrieved_at=retrieved_at,
+                            http_status=status,
+                            attempts=attempt,
+                        ),
+                        resp_etag,
+                        resp_last_modified,
                     )
+            except ProviderFetchError:
+                raise
             except ExternalObservationProviderError as exc:
                 if exc.attempts == 0:
                     exc.attempts = attempt

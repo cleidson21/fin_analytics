@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { IntegrationHealthSummary } from "@/components/ui/IntegrationHealthSummary";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
@@ -713,6 +714,12 @@ export default function AllocationPage() {
           <ManualAllocationSimulator />
         </div>
       </section>
+
+      <IntegrationHealthSummary
+        variant="compact"
+        sourceIds={["BRAPI", "CVM_OPEN_DATA", "BCB_SGS"]}
+        title="Recência das fontes de mercado"
+      />
     </div>
   );
 }

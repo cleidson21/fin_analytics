@@ -25,7 +25,7 @@ from backend.application.services.market_data_service import market_data_service
 from backend.application.services.announced_income_agenda import read_announced_income_agenda
 from backend.application.services.single_tenant_user_scope import SingleTenantUserScopeGuard
 from backend.database.session import SessionLocal, get_db
-from backend.domains.external_context import RegistryKey, resolve_series_by_key
+from backend.domains.external_context import RegistryKey, all_series, resolve_series_by_key
 from backend.infrastructure.external.bcb_sgs_adapter import BCBSGSAdapter
 from backend.infrastructure.external.bcb_sgs_client import BCBSGSClient
 from backend.infrastructure.persistence.watchlist_tables import watchlist_entries
@@ -34,6 +34,27 @@ from backend.infrastructure.external.cvm_public_adapter import SOURCES
 
 
 router = APIRouter(prefix="/market", tags=["Market V1"])
+
+
+@router.get("/integrations/health")
+def market_integrations_health(
+    current_user: UserResponseDTO = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Read-only diagnostic health of public market integrations (zero external network I/O)."""
+    _owner(db, current_user)
+    bcb_snapshots = []
+    for item in all_series():
+        try:
+            bcb_snapshots.append(read_market_series(db, item.registry_key, days=30))
+        except Exception:
+            bcb_snapshots.append({
+                "key": item.registry_key.value,
+                "value_status": "UNAVAILABLE",
+                "freshness": "UNAVAILABLE",
+                "last_success_at": None,
+            })
+    return market_data_service.get_integration_health(bcb_series=bcb_snapshots)
 
 
 @router.get("/brapi/credential")
@@ -231,7 +252,7 @@ def refresh_indicator(key: str, request: Request,
         with SessionLocal() as session:
             return ExternalObservationStoreService(session, utc_clock=now).get_sync_state(registry_key)
 
-    with BCBSGSClient() as client:
+    with market_data_service.open_bcb_sgs_client(utc_clock=now) as client:
         store = ExternalObservationStoreService(db, utc_clock=now)
         ingestion = GovernedExternalIngestionService(provider=BCBSGSAdapter(client), store=store, utc_clock=now)
         service = ManualExternalRefreshService(ingestion=ingestion, sync_state_reader=sync_state, utc_clock=now)

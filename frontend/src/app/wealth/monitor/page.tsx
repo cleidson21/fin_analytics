@@ -15,6 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { IntegrationHealthSummary } from "@/components/ui/IntegrationHealthSummary";
 import { FieldLabel, Input, Select } from "@/components/ui/Field";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -707,6 +708,12 @@ export default function MonitorPage() {
           </div>
         </>
       )}
+
+      <IntegrationHealthSummary
+        variant="compact"
+        sourceIds={["BCB_SGS", "BRAPI"]}
+        title="Saúde das fontes monitoradas"
+      />
     </div>
   );
 }

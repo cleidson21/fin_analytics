@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { ContextualHelp } from "@/components/ui/ContextualHelp";
+import { IntegrationHealthSummary } from "@/components/ui/IntegrationHealthSummary";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   SurfaceCard,
@@ -561,6 +562,11 @@ export default function WealthOverviewPage() {
           </SurfaceCardContent>
         </SurfaceCard>
       </div>
+
+      <IntegrationHealthSummary
+        variant="compact"
+        sourceIds={["BCB_SGS", "CVM_OPEN_DATA", "BRAPI"]}
+      />
     </div>
   );
 }

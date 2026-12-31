@@ -106,6 +106,55 @@ describe("SettingsPage redesigned 4-tab layout and honest contracts", () => {
       if (url === "/operations/backups") {
         return { state: "NO_RECOGNIZED_BACKUPS", paths_disclosed: false, backups: [] };
       }
+      if (url === "/market/integrations/health") {
+        return {
+          as_of: "2026-12-21T14:00:00Z",
+          persistent_cache_mode: "PROCESS_MEMORY_BOUNDED",
+          semantic_policy_version: "data-hub-02.v1",
+          summary: {
+            total_sources: 4,
+            fresh_count: 1,
+            stale_count: 0,
+            unavailable_count: 0,
+            blocked_count: 0,
+            on_demand_count: 3,
+          },
+          sources: [
+            {
+              source_id: "BCB_SGS",
+              label: "Banco Central (SGS)",
+              semantic_categories: ["MACRO_INDICATOR"],
+              last_updated_at: "2026-12-21T12:00:00Z",
+              freshness_state: "FRESH",
+              availability_state: "AVAILABLE",
+              coverage_summary: "5/5 séries oficiais atualizadas",
+              quota: {
+                locally_observed_used: 1,
+                locally_observed_limit: 60,
+                locally_observed_window_seconds: 3600,
+                provider_reported_remaining: null,
+                provider_reported_limit: null,
+                provider_reported_reset_at: null,
+                provider_reported_note: "Sem cabeçalho oficial.",
+              },
+              retention: {
+                rights_state: "AUTHORIZED_PUBLIC_OFFICIAL",
+                persistence_allowed: true,
+                persisted_entries: 5,
+                notes: "Dados públicos oficiais.",
+              },
+              circuit_state: "CLOSED",
+              impediments: [],
+              allowed_manual_action: {
+                action: "REFRESH_BCB_SERIES",
+                label: "Atualizar séries BCB",
+                target_route: "/wealth/market",
+                enabled: true,
+              },
+            },
+          ],
+        };
+      }
       if (url === "/operations/ai/probe-local") {
         return {
           probe_state: "SERVICE_FOUND_MODELS_IDENTIFIED",
@@ -163,6 +212,10 @@ describe("SettingsPage redesigned 4-tab layout and honest contracts", () => {
     expect(screen.getByText("brapi (Mercado brasileiro)")).toBeTruthy();
     expect(screen.getByText("Não configurada")).toBeTruthy();
     expect(screen.getByText("Legada · uso restrito")).toBeTruthy();
+    expect(
+      await screen.findByText("Saúde, frescor e retenção das integrações de mercado"),
+    ).toBeTruthy();
+    expect(await screen.findByText("5/5 séries oficiais atualizadas")).toBeTruthy();
   });
 
   it("displays honest AI governance states matching exact backend ai_runtime contract", async () => {

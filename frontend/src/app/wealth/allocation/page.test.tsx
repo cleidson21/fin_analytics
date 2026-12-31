@@ -109,6 +109,50 @@ function setupResponses(compositionPayload: unknown) {
     if (url === "/investments/desired-allocation/revisions") {
       return { state: "ACTIVE", revisions: [] };
     }
+    if (url === "/market/integrations/health") {
+      return {
+        as_of: "2026-12-21T14:00:00Z",
+        persistent_cache_mode: "PROCESS_MEMORY_BOUNDED",
+        semantic_policy_version: "data-hub-02.v1",
+        summary: {
+          total_sources: 2,
+          fresh_count: 1,
+          stale_count: 0,
+          unavailable_count: 0,
+          blocked_count: 0,
+          on_demand_count: 1,
+        },
+        sources: [
+          {
+            source_id: "BCB_SGS",
+            label: "Banco Central (SGS)",
+            semantic_categories: ["MACRO_INDICATOR"],
+            last_updated_at: "2026-12-21T12:00:00Z",
+            freshness_state: "FRESH",
+            availability_state: "AVAILABLE",
+            coverage_summary: "5/5 séries oficiais atualizadas",
+            quota: {
+              locally_observed_used: 1,
+              locally_observed_limit: 60,
+              locally_observed_window_seconds: 3600,
+              provider_reported_remaining: null,
+              provider_reported_limit: null,
+              provider_reported_reset_at: null,
+              provider_reported_note: "Sem cabeçalho.",
+            },
+            retention: {
+              rights_state: "AUTHORIZED_PUBLIC_OFFICIAL",
+              persistence_allowed: true,
+              persisted_entries: 5,
+              notes: "Oficial.",
+            },
+            circuit_state: "CLOSED",
+            impediments: [],
+            allowed_manual_action: null,
+          },
+        ],
+      };
+    }
     throw new Error(`Unexpected URL: ${url}`);
   });
 }
