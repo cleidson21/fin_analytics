@@ -1,5 +1,28 @@
 # Current Repository State
 
+## 2026-12-30 — Checkpoint Data Hub 03A operacional
+
+O registro 03B foi publicado separadamente em `d8785e7`. O checkpoint seletivo
+do cache foi publicado em `3884bb0` (`origin/develop`), preservando o trabalho
+Open Finance fora do commit. O launcher aprovado executa o checkout isolado
+`%LOCALAPPDATA%\FinAnalytics\worktrees\ops-datahub-03a-3884bb0`, fixado em
+`3884bb0`, com Python 3.14.0 e SQLite 3.54.1. O schema financeiro permanece
+`f2c8d4a1b905`; `DATA_HUB_CONFIRMATION_ENABLED=false`.
+
+O cache operacional dedicado usa SQLite sob
+`%LOCALAPPDATA%\FinAnalytics\cache\market\market-cache.sqlite`, com ACL
+protegida para o titular local e SYSTEM, teto físico de 64 MiB (67.108.864
+bytes), alerta em 80% e máximo de 512 entradas. A persistência é admitida
+somente para `BCB_SGS:SGS_432`; BRAPI, YFINANCE, CVM e as demais séries BCB não
+foram habilitadas. A aquisição pública única pelo fluxo R3 resultou em
+`SUCCESS`, uma chamada upstream observada e uma entrada persistida. A leitura
+posterior da mesma janela foi um hit sem rede, preservando `retrieved_at`.
+`PRAGMA integrity_check=ok`, zero violações de FK, journal `DELETE` e 40.960
+bytes físicos foram verificados. Wealth D3 manteve `wealth.read` e
+`wealth.import` (sem `wealth.write`); a auditoria R5 permaneceu `ACTIVE`, com
+cadeia íntegra e zero execuções pendentes. O frontend e backend responderam nas
+portas 3000 e 8080.
+
 ## 2026-12-30 — Checkpoint Data Hub 03B operacional
 
 O commit `66b61fb` foi publicado em `develop`. A migration protegida avançou o
@@ -13,20 +36,33 @@ Os serviços 3000/8080 foram iniciados pelo launcher aprovado a partir do
 checkout isolado `%LOCALAPPDATA%\FinAnalytics\worktrees\ops-datahub-03b-66b61fb`,
 fixado em `66b61fb`. Esse checkout usa os arquivos de configuração privados
 existentes por hard link e uma cópia local de `frontend/node_modules`; nada
-disso é versionado. Para reiniciar após desligamento enquanto o Checkpoint 03A
-estiver pendente, execute o bloco de reinício abaixo **nesse checkout** e defina
-`DATABASE_URL` na sessão como URL SQLite absoluta do banco operacional antes
-do preflight. A URL relativa do `.env` apontaria para o checkout isolado.
-Mantenha `DATA_HUB_CONFIRMATION_ENABLED=false` explícito na sessão. Não inicie
-a partir da árvore `develop` com alterações de cache ainda não aprovadas.
+disso é versionado. Esse foi o checkout operacional anterior ao 03A. Para
+reiniciar o estado atual, use o checkout 03A e o bloco abaixo. A URL relativa do
+`.env` apontaria para o checkout isolado; por isso a URL do banco é definida
+explicitamente na sessão.
 
 ## Reinício local após desligamento — Wealth D3 e IA LOCAL_ONLY
 
-Em PowerShell, no repositório, após verificar que as portas 3000/8080 estão
-livres, execute o launcher aprovado com as variáveis apenas nesta sessão:
+Em PowerShell, após verificar que as portas 3000/8080 estão livres, execute o
+launcher aprovado com as variáveis apenas nesta sessão:
 
 ```powershell
-Set-Location -LiteralPath '<caminho-do-checkout>\fin_analytics_v2'
+$repo = Join-Path $env:USERPROFILE 'Pictures\fin_analytics_v2'
+$release = Join-Path $env:LOCALAPPDATA 'FinAnalytics\worktrees\ops-datahub-03a-3884bb0'
+$financialDb = Join-Path $repo 'database\fin_analytics.db'
+$cacheDb = Join-Path $env:LOCALAPPDATA 'FinAnalytics\cache\market\market-cache.sqlite'
+if (-not (Test-Path -LiteralPath $financialDb -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $cacheDb -PathType Leaf) -or
+    -not (Test-Path -LiteralPath (Join-Path $release '.env') -PathType Leaf) -or
+    -not (Test-Path -LiteralPath (Join-Path $release 'frontend\.env.local') -PathType Leaf) -or
+    -not (Test-Path -LiteralPath (Join-Path $release 'frontend\node_modules') -PathType Container)) {
+    throw 'Banco, cache ou checkout operacional privado indisponível'
+}
+Set-Location -LiteralPath $release
+if ((git rev-parse HEAD).Trim() -ne '3884bb0d5a96a1d51dfdb6d4e08842f59622160a' -or
+    (git status --porcelain)) { throw 'Checkout operacional diferente do checkpoint aprovado' }
+$env:FINANALYTICS_PYTHON = Join-Path $env:LOCALAPPDATA 'FinAnalytics\runtimes\sqlite3541-py314-20261111T221135Z\env\Scripts\python.exe'
+$env:DATABASE_URL = 'sqlite:///' + ($financialDb -replace '\\', '/')
 $private = Join-Path $env:LOCALAPPDATA 'FinAnalytics\wealth_scope'
 $installation = Join-Path $private 'installation.json'
 $certificate = Join-Path $private 'certificate.json'
@@ -47,6 +83,11 @@ $env:AI_OPERATIONAL_AUDIT_CONFIG_FILE = $auditConfig
 $env:OLLAMA_LOCAL_ENDPOINT = 'http://127.0.0.1:11434'
 $env:AI_R4_GATE_OPEN = 'true'
 $env:OLLAMA_EXECUTION_ENABLED = 'true'
+$env:DATA_HUB_CONFIRMATION_ENABLED = 'false'
+$env:MARKET_CACHE_SQLITE_ENABLED = 'true'
+$env:MARKET_CACHE_SQLITE_PATH = $cacheDb
+$env:MARKET_CACHE_MAX_STORE_BYTES = '67108864'
+$env:MARKET_CACHE_MAX_ENTRIES = '512'
 & .\scripts\start_dev.ps1 -PreflightOnly
 if (-not $?) { throw 'Preflight falhou' }
 & .\scripts\start_dev.ps1
