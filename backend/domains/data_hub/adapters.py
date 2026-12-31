@@ -51,7 +51,7 @@ CSV_PARSER_VERSION = "1.0.0"
 
 ADMITTED_CSV_DELIMITERS = frozenset({",", ";", "\t"})
 ADMITTED_DECIMAL_SEPARATORS = frozenset({".", ","})
-ADMITTED_DATE_FORMATS = frozenset({"%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d"})
+ADMITTED_DATE_FORMATS = frozenset({"%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%Y/%m/%d"})
 ADMITTED_ENCODINGS = frozenset({"utf-8", "utf-8-sig", "cp1252", "latin-1"})
 
 _BINARY_PREFIXES = (

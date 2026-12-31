@@ -610,12 +610,52 @@ def build_universal_preview(
         not in (PreviewEffectKind.NEW_ENTRY.value, PreviewEffectKind.EXACT_DUPLICATE.value)
     ]
 
+    # Exact Decimal summary of the uploaded file alone (never mixed across currencies, never certified ledger)
+    inflow_total = Decimal("0.00")
+    outflow_total = Decimal("0.00")
+    inflow_count = 0
+    outflow_count = 0
+    observed_currencies: set[str] = set()
+    entry_dates: list[date] = []
+    for entry in parse_result.entries:
+        observed_currencies.add(entry.currency)
+        entry_dates.append(entry.effective_date)
+        if entry.amount >= 0:
+            inflow_total += entry.amount
+            inflow_count += 1
+        else:
+            outflow_total += entry.amount
+            outflow_count += 1
+    mixed_currencies = len(observed_currencies) > 1
+    single_currency = (
+        next(iter(observed_currencies))
+        if len(observed_currencies) == 1
+        else parse_result.scope.declared_currency
+    )
+    observed_totals = {
+        "authority": "OBSERVED_FILE_ONLY",
+        "in_certified_ledger": False,
+        "used_by_budget_or_balance_engines": False,
+        "total_entries": len(parse_result.entries),
+        "inflow_count": inflow_count,
+        "outflow_count": outflow_count,
+        "inflow_total": None if mixed_currencies else format(inflow_total, "f"),
+        "outflow_total": None if mixed_currencies else format(outflow_total, "f"),
+        "net_total": None if mixed_currencies else format(inflow_total + outflow_total, "f"),
+        "currency": None if mixed_currencies else single_currency,
+        "mixed_currencies": mixed_currencies,
+        "observed_currencies": sorted(observed_currencies),
+        "earliest_entry_date": min(entry_dates).isoformat() if entry_dates else None,
+        "latest_entry_date": max(entry_dates).isoformat() if entry_dates else None,
+    }
+
     return {
         "contract": "DATA_HUB_UNIVERSAL_PREVIEW.v1",
         "evaluated_at": evaluated_at.isoformat(),
         "idempotency_key": idempotency_key,
         "preview_digest": preview_digest,
         "baseline_snapshot_digest": baseline_snapshot_digest,
+        "observed_totals": observed_totals,
         "document": {
             "file_format": parse_result.file_format.value,
             "parser_id": parse_result.parser_id,

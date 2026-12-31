@@ -3794,3 +3794,14 @@ o certificado Wealth e exige novo provisionamento revisado.
 O login client-side mantém o botão desabilitado até a hidratação e declara
 `method="post"` no formulário. Isso impede que um envio HTML prematuro use GET
 e coloque a senha na URL antes de o handler autenticado estar ativo.
+
+## Requisito pendente — diagnóstico de autorizações em Configurações
+
+Configurações deve mostrar separadamente o estado das autorizações Pierre,
+Health e Wealth, com motivo seguro da indisponibilidade, vencimento conhecido,
+orientação para renovação manual e alerta sete dias antes do vencimento. A
+interface não deve revelar segredos, caminhos privados ou inventário de contas
+fora do escopo do titular. A informação deve vir de um contrato governado do
+backend; o frontend não deve inferir validade pela mera presença de arquivo ou
+credencial. Não há renovação automática nem flexibilização dos guards. Este é
+um requisito de UX, ainda não uma capacidade implementada.

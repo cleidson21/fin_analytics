@@ -2932,9 +2932,9 @@ createServer(async (request, response) => {
       account_link_id: "link-syn-1",
       admitted_count: 2,
       skipped_count: 0,
-      admitted_transactions: [
-        { row_number: 1, row_fingerprint: "fp-syn-new-1", transaction_id: "tx-admit-1", amount: "-120.50", currency: "BRL", effective_date: "2026-12-06", fitid: "FIT-201" },
-        { row_number: 2, row_fingerprint: "fp-syn-prob-2", transaction_id: "tx-admit-2", amount: "-35.00", currency: "BRL", effective_date: "2026-12-04", fitid: "FIT-202" },
+      admitted_entries: [
+        { row_number: 1, row_fingerprint: "fp-syn-new-1", entry_id: "entry-admit-1", amount: "-120.50", currency: "BRL", effective_date: "2026-12-06", fitid: "FIT-201" },
+        { row_number: 2, row_fingerprint: "fp-syn-prob-2", entry_id: "entry-admit-2", amount: "-35.00", currency: "BRL", effective_date: "2026-12-04", fitid: "FIT-202" },
       ],
       skipped_items: [],
       financial_writes_performed: 2,

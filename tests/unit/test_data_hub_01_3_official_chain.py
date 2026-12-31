@@ -235,6 +235,14 @@ def test_preview_works_on_the_operational_revision_without_the_migration_and_wri
     assert items["P-DUP"]["reason_code"] == "CROSS_PROVIDER_PROBABLE_DUPLICATE"
     assert items["P-DUP"]["matched_reference"] == "ledger:pierre:stmt-debit-1"
     assert response.json()["confirmation_contract"]["financial_writes_performed"] == 0
+    totals = response.json()["observed_totals"]
+    assert totals["authority"] == "OBSERVED_FILE_ONLY"
+    assert totals["in_certified_ledger"] is False
+    assert totals["used_by_budget_or_balance_engines"] is False
+    assert totals["total_entries"] == 2
+    assert totals["inflow_count"] == 0 and totals["outflow_count"] == 2
+    assert totals["outflow_total"] == "-133.80" and totals["net_total"] == "-133.80"
+    assert totals["earliest_entry_date"] == "2026-03-05" and totals["latest_entry_date"] == "2026-03-10"
 
     # governed staging/links need the migration → structured 503, not a 500
     for method, path in (("get", "/links"), ("get", "/runs"), ("get", "/observed-entries")):

@@ -484,11 +484,24 @@ test("Data Hub preview works on the operational revision; governed persistence w
   test.skip(schema !== "e4b6a2c9d713", "Requires the operational-shape synthetic schema");
   const headers = await loginAs(page, context);
   await page.goto("/governance/imports/universal");
-  await expect(page.getByRole("button", { name: /OFX XML \(2\.x\)/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Etapa 1: Selecionar arquivo" })).toBeVisible();
   const capabilities = await context.request.get(`${api}/governance/data-hub/capabilities`, { headers });
   expect(capabilities.status()).toBe(200);
   const accounts = (await capabilities.json()).canonical_accounts as { account_id: string }[];
   expect(accounts.map((a) => a.account_id)).toEqual(["pierre:synthetic-account"]);
+  // Exercise the actual three-step Next.js flow against this disposable FastAPI.
+  await page.locator("#data-hub-file-input").setInputFiles({
+    name: "extrato-sintetico.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Data;Valor;Descricao;Identificador;Tipo\n18/12/2026;-10,50;Compra sintetica;FIT-SYN-1;DEBIT\n"),
+  });
+  await expect(page.getByText(/2\. conferir reconhecimento automático/i)).toBeVisible();
+  await page.getByLabel(/instituição externa/i).fill("0341");
+  await page.getByLabel(/conta externa/i).fill("12345-6");
+  await page.getByLabel(/conta no finanalytics/i).selectOption("pierre:synthetic-account");
+  await page.locator("#dh-ownership-ack").check();
+  await page.getByRole("button", { name: /gerar prévia de efeitos/i }).click();
+  await expect(page.getByText(/3\. revisar prévia e divergências/i)).toBeVisible();
+  await expect(page.getByText(/somente prévia · sem gravação financeira/i)).toBeVisible();
   const ofx = `<?xml version="1.0" encoding="UTF-8"?><OFX><SIGNONMSGSRSV1><SONRS><FI><FID>0341</FID></FI></SONRS></SIGNONMSGSRSV1>`
     + `<BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><ACCTID>12345-6</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>`
     + `<BANKTRANLIST><DTSTART>20260301</DTSTART><DTEND>20260331</DTEND>`

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({
-  user: { id: "u1", name: "Titular", email: "titular@example.test", role: "USER" },
+  user: { id: "11111111-1111-4111-8111-111111111111", name: "Titular", email: "titular@example.test", role: "USER" },
   token: "tok-1",
   isLoading: false,
 }));
@@ -60,7 +60,7 @@ const CAPABILITIES = {
   admitted_options: {
     delimiters: [",", ";", "\t"],
     decimal_separators: [".", ","],
-    date_formats: ["%d/%m/%Y", "%Y-%m-%d"],
+    date_formats: ["%d/%m/%Y", "%m/%d/%Y", "%Y-%m-%d"],
     encodings: ["utf-8", "cp1252", "latin-1"],
   },
   security_limits: { max_file_bytes: 2 * 1024 * 1024, max_rows: 5000, max_xml_depth: 32 },
@@ -84,6 +84,17 @@ const CAPABILITIES = {
     },
   ],
 };
+
+const VALID_OFX_SAMPLE = `<OFX>
+  <SIGNONMSGSRSV1><SONRS><FI><ORG>ITAU</ORG><FID>0341</FID></FI></SONRS></SIGNONMSGSRSV1>
+  <BANKMSGSRSV1><STMTTRNRS><STMTRS>
+    <CURDEF>BRL</CURDEF>
+    <BANKACCTFROM><BANKID>0341</BANKID><ACCTID>12345-6</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>
+    <BANKTRANLIST>
+      <STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20261203</DTPOSTED><TRNAMT>-50.00</TRNAMT><FITID>FIT-1</FITID><MEMO>Compra Validada</MEMO></STMTTRN>
+    </BANKTRANLIST>
+  </STMTRS></STMTTRNRS></BANKMSGSRSV1>
+</OFX>`;
 
 function makePreview(digest: string, desc: string) {
   return {
@@ -178,16 +189,17 @@ function makePreview(digest: string, desc: string) {
   };
 }
 
-describe("UniversalImportHubPage P2 preview invalidation and stale async guards", () => {
+describe("UniversalImportHubPage — Smart Import 01 & P2 guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("invalidates rendered preview whenever institution, external account, currency, canonical account, ownership, or CSV mapping changes", async () => {
+  it("auto-detects OFX in 3-step flow and invalidates rendered preview whenever inputs change (including Advanced Settings)", async () => {
     mockRequestFromAPI.mockImplementation(async (url: string) => {
       if (url === "/governance/data-hub/capabilities") return CAPABILITIES;
       if (url === "/governance/data-hub/preview") {
@@ -197,40 +209,96 @@ describe("UniversalImportHubPage P2 preview invalidation and stale async guards"
     });
 
     render(<UniversalImportHubPage />);
-    await screen.findByLabelText(/Instituição externa/i);
+
+    // Step 1 starts clean: no technical configuration fields exposed before file selection
+    expect(screen.queryByLabelText(/Delimitador/i)).toBeNull();
+    expect(screen.queryByLabelText(/Instituição externa/i)).toBeNull();
 
     const fileInput = document.getElementById("data-hub-file-input") as HTMLInputElement;
-    const sampleFile = new File(["<OFX/>"], "extrato.ofx", { type: "application/xml" });
+    const sampleFile = new File([VALID_OFX_SAMPLE], "extrato.ofx", { type: "application/xml" });
     fireEvent.change(fileInput, { target: { files: [sampleFile] } });
-    fireEvent.change(screen.getByLabelText(/Instituição externa/i), { target: { value: "0341" } });
-    fireEvent.change(screen.getByLabelText(/Conta externa/i), { target: { value: "12345-6" } });
-    fireEvent.click(screen.getByRole("checkbox"));
 
+    // Step 2 auto-fills institution & external account from OFX header
+    const instInput = (await screen.findByLabelText(/Instituição externa/i)) as HTMLInputElement;
+    await waitFor(() => expect(instInput.value).toBe("0341"));
+    expect((screen.getByLabelText(/Conta externa/i) as HTMLInputElement).value).toBe("12345-6");
+    expect(screen.getByText(/Reconhecido automaticamente/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /Gerar prévia de efeitos/i }));
     expect(await screen.findByText("Compra Validada")).toBeTruthy();
 
     // 1. Editing institution invalidates preview immediately
-    fireEvent.change(screen.getByLabelText(/Instituição externa/i), { target: { value: "0001" } });
+    fireEvent.change(instInput, { target: { value: "0001" } });
     await waitFor(() => expect(screen.queryByText("Compra Validada")).toBeNull());
     expect(screen.getByText(/A prévia anterior e seu digest foram invalidados/i)).toBeTruthy();
 
-    // Re-generate preview, then edit currency -> invalidates again
+    // 2. Re-generate preview, open Configurações avançadas and change currency -> invalidates again
     fireEvent.click(screen.getByRole("button", { name: /Gerar prévia de efeitos/i }));
     expect(await screen.findByText("Compra Validada")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Configurações avançadas/i }));
     fireEvent.change(screen.getByLabelText(/Moeda declarada/i), { target: { value: "USD" } });
     await waitFor(() => expect(screen.queryByText("Compra Validada")).toBeNull());
 
-    // Re-generate preview, then change canonical account -> invalidates again
+    // 3. Re-generate preview, then change canonical account -> invalidates again
     fireEvent.click(screen.getByRole("button", { name: /Gerar prévia de efeitos/i }));
     expect(await screen.findByText("Compra Validada")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Conta canônica/i), { target: { value: "acct-1" } });
+    fireEvent.change(screen.getByLabelText(/Conta no FinAnalytics/i), { target: { value: "acct-1" } });
     await waitFor(() => expect(screen.queryByText("Compra Validada")).toBeNull());
 
-    // Re-generate preview, then uncheck ownership declaration -> invalidates again
+    // 4. Re-generate preview, then uncheck ownership declaration -> invalidates again
     fireEvent.click(screen.getByRole("button", { name: /Gerar prévia de efeitos/i }));
     expect(await screen.findByText("Compra Validada")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox"));
     await waitFor(() => expect(screen.queryByText("Compra Validada")).toBeNull());
+  });
+
+  it("routes MyProfit Evolucao CSV directly to the dedicated patrimonial flow without exposing generic preview controls", async () => {
+    mockRequestFromAPI.mockImplementation(async (url: string) => {
+      if (url === "/governance/data-hub/capabilities") return CAPABILITIES;
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    render(<UniversalImportHubPage />);
+    const fileInput = document.getElementById("data-hub-file-input") as HTMLInputElement;
+    const myProfitFile = new File(["Data;Patrimônio\n2026-12;150000,00"], "evolucao.csv", {
+      type: "text/csv",
+    });
+    fireEvent.change(fileInput, { target: { files: [myProfitFile] } });
+
+    expect(await screen.findByText(/Arquivo patrimonial MyProfit identificado/i)).toBeTruthy();
+    const link = screen.getByRole("link", { name: /Abrir fluxo patrimonial MyProfit/i });
+    expect(link.getAttribute("href")).toBe("/governance/imports");
+    expect(screen.queryByRole("button", { name: /Gerar prévia de efeitos/i })).toBeNull();
+  });
+
+  it("surfaces ambiguity confirmation for ambiguous CSV dates/decimals and reuses saved structural layout on next upload", async () => {
+    mockRequestFromAPI.mockImplementation(async (url: string) => {
+      if (url === "/governance/data-hub/capabilities") return CAPABILITIES;
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    render(<UniversalImportHubPage />);
+    const fileInput = document.getElementById("data-hub-file-input") as HTMLInputElement;
+    const ambiguousCsv = "data;descricao;valor\n03/04/2026;Compra A;1,234\n05/06/2026;Compra B;2,500";
+    fireEvent.change(fileInput, {
+      target: { files: [new File([ambiguousCsv], "extrato-amb.csv", { type: "text/csv" })] },
+    });
+
+    expect(await screen.findByText(/Confirme os pontos ambíguos antes de gerar a prévia/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Confirmar formato de data/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Confirmar separador decimal/i)).toBeTruthy();
+
+    // Save approved structural layout locally
+    fireEvent.click(screen.getByRole("button", { name: /Salvar layout/i }));
+    expect(await screen.findByText(/Layout salvo reutilizado/i)).toBeTruthy();
+
+    // Re-upload a new file with the exact same headers -> layout reused automatically
+    fireEvent.change(fileInput, {
+      target: { files: [new File([ambiguousCsv], "extrato-mes-seguinte.csv", { type: "text/csv" })] },
+    });
+    expect(await screen.findByText(/Layout salvo reutilizado/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/Confirmar formato de data/i)).toBeNull();
   });
 
   it("discards stale out-of-order async preview response after inputs change", async () => {
@@ -246,31 +314,30 @@ describe("UniversalImportHubPage P2 preview invalidation and stale async guards"
     });
 
     render(<UniversalImportHubPage />);
-    await screen.findByLabelText(/Instituição externa/i);
 
     const fileInput = document.getElementById("data-hub-file-input") as HTMLInputElement;
     fireEvent.change(fileInput, {
-      target: { files: [new File(["<OFX/>"], "extrato.ofx", { type: "application/xml" })] },
+      target: { files: [new File([VALID_OFX_SAMPLE], "extrato.ofx", { type: "application/xml" })] },
     });
-    fireEvent.change(screen.getByLabelText(/Instituição externa/i), { target: { value: "0341" } });
-    fireEvent.change(screen.getByLabelText(/Conta externa/i), { target: { value: "12345-6" } });
+    const acctInput = (await screen.findByLabelText(/Conta externa/i)) as HTMLInputElement;
+    await waitFor(() => expect(acctInput.value).toBe("12345-6"));
     fireEvent.click(screen.getByRole("checkbox"));
 
     // Trigger slow preview request
     fireEvent.click(screen.getByRole("button", { name: /Gerar prévia de efeitos/i }));
 
     // User changes external account BEFORE the slow response returns
-    fireEvent.change(screen.getByLabelText(/Conta externa/i), { target: { value: "99999-9" } });
+    fireEvent.change(acctInput, { target: { value: "99999-9" } });
 
     // Now the obsolete response finally resolves
     resolveSlow(makePreview("e".repeat(64), "PREVIA_OBSOLETA_NAO_EXIBIR"));
 
     // Flush microtasks and confirm obsolete preview is NEVER restored
     await waitFor(() => expect(screen.queryByText("PREVIA_OBSOLETA_NAO_EXIBIR")).toBeNull());
-    expect(screen.queryByText("6. Prévia governada de efeitos")).toBeNull();
+    expect(screen.queryByText("3. Revisar prévia e divergências")).toBeNull();
   });
 
-  it("supports staged conflict resolution, keeps operational confirmation blocked by server, and renders confirmed state when synthetic gate is enabled", async () => {
+  it("supports staged conflict resolution and keeps operational confirmation blocked by server", async () => {
     const stagedInitial = {
       ...makePreview("f".repeat(64), "Novo Mercado"),
       run_id: "run-syn-1",
@@ -361,14 +428,13 @@ describe("UniversalImportHubPage P2 preview invalidation and stale async guards"
     });
 
     render(<UniversalImportHubPage />);
-    await screen.findByLabelText(/Instituição externa/i);
 
     const fileInput = document.getElementById("data-hub-file-input") as HTMLInputElement;
     fireEvent.change(fileInput, {
-      target: { files: [new File(["<OFX/>"], "extrato.ofx", { type: "application/xml" })] },
+      target: { files: [new File([VALID_OFX_SAMPLE], "extrato.ofx", { type: "application/xml" })] },
     });
-    fireEvent.change(screen.getByLabelText(/Instituição externa/i), { target: { value: "0341" } });
-    fireEvent.change(screen.getByLabelText(/Conta externa/i), { target: { value: "12345-6" } });
+    const instInput = (await screen.findByLabelText(/Instituição externa/i)) as HTMLInputElement;
+    await waitFor(() => expect(instInput.value).toBe("0341"));
     fireEvent.click(screen.getByRole("checkbox"));
 
     fireEvent.click(screen.getByRole("button", { name: /Salvar staging para revisão/i }));

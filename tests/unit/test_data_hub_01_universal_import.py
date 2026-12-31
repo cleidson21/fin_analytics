@@ -211,6 +211,23 @@ def test_p1_csv_versioned_inspect_and_parse_with_explicit_mapping_and_formula_fl
     assert parsed.entries[1].fitid is None
 
 
+def test_explicit_month_first_csv_date_requires_full_file_validation():
+    raw = b"data;valor;descricao\n12/31/2026;-10,50;Valid\n31/12/2026;-1,00;Invalid\n"
+    parsed = parse_csv_versioned(
+        raw,
+        institution_code="SYN",
+        external_account_id="A1",
+        declared_currency="BRL",
+        layout_id="finanalytics.csv.generic.v1",
+        date_format="%m/%d/%Y",
+        mapping=CsvColumnMapping("data", "valor", "descricao"),
+    )
+    assert len(parsed.entries) == 1
+    assert parsed.entries[0].effective_date == date(2026, 12, 31)
+    assert len(parsed.invalid_rows) == 1
+    assert parsed.invalid_rows[0].error_code == "INVALID_DATE"
+
+
 # ---------------------------------------------------------------------------
 # P2 — All 10 Governed Preview Classifications + Zero Auto-Deduplication
 # ---------------------------------------------------------------------------
