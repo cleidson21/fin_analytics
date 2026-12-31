@@ -1,5 +1,25 @@
 # Current Repository State
 
+## 2026-12-30 — Checkpoint Data Hub 03B operacional
+
+O commit `66b61fb` foi publicado em `develop`. A migration protegida avançou o
+banco operacional de `e4b6a2c9d713` para `f2c8d4a1b905` com backup e ensaio de
+restauração, comparação lógica, integridade `ok` e zero violações de chaves
+estrangeiras. As cinco tabelas e 12 triggers Data Hub estão presentes; a tabela
+de entradas observadas permanece vazia. A confirmação operacional está fechada
+(`DATA_HUB_CONFIRMATION_ENABLED=false`).
+
+Os serviços 3000/8080 foram iniciados pelo launcher aprovado a partir do
+checkout isolado `%LOCALAPPDATA%\FinAnalytics\worktrees\ops-datahub-03b-66b61fb`,
+fixado em `66b61fb`. Esse checkout usa os arquivos de configuração privados
+existentes por hard link e uma cópia local de `frontend/node_modules`; nada
+disso é versionado. Para reiniciar após desligamento enquanto o Checkpoint 03A
+estiver pendente, execute o bloco de reinício abaixo **nesse checkout** e defina
+`DATABASE_URL` na sessão como URL SQLite absoluta do banco operacional antes
+do preflight. A URL relativa do `.env` apontaria para o checkout isolado.
+Mantenha `DATA_HUB_CONFIRMATION_ENABLED=false` explícito na sessão. Não inicie
+a partir da árvore `develop` com alterações de cache ainda não aprovadas.
+
 ## Reinício local após desligamento — Wealth D3 e IA LOCAL_ONLY
 
 Em PowerShell, no repositório, após verificar que as portas 3000/8080 estão
