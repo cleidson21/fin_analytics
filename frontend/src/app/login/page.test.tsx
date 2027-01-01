@@ -45,6 +45,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState({}, "", "/login");
   vi.unstubAllGlobals();
 });
 
@@ -115,6 +116,27 @@ describe("LoginPage", () => {
     expect(window.location.search).toBe("");
     expect(window.location.href).not.toContain("Segredo-Super-Seguro-2026!");
     expect(window.location.href).not.toContain("titular@example.test");
+  });
+
+  it.each([
+    ["/v4/ledger", "/v4/ledger"],
+    ["//example.test/", "/"],
+    ["/\\\\example.test/", "/"],
+    ["/v4/..//example.test", "/"],
+  ])("handles the next parameter %s with a local destination", async (next, expected) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ access_token: "synthetic-token", user: { id: "u1" } }),
+    }));
+    window.history.replaceState({}, "", "/login?" + new URLSearchParams({ next }));
+
+    const { container } = render(
+      <ThemeProvider>
+        <LoginPage />
+      </ThemeProvider>,
+    );
+    fireEvent.submit(container.querySelector("form")!);
+    await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith(expected));
   });
 
   it("displays authentication error feedback without leaking password", async () => {

@@ -15,9 +15,10 @@ Security & Governance invariants:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+import inspect
 import json
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Protocol, Sequence
 import uuid
 
 from sqlalchemy import select, update
@@ -33,6 +34,7 @@ from backend.domains.v4_ledger.authorization import (
 from backend.domains.v4_ledger.models import (
     V4AccountExternalLinkModel,
     V4ConnectionModel,
+    V4InvestmentProbeModel,
     V4ResourceCoverageModel,
     V4SyncCursorModel,
     V4SyncRunModel,
@@ -40,6 +42,7 @@ from backend.domains.v4_ledger.models import (
 from backend.domains.v4_ledger.normalizers import normalize_pluggy_payload
 from backend.domains.v4_ledger.schema import ensure_v4_schema_ready
 from backend.domains.v4_ledger.service import (
+    require_v4_ledger_mode,
     _acquire_sqlite_write_lock,
     _ingest_batch_in_tx,
     _latest_owner_balances,
@@ -419,6 +422,7 @@ def _now_iso() -> str:
 
 _SYNC_REQUIRED_RESOURCES = {"ACCOUNTS", "BALANCES", "TRANSACTIONS"}
 _SYNC_OPTIONAL_RESOURCES = {"BILLS", "INVESTMENTS"}
+_DEFAULT_LIVE_RESOURCES = ("ACCOUNTS", "BALANCES", "TRANSACTIONS", "BILLS", "INVESTMENTS")
 
 
 def _read_scope(value: Any) -> set[str]:
@@ -427,23 +431,69 @@ def _read_scope(value: Any) -> set[str]:
     return set(value)
 
 
-def _verify_transport_item(item: dict[str, Any], item_id: str) -> None:
-    if item.get("id") != item_id or item.get("transport_mode", "SIMULATED") != "SIMULATED":
+def _verify_transport_item(item: dict[str, Any], item_id: str, expected_mode: str = "SIMULATED") -> None:
+    if item.get("id") != item_id or item.get("transport_mode", expected_mode) != expected_mode:
         raise V4ConsentError("V4_CONSENT_ITEM_MISMATCH", status_code=403)
 
 
-def register_simulated_nubank_connection(
+def _build_default_live_transport(
+    *,
+    external_item_id: str,
+    authorized_resources: Sequence[str],
+    as_of_date: date | None = None,
+    credential_store: Any | None = None,
+) -> Any:
+    from backend.domains.v4_ledger.pluggy_http_transport import (
+        PluggyHttpReadTransport,
+        PluggyTransportPolicy,
+        is_pluggy_live_read_enabled,
+    )
+
+    if not is_pluggy_live_read_enabled():
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+    if credential_store is None:
+        raise V4ConsentError("PLUGGY_OWNER_VAULT_REQUIRED", status_code=403)
+    return PluggyHttpReadTransport(
+        credential_store=credential_store,
+        authorized_item_id=external_item_id,
+        policy=PluggyTransportPolicy(authorized_resources=tuple(sorted(set(authorized_resources)))),
+        as_of_date=as_of_date,
+    )
+
+
+def register_pluggy_connection(
     db: Session,
     *,
     owner_id: str,
+    external_item_id: str,
+    transport_mode: str = "SIMULATED",
     transport: PluggyTransportProtocol | None = None,
-    external_item_id: str = SIMULATED_NUBANK_ITEM_ID,
+    authorized_resources: Sequence[str] | None = None,
+    credential_store: Any | None = None,
 ) -> dict[str, Any]:
-    """Register (or return active) simulated Pluggy Nubank connection without ever reactivating revoked ones."""
+    """Unified registration for SIMULATED and LIVE_READ Pluggy connections (strictly separate capabilities)."""
     ensure_v4_schema_ready(db)
-    require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_simulated")
-    tx_transport = transport or SimulatedPluggyNubankTransport()
-    if getattr(tx_transport, "transport_mode", "") != "SIMULATED":
+    if transport_mode == "LIVE_READ":
+        from backend.domains.v4_ledger.pluggy_http_transport import is_pluggy_live_read_enabled
+
+        if not is_pluggy_live_read_enabled():
+            raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+        req_cap = "sync_live_read"
+        scope_req = tuple(authorized_resources) if authorized_resources is not None else _DEFAULT_LIVE_RESOURCES
+        tx_transport = transport or _build_default_live_transport(
+            external_item_id=external_item_id,
+            authorized_resources=scope_req,
+            credential_store=credential_store,
+        )
+    elif transport_mode == "SIMULATED":
+        req_cap = "sync_simulated"
+        tx_transport = transport or SimulatedPluggyNubankTransport()
+    else:
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+
+    require_v4_owner_authorization(db, owner_id=owner_id, capability=req_cap)
+    require_v4_ledger_mode(db, owner_id=owner_id, live=transport_mode == "LIVE_READ")
+    if getattr(tx_transport, "transport_mode", "") != transport_mode:
         raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
 
     registered = db.scalar(
@@ -454,7 +504,7 @@ def register_simulated_nubank_connection(
         )
     )
     if registered is not None:
-        if registered.transport_mode != "SIMULATED":
+        if registered.transport_mode != transport_mode:
             raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
         validate_connection_consent(
             owner_id=owner_id, provider="PLUGGY", external_item_id=external_item_id,
@@ -464,10 +514,15 @@ def register_simulated_nubank_connection(
             requested_resources=["ACCOUNTS"], existing_connection=registered,
         )
     item = tx_transport.fetch_item(external_item_id)
-    _verify_transport_item(item, external_item_id)
+    _verify_transport_item(item, external_item_id, expected_mode=transport_mode)
     if registered is not None and item.get("consent_state") == "REVOKED":
         revoke_owner_connection(db, owner_id=owner_id, connection_id=registered.id)
+    # In LIVE_READ mode, also verify accounts (and MeuPluggy proxy COMPE 260) BEFORE registering!
+    if transport_mode == "LIVE_READ" and item.get("consent_state") == "ACTIVE":
+        tx_transport.fetch_accounts(external_item_id)
     auth_resources = sorted(_read_scope(item.get("authorized_resources")))
+    if authorized_resources is not None:
+        auth_resources = sorted(set(auth_resources) & {str(r).strip().upper() for r in authorized_resources})
     now = _now_iso()
     _acquire_sqlite_write_lock(db)
     try:
@@ -479,7 +534,8 @@ def register_simulated_nubank_connection(
             )
         ).scalar_one_or_none()
 
-        require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_simulated")
+        require_v4_owner_authorization(db, owner_id=owner_id, capability=req_cap)
+        require_v4_ledger_mode(db, owner_id=owner_id, live=transport_mode == "LIVE_READ")
         validate_connection_consent(
             owner_id=owner_id,
             provider="PLUGGY",
@@ -498,10 +554,13 @@ def register_simulated_nubank_connection(
                 owner_id=owner_id,
                 provider="PLUGGY",
                 external_item_id=external_item_id,
-                institution_name=str(item.get("institution_name") or "Nubank (Simulado)"),
+                institution_name=str(
+                    item.get("institution_name")
+                    or ("Nubank" if transport_mode == "LIVE_READ" else "Nubank (Simulado)")
+                ),
                 institution_code=item.get("institution_code"),
                 connector_kind=str(item.get("connector_kind") or "OPEN_FINANCE"),
-                transport_mode="SIMULATED",
+                transport_mode=transport_mode,
                 authorized_resources_json=json.dumps(auth_resources),
                 consent_state="ACTIVE",
                 consent_granted_at=item.get("consent_granted_at") or now,
@@ -535,6 +594,44 @@ def register_simulated_nubank_connection(
     }
 
 
+def register_simulated_nubank_connection(
+    db: Session,
+    *,
+    owner_id: str,
+    transport: PluggyTransportProtocol | None = None,
+    external_item_id: str = SIMULATED_NUBANK_ITEM_ID,
+) -> dict[str, Any]:
+    """Register (or return active) simulated Pluggy Nubank connection without ever reactivating revoked ones."""
+    return register_pluggy_connection(
+        db,
+        owner_id=owner_id,
+        external_item_id=external_item_id,
+        transport_mode="SIMULATED",
+        transport=transport,
+    )
+
+
+def register_live_pluggy_connection(
+    db: Session,
+    *,
+    owner_id: str,
+    external_item_id: str,
+    transport: PluggyTransportProtocol | None = None,
+    authorized_resources: Sequence[str] | None = None,
+    credential_store: Any | None = None,
+) -> dict[str, Any]:
+    """Register a LIVE_READ Pluggy connection (requires PLUGGY_LIVE_READ_ENABLED=true & sync_live_read)."""
+    return register_pluggy_connection(
+        db,
+        owner_id=owner_id,
+        external_item_id=external_item_id,
+        transport_mode="LIVE_READ",
+        transport=transport,
+        authorized_resources=authorized_resources,
+        credential_store=credential_store,
+    )
+
+
 def _upsert_cursor_in_tx(
     db: Session,
     *,
@@ -543,6 +640,7 @@ def _upsert_cursor_in_tx(
     resource_kind: str,
     external_account_id: str,
     cursor_token: str | None,
+    window_from_date: str | None,
     last_page_completed: int,
     sync_run_id: str,
     now: str,
@@ -563,6 +661,7 @@ def _upsert_cursor_in_tx(
             resource_kind=resource_kind,
             external_account_id=external_account_id,
             cursor_token=cursor_token,
+            window_from_date=window_from_date,
             last_page_completed=last_page_completed,
             sync_run_id=sync_run_id,
             updated_at=now,
@@ -570,10 +669,43 @@ def _upsert_cursor_in_tx(
         db.add(row)
     else:
         row.cursor_token = cursor_token
+        row.window_from_date = window_from_date
         row.last_page_completed = last_page_completed
         row.sync_run_id = sync_run_id
         row.updated_at = now
     db.flush()
+    return row
+
+
+def _save_probe_snapshot(
+    db: Session,
+    *,
+    owner_id: str,
+    connection_id: str,
+    transport_mode: str,
+    probe: dict[str, Any],
+    verify_consent: Callable[[], Any],
+) -> V4InvestmentProbeModel:
+    now = _now_iso()
+    row = V4InvestmentProbeModel(
+        id=str(uuid.uuid4()),
+        owner_id=owner_id,
+        connection_id=connection_id,
+        transport_mode=transport_mode,
+        coverage_verdict=str(probe.get("coverage_verdict") or "COVERAGE_UNKNOWN"),
+        resources_endpoint_state=str((probe.get("resources_diagnostics") or {}).get("endpoint_state") or "UNKNOWN"),
+        summary_json=json.dumps(probe, sort_keys=True, ensure_ascii=False),
+        http_calls_used=int(probe.get("http_calls_used") or 0),
+        probed_at=now,
+    )
+    _acquire_sqlite_write_lock(db)
+    try:
+        verify_consent()
+        db.add(row)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return row
 
 
@@ -583,19 +715,56 @@ def sync_pluggy_connection(
     owner_id: str,
     connection_id: str,
     transport: PluggyTransportProtocol | None = None,
-    as_of_date: date = SIMULATED_AS_OF_DATE,
+    as_of_date: date | None = None,
+    include_investment_probe: bool = False,
+    credential_store: Any | None = None,
     on_before_page_persist: Callable[[str, int], None] | None = None,
 ) -> dict[str, Any]:
-    """Execute a consent-gated, paginated, atomically-cursored simulated Pluggy sync."""
+    """Unified consent-gated, paginated, atomically-cursored Pluggy sync for SIMULATED and LIVE_READ."""
     ensure_v4_schema_ready(db)
-    require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_simulated")
+    initial_conn = db.scalar(
+        select(V4ConnectionModel)
+        .where(V4ConnectionModel.id == connection_id, V4ConnectionModel.owner_id == owner_id)
+        .execution_options(populate_existing=True)
+    )
+    if initial_conn is None:
+        # Still check at least read/sync authorization before returning 404 to prevent unauthorized enumeration
+        require_v4_owner_authorization(db, owner_id=owner_id, capability="read")
+        raise V4ConsentError("V4_CONNECTION_NOT_FOUND", status_code=404)
 
-    tx_transport = transport or SimulatedPluggyNubankTransport()
-    if getattr(tx_transport, "transport_mode", "") != "SIMULATED":
+    mode = initial_conn.transport_mode
+    if mode == "LIVE_READ":
+        from backend.domains.v4_ledger.pluggy_http_transport import is_pluggy_live_read_enabled
+
+        if not is_pluggy_live_read_enabled():
+            raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+        req_cap = "sync_live_read"
+        effective_as_of = as_of_date or datetime.now(timezone.utc).date()
+        local_init_scope = sorted(_read_scope(json.loads(initial_conn.authorized_resources_json or "[]")))
+        tx_transport = transport or _build_default_live_transport(
+            external_item_id=initial_conn.external_item_id,
+            authorized_resources=local_init_scope,
+            as_of_date=effective_as_of,
+            credential_store=credential_store,
+        )
+    elif mode == "SIMULATED":
+        req_cap = "sync_simulated"
+        effective_as_of = as_of_date or SIMULATED_AS_OF_DATE
+        tx_transport = transport or SimulatedPluggyNubankTransport()
+    else:
         raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
 
+    require_v4_owner_authorization(db, owner_id=owner_id, capability=req_cap)
+    if getattr(tx_transport, "transport_mode", "") != mode:
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+
+    item_id = initial_conn.external_item_id
+
+    active_run_id: str | None = None
+
     def connection() -> V4ConnectionModel:
-        require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_simulated")
+        ensure_v4_schema_ready(db)
+        require_v4_owner_authorization(db, owner_id=owner_id, capability=req_cap)
         conn = db.scalar(
             select(V4ConnectionModel)
             .where(V4ConnectionModel.id == connection_id, V4ConnectionModel.owner_id == owner_id)
@@ -603,8 +772,14 @@ def sync_pluggy_connection(
         )
         if conn is None:
             raise V4ConsentError("V4_CONNECTION_NOT_FOUND", status_code=404)
-        if conn.provider != "PLUGGY" or conn.transport_mode != "SIMULATED":
+        if conn.provider != "PLUGGY" or conn.transport_mode != mode:
             raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+        if conn.external_item_id != item_id:
+            raise V4ConsentError("V4_CONSENT_ITEM_MISMATCH", status_code=403)
+        if active_run_id is not None and not db.scalar(select(V4SyncRunModel.id).where(
+            V4SyncRunModel.id == active_run_id, V4SyncRunModel.status == "RUNNING",
+        )):
+            raise V4ConsentError("V4_SYNC_RUN_SUPERSEDED", status_code=409)
         return conn
 
     def require_scope(resources: set[str], item: dict[str, Any] | None = None) -> set[str]:
@@ -624,9 +799,14 @@ def sync_pluggy_connection(
         )
         return local_scope & provider_scope
 
+    def verify_live_request() -> None:
+        require_scope(_SYNC_REQUIRED_RESOURCES)
+
+    if mode == "LIVE_READ" and hasattr(tx_transport, "before_request"):
+        tx_transport.before_request = verify_live_request
+
     require_scope(_SYNC_REQUIRED_RESOURCES)
-    conn = connection()
-    item_id = conn.external_item_id
+    require_v4_ledger_mode(db, owner_id=owner_id, live=mode == "LIVE_READ")
     run_id = str(uuid.uuid4())
     _acquire_sqlite_write_lock(db)
     try:
@@ -636,12 +816,19 @@ def sync_pluggy_connection(
                 V4SyncRunModel.owner_id == owner_id, V4SyncRunModel.connection_id == connection_id,
             ).order_by(V4SyncRunModel.started_at.desc(), V4SyncRunModel.id.desc()).limit(1)
         )
+        if previous is not None and previous.status == "RUNNING":
+            started = datetime.fromisoformat(previous.started_at)
+            if datetime.now(timezone.utc) - started <= timedelta(seconds=120):
+                raise V4ConsentError("V4_SYNC_ALREADY_RUNNING", status_code=409)
+            previous.status = "PARTIAL"
+            previous.completed_at = _now_iso()
+            previous.error_code = "V4_SYNC_STALE_RUN"
         run = V4SyncRunModel(
             id=run_id,
             owner_id=owner_id,
             connection_id=connection_id,
             provider="PLUGGY",
-            transport_mode="SIMULATED",
+            transport_mode=mode,
             status="RUNNING",
             requested_resources_json=json.dumps(sorted(local_scope & _SYNC_REQUIRED_RESOURCES)),
             pages_completed=0,
@@ -663,20 +850,27 @@ def sync_pluggy_connection(
         db.rollback()
         raise
 
+    active_run_id = run_id
     pages_completed = total_tx_inserted = total_tx_updated = total_tx_replayed = 0
     base_res = {"balances_inserted": 0, "investments_inserted": 0}
     failure_code = failure_msg = None
     final_status = "FAILED"
     failed_account = None
+    probe_result: dict[str, Any] | None = None
 
     try:
+        if hasattr(tx_transport, "reset_budget"):
+            tx_transport.reset_budget()
         require_scope(_SYNC_REQUIRED_RESOURCES)
         item = tx_transport.fetch_item(item_id)
-        _verify_transport_item(item, item_id)
+        _verify_transport_item(item, item_id, expected_mode=mode)
         if item.get("consent_state") == "REVOKED":
             revoke_owner_connection(db, owner_id=owner_id, connection_id=connection_id)
         scope = require_scope(_SYNC_REQUIRED_RESOURCES, item)
         resources = _SYNC_REQUIRED_RESOURCES | (scope & _SYNC_OPTIONAL_RESOURCES)
+        provider_item = item
+        if mode == "LIVE_READ":
+            resources = resources - {"INVESTMENTS"}
         item = {**item, "authorized_resources": sorted(resources)}
         retrieved_at = str(item.get("last_updated_at") or _now_iso())
 
@@ -686,8 +880,12 @@ def sync_pluggy_connection(
             a.get("itemId", item_id) != item_id for a in accounts
         ):
             raise V4ConsentError("V4_CONSENT_ACCOUNT_MISMATCH", status_code=403)
+
+        # In LIVE_READ mode, Pluggy V2 investments are scoped by itemId (may omit accountId), so
+        # banking ingestion NEVER fails on investment structure; investments are audited via the
+        # dedicated read-only probe instead (and full wealth reconciliation lives in V4-04).
         investments = []
-        if "INVESTMENTS" in resources:
+        if mode == "SIMULATED" and "INVESTMENTS" in resources:
             require_scope({"INVESTMENTS"}, item)
             investments = tx_transport.fetch_investments(item_id)
             if any(i.get("itemId", item_id) != item_id or i.get("accountId") not in account_ids
@@ -706,7 +904,13 @@ def sync_pluggy_connection(
                 }
                 continue
             require_scope({"BILLS"}, item)
-            bills = tx_transport.fetch_bills(item_id, account_id)
+            try:
+                bills = tx_transport.fetch_bills(item_id, account_id)
+            except PluggyTransientTransportError as bill_err:
+                if mode == "LIVE_READ" and bill_err.code in {"PLUGGY_BILLS_HTTP_403", "PLUGGY_BILLS_HTTP_404"}:
+                    bills_by_account[account_id] = []
+                    continue
+                raise
             if any(b.get("accountId") != account_id or b.get("itemId", item_id) != item_id for b in bills):
                 raise V4ConsentError("V4_CONSENT_BILL_MISMATCH", status_code=403)
             bills_by_account[account_id] = bills
@@ -720,12 +924,12 @@ def sync_pluggy_connection(
                 "investments": investments,
                 "coverage_overrides": unqueried_bills,
             },
-            as_of_date=as_of_date,
+            as_of_date=effective_as_of,
         )
         _acquire_sqlite_write_lock(db)
         require_scope(resources, item)
         base_res = _ingest_batch_in_tx(
-            db, owner_id=owner_id, batch=base_batch, required_capability="sync_simulated"
+            db, owner_id=owner_id, batch=base_batch, required_capability=req_cap
         )
         run = db.get(V4SyncRunModel, run_id)
         run.requested_resources_json = json.dumps(sorted(resources))
@@ -741,16 +945,37 @@ def sync_pluggy_connection(
                 V4SyncCursorModel.sync_run_id == run_id,
             ))
         }
+        tx_sig = inspect.signature(tx_transport.fetch_transactions_page)
+        accepts_cursor = "cursor_token" in tx_sig.parameters
+        accepts_window = "window_from_date" in tx_sig.parameters
+        policy_window_days = getattr(getattr(tx_transport, "policy", None), "tx_window_days", 90)
+        default_window_from = (effective_as_of - timedelta(days=policy_window_days)).isoformat()
+
         for account in accounts:
             account_id = account["id"]
             cursor = cursors.get(account_id)
             if cursor is not None and cursor.cursor_token is None:
                 continue
             page_num = cursor.last_page_completed + 1 if cursor is not None else 1
+            active_cursor_token = cursor.cursor_token if cursor is not None else None
+            frozen_window_from = (cursor.window_from_date if cursor is not None else None) or default_window_from
             while True:
                 failed_account = account_id
                 require_scope({"ACCOUNTS", "TRANSACTIONS"}, item)
-                page = tx_transport.fetch_transactions_page(item_id, account_id, page=page_num)
+                if accepts_cursor and accepts_window:
+                    page = tx_transport.fetch_transactions_page(
+                        item_id,
+                        account_id,
+                        page=page_num,
+                        cursor_token=active_cursor_token,
+                        window_from_date=frozen_window_from,
+                    )
+                elif accepts_cursor:
+                    page = tx_transport.fetch_transactions_page(
+                        item_id, account_id, page=page_num, cursor_token=active_cursor_token
+                    )
+                else:
+                    page = tx_transport.fetch_transactions_page(item_id, account_id, page=page_num)
                 if page.page != page_num or (page.next_cursor and page_num >= page.total_pages):
                     raise PluggyTransientTransportError("V4_SYNC_INVALID_PAGE", "Página fora da sequência.")
                 if any(tx.get("accountId") != account_id or tx.get("itemId", item_id) != item_id
@@ -768,16 +993,17 @@ def sync_pluggy_connection(
                         "transactions_queried_empty": page_num == 1 and not page.transactions and page.next_cursor is None,
                         "coverage_overrides": unqueried_bills,
                     },
-                    as_of_date=as_of_date,
+                    as_of_date=effective_as_of,
                 )
                 _acquire_sqlite_write_lock(db)
                 require_scope(resources, item)
                 result = _ingest_batch_in_tx(
-                    db, owner_id=owner_id, batch=batch, required_capability="sync_simulated"
+                    db, owner_id=owner_id, batch=batch, required_capability=req_cap
                 )
                 _upsert_cursor_in_tx(
                     db, owner_id=owner_id, connection_id=connection_id, resource_kind="TRANSACTIONS",
                     external_account_id=account_id, cursor_token=page.next_cursor,
+                    window_from_date=frozen_window_from,
                     last_page_completed=page_num, sync_run_id=run_id, now=_now_iso(),
                 )
                 run = db.get(V4SyncRunModel, run_id)
@@ -792,11 +1018,39 @@ def sync_pluggy_connection(
                 total_tx_replayed += result["transactions_replayed_idempotently"]
                 if page.next_cursor is None:
                     break
+                active_cursor_token = page.next_cursor
                 page_num += 1
         final_status = "COMPLETED"
+
+        # Optional non-blocking read-only investment coverage probe (shares the SAME budget & token!)
+        if include_investment_probe and mode == "LIVE_READ" and "INVESTMENTS" in scope:
+            from backend.domains.v4_ledger.pluggy_http_transport import (
+                PluggyHttpReadTransport,
+                run_investment_coverage_probe,
+            )
+
+            if isinstance(tx_transport, PluggyHttpReadTransport):
+                def verify_probe() -> None:
+                    require_scope({"INVESTMENTS"}, provider_item)
+
+                tx_transport.before_request = verify_probe
+                try:
+                    verify_probe()
+                    probe_result = run_investment_coverage_probe(tx_transport, external_item_id=item_id)
+                    _save_probe_snapshot(
+                        db, owner_id=owner_id, connection_id=connection_id,
+                        transport_mode=mode, probe=probe_result, verify_consent=verify_probe,
+                    )
+                except (PluggyTransientTransportError, V4ConsentError) as err:
+                    if err.code == "PLUGGY_INVESTMENT_CONSENT_REVOKED":
+                        revoke_owner_connection(db, owner_id=owner_id, connection_id=connection_id)
+                    # Product-specific coverage gaps do not undo banking writes.
+                    probe_result = None
+                finally:
+                    tx_transport.before_request = None
     except PluggyTransientTransportError as err:
         db.rollback()
-        failure_code, failure_msg = err.code, "Falha temporária no transporte simulado."
+        failure_code, failure_msg = err.code, "Falha temporária no transporte Pluggy."
         final_status = "PARTIAL" if pages_completed else "FAILED"
     except V4AuthorizationError as err:
         db.rollback()
@@ -812,7 +1066,10 @@ def sync_pluggy_connection(
         _acquire_sqlite_write_lock(db)
         try:
             now = _now_iso()
-            run = db.get(V4SyncRunModel, run_id)
+            run = db.get(V4SyncRunModel, run_id, populate_existing=True)
+            if run.status != "RUNNING":
+                raise V4ConsentError("V4_SYNC_RUN_SUPERSEDED", status_code=409)
+            active_run_id = None
             run.status = final_status
             run.completed_at = now
             run.error_code = failure_code
@@ -851,7 +1108,8 @@ def sync_pluggy_connection(
 
     cursors_out = [
         {"external_account_id": row.external_account_id, "resource_kind": row.resource_kind,
-         "cursor_token": row.cursor_token, "last_page_completed": row.last_page_completed}
+         "cursor_token": row.cursor_token, "window_from_date": row.window_from_date,
+         "last_page_completed": row.last_page_completed}
         for row in db.scalars(select(V4SyncCursorModel).where(
             V4SyncCursorModel.owner_id == owner_id,
             V4SyncCursorModel.connection_id == connection_id,
@@ -862,7 +1120,7 @@ def sync_pluggy_connection(
         "contract": "FINANALYTICS_V4_SYNC_RUN.v1",
         "sync_run_id": run_id,
         "connection_id": connection_id,
-        "transport_mode": "SIMULATED",
+        "transport_mode": mode,
         "status": final_status,
         "pages_completed": pages_completed,
         "balances_inserted": base_res["balances_inserted"],
@@ -870,10 +1128,85 @@ def sync_pluggy_connection(
         "transactions_updated": total_tx_updated,
         "transactions_replayed": total_tx_replayed,
         "investments_inserted": base_res["investments_inserted"],
+        "http_calls_used": getattr(tx_transport, "calls_made", 0),
+        "investment_probe": probe_result,
         "error_code": failure_code,
         "error_message": failure_msg,
         "cursors": cursors_out,
     }
+
+
+def probe_pluggy_connection_investments(
+    db: Session,
+    *,
+    owner_id: str,
+    connection_id: str,
+    transport: Any | None = None,
+    credential_store: Any | None = None,
+) -> dict[str, Any]:
+    """Run standalone sanitized read-only investment coverage probe for a LIVE_READ connection."""
+    from backend.domains.v4_ledger.pluggy_http_transport import (
+        PluggyHttpReadTransport,
+        is_pluggy_live_read_enabled,
+        run_investment_coverage_probe,
+    )
+
+    ensure_v4_schema_ready(db)
+    if not is_pluggy_live_read_enabled():
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+    require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_live_read")
+
+    conn = db.scalar(
+        select(V4ConnectionModel).where(
+            V4ConnectionModel.id == connection_id, V4ConnectionModel.owner_id == owner_id
+        )
+    )
+    if conn is None:
+        raise V4ConsentError("V4_CONNECTION_NOT_FOUND", status_code=404)
+    if conn.transport_mode != "LIVE_READ":
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+
+    item_id = conn.external_item_id
+    local_scope = sorted(_read_scope(json.loads(conn.authorized_resources_json or "[]")))
+
+    def verify_probe() -> None:
+        ensure_v4_schema_ready(db)
+        require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_live_read")
+        current = db.scalar(select(V4ConnectionModel).where(
+            V4ConnectionModel.id == connection_id, V4ConnectionModel.owner_id == owner_id,
+        ).execution_options(populate_existing=True))
+        if current is None or current.transport_mode != "LIVE_READ" or current.external_item_id != item_id:
+            raise V4ConsentError("V4_CONSENT_ITEM_MISMATCH", status_code=403)
+        validate_connection_consent(
+            owner_id=owner_id, provider="PLUGGY", external_item_id=item_id,
+            connector_kind=current.connector_kind, consent_state=current.consent_state,
+            consent_expires_at=current.consent_expires_at, authorized_resources=local_scope,
+            requested_resources=["INVESTMENTS"], existing_connection=current,
+        )
+
+    verify_probe()
+    tx_transport = transport or _build_default_live_transport(
+        external_item_id=conn.external_item_id,
+        authorized_resources=local_scope,
+        credential_store=credential_store,
+    )
+    if not isinstance(tx_transport, PluggyHttpReadTransport) or tx_transport.transport_mode != "LIVE_READ":
+        raise V4PluggyLiveDisabledError("V4_PLUGGY_LIVE_TRANSPORT_DISABLED")
+
+    tx_transport.before_request = verify_probe
+    try:
+        probe = run_investment_coverage_probe(tx_transport, external_item_id=item_id)
+        saved = _save_probe_snapshot(
+            db, owner_id=owner_id, connection_id=connection_id, transport_mode="LIVE_READ",
+            probe=probe, verify_consent=verify_probe,
+        )
+    except V4ConsentError as err:
+        if err.code == "PLUGGY_INVESTMENT_CONSENT_REVOKED":
+            revoke_owner_connection(db, owner_id=owner_id, connection_id=connection_id)
+        raise
+    finally:
+        tx_transport.before_request = None
+    return {**probe, "probe_id": saved.id, "connection_id": connection_id, "probed_at": saved.probed_at}
 
 
 def list_owner_v4_connections(db: Session, *, owner_id: str) -> dict[str, Any]:
@@ -957,7 +1290,16 @@ def list_owner_v4_connections(db: Session, *, owner_id: str) -> dict[str, Any]:
 
 def revoke_owner_connection(db: Session, *, owner_id: str, connection_id: str) -> dict[str, Any]:
     ensure_v4_schema_ready(db)
-    require_v4_owner_authorization(db, owner_id=owner_id, capability="sync_simulated")
+    existing = db.scalar(
+        select(V4ConnectionModel).where(
+            V4ConnectionModel.id == connection_id, V4ConnectionModel.owner_id == owner_id
+        )
+    )
+    if existing is None:
+        require_v4_owner_authorization(db, owner_id=owner_id, capability="read")
+        raise V4ConsentError("V4_CONNECTION_NOT_FOUND", status_code=404)
+    req_cap = "sync_live_read" if existing.transport_mode == "LIVE_READ" else "sync_simulated"
+    require_v4_owner_authorization(db, owner_id=owner_id, capability=req_cap)
     _acquire_sqlite_write_lock(db)
     try:
         conn = revoke_v4_connection_consent(db, owner_id=owner_id, connection_id=connection_id)

@@ -248,6 +248,26 @@ describe("V4LedgerPage (V4-01.2 + V4-02A functional simulated Pluggy journey)", 
       if (url === "/v4/ledger/investments") {
         return { items: [] };
       }
+      if (url === "/v4/ledger/pluggy/readiness") {
+        return {
+          contract: "FINANALYTICS_V4_PLUGGY_READINESS.v1",
+          live_read_enabled: false,
+          simulated_transport_available: true,
+          live_sync_available: false,
+          credential_custody: { custody_kind: "WINDOWS_DPAPI", configured: null },
+          pilot_policy: {
+            timeout_seconds: 15,
+            max_calls_per_sync: 40,
+            max_wall_seconds: 90,
+            max_retries: 2,
+            max_pages_per_account: 6,
+            tx_window_days: 90,
+            authorized_resources: ["ACCOUNTS", "BALANCES", "TRANSACTIONS", "BILLS"],
+          },
+          investment_coverage_probe_ready: false,
+          myprofit_complementary_domains: ["VARIABLE_INCOME_POSITIONS", "COST_BASIS_AND_AVERAGE_PRICE"],
+        };
+      }
       throw new Error(`Unexpected URL: ${url}`);
     });
 
@@ -283,5 +303,132 @@ describe("V4LedgerPage (V4-01.2 + V4-02A functional simulated Pluggy journey)", 
     expect(await screen.findByText("ELETRO CASA ONLINE 2/6")).toBeTruthy();
     expect(screen.getByText(/Fora das despesas realizadas/i)).toBeTruthy();
     expect(screen.getByText("Previsto para 02/2027")).toBeTruthy();
+  });
+
+  it("clearly distinguishes LIVE_READ real data from simulated mode and configures DPAPI credentials + live connection", async () => {
+    let credsSaved = false;
+    let liveRegistered = false;
+    let liveSynced = false;
+
+    mockRequestFromAPI.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/v4/ledger/pluggy/readiness") {
+        return {
+          contract: "FINANALYTICS_V4_PLUGGY_READINESS.v1",
+          live_read_enabled: true,
+          simulated_transport_available: true,
+          live_sync_available: true,
+          credential_custody: { custody_kind: "WINDOWS_DPAPI", configured: credsSaved },
+          pilot_policy: {
+            timeout_seconds: 15,
+            max_calls_per_sync: 40,
+            max_wall_seconds: 90,
+            max_retries: 2,
+            max_pages_per_account: 6,
+            tx_window_days: 90,
+            authorized_resources: ["ACCOUNTS", "BALANCES", "TRANSACTIONS", "BILLS"],
+          },
+          investment_coverage_probe_ready: true,
+          myprofit_complementary_domains: ["VARIABLE_INCOME_POSITIONS", "COST_BASIS_AND_AVERAGE_PRICE"],
+        };
+      }
+      if (url === "/v4/ledger/pluggy/credentials" && init?.method === "POST") {
+        credsSaved = true;
+        return { contract: "FINANALYTICS_V4_PLUGGY_CUSTODY.v1", credential_custody: { configured: true } };
+      }
+      if (url === "/v4/ledger/connections/pluggy-live" && init?.method === "POST") {
+        liveRegistered = true;
+        return { created: true, connection: { id: "conn-live-1", institution_name: "Nubank" } };
+      }
+      if (url === "/v4/ledger/connections/conn-live-1/sync?include_investment_probe=true" && init?.method === "POST") {
+        liveSynced = true;
+        return {
+          status: "COMPLETED",
+          transport_mode: "LIVE_READ",
+          transactions_inserted: 1,
+          transactions_replayed: 0,
+          balances_inserted: 1,
+          error_message: null,
+        };
+      }
+      if (url === "/v4/ledger/overview") {
+        return {
+          contract: "FINANALYTICS_V4_LEDGER_OVERVIEW.v1",
+          governance: {
+            feeds_certified_balance_budget_health: false,
+            feeds_planning: false,
+            authority: liveRegistered ? "V4_OBSERVED_LIVE_READ_CORE" : "V4_OBSERVED_SYNTHETIC_CORE",
+            simulated_transport_only: !liveRegistered,
+            has_live_data: liveRegistered,
+            has_simulated_data: false,
+            notice: "Leitura real autorizada Pluggy LIVE_READ.",
+          },
+          summary: {
+            accounts_count: liveSynced ? 1 : 0,
+            connections_count: liveRegistered ? 1 : 0,
+            transactions_count: liveSynced ? 1 : 0,
+            needs_review_count: 0,
+            classified_count: liveSynced ? 1 : 0,
+            pending_count: 0,
+            future_installments_count: 0,
+            reconciliation_candidates_count: 0,
+            investments_count: 0,
+          },
+          connections: liveRegistered
+            ? [
+                {
+                  id: "conn-live-1",
+                  provider: "PLUGGY",
+                  institution_name: "Nubank",
+                  connector_kind: "OPEN_FINANCE",
+                  transport_mode: "LIVE_READ",
+                  consent_state: "ACTIVE",
+                  last_synced_at: liveSynced ? "2027-01-02T12:00:00Z" : null,
+                  last_sync_status: liveSynced ? "COMPLETED" : null,
+                },
+              ]
+            : [],
+          accounts: [],
+          balances: [],
+          coverage: [],
+          investment_probes: liveSynced
+            ? [
+                {
+                  id: "probe-1",
+                  connection_id: "conn-live-1",
+                  transport_mode: "LIVE_READ",
+                  coverage_verdict: "PARTIAL_VARIABLE_INCOME_MISSING",
+                  resources_endpoint_state: "UNAVAILABLE_ON_MEUPLUGGY_PROXY",
+                  http_calls_used: 3,
+                  probed_at: "2027-01-02T12:00:00Z",
+                  summary: { observed_types: ["FIXED_INCOME"], total_positions_observed: 2 },
+                },
+              ]
+            : [],
+        };
+      }
+      if (url.startsWith("/v4/ledger/transactions")) return { items: [] };
+      if (url === "/v4/ledger/categories") return { items: [] };
+      if (url === "/v4/ledger/investments") return { items: [] };
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    render(<V4LedgerPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Configurar Pluggy/i }));
+    expect(await screen.findByText(/Transporte LIVE habilitado/i)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Client ID"), { target: { value: "demo-client" } });
+    fireEvent.change(screen.getByLabelText("Client Secret"), { target: { value: "demo-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: /Salvar no cofre local/i }));
+    await waitFor(() => expect(screen.getByText(/Cofre DPAPI configurado/i)).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText("Item ID Nubank"), { target: { value: "item-nubank-live-001" } });
+    fireEvent.click(screen.getByRole("button", { name: /Registrar conexão real/i }));
+    expect(await screen.findByText(/Dados reais · Pluggy LIVE/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Sincronizar Pluggy/i }));
+    await waitFor(() => expect(screen.getByText(/Sincronização real \(Pluggy LIVE\) concluída/i)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("tab", { name: /Posições observadas/i }));
+    expect(await screen.findByText(/Parcial · renda variável ausente na fonte/i)).toBeTruthy();
   });
 });

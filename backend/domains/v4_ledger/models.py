@@ -77,7 +77,7 @@ class V4ConnectionModel(Base):
             name="ck_v4_connection_consent_state",
         ),
         CheckConstraint(
-            "transport_mode IN ('SIMULATED', 'FILE', 'HISTORICAL', 'LIVE_DISABLED')",
+            "transport_mode IN ('SIMULATED', 'LIVE_READ', 'FILE', 'HISTORICAL', 'LIVE_DISABLED')",
             name="ck_v4_connection_transport_mode",
         ),
         UniqueConstraint("owner_id", "id", name="uq_v4_connections_owner_id"),
@@ -485,7 +485,7 @@ class V4SyncRunModel(Base):
             name="ck_v4_sync_run_status",
         ),
         CheckConstraint(
-            "transport_mode IN ('SIMULATED', 'FILE', 'HISTORICAL', 'LIVE_DISABLED')",
+            "transport_mode IN ('SIMULATED', 'LIVE_READ', 'FILE', 'HISTORICAL', 'LIVE_DISABLED')",
             name="ck_v4_sync_run_transport",
         ),
         UniqueConstraint("owner_id", "id", name="uq_v4_sync_runs_owner_id"),
@@ -543,9 +543,40 @@ class V4SyncCursorModel(Base):
     resource_kind = Column(String(32), nullable=False)
     external_account_id = Column(String(128), nullable=False)
     cursor_token = Column(String(128), nullable=True)
+    window_from_date = Column(String(10), nullable=True)
     last_page_completed = Column(Integer, nullable=False, default=0)
     sync_run_id = Column(String(36), nullable=True)
     updated_at = Column(String(40), nullable=False)
+
+
+class V4InvestmentProbeModel(Base):
+    """Sanitized read-only investment coverage diagnostic snapshot (zero private holdings/values)."""
+
+    __tablename__ = "v4_investment_probes"
+    __table_args__ = (
+        CheckConstraint(
+            "transport_mode IN ('SIMULATED', 'LIVE_READ')",
+            name="ck_v4_inv_probe_transport",
+        ),
+        ForeignKeyConstraint(
+            ["owner_id", "connection_id"],
+            ["v4_connections.owner_id", "v4_connections.id"],
+            ondelete="RESTRICT",
+            name="fk_v4_inv_probe_owner_conn",
+        ),
+        Index("ix_v4_inv_probes_owner_conn", "owner_id", "connection_id", "probed_at"),
+        {"keep_existing": True},
+    )
+
+    id = Column(String(36), primary_key=True)
+    owner_id = Column(String(32), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    connection_id = Column(String(36), nullable=False)
+    transport_mode = Column(String(24), nullable=False, default="LIVE_READ")
+    coverage_verdict = Column(String(64), nullable=False)
+    resources_endpoint_state = Column(String(64), nullable=False)
+    summary_json = Column(Text, nullable=False)
+    http_calls_used = Column(Integer, nullable=False, default=0)
+    probed_at = Column(String(40), nullable=False)
 
 
 class V4CategoryModel(Base):

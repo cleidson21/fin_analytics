@@ -40,13 +40,31 @@ export default function LoginPage() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body?.detail ?? "Credenciais inválidas");
+        const detail =
+          typeof body?.detail === "string"
+            ? body.detail
+            : typeof body?.detail?.message === "string"
+              ? body.detail.message
+              : "Credenciais inválidas";
+        throw new Error(detail);
       }
 
       const data = await res.json();
 
       login(data.access_token, data.user);
-      router.push("/");
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const destination = nextParam?.startsWith("/") && !nextParam.includes("\\")
+        ? new URL(nextParam, window.location.origin)
+        : null;
+      const safeNext =
+        destination?.origin === window.location.origin &&
+        !destination.pathname.startsWith("//")
+          ? destination.pathname + destination.search + destination.hash
+          : "/";
+      router.push(safeNext);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro de autenticação");
     } finally {
@@ -129,6 +147,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
+                  disabled={!hydrated}
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   aria-pressed={showPassword}

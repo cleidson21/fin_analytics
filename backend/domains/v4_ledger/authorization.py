@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from backend.domains.v4_ledger.models import V4ConnectionModel, V4OwnerAuthorizationModel
 
 V4_CORE_SCOPE = "LEDGER_CORE"
-VALID_V4_CAPABILITIES = frozenset({"read", "classify", "ingest_synthetic", "sync_simulated"})
+VALID_V4_CAPABILITIES = frozenset({"read", "classify", "ingest_synthetic", "sync_simulated", "sync_live_read"})
 STATIC_FILE_PROVIDERS = frozenset({"OFX", "CSV", "PIERRE_HISTORICAL"})
 STATIC_FILE_CONNECTOR_KINDS = frozenset({"FILE", "HISTORICAL"})
 VALID_CONSENT_RESOURCES = frozenset(
@@ -79,6 +79,7 @@ def require_v4_owner_authorization(
                 V4OwnerAuthorizationModel.owner_id == owner_id,
                 V4OwnerAuthorizationModel.scope_kind == scope_kind,
             )
+            .execution_options(populate_existing=True)
         )
         .scalars()
         .all()
@@ -93,7 +94,7 @@ def require_v4_owner_authorization(
 
     for auth in active_rows:
         valid_until = _parse_iso(auth.valid_until)
-        if valid_until is not None and valid_until <= now:
+        if auth.valid_until is not None and (valid_until is None or valid_until <= now):
             continue
         try:
             caps = set(json.loads(auth.capabilities_json or "[]"))

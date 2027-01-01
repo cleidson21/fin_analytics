@@ -8,18 +8,23 @@ import {
   Check,
   CreditCard,
   Database,
+  Eye,
+  EyeOff,
+  KeyRound,
   Landmark,
   Link2,
   Loader2,
   Lock,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
 import { Button } from "@/components/ui/button";
-import { FieldLabel, Select } from "@/components/ui/Field";
+import { FieldLabel, Input, Select } from "@/components/ui/Field";
 import { FinancialKpiCard } from "@/components/ui/FinancialKpiCard";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -92,6 +97,48 @@ interface V4FinancialPeriod {
   }[];
 }
 
+interface V4InvestmentProbe {
+  id: string;
+  connection_id: string;
+  transport_mode: string;
+  coverage_verdict: string;
+  resources_endpoint_state: string;
+  http_calls_used: number;
+  probed_at: string;
+  summary: {
+    observed_types?: string[];
+    total_positions_observed?: number;
+    has_variable_income?: boolean;
+    has_fixed_income_or_funds?: boolean;
+    missing_average_price_count?: number;
+  };
+}
+
+interface V4PluggyReadinessResponse {
+  contract: string;
+  live_read_enabled: boolean;
+  simulated_transport_available: boolean;
+  live_sync_available: boolean;
+  credential_custody: {
+    custody_kind?: string;
+    configured?: boolean | null;
+    created_at?: string | null;
+    expires_at?: string | null;
+    is_expired?: boolean | null;
+  };
+  pilot_policy: {
+    timeout_seconds: number;
+    max_calls_per_sync: number;
+    max_wall_seconds: number;
+    max_retries: number;
+    max_pages_per_account: number;
+    tx_window_days: number;
+    authorized_resources: string[];
+  };
+  investment_coverage_probe_ready: boolean;
+  myprofit_complementary_domains: string[];
+}
+
 interface V4OverviewResponse {
   contract: string;
   governance: {
@@ -99,6 +146,8 @@ interface V4OverviewResponse {
     feeds_planning: boolean;
     authority: string;
     simulated_transport_only?: boolean;
+    has_live_data?: boolean;
+    has_simulated_data?: boolean;
     notice: string;
   };
   summary: {
@@ -118,6 +167,7 @@ interface V4OverviewResponse {
   balances?: V4Balance[];
   connections?: V4Connection[];
   coverage: V4Coverage[];
+  investment_probes?: V4InvestmentProbe[];
 }
 
 interface V4TransactionItem {
@@ -265,6 +315,15 @@ const SYNC_STATUS_LABELS: Record<string, string> = {
   RUNNING: "Em andamento",
 };
 
+const PROBE_VERDICT_META: Record<string, { label: string; tone: StatusTone }> = {
+  VARIABLE_INCOME_AND_OTHER_AVAILABLE: { label: "Renda fixa e variável observadas", tone: "positive" },
+  VARIABLE_INCOME_ONLY_AVAILABLE: { label: "Renda variável observada", tone: "positive" },
+  PARTIAL_VARIABLE_INCOME_MISSING: { label: "Parcial · renda variável ausente na fonte", tone: "warning" },
+  EMPTY_NOT_PROOF_OF_ZERO_POSITIONS: { label: "Sem posições retornadas (não comprova zero)", tone: "warning" },
+  ENDPOINT_UNAVAILABLE_OR_DENIED: { label: "Endpoint indisponível ou negado na fonte", tone: "negative" },
+  CONSENT_OR_SCOPE_UNAVAILABLE: { label: "Consentimento ou escopo indisponível", tone: "negative" },
+};
+
 function formatMoney(amount: string | null, currency: string): string {
   if (amount === null) return "Indisponível na fonte";
   const formatted = formatBrDecimal(amount);
@@ -281,9 +340,19 @@ function formatDateTimeShort(iso: string | null): string {
 export default function V4LedgerPage() {
   const { user, token, isLoading: authLoading } = useAuth();
   const [overview, setOverview] = useState<V4OverviewResponse | null>(null);
+  const [readiness, setReadiness] = useState<V4PluggyReadinessResponse | null>(null);
   const [transactions, setTransactions] = useState<V4TransactionItem[]>([]);
   const [categories, setCategories] = useState<V4Category[]>([]);
   const [investments, setInvestments] = useState<V4InvestmentItem[]>([]);
+
+  const [showPluggySetup, setShowPluggySetup] = useState(false);
+  const [clientIdInput, setClientIdInput] = useState("");
+  const [clientSecretInput, setClientSecretInput] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
+  const [liveItemIdInput, setLiveItemIdInput] = useState("");
+  const [savingCreds, setSavingCreds] = useState(false);
+  const [registeringLive, setRegisteringLive] = useState(false);
+  const [probingId, setProbingId] = useState<string | null>(null);
 
   const [sectionTab, setSectionTab] = useState<string>("transactions");
   const [selectedMonth, setSelectedMonth] = useState("");
@@ -320,13 +389,15 @@ export default function V4LedgerPage() {
       }
       const txQuery = txParams.toString() ? `?${txParams.toString()}` : "";
 
-      const [ov, txs, cats, invs] = await Promise.all([
+      const [ov, txs, cats, invs, ready] = await Promise.all([
         requestFromAPI<V4OverviewResponse>("/v4/ledger/overview"),
         requestFromAPI<{ items: V4TransactionItem[] }>(`/v4/ledger/transactions${txQuery}`),
         requestFromAPI<{ items: V4Category[] }>("/v4/ledger/categories"),
         requestFromAPI<{ items: V4InvestmentItem[] }>("/v4/ledger/investments"),
+        requestFromAPI<V4PluggyReadinessResponse>("/v4/ledger/pluggy/readiness").catch(() => null),
       ]);
       setOverview(ov);
+      setReadiness(ready);
       setTransactions(txs.items ?? []);
       setCategories(cats.items ?? []);
       setInvestments(invs.items ?? []);
@@ -352,6 +423,20 @@ export default function V4LedgerPage() {
       ) ?? null,
     [overview?.connections],
   );
+
+  const livePluggyConn = useMemo(
+    () =>
+      (overview?.connections ?? []).find(
+        (c) => c.provider === "PLUGGY" && c.transport_mode === "LIVE_READ" && c.consent_state === "ACTIVE",
+      ) ?? null,
+    [overview?.connections],
+  );
+
+  const hasLiveData = overview?.governance.has_live_data === true;
+  const hasSimulatedData =
+    overview?.governance.has_simulated_data ?? (overview?.governance.simulated_transport_only ?? true);
+  const liveReadEnabled = readiness?.live_read_enabled === true;
+  const credsConfigured = readiness?.credential_custody?.configured === true;
 
   const balancesByAccount = useMemo(() => {
     const map = new Map<string, V4Balance[]>();
@@ -390,23 +475,27 @@ export default function V4LedgerPage() {
     }
   }
 
-  async function handleSyncConnection(connectionId: string) {
+  async function handleSyncConnection(connectionId: string, transportMode?: string) {
     setSyncingId(connectionId);
     setErrorMsg(null);
     setFeedbackMsg(null);
     try {
+      const isLive = transportMode === "LIVE_READ";
+      const suffix = isLive ? "?include_investment_probe=true" : "";
       const res = await requestFromAPI<{
         status: string;
+        transport_mode?: string;
         transactions_inserted: number;
         transactions_replayed: number;
         balances_inserted: number;
         error_message: string | null;
-      }>(`/v4/ledger/connections/${connectionId}/sync`, { method: "POST" });
+      }>(`/v4/ledger/connections/${connectionId}/sync${suffix}`, { method: "POST" });
+      const modeLabel = isLive || res.transport_mode === "LIVE_READ" ? "real (Pluggy LIVE)" : "simulada";
       if (res.status === "COMPLETED") {
         setFeedbackMsg(
           res.transactions_inserted > 0
-            ? `Sincronização simulada concluída: ${res.transactions_inserted} transações e ${res.balances_inserted} saldos observados.`
-            : `Sincronização concluída sem duplicidades (${res.transactions_replayed} observações já atualizadas).`,
+            ? `Sincronização ${modeLabel} concluída: ${res.transactions_inserted} transações e ${res.balances_inserted} saldos observados.`
+            : `Sincronização ${modeLabel} concluída sem duplicidades (${res.transactions_replayed} observações já atualizadas).`,
         );
       } else {
         setErrorMsg(
@@ -415,10 +504,119 @@ export default function V4LedgerPage() {
         );
       }
       await loadAll();
-    } catch {
-      setErrorMsg("Não foi possível concluir a sincronização simulada.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIRequestError && err.message
+          ? err.message
+          : "Não foi possível concluir a sincronização.",
+      );
     } finally {
       setSyncingId(null);
+    }
+  }
+
+  async function handleSavePluggyCredentials() {
+    if (!clientIdInput.trim() || !clientSecretInput.trim()) {
+      setErrorMsg("Informe o Client ID e o Client Secret antes de salvar no cofre local.");
+      return;
+    }
+    setSavingCreds(true);
+    setErrorMsg(null);
+    setFeedbackMsg(null);
+    try {
+      await requestFromAPI("/v4/ledger/pluggy/credentials", {
+        method: "POST",
+        body: JSON.stringify({
+          client_id: clientIdInput.trim(),
+          client_secret: clientSecretInput.trim(),
+        }),
+      });
+      setClientIdInput("");
+      setClientSecretInput("");
+      setShowSecret(false);
+      setFeedbackMsg("Credenciais protegidas no cofre local Windows DPAPI (nunca expostas ao navegador).");
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIRequestError && err.message
+          ? err.message
+          : "Não foi possível salvar as credenciais no cofre local.",
+      );
+    } finally {
+      setSavingCreds(false);
+    }
+  }
+
+  async function handleDeletePluggyCredentials() {
+    setSavingCreds(true);
+    setErrorMsg(null);
+    setFeedbackMsg(null);
+    try {
+      await requestFromAPI("/v4/ledger/pluggy/credentials", { method: "DELETE" });
+      setFeedbackMsg("Credenciais removidas do cofre local.");
+      await loadAll();
+    } catch {
+      setErrorMsg("Não foi possível remover as credenciais do cofre local.");
+    } finally {
+      setSavingCreds(false);
+    }
+  }
+
+  async function handleRegisterLivePluggy() {
+    if (!liveItemIdInput.trim()) {
+      setErrorMsg("Informe o Item ID da conexão Nubank na Pluggy.");
+      return;
+    }
+    setRegisteringLive(true);
+    setErrorMsg(null);
+    setFeedbackMsg(null);
+    try {
+      const reg = await requestFromAPI<{
+        created: boolean;
+        connection: { id: string; institution_name: string };
+      }>("/v4/ledger/connections/pluggy-live", {
+        method: "POST",
+        body: JSON.stringify({ external_item_id: liveItemIdInput.trim() }),
+      });
+      setLiveItemIdInput("");
+      setFeedbackMsg(
+        reg.created
+          ? `Conexão real ${reg.connection.institution_name} registrada (LIVE_READ). Clique em Sincronizar para ler os dados autorizados.`
+          : `Conexão real ${reg.connection.institution_name} pronta para sincronização.`,
+      );
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIRequestError && err.message
+          ? err.message
+          : "Não foi possível registrar a conexão real Pluggy.",
+      );
+    } finally {
+      setRegisteringLive(false);
+    }
+  }
+
+  async function handleProbeInvestments(connectionId: string) {
+    setProbingId(connectionId);
+    setErrorMsg(null);
+    setFeedbackMsg(null);
+    try {
+      const res = await requestFromAPI<{ coverage_verdict: string; http_calls_used: number }>(
+        `/v4/ledger/connections/${connectionId}/probe-investments`,
+        { method: "POST" },
+      );
+      const label = PROBE_VERDICT_META[res.coverage_verdict]?.label ?? res.coverage_verdict;
+      setFeedbackMsg(`Diagnóstico de investimentos concluído (${res.http_calls_used} chamada(s)): ${label}.`);
+      setSectionTab("investments");
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof APIRequestError && err.message
+          ? err.message
+          : "Não foi possível executar o diagnóstico de investimentos.",
+      );
+    } finally {
+      setProbingId(null);
     }
   }
 
@@ -502,19 +700,48 @@ export default function V4LedgerPage() {
       <div className="mx-auto max-w-6xl space-y-5 pb-8">
         <h1 className="sr-only">FinAnalytics V4 — Núcleo Financeiro Observacional</h1>
 
-        {/* Top header & explicit simulated/observational boundary */}
+        {/* Top header & explicit LIVE_READ vs SIMULATED boundary */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone="info" dot>
               FinAnalytics V4 · Núcleo Neutro
             </StatusBadge>
-            <StatusBadge tone="warning">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              Conexão simulada · sem efeito em saldo/orçamento
-            </StatusBadge>
+            {hasLiveData && (
+              <StatusBadge tone="positive" dot>
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Dados reais · Pluggy LIVE
+              </StatusBadge>
+            )}
+            {(!hasLiveData || hasSimulatedData) && (
+              <StatusBadge tone="warning">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                {hasLiveData
+                  ? "Inclui registros simulados"
+                  : "Conexão simulada · sem efeito em saldo/orçamento"}
+              </StatusBadge>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!simulatedNubankConn ? (
+            {livePluggyConn && liveReadEnabled ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={syncingId === livePluggyConn.id}
+                onClick={() => void handleSyncConnection(livePluggyConn.id, "LIVE_READ")}
+              >
+                {syncingId === livePluggyConn.id ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Sincronizando…
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sincronizar Pluggy
+                  </>
+                )}
+              </Button>
+            ) : !readiness?.simulated_transport_available || hasLiveData || liveReadEnabled ? null : !simulatedNubankConn ? (
               <Button
                 type="button"
                 size="sm"
@@ -538,7 +765,7 @@ export default function V4LedgerPage() {
                 type="button"
                 size="sm"
                 disabled={syncingId === simulatedNubankConn.id || simulatedNubankConn.consent_state !== "ACTIVE"}
-                onClick={() => void handleSyncConnection(simulatedNubankConn.id)}
+                onClick={() => void handleSyncConnection(simulatedNubankConn.id, "SIMULATED")}
               >
                 {syncingId === simulatedNubankConn.id ? (
                   <>
@@ -553,6 +780,16 @@ export default function V4LedgerPage() {
                 )}
               </Button>
             )}
+            <Button
+              type="button"
+              variant={showPluggySetup ? "secondary" : "outline"}
+              size="sm"
+              aria-expanded={showPluggySetup}
+              onClick={() => setShowPluggySetup((v) => !v)}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              Configurar Pluggy
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -585,7 +822,134 @@ export default function V4LedgerPage() {
           </div>
         </div>
 
-        {/* Simulated connection status strip */}
+        {/* Collapsible 4-step Pluggy LIVE_READ Setup Drawer (zero clutter when closed) */}
+        {showPluggySetup && (
+          <SurfaceCard as="section" aria-label="Configuração da conexão Pluggy" className="space-y-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Configurar Pluggy (leitura real)</h2>
+                <p className="text-xs text-muted-foreground">
+                  1. Credenciais no cofre local → 2. Registrar conexão Nubank → 3. Sincronizar → 4. Acompanhar finanças
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={liveReadEnabled ? "positive" : "warning"}>
+                  {liveReadEnabled ? "Transporte LIVE habilitado" : "Transporte LIVE desativado no servidor"}
+                </StatusBadge>
+                {liveReadEnabled && (
+                  <StatusBadge tone={credsConfigured ? "positive" : "neutral"}>
+                    {credsConfigured ? "Cofre DPAPI configurado" : "Cofre DPAPI pendente"}
+                  </StatusBadge>
+                )}
+              </div>
+            </div>
+
+            {!liveReadEnabled ? (
+              <div className="rounded-xl border border-border-subtle bg-surface/60 p-4 text-xs text-muted-foreground space-y-1.5">
+                <p className="font-medium text-foreground">
+                  A leitura autenticada Pluggy permanece bloqueada por padrão até autorização explícita.
+                </p>
+                <p>
+                  Após a autorização, use o assistente privado{" "}
+                  <code className="font-mono text-foreground">scripts/v4_nubank_pilot.ps1</code>.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-border-subtle bg-surface/55 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">1. Credenciais locais (Windows DPAPI)</span>
+                    {credsConfigured && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={savingCreds}
+                        onClick={() => void handleDeletePluggyCredentials()}
+                        className="h-7 text-[11px] text-negative-foreground"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        Remover
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <div>
+                      <FieldLabel htmlFor="pluggy-client-id">Client ID</FieldLabel>
+                      <Input
+                        id="pluggy-client-id"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Informe o Client ID da Pluggy"
+                        value={clientIdInput}
+                        onChange={(e) => setClientIdInput(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor="pluggy-client-secret">Client Secret</FieldLabel>
+                      <div className="relative">
+                        <Input
+                          id="pluggy-client-secret"
+                          type={showSecret ? "text" : "password"}
+                          autoComplete="off"
+                          placeholder="Armazenado localmente via DPAPI"
+                          value={clientSecretInput}
+                          onChange={(e) => setClientSecretInput(e.target.value)}
+                          className="pr-9"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSecret((v) => !v)}
+                          aria-label={showSecret ? "Ocultar Client Secret" : "Mostrar Client Secret"}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        >
+                          {showSecret ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingCreds}
+                      onClick={() => void handleSavePluggyCredentials()}
+                    >
+                      {savingCreds ? "Salvando…" : "Salvar no cofre local"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-border-subtle bg-surface/55 p-4">
+                  <span className="block text-xs font-semibold text-foreground">2. Conectar conta Nubank (Item ID)</span>
+                  <p className="text-[11px] text-muted-foreground">
+                    Escopo restrito ao piloto Nubank ({readiness?.pilot_policy.tx_window_days ?? 90} dias · máx.{" "}
+                    {readiness?.pilot_policy.max_calls_per_sync ?? 40} chamadas por sincronização).
+                  </p>
+                  <div>
+                    <FieldLabel htmlFor="pluggy-item-id">Item ID Nubank</FieldLabel>
+                    <Input
+                      id="pluggy-item-id"
+                      type="text"
+                      autoComplete="off"
+                      placeholder="UUID do item na Pluggy"
+                      value={liveItemIdInput}
+                      onChange={(e) => setLiveItemIdInput(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={registeringLive || !credsConfigured}
+                    onClick={() => void handleRegisterLivePluggy()}
+                  >
+                    {registeringLive ? "Verificando item…" : "Registrar conexão real"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </SurfaceCard>
+        )}
+
+        {/* Connections status strip */}
         {overview && (overview.connections?.length ?? 0) > 0 && (
           <SurfaceCard as="section" aria-label="Conexões financeiras V4" className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -595,6 +959,7 @@ export default function V4LedgerPage() {
                     label: conn.consent_state,
                     tone: "neutral" as StatusTone,
                   };
+                  const isLiveConn = conn.transport_mode === "LIVE_READ";
                   return (
                     <div
                       key={conn.id}
@@ -603,21 +968,37 @@ export default function V4LedgerPage() {
                       <Landmark className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                       <span className="font-semibold text-foreground">{conn.institution_name}</span>
                       <StatusBadge tone={cm.tone}>{cm.label}</StatusBadge>
-                      {conn.transport_mode === "SIMULATED" && (
+                      {isLiveConn ? (
+                        <StatusBadge tone="positive">Dados reais (LIVE)</StatusBadge>
+                      ) : conn.transport_mode === "SIMULATED" ? (
                         <StatusBadge tone="info">Simulada</StatusBadge>
-                      )}
+                      ) : null}
                       <span className="text-[11px] text-muted-foreground">
                         Última sincronização: {formatDateTimeShort(conn.last_synced_at)}
                         {conn.last_sync_status
                           ? ` · ${SYNC_STATUS_LABELS[conn.last_sync_status] ?? conn.last_sync_status}`
                           : ""}
                       </span>
+                      {isLiveConn && liveReadEnabled && conn.consent_state === "ACTIVE" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={probingId === conn.id}
+                          onClick={() => void handleProbeInvestments(conn.id)}
+                          className="h-6 text-[11px]"
+                        >
+                          {probingId === conn.id ? "Diagnosticando…" : "Diagnosticar investimentos"}
+                        </Button>
+                      )}
                     </div>
                   );
                 })}
               </div>
               <span className="text-[11px] text-muted-foreground">
-                Transporte local simulado · nenhuma chamada à API real
+                {hasLiveData
+                  ? "Leitura real autorizada · orçamento/saldo legado permanece isolado"
+                  : "Transporte local simulado · nenhuma chamada à API real"}
               </span>
             </div>
           </SurfaceCard>
@@ -1160,9 +1541,9 @@ export default function V4LedgerPage() {
           </SurfaceCard>
         )}
 
-        {/* TAB 4: Observed Investment Positions */}
+        {/* TAB 4: Observed Investment Positions + Sanitized Coverage Probes */}
         {sectionTab === "investments" && (
-          <SurfaceCard as="section" aria-label="Posições observadas V4" className="space-y-3 p-5">
+          <SurfaceCard as="section" aria-label="Posições observadas V4" className="space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground">
                 Posições de investimento observadas ({investments.length})
@@ -1171,6 +1552,39 @@ export default function V4LedgerPage() {
                 Custo / preço médio nunca é inventado quando ausente na fonte
               </StatusBadge>
             </div>
+            {(overview?.investment_probes?.length ?? 0) > 0 && (
+              <div className="space-y-2 rounded-xl border border-border-subtle bg-surface/55 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">
+                    Diagnóstico de cobertura Pluggy (somente leitura)
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Complemento patrimonial: MyProfit (renda variável, preço médio e proventos)
+                  </span>
+                </div>
+                {(overview?.investment_probes ?? []).map((probe) => {
+                  const vm = PROBE_VERDICT_META[probe.coverage_verdict] ?? {
+                    label: probe.coverage_verdict,
+                    tone: "neutral" as StatusTone,
+                  };
+                  return (
+                    <div key={probe.id} className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge tone={vm.tone}>{vm.label}</StatusBadge>
+                        {probe.summary.observed_types && probe.summary.observed_types.length > 0 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Tipos observados: {probe.summary.observed_types.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        {formatDateTimeShort(probe.probed_at)} · {probe.http_calls_used} chamada(s)
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {investments.length === 0 ? (
               <p className="text-xs text-muted-foreground">Nenhuma posição observada carregada.</p>
             ) : (

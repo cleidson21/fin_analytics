@@ -144,16 +144,66 @@ def _rule_matches(rule: V4ClassificationRuleModel, tx: V4TransactionModel) -> bo
     return needle in haystack
 
 
+@dataclass(frozen=True)
+class ClassificationContext:
+    """Pre-loaded per-page classification tables eliminating N+1 SQL queries during ingestion."""
+
+    owner_rules: tuple[V4ClassificationRuleModel, ...]
+    holder_memory: dict[str, V4HolderMemoryModel]
+    external_mappings: dict[tuple[str, str], V4ExternalCategoryMappingModel]
+
+
+def load_classification_context(db: Session, *, owner_id: str) -> ClassificationContext:
+    """Load rules, holder memory, and versioned external mappings ONCE per ingested page."""
+    rules = tuple(
+        db.execute(
+            select(V4ClassificationRuleModel)
+            .where(
+                V4ClassificationRuleModel.owner_id == owner_id,
+                V4ClassificationRuleModel.is_active.is_(True),
+            )
+            .order_by(V4ClassificationRuleModel.priority.asc(), V4ClassificationRuleModel.created_at.asc())
+        )
+        .scalars()
+        .all()
+    )
+    memory = {
+        m.merchant_key: m
+        for m in db.execute(
+            select(V4HolderMemoryModel).where(V4HolderMemoryModel.owner_id == owner_id)
+        )
+        .scalars()
+        .all()
+    }
+    ext_maps = {
+        (m.source_namespace, m.external_category_id): m
+        for m in db.execute(
+            select(V4ExternalCategoryMappingModel).where(
+                V4ExternalCategoryMappingModel.mapping_version == V4_PLUGGY_MAPPING_VERSION
+            )
+        )
+        .scalars()
+        .all()
+    }
+    return ClassificationContext(owner_rules=rules, holder_memory=memory, external_mappings=ext_maps)
+
+
+_UNSET_OP: Any = object()
+
+
 def evaluate_transaction_classification(
     db: Session,
     *,
     owner_id: str,
     tx: V4TransactionModel,
     account_type: str,
+    ctx: ClassificationContext | None = None,
+    source_operation: Any = _UNSET_OP,
+    is_new_tx: bool = False,
 ) -> ClassificationSuggestion:
     """Run the hardened deterministic classification chain without mutating overrides."""
     # Step 1: Preserve existing explicit holder override untouched
-    existing = db.get(V4TransactionClassificationModel, tx.id)
+    existing = None if is_new_tx else db.get(V4TransactionClassificationModel, tx.id)
     if existing is not None and existing.classification_source == "USER_OVERRIDE":
         if tx.status == "CANCELLED":
             return ClassificationSuggestion(
@@ -196,23 +246,27 @@ def evaluate_transaction_classification(
         )
 
     # Step 2: Critical economic nature guard BEFORE generic consumption rules!
+    op_type = _pluggy_operation(db, tx) if source_operation is _UNSET_OP else source_operation
     critical = detect_critical_economic_nature(
-        tx, account_type=account_type, source_operation=_pluggy_operation(db, tx),
+        tx, account_type=account_type, source_operation=op_type,
     )
 
     # Step 3: Approved holder rules (ONLY rules compatible with critical economic guard!)
-    rules = (
-        db.execute(
-            select(V4ClassificationRuleModel)
-            .where(
-                V4ClassificationRuleModel.owner_id == owner_id,
-                V4ClassificationRuleModel.is_active.is_(True),
+    if ctx is not None:
+        rules = ctx.owner_rules
+    else:
+        rules = (
+            db.execute(
+                select(V4ClassificationRuleModel)
+                .where(
+                    V4ClassificationRuleModel.owner_id == owner_id,
+                    V4ClassificationRuleModel.is_active.is_(True),
+                )
+                .order_by(V4ClassificationRuleModel.priority.asc(), V4ClassificationRuleModel.created_at.asc())
             )
-            .order_by(V4ClassificationRuleModel.priority.asc(), V4ClassificationRuleModel.created_at.asc())
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
     matched_rules = [
         r
         for r in rules
@@ -257,12 +311,15 @@ def evaluate_transaction_classification(
     # Step 4: Eligible local holder memory (support >= 2 and zero conflicts)
     merchant_key = derive_merchant_key(tx)
     if merchant_key:
-        mem = db.execute(
-            select(V4HolderMemoryModel).where(
-                V4HolderMemoryModel.owner_id == owner_id,
-                V4HolderMemoryModel.merchant_key == merchant_key,
-            )
-        ).scalar_one_or_none()
+        if ctx is not None:
+            mem = ctx.holder_memory.get(merchant_key)
+        else:
+            mem = db.execute(
+                select(V4HolderMemoryModel).where(
+                    V4HolderMemoryModel.owner_id == owner_id,
+                    V4HolderMemoryModel.merchant_key == merchant_key,
+                )
+            ).scalar_one_or_none()
         if mem is not None and mem.support_count >= 2 and mem.conflict_count == 0:
             return ClassificationSuggestion(
                 economic_nature=mem.target_economic_nature,
@@ -275,13 +332,16 @@ def evaluate_transaction_classification(
 
     # Step 5: Versioned external category mapping (Pluggy catalog -> canonical taxonomy)
     if tx.raw_provider_category_id:
-        ext_map = db.execute(
-            select(V4ExternalCategoryMappingModel).where(
-                V4ExternalCategoryMappingModel.source_namespace == tx.source_namespace,
-                V4ExternalCategoryMappingModel.external_category_id == tx.raw_provider_category_id,
-                V4ExternalCategoryMappingModel.mapping_version == V4_PLUGGY_MAPPING_VERSION,
-            )
-        ).scalar_one_or_none()
+        if ctx is not None:
+            ext_map = ctx.external_mappings.get((tx.source_namespace, tx.raw_provider_category_id))
+        else:
+            ext_map = db.execute(
+                select(V4ExternalCategoryMappingModel).where(
+                    V4ExternalCategoryMappingModel.source_namespace == tx.source_namespace,
+                    V4ExternalCategoryMappingModel.external_category_id == tx.raw_provider_category_id,
+                    V4ExternalCategoryMappingModel.mapping_version == V4_PLUGGY_MAPPING_VERSION,
+                )
+            ).scalar_one_or_none()
         if ext_map is not None and ext_map.mapping_quality == "EXACT" and ext_map.canonical_category_id:
             nature = ext_map.default_economic_nature or ("INCOME" if tx.direction == "CREDIT" else "EXPENSE")
             return ClassificationSuggestion(
@@ -310,10 +370,21 @@ def persist_auto_classification(
     owner_id: str,
     tx: V4TransactionModel,
     account_type: str,
+    ctx: ClassificationContext | None = None,
+    source_operation: Any = _UNSET_OP,
+    is_new_tx: bool = False,
 ) -> V4TransactionClassificationModel:
     """Persist deterministic suggestion without ever erasing a prior USER_OVERRIDE."""
-    existing = db.get(V4TransactionClassificationModel, tx.id)
-    suggestion = evaluate_transaction_classification(db, owner_id=owner_id, tx=tx, account_type=account_type)
+    existing = None if is_new_tx else db.get(V4TransactionClassificationModel, tx.id)
+    suggestion = evaluate_transaction_classification(
+        db,
+        owner_id=owner_id,
+        tx=tx,
+        account_type=account_type,
+        ctx=ctx,
+        source_operation=source_operation,
+        is_new_tx=is_new_tx,
+    )
     now = datetime.now(timezone.utc).isoformat()
 
     if existing is not None and existing.classification_source == "USER_OVERRIDE":

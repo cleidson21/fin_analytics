@@ -14,6 +14,8 @@ from typing import Sequence
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
 
 from backend.api.dependencies.database import get_db_session
@@ -53,6 +55,15 @@ def create_v4_app(*, allowed_origins: Sequence[str] | None = None) -> FastAPI:
             status_code=503,
             content={"detail": {"code": "V4_DATABASE_BOUNDARY_REFUSED", "message": str(exc)}},
         )
+
+    @v4_app.exception_handler(RequestValidationError)
+    async def _v4_validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+        if request.url.path.rstrip("/").endswith(("/pluggy/credentials", "/auth/login")):
+            return JSONResponse(
+                status_code=422, content={"detail": {"code": "V4_PRIVATE_INPUT_INVALID"}},
+                headers={"Cache-Control": "no-store"},
+            )
+        return await request_validation_exception_handler(request, exc)
 
     v4_app.dependency_overrides[get_db_session] = get_v4_async_session
     v4_app.dependency_overrides[get_v4_db] = get_v4_sync_session

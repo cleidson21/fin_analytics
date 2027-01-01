@@ -28,10 +28,14 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.domains.v4_ledger.authorization import (
+    V4AuthorizationError,
     require_v4_owner_authorization,
     validate_connection_consent,
 )
-from backend.domains.v4_ledger.classifier import persist_auto_classification
+from backend.domains.v4_ledger.classifier import (
+    load_classification_context,
+    persist_auto_classification,
+)
 from backend.domains.v4_ledger.models import (
     V4AccountBalanceModel,
     V4AccountExternalLinkModel,
@@ -39,6 +43,7 @@ from backend.domains.v4_ledger.models import (
     V4CategoryModel,
     V4ConnectionModel,
     V4InvestmentObservationModel,
+    V4InvestmentProbeModel,
     V4ObservationModel,
     V4ResourceCoverageModel,
     V4SyncRunModel,
@@ -219,6 +224,15 @@ def _acquire_sqlite_write_lock(db: Session) -> None:
     db.execute(text("BEGIN IMMEDIATE"))
 
 
+def require_v4_ledger_mode(db: Session, *, owner_id: str, live: bool) -> None:
+    """Keep LIVE financial totals and classification state in a ledger dedicated to that owner and mode."""
+    is_live = V4ConnectionModel.transport_mode == "LIVE_READ"
+    if db.scalar(select(V4ConnectionModel.id).where(
+        V4ConnectionModel.owner_id == owner_id, ~is_live if live else is_live,
+    ).limit(1)) is not None:
+        raise V4AuthorizationError("V4_LEDGER_MODE_CONFLICT", status_code=409)
+
+
 def _ingest_batch_in_tx(
     db: Session,
     *,
@@ -229,6 +243,10 @@ def _ingest_batch_in_tx(
     """Execute ingestion of a single batch inside an already-acquired write lock / transaction."""
     # Re-verify BOTH app owner authorization AND connection consent INSIDE the write lock (TOCTOU guard!)
     require_v4_owner_authorization(db, owner_id=owner_id, capability=required_capability)
+    live = batch.connection.transport_mode == "LIVE_READ"
+    if live != (required_capability == "sync_live_read"):
+        raise V4AuthorizationError("V4_LEDGER_MODE_CONFLICT", status_code=409)
+    require_v4_ledger_mode(db, owner_id=owner_id, live=live)
     now = datetime.now(timezone.utc).isoformat()
     req_resources = _batch_requested_resources(batch)
 
@@ -393,42 +411,96 @@ def _ingest_batch_in_tx(
         )
         balances_inserted += 1
 
-    # 3. Observations + canonical transactions with connection-scoped identity & precedence protection
+    # 3. Observations + canonical transactions with batch preloading (eliminates N+1 SQL per row!)
     tx_inserted = 0
     tx_updated = 0
     tx_replayed = 0
     tx_stale_ignored = 0
     tx_conflicts = 0
+
+    cls_ctx = load_classification_context(db, owner_id=owner_id) if batch.transactions else None
+    batch_tx_hashes = {nt.idempotency_hash for nt in batch.transactions}
+    existing_obs_hashes: set[str] = (
+        set(
+            db.execute(
+                select(V4ObservationModel.idempotency_hash).where(
+                    V4ObservationModel.owner_id == owner_id,
+                    V4ObservationModel.connection_id == conn.id,
+                    V4ObservationModel.source_namespace == batch.source_namespace,
+                    V4ObservationModel.idempotency_hash.in_(batch_tx_hashes),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if batch_tx_hashes
+        else set()
+    )
+
+    batch_ext_ids = {nt.external_record_id for nt in batch.transactions if nt.external_record_id is not None}
+    existing_tx_by_key: dict[tuple[str, str], V4TransactionModel] = (
+        {
+            (row.account_id, row.external_record_id): row
+            for row in db.execute(
+                select(V4TransactionModel).where(
+                    V4TransactionModel.owner_id == owner_id,
+                    V4TransactionModel.connection_id == conn.id,
+                    V4TransactionModel.source_namespace == batch.source_namespace,
+                    V4TransactionModel.external_record_id.in_(batch_ext_ids),
+                )
+            )
+            .scalars()
+            .all()
+            if row.external_record_id is not None
+        }
+        if batch_ext_ids
+        else {}
+    )
+
+    previous_observation_ids = {row.latest_observation_id for row in existing_tx_by_key.values()}
+    operations_by_observation_id = {
+        row_id: json.loads(payload).get("operationType")
+        for row_id, payload in db.execute(select(
+            V4ObservationModel.id, V4ObservationModel.raw_payload_json,
+        ).where(
+            V4ObservationModel.owner_id == owner_id,
+            V4ObservationModel.connection_id == conn.id,
+            V4ObservationModel.id.in_(previous_observation_ids),
+        ))
+    } if previous_observation_ids and (batch_tx_hashes - existing_obs_hashes) and batch.source_namespace == "PLUGGY" else {}
+
+    batch_dates = {nt.occurred_on.isoformat() for nt in batch.transactions}
+    peers_by_date_ccy: dict[tuple[str, str], list[tuple[V4TransactionModel, str]]] = {}
+    if batch_dates:
+        for peer_tx, peer_acct_type in db.execute(
+            select(V4TransactionModel, V4AccountModel.account_type)
+            .join(V4AccountModel, V4AccountModel.id == V4TransactionModel.account_id)
+            .where(
+                V4TransactionModel.owner_id == owner_id,
+                V4TransactionModel.occurred_on.in_(batch_dates),
+                V4TransactionModel.status != "CANCELLED",
+            )
+        ).all():
+            peers_by_date_ccy.setdefault((peer_tx.occurred_on, peer_tx.currency_code), []).append(
+                (peer_tx, peer_acct_type)
+            )
+
     for norm_tx in batch.transactions:
         acct = ext_to_account.get(norm_tx.external_account_id)
         if acct is None:
             continue
 
         idem_hash = norm_tx.idempotency_hash
-        # P3 FIX: Scope observation deduplication strictly to (owner_id, connection_id, source_namespace, hash)!
-        existing_obs = db.execute(
-            select(V4ObservationModel).where(
-                V4ObservationModel.owner_id == owner_id,
-                V4ObservationModel.connection_id == conn.id,
-                V4ObservationModel.source_namespace == batch.source_namespace,
-                V4ObservationModel.idempotency_hash == idem_hash,
-            )
-        ).scalar_one_or_none()
-        if existing_obs is not None:
+        if idem_hash in existing_obs_hashes:
             tx_replayed += 1
             continue
+        existing_obs_hashes.add(idem_hash)
 
-        existing_tx: V4TransactionModel | None = None
-        if norm_tx.external_record_id is not None:
-            existing_tx = db.execute(
-                select(V4TransactionModel).where(
-                    V4TransactionModel.owner_id == owner_id,
-                    V4TransactionModel.connection_id == conn.id,
-                    V4TransactionModel.account_id == acct.id,
-                    V4TransactionModel.source_namespace == batch.source_namespace,
-                    V4TransactionModel.external_record_id == norm_tx.external_record_id,
-                )
-            ).scalar_one_or_none()
+        existing_tx: V4TransactionModel | None = (
+            existing_tx_by_key.get((acct.id, norm_tx.external_record_id))
+            if norm_tx.external_record_id is not None
+            else None
+        )
 
         precedence = _compare_source_precedence(existing_tx, norm_tx, batch) if existing_tx else None
         obs = V4ObservationModel(
@@ -452,21 +524,22 @@ def _ingest_batch_in_tx(
         db.flush()
 
         amt_text = format(norm_tx.amount, "f")
+        src_op = norm_tx.raw_payload.get("operationType") if batch.source_namespace == "PLUGGY" else None
 
         if existing_tx is not None:
             if precedence == "OLDER":
-                # Late RAW observation preserved; canonical projection NOT regressed!
                 tx_stale_ignored += 1
                 continue
             if precedence == "AMBIGUOUS":
-                # Insufficient evidence to determine ordering: keep RAW & flag conflict!
                 existing_tx.reconciliation_flag = "ORDER_CONFLICT"
                 existing_tx.updated_at = now
                 tx_conflicts += 1
                 continue
 
-            # Proven NEWER source revision (including PENDING->POSTED, legitimate POSTED->CANCELLED, corrections)
             before = _tx_snapshot(existing_tx)
+            previous_operation = operations_by_observation_id.get(existing_tx.latest_observation_id)
+            before["operation_type"] = previous_operation
+            previous_bucket = existing_tx.occurred_on, existing_tx.currency_code
             candidate_values = {
                 "status": norm_tx.status,
                 "raw_status": norm_tx.raw_status,
@@ -500,49 +573,80 @@ def _ingest_batch_in_tx(
             changed_fields = sorted(
                 field for field, new_val in candidate_values.items() if before[field] != new_val
             )
+            if src_op != previous_operation:
+                changed_fields.append("operation_type")
+            material_changes = [f for f in changed_fields if f not in {"source_updated_at", "source_version"}]
             for field, new_val in candidate_values.items():
                 setattr(existing_tx, field, new_val)
             existing_tx.latest_observation_id = obs.id
+            operations_by_observation_id[obs.id] = src_op
+            current_bucket = existing_tx.occurred_on, existing_tx.currency_code
+            if current_bucket != previous_bucket or existing_tx.status != before["status"]:
+                if previous_bucket in peers_by_date_ccy:
+                    peers_by_date_ccy[previous_bucket] = [
+                        pair for pair in peers_by_date_ccy[previous_bucket] if pair[0].id != existing_tx.id
+                    ]
+                if existing_tx.status != "CANCELLED":
+                    peers_by_date_ccy.setdefault(current_bucket, []).append((existing_tx, acct.account_type))
             existing_tx.last_retrieved_at = batch.retrieved_at
             existing_tx.last_as_of_date = batch.as_of_date.isoformat() if batch.as_of_date else existing_tx.last_as_of_date
             if existing_tx.reconciliation_flag == "ORDER_CONFLICT":
                 existing_tx.reconciliation_flag = "NONE"
-            existing_tx.revision += 1
             existing_tx.updated_at = now
-            after = _tx_snapshot(existing_tx)
 
-            db.add(
-                V4TransactionRevisionModel(
-                    id=str(uuid.uuid4()),
-                    transaction_id=existing_tx.id,
-                    owner_id=owner_id,
-                    revision_number=existing_tx.revision,
-                    observation_id=obs.id,
-                    changed_fields_json=json.dumps(changed_fields),
-                    before_json=json.dumps(before, sort_keys=True, ensure_ascii=False),
-                    after_json=json.dumps(after, sort_keys=True, ensure_ascii=False),
-                    recorded_at=now,
+            if material_changes:
+                existing_tx.revision += 1
+                after = {**_tx_snapshot(existing_tx), "operation_type": src_op}
+                db.add(
+                    V4TransactionRevisionModel(
+                        id=str(uuid.uuid4()),
+                        transaction_id=existing_tx.id,
+                        owner_id=owner_id,
+                        revision_number=existing_tx.revision,
+                        observation_id=obs.id,
+                        changed_fields_json=json.dumps(changed_fields),
+                        before_json=json.dumps(before, sort_keys=True, ensure_ascii=False),
+                        after_json=json.dumps(after, sort_keys=True, ensure_ascii=False),
+                        recorded_at=now,
+                    )
                 )
-            )
-            db.flush()
-            persist_auto_classification(db, owner_id=owner_id, tx=existing_tx, account_type=acct.account_type)
-            tx_updated += 1
+                db.flush()
+                persist_auto_classification(
+                    db, owner_id=owner_id, tx=existing_tx, account_type=acct.account_type,
+                    ctx=cls_ctx, source_operation=src_op,
+                )
+                tx_updated += 1
+            else:
+                tx_replayed += 1
             continue
 
-        rec_flag, peer_id = _detect_reconciliation_flag(
-            db,
-            owner_id=owner_id,
-            account_id=acct.id,
-            account_type=acct.account_type,
-            connection_id=conn.id,
-            source_namespace=batch.source_namespace,
-            external_record_id=norm_tx.external_record_id,
-            occurred_on=norm_tx.occurred_on.isoformat(),
-            amount_decimal=amt_text,
-            currency_code=norm_tx.currency_code,
-            description=norm_tx.raw_description,
-            installment_number=norm_tx.installment_number,
-        )
+        occ_iso = norm_tx.occurred_on.isoformat()
+        rec_flag, peer_id = "NONE", None
+        amt_dec = Decimal(amt_text)
+        for peer_tx, peer_acct_type in peers_by_date_ccy.get((occ_iso, norm_tx.currency_code), ()):
+            peer_amt = Decimal(peer_tx.amount_decimal)
+            if peer_tx.account_id == acct.id and peer_amt == amt_dec:
+                if peer_tx.source_namespace == batch.source_namespace:
+                    if peer_tx.connection_id != conn.id:
+                        rec_flag, peer_id = "RECONNECTION_CANDIDATE", peer_tx.id
+                        break
+                    if (
+                        peer_tx.external_record_id != norm_tx.external_record_id
+                        and peer_tx.raw_description.casefold() == norm_tx.raw_description.casefold()
+                        and peer_tx.installment_number == norm_tx.installment_number
+                    ):
+                        rec_flag, peer_id = "PROBABLE_DUPLICATE", peer_tx.id
+                        break
+                else:
+                    rec_flag, peer_id = "PROBABLE_DUPLICATE", peer_tx.id
+                    break
+            elif peer_tx.account_id != acct.id and peer_amt == -amt_dec:
+                types = {acct.account_type, peer_acct_type}
+                if "CREDIT_CARD" in types and ("CHECKING" in types or "SAVINGS" in types):
+                    rec_flag, peer_id = "CARD_PAYMENT_CANDIDATE", peer_tx.id
+                else:
+                    rec_flag, peer_id = "TRANSFER_CANDIDATE", peer_tx.id
+                break
 
         tx_row = V4TransactionModel(
             id=str(uuid.uuid4()),
@@ -553,7 +657,7 @@ def _ingest_batch_in_tx(
             source_namespace=batch.source_namespace,
             external_record_id=norm_tx.external_record_id,
             provider_id=norm_tx.provider_id,
-            occurred_on=norm_tx.occurred_on.isoformat(),
+            occurred_on=occ_iso,
             purchase_date=norm_tx.purchase_date.isoformat() if norm_tx.purchase_date else None,
             posted_on=norm_tx.posted_on.isoformat() if norm_tx.posted_on else None,
             official_due_date=norm_tx.official_due_date.isoformat() if norm_tx.official_due_date else None,
@@ -583,7 +687,15 @@ def _ingest_batch_in_tx(
         )
         db.add(tx_row)
         db.flush()
-        persist_auto_classification(db, owner_id=owner_id, tx=tx_row, account_type=acct.account_type)
+        operations_by_observation_id[obs.id] = src_op
+        if norm_tx.external_record_id is not None:
+            existing_tx_by_key[(acct.id, norm_tx.external_record_id)] = tx_row
+        if tx_row.status != "CANCELLED":
+            peers_by_date_ccy.setdefault((occ_iso, norm_tx.currency_code), []).append((tx_row, acct.account_type))
+        persist_auto_classification(
+            db, owner_id=owner_id, tx=tx_row, account_type=acct.account_type,
+            ctx=cls_ctx, source_operation=src_op, is_new_tx=True,
+        )
         tx_inserted += 1
 
     # 4. Idempotent investment position observations (connection-scoped!)
@@ -931,18 +1043,54 @@ def get_owner_v4_overview(db: Session, *, owner_id: str) -> dict[str, Any]:
     pending_count = sum(1 for t, _, _ in tx_rows if t.status == "PENDING")
     flagged_reconciliation = sum(1 for t, _, _ in tx_rows if t.reconciliation_flag != "NONE")
 
+    latest_probes = (
+        db.execute(
+            select(V4InvestmentProbeModel)
+            .where(V4InvestmentProbeModel.owner_id == owner_id)
+            .order_by(V4InvestmentProbeModel.probed_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    latest_probe_by_conn: dict[str, V4InvestmentProbeModel] = {}
+    for pr in latest_probes:
+        latest_probe_by_conn.setdefault(pr.connection_id, pr)
+
+    has_live_data = any(c.transport_mode == "LIVE_READ" for c in connections)
+    has_simulated_data = any(c.transport_mode == "SIMULATED" for c in connections)
+    if has_live_data:
+        require_v4_ledger_mode(db, owner_id=owner_id, live=True)
+
     return {
         "contract": "FINANALYTICS_V4_LEDGER_OVERVIEW.v1",
         "governance": {
             "feeds_certified_balance_budget_health": False,
             "feeds_planning": False,
-            "authority": "V4_OBSERVED_SYNTHETIC_CORE",
-            "simulated_transport_only": True,
+            "authority": "V4_OBSERVED_LIVE_READ" if has_live_data and not has_simulated_data else "V4_OBSERVED_SYNTHETIC_CORE",
+            "simulated_transport_only": not has_live_data,
+            "has_live_data": has_live_data,
+            "has_simulated_data": has_simulated_data,
             "notice": (
-                "Observações do núcleo V4 em transporte simulado local (sem acesso à API real). "
+                "Observações do núcleo V4 (Pluggy LIVE_READ somente leitura). "
+                "Dados reais e simulados permanecem claramente identificados e isolados da V3."
+                if has_live_data
+                else "Observações do núcleo V4 em transporte simulado local (sem acesso à API real). "
                 "Estes registros ainda não alimentam saldos consolidados, orçamento, Health ou Planejamento."
             ),
         },
+        "investment_probes": [
+            {
+                "id": pr.id,
+                "connection_id": pr.connection_id,
+                "transport_mode": pr.transport_mode,
+                "coverage_verdict": pr.coverage_verdict,
+                "resources_endpoint_state": pr.resources_endpoint_state,
+                "http_calls_used": pr.http_calls_used,
+                "probed_at": pr.probed_at,
+                "summary": json.loads(pr.summary_json or "{}"),
+            }
+            for pr in latest_probe_by_conn.values()
+        ],
         "financial_control": financial_control,
         "summary": {
             "observed_expenses_count": observed_expenses_count,

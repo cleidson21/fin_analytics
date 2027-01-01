@@ -34,8 +34,9 @@ from backend.domains.v4_ledger.models import (
 )
 from backend.infrastructure.persistence.models.user import UserModel  # noqa: F401
 
-V4_BASELINE_VERSION = "v4.01.2"
-V4_ALEMBIC_HEAD = "v4_001"
+V4_BASELINE_VERSION = "v4.02.1"
+V4_ALEMBIC_HEAD = "v4_002"
+V4_UPGRADABLE_REVISIONS = frozenset({"v4_001"})
 V4_PLUGGY_MAPPING_VERSION = "v4.pluggy.v1"
 
 V4_REQUIRED_TABLES = frozenset({
@@ -57,6 +58,7 @@ V4_REQUIRED_TABLES = frozenset({
     "v4_resource_coverage",
     "v4_sync_runs",
     "v4_sync_cursors",
+    "v4_investment_probes",
     "v4_categories",
     "v4_external_category_mappings",
     "v4_classification_rules",
@@ -118,6 +120,9 @@ V4_REQUIRED_COMPOSITE_FKS: dict[str, set[tuple[str, tuple[str, ...]]]] = {
         ("v4_connections", ("owner_id", "connection_id")),
     },
     "v4_sync_cursors": {
+        ("v4_connections", ("owner_id", "connection_id")),
+    },
+    "v4_investment_probes": {
         ("v4_connections", ("owner_id", "connection_id")),
     },
 }
@@ -256,15 +261,21 @@ def _verify_sqlite_structural_protections(conn) -> None:
             )
 
 
-def assert_not_v3_database(engine: Engine, *, allow_empty: bool = True) -> bool:
-    """Strict fail-closed boundary guard verifying tables, revision, metadata, FKs, indexes & triggers."""
+def assert_not_v3_database(
+    engine: Engine, *, allow_empty: bool = True, allow_upgradable: bool = False
+) -> bool:
+    """Strict fail-closed boundary guard verifying tables, revision, metadata, FKs, indexes & triggers.
+
+    Returns True when the database needs `alembic upgrade head` (empty DB or valid upgradable V4
+    revision when `allow_upgradable=True`), or False when already at `V4_ALEMBIC_HEAD`.
+    """
     inspector = sa_inspect(engine)
     existing = set(inspector.get_table_names())
 
     if not existing:
         if allow_empty:
             return True
-        raise V4SchemaGuardError("V4_SCHEMA_NOT_INITIALIZED: empty database has not been upgraded to v4_001.")
+        raise V4SchemaGuardError(f"V4_SCHEMA_NOT_INITIALIZED: empty database has not been upgraded to {V4_ALEMBIC_HEAD}.")
 
     unexpected = sorted(existing - V4_ALLOWED_TABLES)
     if unexpected:
@@ -273,24 +284,34 @@ def assert_not_v3_database(engine: Engine, *, allow_empty: bool = True) -> bool:
             f"({', '.join(unexpected)}). Mixed or V3 databases are strictly refused."
         )
 
-    missing = sorted(V4_REQUIRED_TABLES - existing)
-    if missing:
-        raise V4SchemaGuardError(
-            "V4_SCHEMA_PARTIAL_OR_UNRECOGNIZED: missing required V4 tables "
-            f"({', '.join(missing)})."
-        )
-
     with engine.connect() as conn:
-        revs = [r[0] for r in conn.execute(text("SELECT version_num FROM v4_alembic_version")).fetchall()]
-        if revs != [V4_ALEMBIC_HEAD]:
+        if "v4_alembic_version" not in existing or "v4_schema_meta" not in existing:
+            missing = sorted(V4_REQUIRED_TABLES - existing)
             raise V4SchemaGuardError(
-                f"V4_SCHEMA_REVISION_MISMATCH: expected [{V4_ALEMBIC_HEAD}], found {revs!r}."
+                "V4_SCHEMA_PARTIAL_OR_UNRECOGNIZED: missing required V4 tables "
+                f"({', '.join(missing)})."
             )
+        revs = [r[0] for r in conn.execute(text("SELECT version_num FROM v4_alembic_version")).fetchall()]
         marker = conn.execute(
             text("SELECT value FROM v4_schema_meta WHERE key = 'baseline_kind'")
         ).fetchone()
         if marker != ("V4_CLEAN_NEUTRAL",):
             raise V4SchemaGuardError("V4_SCHEMA_META_INVALID: missing V4_CLEAN_NEUTRAL marker.")
+
+        if allow_upgradable and len(revs) == 1 and revs[0] in V4_UPGRADABLE_REVISIONS:
+            return True
+
+        if revs != [V4_ALEMBIC_HEAD]:
+            raise V4SchemaGuardError(
+                f"V4_SCHEMA_REVISION_MISMATCH: expected [{V4_ALEMBIC_HEAD}], found {revs!r}."
+            )
+
+        missing = sorted(V4_REQUIRED_TABLES - existing)
+        if missing:
+            raise V4SchemaGuardError(
+                "V4_SCHEMA_PARTIAL_OR_UNRECOGNIZED: missing required V4 tables "
+                f"({', '.join(missing)})."
+            )
 
         if engine.dialect.name == "sqlite":
             _verify_sqlite_structural_protections(conn)
@@ -362,8 +383,8 @@ def init_v4_database(target: Engine | Path | str) -> dict[str, str]:
 
     _enable_sqlite_foreign_keys(engine)
     try:
-        is_empty = assert_not_v3_database(engine, allow_empty=True)
-        if is_empty:
+        needs_upgrade = assert_not_v3_database(engine, allow_empty=True, allow_upgradable=True)
+        if needs_upgrade:
             cfg = _build_v4_alembic_config(db_url)
             with engine.connect() as conn:
                 cfg.attributes["connection"] = conn
@@ -408,7 +429,16 @@ def init_v4_database(target: Engine | Path | str) -> dict[str, str]:
 
 
 def ensure_v4_schema_ready(db: Session) -> None:
-    """Verify the active session points strictly to an uncontaminated, fully protected V4 database."""
+    """Recheck protected structure when the session's bind or SQLite schema cookie changes."""
     bind = db.get_bind()
     engine = bind if isinstance(bind, Engine) else bind.engine
+    if engine.dialect.name != "sqlite":
+        assert_not_v3_database(engine, allow_empty=False)
+        return
+    conn = db.connection()
+    cookie = conn.exec_driver_sql("PRAGMA schema_version").scalar_one()
+    identity = (engine, cookie)
+    if db.info.get("v4_schema_verified") == identity:
+        return
     assert_not_v3_database(engine, allow_empty=False)
+    db.info["v4_schema_verified"] = identity

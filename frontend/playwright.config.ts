@@ -6,6 +6,6 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   outputDir: "./test-results",
-  use: { baseURL: "http://127.0.0.1:3100", ...devices["Desktop Chrome"],
+  use: { baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100", ...devices["Desktop Chrome"],
     headless: true, trace: "retain-on-failure" },
 });
