@@ -31,6 +31,7 @@ import {
   type DataHubDecisionRecord,
   type DataHubRunSummary,
 } from "./DataHubGovernancePanels";
+import { DataHubReconciliationPanel } from "./DataHubReconciliationPanel";
 
 import { PageLayout } from "@/components/layout/PageLayout";
 import { AuthRequiredCard } from "@/components/ui/AuthRequiredCard";
@@ -1009,7 +1010,7 @@ export default function UniversalImportHubPage() {
 
   useEffect(() => {
     if (workspaceTab === "links") void loadLinks();
-    if (workspaceTab === "history") void loadRunsHistory();
+    if (workspaceTab === "history" || workspaceTab === "reconciliation") void loadRunsHistory();
   }, [workspaceTab, loadLinks, loadRunsHistory]);
 
   async function saveStagingRun() {
@@ -1176,21 +1177,41 @@ export default function UniversalImportHubPage() {
             ariaLabel="Seções da importação universal"
             items={[
               { id: "preview", label: "Prévia e revisão" },
+              { id: "reconciliation", label: "Reconciliação" },
               { id: "links", label: "Vínculos autorizados", count: accountLinks.length || undefined },
               { id: "history", label: "Histórico de execuções", count: runsHistory.length || undefined },
             ]}
           />
           {stagedRunPreview && workspaceTab === "preview" && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setStagedRunPreview(null)}
-            >
-              Limpar staging carregado
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setWorkspaceTab("reconciliation")}
+              >
+                Ver propostas de reconciliação
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStagedRunPreview(null)}
+              >
+                Limpar staging carregado
+              </Button>
+            </div>
           )}
         </div>
+
+        {workspaceTab === "reconciliation" && (
+          <DataHubReconciliationPanel
+            canonicalAccounts={capabilities?.canonical_accounts ?? []}
+            runsHistory={runsHistory}
+            initialRunId={stagedRunPreview?.run_id ?? null}
+            translateError={translateDataHubError}
+          />
+        )}
 
         {workspaceTab === "links" && (
           <DataHubLinksPanel

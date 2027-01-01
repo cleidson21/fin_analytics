@@ -58,6 +58,7 @@ from backend.domains.data_hub.preview_engine import (
     load_owner_baseline_records,
 )
 from backend.domains.data_hub.observed_read import list_observed_entries, observed_summary
+from backend.domains.data_hub.reconciliation_engine import build_owner_reconciliation_proposals
 
 router = APIRouter(prefix="/governance/data-hub", tags=["Data Hub 01"])
 
@@ -593,6 +594,41 @@ def data_hub_confirm_run(
             idempotency_key=body.idempotency_key,
             confirmed_by_holder=body.confirmed_by_holder,
             confirmation_enabled=confirmation_enabled,
+        )
+    except DataHubError as err:
+        raise _to_http(err) from None
+
+
+# ---------------------------------------------------------------------------
+# Data Hub 04.1 — Governed Read-Only Multi-Origin Reconciliation Proposals
+# ---------------------------------------------------------------------------
+
+
+@router.get("/reconciliation/proposals")
+def data_hub_reconciliation_proposals(
+    canonical_account_id: str | None = None,
+    month: str | None = None,
+    run_id: str | None = None,
+    only_ambiguous: bool = False,
+    kind: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    current_user: UserResponseDTO = Depends(get_current_user),
+    db=Depends(get_data_hub_db),
+) -> dict[str, Any]:
+    """Read-only governed reconciliation proposals across Pierre, observed entries, and optional staged run."""
+    try:
+        owner_id = resolve_data_hub_owner(db, current_user)
+        return build_owner_reconciliation_proposals(
+            db,
+            owner_id=owner_id,
+            canonical_account_id=canonical_account_id,
+            month=month,
+            run_id=run_id,
+            only_ambiguous=only_ambiguous,
+            kind=kind,
+            limit=limit,
+            offset=offset,
         )
     except DataHubError as err:
         raise _to_http(err) from None

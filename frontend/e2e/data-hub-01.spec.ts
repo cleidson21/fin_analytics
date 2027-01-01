@@ -219,4 +219,68 @@ test.describe("Data Hub Smart Import 01 — 3-Step Governed Universal Import", (
 
     expect(errors).toEqual([]);
   });
+
+  test("Data Hub 04.1 — Read-only reconciliation proposals (Pierre x OFX/CSV), automated triage, coverage, and card settlement", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /hydrat/i.test(msg.text())) {
+        errors.push(msg.text());
+      }
+    });
+
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await loginSynthetic(page);
+    await page.goto("/governance/imports/universal");
+
+    await page.getByRole("tab", { name: /^reconciliação$/i }).click();
+    await expect(page.getByText(/propostas de reconciliação \(pierre × ofx\/csv\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByText(/somente leitura · zero escrita financeira/i)).toBeVisible();
+    await expect(page.getByText(/triagem automática ativa/i)).toBeVisible();
+
+    // Default automated triage shows ambiguous items (Provável duplicidade & Pagamento de fatura), hiding SAME_SOURCE_REPEAT
+    await expect(page.getByText("Provável duplicidade").first()).toBeVisible();
+    await expect(page.getByText("Pagamento de fatura").first()).toBeVisible();
+    await expect(page.getByText("Repetição na mesma fonte")).toHaveCount(0);
+
+    // Switching to "Todas as propostas" reveals auto-classified items too
+    await page.getByRole("tab", { name: /todas as propostas/i }).click();
+    await expect(page.getByText("Repetição na mesma fonte").first()).toBeVisible();
+
+    // Switch back to "Apenas ambiguidades" for clean screenshot capture
+    await page.getByRole("tab", { name: /apenas ambiguidades/i }).click();
+    await expect(page.getByText("Repetição na mesma fonte")).toHaveCount(0);
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(desktopOverflow).toBe(false);
+
+    if (process.env.DATA_HUB_041_CAPTURE_DIR) {
+      await page.screenshot({
+        path: `${process.env.DATA_HUB_041_CAPTURE_DIR}/data-hub-04-1-reconciliation-light-1366x768.png`,
+        fullPage: true,
+      });
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      await page.screenshot({
+        path: `${process.env.DATA_HUB_041_CAPTURE_DIR}/data-hub-04-1-reconciliation-dark-1366x768.png`,
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      const mobileOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(mobileOverflow).toBe(false);
+      await page.screenshot({
+        path: `${process.env.DATA_HUB_041_CAPTURE_DIR}/data-hub-04-1-reconciliation-dark-390x844.png`,
+        fullPage: false,
+      });
+    }
+
+    expect(errors).toEqual([]);
+  });
 });
