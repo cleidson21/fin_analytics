@@ -1,0 +1,33 @@
+# FinAnalytics V4 — Correções V4-01.3 e V4-02A.1
+
+`develop-v4` · baseline `c66667eb98d9d47397b76a69a7f80149c0ef35c7`. Correções direcionadas sobre a entrega local V4-01.2/V4-02A. Referência da revisão local: `V4_01_2_AND_V4_02A_INDEPENDENT_REVIEW.md`.
+
+| Frente | Veredito |
+| --- | --- |
+| Núcleo financeiro | **GO para o recorte V4 isolado.** Casos de integridade RAW, projeção financeira, classificação e histórico passaram. |
+| Integração Pluggy simulada | **GO no ambiente simulado.** O FastAPI montado e o ensaio em Chromium confirmaram registro, sincronização e apresentação. A retomada e a revogação passaram em regressões específicas. |
+| Checkpoint seletivo | **GO seletivo para os arquivos desta rodada**, junto das dependências V4 já revisadas no worktree. A lista exata da publicação seletiva está abaixo. |
+| Piloto Nubank real | **Pendente.** Implementar transporte autenticado de leitura com identidade e escopo verificáveis, cursor opaco real, limites e custódia local. A execução exige autorização específica. |
+
+## Correções e semântica
+
+- **Guarda RAW.** Compara a definição esperada de `BEFORE UPDATE` e `BEFORE DELETE` da revisão V4 para observações e trilhas de revisão. A regressão com trigger de mesmo nome e operação errada foi recusada. O schema `v4_001` e a persistência do RAW permanecem os mesmos. Observação tardia é preservada sem afirmar que substituiu a versão canônica. [Guarda](../../backend/domains/v4_ledger/schema.py#L189)
+- **Identidade e consentimento.** Confere titular e conexão persistida, item devolvido e interseção dos recursos autorizados antes da captura. Um item divergente gerou zero linhas e nenhuma conexão nova. Uma resposta de item revogado encerrou a captura após a consulta do próprio item e tornou a revogação persistente. O teste de escopo limitado não consultou faturas ou investimentos. A autorização é revalidada dentro da escrita. [Adaptador](../../backend/domains/v4_ledger/pluggy_adapter.py#L580)
+- **Retomada.** O cursor pertence à varredura que o gerou. Em nova varredura interrompida após um sync completo, a retomada consultou a poupança que ainda faltava, inseriu a transação nova e preservou a atualização da conta corrente. Replay inseriu zero. Falha antes da primeira página ficou `FAILED`, sem execução pendurada em `RUNNING`. [Regressões](../../tests/unit/test_v4_02a_pluggy_simulated_sync.py)
+- **Gastos e caixa.** O período padrão usa o mês observado mais recente entre os períodos disponíveis. Consumo inclui compras de cartão `PENDING` elegíveis, com subtotal provisório visível. A visão separada de caixa usa movimentações bancárias `POSTED`; a saída de pagamento de fatura fica no caixa sem recontar a compra. `POSTED` no cartão é mostrado como registro no cartão e não como pagamento da fatura. Estornos comprovados ficam em subtotal próprio. Créditos genéricos, como cashback, não viram estorno. Cancelamentos, parcelas futuras e recriações ambíguas ficam fora do consumo. [Projeção](../../backend/domains/v4_ledger/service.py#L814)
+- **Atualizações.** O teste cobriu compra pendente que continuou válida, evolução para `POSTED`, cancelamento explícito, estorno integral e parcial, parcela futura, pagamento de fatura, possível recriação por outro ID e versão entregue fora de ordem. A ausência numa página posterior não cancelou a compra. ID novo ambíguo manteve observação e proposta de reconciliação, evitando soma duplicada. Correções manuais e versões antigas seguem preservadas.
+
+## Cartão e parcelas
+
+A Pluggy documenta `purchaseDate`, número e total de parcelas, `billId` e `creditCardMetadata.billForecastDate`. O último é um período previsto `AAAA-MM`, inclusive para linhas pendentes ou futuras em Open Finance. O agregado autorizado do Nubank confirmou 313 linhas de cartão `PENDING`, das quais 125 tinham número e total de parcelas. O laboratório que produziu o agregado não mediu `billForecastDate`, e nenhuma evidência autorizada disponível nesta revisão comprovou o campo para o Nubank. Ele foi mantido opcional e testado sinteticamente. [Referência de transações](https://docs.pluggy.ai/pt/reference/transaction/transactions-retrieve) · [Estados](https://docs.pluggy.ai/pt/docs/products/transactions) · [Parcelas](https://docs.pluggy.ai/pt/docs/products/credit-card-installments) · [Evidência Nubank](V4_00_FEASIBILITY_REPORT.md)
+
+Data da compra, data fornecida para a transação, previsão de faturamento, vencimento oficial e valor observado têm papéis distintos. A aba de parcelas mostra o mês previsto quando informado e aceita vencimento ausente. A visão de consumo usa a data observada da transação no período. Parcela futura fica em compromissos, sem multiplicar valores ou inferir parcelas ausentes. Fatura fechada não é condição para acompanhar a parcela futura ou a compra atual de cartão.
+
+## Validação e manifesto
+
+- **25 Pytest e 10 Vitest aprovados**, com TypeScript sem erros. ESLint direcionado sem erros.
+- No FastAPI montado com autenticação sintética, a conexão retornou 201 e a sincronização 200. Foram 4 páginas, 11 transações e 6 observações de saldo. O replay registrou 11 replays e zero inserções. O resumo manteve quatro despesas observadas e duas despesas bancárias liquidadas. Três parcelas futuras ficaram excluídas dos gastos. A revogação durante escrita interrompeu a próxima página e preservou as oito transações anteriores.
+- **Playwright em Chromium passou** para conexão simulada, sincronização, consumo, caixa realizado e parcelas futuras. O ensaio usou cópia descartável do frontend, login efetivo direto na API local com usuário sintético e espera pelo carregamento inicial antes do acionamento. As primeiras tentativas interromperam no login pela interface ou antes da resposta de registro. O ensaio aprovado comprova a jornada já autenticada; o formulário de login permaneceu fora desse aceite.
+- **Arquivos desta rodada**. `backend/domains/v4_ledger/{schema,authorization,pluggy_adapter,normalizers,classifier,service}.py`, `frontend/src/app/v4/ledger/{page.tsx,page.test.tsx}`, `tests/unit/test_v4_02a_pluggy_simulated_sync.py` e este parecer.
+- **Dependências V4 aprovadas para o checkpoint**. `backend/api/routers/v4_ledger.py`, `backend/domains/v4_ledger/__init__.py`, `backend/domains/v4_ledger/fixtures.py`, `backend/domains/v4_ledger/migrations/env.py`, `backend/domains/v4_ledger/migrations/versions/v4_001_initial_neutral_core.py`, `backend/domains/v4_ledger/models.py`, `backend/domains/v4_ledger/session.py`, `backend/v4_main.py`. O conjunto publicado tem 18 arquivos.
+- Nenhuma chamada Pluggy real, credencial real, alteração no banco operacional ou na V3. A validação funcional ocorreu antes da publicação seletiva.
